@@ -485,6 +485,7 @@
     + '.gzgo{width:100%;margin-top:12px;font:inherit;font-size:15px;font-weight:900;color:#0a0d15;border:0;border-radius:14px;'
     + 'padding:13px;cursor:pointer;background:linear-gradient(140deg,#ffcb4d,#ffe9a8)}'
     + '.gzgo:active{transform:scale(.99)}'
+    + '.gzskip{margin-top:10px;font:inherit;font-size:11.5px;font-weight:700;color:#8b9ac0;background:none;border:0;cursor:pointer;text-decoration:underline}'
     + '.gzerr{min-height:16px;margin-top:8px;font-size:11.5px;font-weight:700;color:#ff9a9a}'
     + '.gztoast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483100;'
     + 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,520px);'
@@ -530,6 +531,7 @@
       + '<input class="gzinput" id="gzNickIn" maxlength="10" placeholder="예: 석호" autocomplete="off">'
       + '<div class="gzerr" id="gzErr"></div>'
       + '<button class="gzgo" id="gzNickGo" type="button">' + (first ? '시작하기' : '저장') + '</button>'
+      + (first ? '<button class="gzskip" id="gzSkip" type="button">나중에 (접속 표시 없이 할게요)</button>' : '')
       + '</div>';
     document.body.appendChild(w);
     var inp = $('#gzNickIn', w), err = $('#gzErr', w);
@@ -550,6 +552,8 @@
       if (w.parentNode) w.parentNode.removeChild(w);
     }
     $('#gzNickGo', w).addEventListener('click', submit);
+    var sk = $('#gzSkip', w);
+    if (sk) sk.addEventListener('click', function () { if (w.parentNode) w.parentNode.removeChild(w); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   }
 
@@ -660,6 +664,7 @@
   injectCss();
   if (IS_PORTAL) wirePortal();
   if (ME) startPresence();
+  else if (!IS_PORTAL) setTimeout(function () { if (!ME) renameModal(true); }, 2500);
 
   root.PortalPresence = {
     __gz: 1,
