@@ -2324,7 +2324,25 @@ h1 em {
     var q = /[?&]r=([A-Za-z0-9]{1,8})/.exec(location.search);
     if (q) {
       var code = HJ.net.normalize(q[1]);
-      if (code) showInvite(code);
+      if (code) {
+        showInvite(code);
+        /* 바깥 앱(양이톡 등)에서 바로 들어오기
+           ?host=1  → 이 코드로 방장이 되어 방을 연다
+           ?auto=1  → 이름만 채우고 곧바로 참가자로 입장한다 */
+        var wantHost = /[?&]host=1/.test(location.search);
+        var wantAuto = wantHost || /[?&]auto=1/.test(location.search);
+        if (wantAuto) {
+          var nmq = /[?&]name=([^&]*)/.exec(location.search);
+          var nmv = '';
+          try { nmv = nmq ? decodeURIComponent(nmq[1]).replace(/\+/g, ' ').slice(0, 8) : (store(LS_NAME) || ''); } catch (e) { nmv = store(LS_NAME) || ''; }
+          if (nmv) $('inName').value = nmv;
+          setTimeout(function () {
+            var who = needName();
+            if (!who) return;
+            openRoom({ role: wantHost ? 'host' : 'guest', code: code, name: who, uid: roomUid(code) });
+          }, 320);
+        }
+      }
     }
     try {
       var nm2 = /[?&]test=bc/.test(location.search);

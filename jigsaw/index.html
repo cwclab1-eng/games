@@ -7411,12 +7411,13 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
   }
 
   /* ---------------- 방 만들기 / 참가 ---------------- */
-  OL.createRoom = function () {
+  OL.createRoom = function (codeRaw) {
     if (OL.busy) return;
     var nEl = $('#olName');
     if (nEl) saveName(nEl.value.trim());
     OL.busy = true;
-    var code = HJ.net.newCode();
+    var code = HJ.net.normalize(codeRaw || '');
+    if (!code || code.length !== HJ.net.NET.codeLen) code = HJ.net.newCode();
     var room = makeRoom('host', code);
     renderLobby();
     setPill('wait', '연결 중…');
@@ -7916,13 +7917,19 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
     if (m) {
       var code = HJ.net.normalize(m[1]);
       if (code.length === HJ.net.NET.codeLen) {
-        OL.mode = 'join';
+        /* 바깥 앱(양이톡 등)에서 바로 입장: ?host=1 이면 이 코드로 방장이 된다 */
+        var asHost = /[?&]host=1/.test(location.search);
+        var nmq = /[?&]name=([^&]*)/.exec(location.search);
+        var nmv = '';
+        try { nmv = nmq ? decodeURIComponent(nmq[1]).replace(/\+/g, ' ').slice(0, 8) : ''; } catch (e) { nmv = ''; }
+        if (nmv) { var nEl2 = $('#olName'); if (nEl2) { nEl2.value = nmv; saveName(nmv); } }
+        OL.mode = asHost ? 'create' : 'join';
         setTimeout(function () {
-          OL.openLobby('join');
+          OL.openLobby(OL.mode);
           var el = $('#olCode');
           if (el) el.value = code;
           renderLobby();
-          OL.joinRoom(code);
+          if (asHost) OL.createRoom(code); else OL.joinRoom(code);
         }, 300);
       }
     }

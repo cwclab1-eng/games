@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>gameZONE — 한판 맞고 · 블록 듀얼 · Match3(낙하형·스왑형) · 한판 직소 · 한판 사다리</title>
-<meta name="description" content="한판 맞고, 블록 듀얼, Match3 낙하형·스왑형, 한판 직소, 한판 사다리 — 링크 하나로 바로 즐기는 웹 게임 모음">
+<title>gameZONE — 한판 맞고 · 블록 듀얼 · Match3(낙하형·스왑형) · 한판 직소 · 한판 사다리 · 양이톡</title>
+<meta name="description" content="한판 맞고, 블록 듀얼, Match3 낙하형·스왑형, 한판 직소, 한판 사다리, 그리고 친구와 바로 게임하는 메신저 양이톡 — 링크 하나로 바로 즐기는 웹 게임 모음">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -97,6 +97,7 @@
   .card.matchswap{--a:#ff8ac4}
   .card.jigsaw{--a:#5ee0d0}
   .card.ladder{--a:#ffcb4d}
+  .card.yangitalk{--a:#4ee6a8}
 
   .top{display:flex;align-items:center;gap:12px}
   .icon{
@@ -186,7 +187,7 @@
   <header class="hero">
     <span class="eyebrow"><span class="dot"></span>PLAY NOW</span>
     <h1>링크 하나로 <em>바로 한 판</em></h1>
-    <p class="lede">설치 없이 브라우저에서 실행돼요. 온라인 대전은 두 사람이 같은 주소를 열고 방 코드만 주고받으면 됩니다.</p>
+    <p class="lede">설치 없이 브라우저에서 실행돼요. 온라인 대전은 두 사람이 같은 주소를 열고 방 코드만 주고받으면 됩니다. <b>양이톡</b>을 쓰면 친구와 대화하다가 [게임 참가] 한 번으로 바로 대전할 수 있어요.</p>
   </header>
 
   <a class="board-banner" href="./board/index.html" aria-label="자유게시판 열기 — 수정·업데이트 요청">
@@ -199,6 +200,28 @@
   </a>
 
   <main class="grid">
+
+    <div class="card yangitalk">
+      <a class="stretch" href="./yangitalk/index.html" aria-label="양이톡 열기 — 친구와 실시간 채팅 · 대화방에서 게임 참가 · 단체방 게임 모집"></a>
+      <div class="top">
+        <div class="icon" aria-hidden="true">💬</div>
+        <div class="titles">
+          <div class="name">양이톡 <span class="bb-sub2" style="font-size:11px;color:#4ee6a8">NEW</span></div>
+          <div class="sub">친구 🟢 접속 표시 · 대화방에서 [게임 참가] 한 번이면 둘 다 입장 · 단체방 정원제 모집</div>
+        </div>
+        <div class="go" aria-hidden="true">▶</div>
+      </div>
+      <div class="tags">
+        <span class="tag hot">🟢 온라인 표시</span>
+        <span class="tag hot">원클릭 게임 참가</span>
+        <span class="tag">단체 채팅</span>
+        <span class="tag">참가 동의 · 정원제</span>
+      </div>
+      <div class="foot">
+        <span>친구 코드 한 번으로 계속 연결 · 초대 링크 복사 없이 6종 게임 바로 대전</span>
+        <span aria-hidden="true">💬</span>
+      </div>
+    </div>
 
     <div class="card matgo">
       <a class="stretch" href="./matgo/index.html" aria-label="한판 맞고 열기 — 온라인 1:1 대전 · AI 대전"></a>
@@ -337,10 +360,10 @@
 
   <div class="hint">
     <span aria-hidden="true">💡</span>
-    <span><b>온라인 대전</b>은 두 사람이 같은 게임 주소를 열고 방 코드만 주고받으면 됩니다. 하고 싶은 게임을 고르고 <b>AI 전용판</b>으로 혼자 연습해도 좋아요. 버그나 바라는 점은 <b>자유게시판</b>에 남겨 주세요.</span>
+    <span><b>양이톡</b>은 친구와 대화하다가 대화방에서 게임을 고르면 <b>[게임 참가]</b> 한 번으로 둘 다 같은 방에 들어갑니다. 단체방에서는 <b>참가 동의</b>로 정원만큼 모여 시작해요. 혼자 연습은 <b>AI 전용판</b>으로, 버그나 바라는 점은 <b>자유게시판</b>에 남겨 주세요.</span>
   </div>
 
-  <footer>한판 맞고 · 블록 듀얼 · Match3 낙하형 · Match3 스왑형 · 한판 직소 · 한판 사다리 · <a href="./board/index.html" style="color:#8592b8;text-decoration:none">자유게시판</a> — 웹 게임 모음</footer>
+  <footer>양이톡 · 한판 맞고 · 블록 듀얼 · Match3 낙하형 · Match3 스왑형 · 한판 직소 · 한판 사다리 · <a href="./board/index.html" style="color:#8592b8;text-decoration:none">자유게시판</a> — 웹 게임 모음</footer>
 
 </div>
 </body>
