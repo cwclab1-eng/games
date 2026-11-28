@@ -43,10 +43,10 @@
     { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' }
   ];
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  /* 테스트용: 주소에 ?broker=0 처럼 하나만 지정하면 그 브로커만 쓴다(기존 게임들과 같은 방식) */
+  /* 테스트용: 주소에 ?gzbroker=0 처럼 하나만 지정하면 그 브로커만 쓴다(게임 자체의 ?broker= 와 섞이지 않게 이름을 따로 둔다) */
   var ONLY_BROKER = null;
   try {
-    var bp = /[?&]broker=(\d+)/.exec(location.search);
+    var bp = /[?&]gzbroker=(\d+)/.exec(location.search);
     if (bp) ONLY_BROKER = parseInt(bp[1], 10);
   } catch (e) { ONLY_BROKER = null; }
 
@@ -345,6 +345,16 @@
   /* ── 상태 감지(게임 페이지) ─────────────────────────────── */
   function txt(el) { return el ? String(el.textContent || '') : ''; }
 
+  /* Match3 낙하형·스왑형 공통: 상대와 연결되면 배지가 🟢 연결됨(또는 🟢 연결)으로 바뀐다 */
+  function onlineConnected() {
+    var p = $('#netPill');
+    if (p && visible(p) && /🟢\s*연결/.test(txt(p))) return true;
+    var b = $('#netBadge');
+    if (b && visible(b) && /연결됨/.test(txt(b))) return true;
+    var w = $('#waitLine');
+    return !!w && visible(w) && /연결되었습니다/.test(txt(w));
+  }
+
   var RULES = {
     matgo: function () {
       /* 온라인 판이 시작되면 oppBal 이 '온라인 대전'으로 바뀐다 */
@@ -363,18 +373,8 @@
       var g = $('#gameScreen');
       return !!g && visible(g) && g.classList.contains('onlineMode');
     },
-    match3: function () {
-      var b = $('#netBadge');
-      if (b && visible(b) && /연결됨/.test(txt(b))) return true;
-      var p = $('#netPill');
-      return !!p && visible(p) && /연결됨/.test(txt(p));
-    },
-    'match3-swap': function () {
-      var b = $('#netBadge');
-      if (b && visible(b) && /연결됨/.test(txt(b))) return true;
-      var p = $('#netPill');
-      return !!p && visible(p) && /연결됨/.test(txt(p));
-    }
+    match3: function () { return onlineConnected(); },
+    'match3-swap': function () { return onlineConnected(); }
   };
 
   function detectPlaying() {
