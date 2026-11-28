@@ -43,6 +43,12 @@
     { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' }
   ];
   var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  /* 테스트용: 주소에 ?broker=0 처럼 하나만 지정하면 그 브로커만 쓴다(기존 게임들과 같은 방식) */
+  var ONLY_BROKER = null;
+  try {
+    var bp = /[?&]broker=(\d+)/.exec(location.search);
+    if (bp) ONLY_BROKER = parseInt(bp[1], 10);
+  } catch (e) { ONLY_BROKER = null; }
 
   /* ── 작은 도우미 ─────────────────────────────────────────── */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -210,7 +216,9 @@
           self.bc.onmessage = function (ev) { var d = ev.data; if (d && d.x) onText(d.x); };
         } catch (e) { self.bc = null; }
       }
+      var only = ONLY_BROKER;
       self.clients = BROKERS.map(function (b, i) {
+        if (only != null && only !== i) return null;
         var c = new MqClient({
           url: b.url, user: b.user || '',
           clientId: 'gz' + (ME ? ME.uid.slice(-5) : randCode(5)) + i + randCode(3),
@@ -220,7 +228,7 @@
         c.bi = i;
         self.up(c);
         return c;
-      });
+      }).filter(Boolean);
       setTimeout(function () { publish('who'); }, 900);
       setInterval(function () { self.clients.forEach(function (c) { if (!c.ready) self.revive(c); }); }, 12000);
     },
@@ -666,6 +674,12 @@
     },
     status: function () { return STATUS; },
     refresh: sendBeat,
+    debug: function () {
+      return {
+        ready: Bus.ready(),
+        clients: Bus.clients.map(function (c) { return { broker: c.bi, ready: c.ready, ws: c.ws ? c.ws.readyState : -1 }; })
+      };
+    },
     invite: inviteUser,
     gameUrl: gameUrl,
     login: function (nick) {
