@@ -764,6 +764,22 @@
     $('#gzPickNo', w).addEventListener('click', function () { if (w.parentNode) w.parentNode.removeChild(w); });
   }
 
+  /* 게임 안에서도 포털 닉네임을 그대로 쓰게 — 비어 있는 칸·저장값만 채운다 */
+  function prefillNick() {
+    if (!ME || !ME.nick) return;
+    ['nickInput', 'inName', 'olName'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && 'value' in el && !String(el.value || '').trim()) {
+        el.value = ME.nick;
+        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      }
+    });
+    /* 게임이 자기 저장소에서 이름을 읽는 경우 (한판 맞고) — 이미 정한 이름은 건드리지 않는다 */
+    if (GAME_ID === 'matgo') {
+      try { if (!localStorage.getItem('hanpan2.nick')) localStorage.setItem('hanpan2.nick', ME.nick); } catch (e) {}
+    }
+  }
+
   /* ── 시작 ───────────────────────────────────────────────── */
   function startPresence() {
     if (!ME) return;
@@ -820,6 +836,7 @@
   if (IS_PORTAL) wirePortal();
   if (ME) startPresence();
   else if (!IS_PORTAL) setTimeout(function () { if (!ME) renameModal(true); }, 2500);
+  if (GAME_ID) { prefillNick(); setTimeout(prefillNick, 600); setTimeout(prefillNick, 1800); }
 
   root.PortalPresence = {
     __gz: 1,
