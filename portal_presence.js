@@ -301,9 +301,33 @@
       showInvite(m);
       return;
     }
+    if (m.t === 'invite-yes') {
+      if (!ME || m.to !== ME.uid || !PENDING) return;
+      if (m.from && m.from.uid && m.from.uid !== PENDING.uid) return;
+      if (m.code && m.code !== PENDING.code) return;
+      var gp = PENDING.game, cdp = PENDING.code, nk = PENDING.nick;
+      endPending();
+      toast('🤝 ' + esc(nk) + ' 님이 참여했어요 — 방으로 들어갑니다.', 2500);
+      go(gameUrl(gp, '?r=' + encodeURIComponent(cdp) + '&host=1'));
+      return;
+    }
     if (m.t === 'invite-no') {
       if (!ME || m.to !== ME.uid) return;
-      toast((m.from && m.from.nick ? m.from.nick + ' 님' : '상대') + '이(가) 지금은 어렵다고 해요.', 3200);
+      if (!PENDING) return;
+      if (m.from && m.from.uid && m.from.uid !== PENDING.uid) return;
+      endPending((m.from && m.from.nick ? m.from.nick + ' 님' : '상대') + '이(가) 이번엔 어렵다고 해요.', 4200);
+      return;
+    }
+    if (m.t === 'invite-cancel') {
+      if (!ME || m.to !== ME.uid) return;
+      var c = m.code;
+      INBOX = INBOX.filter(function (x) { return x.code !== c; });
+      if (CURRENT && CURRENT.code === c) {
+        var wv = document.getElementById('gzInvite');
+        if (wv && wv.parentNode) wv.parentNode.removeChild(wv);
+        INVITE_OPEN = false; CURRENT = null;
+        nextInvite();
+      }
       return;
     }
   }
@@ -390,15 +414,16 @@
     return a;
   }
 
-  function chip(p, clickable) {
+  function chip(p, inviteGame) {
     var g = GAMES[p.loc];
     var play = p.st === 'playing';
     var tag = play ? '⚔️ 대전 중' : '🟢 접속 중';
     var where = (!IS_PORTAL || p.loc !== 'portal') && g ? ' · ' + esc(g.name) : '';
-    var cls = 'gzchip' + (play ? ' playing' : '') + (clickable && !play ? ' act' : '');
+    var act = inviteGame != null && !play;
+    var cls = 'gzchip' + (play ? ' playing' : '') + (act ? ' act' : '');
     var label = '<b>' + esc(nick2(p)) + '</b><span>' + tag + where + '</span>';
-    if (clickable && !play) {
-      return '<button type="button" class="' + cls + '" data-gz-invite="' + esc(p.uid) + '" data-gz-game="' + esc(p.loc) + '" title="' + esc(p.nick) + ' 님에게 대전 신청">' + label + '</button>';
+    if (act) {
+      return '<button type="button" class="' + cls + '" data-gz-invite="' + esc(p.uid) + '" data-gz-game="' + esc(inviteGame) + '" title="' + esc(p.nick) + ' 님에게 대전 신청">' + label + '</button>';
     }
     return '<span class="' + cls + '">' + label + '</span>';
   }
@@ -426,7 +451,7 @@
       }
       var html = '';
       if (loc === 'all') html += '<span class="gzcount">' + countLine(list) + '</span>';
-      html += list.map(function (p) { return chip(p, loc !== 'all' && p.loc === loc); }).join('');
+      html += list.map(function (p) { return chip(p, loc === 'all' ? '' : (p.loc === loc ? loc : null)); }).join('');
       if (LAST_HTML[loc] !== html) { box.innerHTML = html; LAST_HTML[loc] = html; }
       box.hidden = false;
     });
@@ -493,7 +518,23 @@
     + 'background:linear-gradient(160deg,#243050,#161f33);border:1px solid rgba(255,203,77,.5);'
     + 'box-shadow:0 16px 40px rgba(0,0,0,.55)}'
     + '.gztoast .gzbtn{background:linear-gradient(140deg,#ffcb4d,#ffe9a8);color:#0a0d15;border:0}'
-    + '.gztoast.gwarn{border-color:rgba(255,138,92,.5)}';
+    + '.gztoast.gwarn{border-color:rgba(255,138,92,.5)}'
+    + '.gzwait{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483050;'
+    + 'display:flex;align-items:center;gap:10px;max-width:min(94vw,470px);padding:11px 14px;border-radius:16px;'
+    + 'background:linear-gradient(160deg,#243050,#161f33);border:1px solid rgba(90,209,255,.45);color:#eef2ff;'
+    + 'font-size:12.5px;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.55)}'
+    + '.gzwtxt{display:flex;flex-direction:column;gap:2px;min-width:0}'
+    + '.gzwtxt i{font-style:normal;font-size:11.5px;color:#9fb0d6}'
+    + '.gzwdot{width:9px;height:9px;border-radius:50%;background:#5ad1ff;box-shadow:0 0 10px #5ad1ff;flex:0 0 auto;'
+    + 'animation:gzpulse 1.2s infinite}'
+    + '@keyframes gzpulse{0%,100%{opacity:1}50%{opacity:.25}}'
+    + '.gzpicklist{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}'
+    + '.gzpickrow{display:flex;align-items:center;gap:10px;width:100%;font:inherit;font-size:13.5px;font-weight:700;'
+    + 'color:#eef2ff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:12px;'
+    + 'padding:10px 12px;cursor:pointer;text-align:left}'
+    + '.gzpickrow:hover{background:rgba(255,203,77,.16);border-color:rgba(255,203,77,.45)}'
+    + '.gzpickico{font-size:17px}'
+    + '.gzpickgo{margin-left:auto;font-size:11.5px;color:#9fb0d6}';
 
   function injectCss() {
     if (document.getElementById('gzStyle')) return;
@@ -547,7 +588,7 @@
         ME = { uid: randUid(), nick: v, since: Date.now() };
         saveMe(); startPresence(); paint();
         var pend = jget(LS_ALERT);
-        if (pend) { lsDel(LS_ALERT); runInvite(pend, true); }
+        if (pend) { lsDel(LS_ALERT); showInvite(pend); }
       }
       if (w.parentNode) w.parentNode.removeChild(w);
     }
@@ -557,11 +598,20 @@
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
   }
 
-  /* ── 초대 ───────────────────────────────────────────────── */
+  /* ── 초대(대전 신청) ───────────────────────────────────────
+     ① 신청자: 4자리 코드 생성 → invite 전송 → 수락을 기다리는 표시(하단 카드)
+     ② 받은 사람: 화면 가운데 모달(누가·무슨 게임) + [참여][거절]
+     ③ [참여] → invite-yes 전송 + 자기 화면은 게스트로 그 방에 입장
+        신청자는 invite-yes 를 받는 순간 방장(host=1)으로 같은 방에 입장     */
   var INVITE_TTL = 90000;
+  var PENDING = null;        /* 내가 보낸 신청 { uid, nick, game, code, ts, timer } */
+  var INBOX = [];            /* 받은 신청 대기열 */
+  var INVITE_OPEN = false;
+  var CURRENT = null;        /* 지금 띄워 둔 받은 신청 */
+  var DECLINED = {};         /* 거절한 코드(같은 신청을 다시 띄우지 않는다) */
+
   function gameUrl(id, params) {
-    var p = location.pathname;
-    var base = p;
+    var p = location.pathname, base;
     if (GAME_ID) {
       var i = p.indexOf('/' + GAME_ID + '/');
       base = i >= 0 ? p.slice(0, i + 1) : p.replace(/[^/]*$/, '');
@@ -570,42 +620,136 @@
     }
     return base + id + '/index.html' + (params || '');
   }
-  function go(url) {
-    try { location.href = url; } catch (e) { location.replace(url); }
+  function go(url) { try { location.href = url; } catch (e) { location.replace(url); } }
+
+  function endPending(html, ms) {
+    if (PENDING && PENDING.timer) clearTimeout(PENDING.timer);
+    if (PENDING && PENDING.rep) clearInterval(PENDING.rep);
+    PENDING = null;
+    var el = document.getElementById('gzWait');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+    if (html) toast(html, ms || 4000);
   }
-  function runInvite(m, quiet) {
-    var g = GAMES[m.game];
-    if (!g) return;
-    var url = gameUrl(m.game, '?r=' + encodeURIComponent(m.code));
-    if (quiet) { go(url); return; }
-    var d = toast('<span>' + g.icon + ' <b>' + esc((m.from && m.from.nick) || '친구') + '</b> 님이 <b>' + esc(g.name)
-      + '</b> 대전을 신청했어요!</span>'
-      + '<button class="gzbtn" type="button" id="gzYes">수락하고 입장</button>'
-      + '<button class="gzbtn" type="button" id="gzNo" style="background:rgba(255,255,255,.1);color:#cbd6ee">무시</button>', 20000);
-    $('#gzYes', d).addEventListener('click', function () {
-      jset(LS_ALERT, m);
-      if (!ME) { renameModal(true); return; }
-      runInvite(m, true);
+
+  function startPending(m) {
+    if (!ME) return;
+    endPending();
+    var g = GAMES[m.game] || { name: m.game, icon: '🎮' };
+    PENDING = { uid: m.uid, nick: m.nick, game: m.game, code: m.code, ts: Date.now() };
+    var d = document.createElement('div');
+    d.id = 'gzWait';
+    d.className = 'gzwait';
+    d.innerHTML = '<span class="gzwdot"></span>'
+      + '<span class="gzwtxt"><b>' + esc(m.nick) + '</b> 님의 수락을 기다리고 있어요'
+      + '<i>' + g.icon + ' ' + esc(g.name) + ' · 방 코드 <b>' + esc(m.code) + '</b></i></span>'
+      + '<button class="gzbtn" type="button" id="gzWaitNo">취소</button>';
+    document.body.appendChild(d);
+    $('#gzWaitNo', d).addEventListener('click', function () {
+      publish({ t: 'invite-cancel', to: m.uid, from: { uid: ME.uid, nick: ME.nick }, code: m.code });
+      endPending();
     });
-    $('#gzNo', d).addEventListener('click', function () {
-      if (d.parentNode) d.parentNode.removeChild(d);
-      publish({ t: 'invite-no', to: m.from && m.from.uid, from: { uid: ME ? ME.uid : '', nick: ME ? ME.nick : '' } });
-    });
+    PENDING.timer = setTimeout(function () {
+      if (!PENDING) return;
+      endPending('⏱ ' + esc(m.nick) + ' 님이 응답하지 않아 대전 신청을 닫았어요.', 4200);
+    }, INVITE_TTL);
+    /* 메시지가 한 번 유실될 수 있으니 수락이 올 때까지 몇 번 다시 보낸다 */
+    PENDING.rep = setInterval(function () {
+      if (!PENDING) return;
+      publish({ t: 'invite', to: PENDING.uid, from: { uid: ME.uid, nick: ME.nick }, game: PENDING.game, code: PENDING.code, ts: Date.now() });
+    }, 4000);
   }
-  function showInvite(m) {
-    if (!m.code || !GAMES[m.game]) return;
-    if (Date.now() - (m.ts || 0) > INVITE_TTL) return;
-    if (!ME) { jset(LS_ALERT, m); renameModal(true); return; }
-    runInvite(m, false);
-  }
+
   function inviteUser(uid, gameId) {
     var p = PEERS[uid], g = GAMES[gameId];
     if (!p || !g || !ME) return;
     if (p.st === 'playing') { toast('⚔️ ' + esc(p.nick) + ' 님은 지금 대전 중이에요.', 3000); return; }
+    if (PENDING) { toast('이미 ' + esc(PENDING.nick) + ' 님의 수락을 기다리고 있어요.', 3000); return; }
     var code = randCode(4);
     publish({ t: 'invite', to: uid, from: { uid: ME.uid, nick: ME.nick }, game: gameId, code: code, ts: Date.now() });
-    /* 보낸 사람은 그 코드로 방을 열고 기다린다 */
-    go(gameUrl(gameId, '?r=' + code + '&host=1'));
+    startPending({ uid: uid, nick: p.nick, game: gameId, code: code });
+  }
+
+  /* 신청을 받은 화면: 모달 팝업 */
+  function showInvite(m) {
+    if (!m.code || !GAMES[m.game]) return;
+    if (Date.now() - (m.ts || 0) > INVITE_TTL) return;
+    if (!ME) { jset(LS_ALERT, m); renameModal(true); return; }
+    var fromUid = m.from && m.from.uid;
+    if (DECLINED[m.code] && Date.now() - DECLINED[m.code] < 120000) return;
+    if (CURRENT && CURRENT.code === m.code && (CURRENT.from && CURRENT.from.uid) === fromUid) return;
+    for (var i = 0; i < INBOX.length; i++) {
+      if (INBOX[i].code === m.code && (INBOX[i].from && INBOX[i].from.uid) === fromUid) return;
+    }
+    INBOX.push(m);
+    if (!INVITE_OPEN) nextInvite();
+  }
+
+  function nextInvite() {
+    var old = document.getElementById('gzInvite');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    INVITE_OPEN = false;
+    var m = INBOX.shift();
+    if (!m) { CURRENT = null; return; }
+    INVITE_OPEN = true;
+    CURRENT = m;
+    var g = GAMES[m.game];
+    var nick = (m.from && m.from.nick) || '친구';
+    var w = document.createElement('div');
+    w.className = 'gzwrap';
+    w.id = 'gzInvite';
+    w.innerHTML = '<div class="gzcard">'
+      + '<div class="gzemoji">' + g.icon + '</div>'
+      + '<h3><b>' + esc(nick) + '</b> 님의 대전 신청</h3>'
+      + '<p><b>' + esc(g.name) + '</b> 한 판 하실래요?<br>참여를 누르면 두 사람 모두 같은 방으로 들어갑니다.<br>방 코드 <b>' + esc(m.code) + '</b></p>'
+      + '<button class="gzgo" type="button" id="gzJoin">참여</button>'
+      + '<button class="gzskip" type="button" id="gzDecline">거절</button>'
+      + '</div>';
+    document.body.appendChild(w);
+    $('#gzJoin', w).addEventListener('click', function () {
+      if (w.parentNode) w.parentNode.removeChild(w);
+      INVITE_OPEN = false; CURRENT = null;
+      publish({ t: 'invite-yes', to: m.from && m.from.uid, from: { uid: ME.uid, nick: ME.nick }, game: m.game, code: m.code });
+      INBOX = [];
+      go(gameUrl(m.game, '?r=' + encodeURIComponent(m.code)));
+    });
+    $('#gzDecline', w).addEventListener('click', function () {
+      if (w.parentNode) w.parentNode.removeChild(w);
+      INVITE_OPEN = false; CURRENT = null;
+      DECLINED[m.code] = Date.now();
+      publish({ t: 'invite-no', to: m.from && m.from.uid, from: { uid: ME.uid, nick: ME.nick }, code: m.code });
+      nextInvite();
+    });
+  }
+
+  /* 게임 고르기(포털 위쪽 전체 목록에서 이름을 눌렀을 때) */
+  function pickGame(uid) {
+    var p = PEERS[uid];
+    if (!p || !ME) return;
+    var old = document.getElementById('gzPick');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var rows = Object.keys(GAMES).map(function (id) {
+      var g = GAMES[id];
+      return '<button class="gzpickrow" type="button" data-gz-pick="' + id + '">'
+        + '<span class="gzpickico">' + g.icon + '</span><b>' + esc(g.name) + '</b><span class="gzpickgo">신청 →</span></button>';
+    }).join('');
+    var w = document.createElement('div');
+    w.className = 'gzwrap';
+    w.id = 'gzPick';
+    w.innerHTML = '<div class="gzcard" style="max-width:340px">'
+      + '<div class="gzemoji">⚔️</div>'
+      + '<h3><b>' + esc(p.nick) + '</b> 님과 한 판</h3>'
+      + '<p>어떤 게임으로 신청할까요?</p>'
+      + '<div class="gzpicklist">' + rows + '</div>'
+      + '<button class="gzskip" type="button" id="gzPickNo">닫기</button>'
+      + '</div>';
+    document.body.appendChild(w);
+    $$('[data-gz-pick]', w).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (w.parentNode) w.parentNode.removeChild(w);
+        inviteUser(uid, b.getAttribute('data-gz-pick'));
+      });
+    });
+    $('#gzPickNo', w).addEventListener('click', function () { if (w.parentNode) w.parentNode.removeChild(w); });
   }
 
   /* ── 시작 ───────────────────────────────────────────────── */
@@ -645,8 +789,7 @@
       var p = PEERS[uid];
       if (!ME) { renameModal(true); return; }
       if (!p) return;
-      var g = GAMES[game] || {};
-      if (!confirm(p.nick + ' 님에게 ' + (g.name || game) + ' 대전을 신청할까요?\n(신청하면 내 화면이 그 게임 방으로 넘어가 대기합니다)')) return;
+      if (!game) { pickGame(uid); return; }
       inviteUser(uid, game);
     });
     var rb = $('#gzRename');
