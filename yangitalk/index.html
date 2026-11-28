@@ -2472,13 +2472,10 @@ function gameUrlBase(base, code, host, nick, gid) {
   if (nick) out += '&name=' + encodeURIComponent(String(nick).slice(0, 8));
   return out;
 }
-function createGameInvite() {
-  var room = roomById(S.active); if (!room) return;
-  var g = gameById(S.selGame); if (!g) return;
+function sendGameInvite(room, g) {
   var code = randCode(4);
   var cap = gameCap(g);
   if (room.type === 'group') {
-    /* 단체방 — 정원제 모집 카드 */
     var m2 = {
       type: 'recruit', at: Date.now(),
       game: {
@@ -2491,10 +2488,7 @@ function createGameInvite() {
     /* 올린 사람은 바로 동의한 것으로 둔다 */
     m2.votes[S.me.uid] = { n: S.me.nick, at: Date.now(), on: true };
     sendMsg(room, m2);
-    closeSheet('sheetGame');
-    renderRoom(); scrollBottom(true);
-    toast('「' + g.name + '」 모집을 올렸어요 · 정원 ' + cap.max + '명 · 동의한 사람만 입장합니다', 3400);
-    return;
+    return m2;
   }
   var m = {
     type: 'game', at: Date.now(),
@@ -2505,9 +2499,21 @@ function createGameInvite() {
   };
   sendMsg(room, m);
   S.invite = { code: code, gameId: g.id, rid: room.rid, at: Date.now() };
+  return m;
+}
+function createGameInvite() {
+  var room = roomById(S.active); if (!room) return;
+  var g = gameById(S.selGame); if (!g) return;
+  var cap = gameCap(g);
+  var sent = sendGameInvite(room, g);
   closeSheet('sheetGame');
   renderRoom(); scrollBottom(true);
-  toast('「' + g.name + '」 초대를 보냈어요 · 상대가 [게임 참가]를 누르면 둘 다 바로 입장합니다', 3200);
+  if (room.type === 'group') {
+    toast('「' + g.name + '」 모집을 올렸어요 · 정원 ' + cap.max + '명 · 동의한 사람만 입장합니다', 3400);
+  } else {
+    toast('「' + g.name + '」 초대를 보냈어요 · 상대가 [게임 참가]를 누르면 둘 다 바로 입장합니다', 3200);
+  }
+  return sent;
 }
 function openGame(g, code, host) {
   if (!g) { toast('게임 정보를 찾지 못했어요'); return; }
@@ -3103,17 +3109,11 @@ function bindGlobal() {
       var room2 = roomById(S.active); if (!room2) return;
       var g2 = gameRefOf({ id: rj.getAttribute('data-rejoin') });
       if (!g2) return;
-      var code2 = randCode(4);
-      sendMsg(room2, {
-        type: 'game', at: Date.now(),
-        game: {
-          id: g2.id, name: g2.name, desc: g2.desc, players: g2.players || 2,
-          url: g2.url, urls: g2.urls, roomCode: code2, expiresAt: Date.now() + 30 * 60 * 1000
-        }
-      });
-      S.invite = { code: code2, gameId: g2.id, rid: room2.rid, at: Date.now() };
+      sendGameInvite(room2, g2);
       renderRoom(); scrollBottom(true);
-      toast('재대결 초대를 보냈어요 · [게임 참가] 한 번이면 다시 시작합니다', 3000);
+      toast(room2.type === 'group'
+        ? '재대결 모집을 올렸어요 · 동의한 사람만 입장합니다'
+        : '재대결 초대를 보냈어요 · [게임 참가] 한 번이면 다시 시작합니다', 3000);
       return;
     }
     var im = e.target.closest('[data-img]');
