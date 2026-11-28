@@ -1,0 +1,681 @@
+/* =============================================================================
+   gameZONE — 포털 공용 접속 표시 모듈 (portal_presence.js)
+   -----------------------------------------------------------------------------
+   포털(index.html)과 6종 게임 페이지가 함께 쓴다.
+
+   · 회원 정보 : localStorage('gamezone.profile.v1') — 같은 주소(origin) 안의
+                 포털·게임 페이지가 닉네임과 uid를 그대로 나눠 쓴다.
+   · 통신      : 공개 MQTT 브로커 4곳(MQTT 3.1.1 over WSS, 443) + BroadcastChannel.
+                 기존 게임들이 쓰는 방식과 같다. 외부 라이브러리는 쓰지 않는다.
+   · 하트비트  : 3초마다 { uid, nick, loc, st, ts } 를 보낸다.
+                 11초 넘게 소식이 없는 사람은 목록에서 뺀다(탭을 닫으면 즉시 bye).
+   · 상태      : st='online'(로비·대기) / st='playing'(상대와 대전 중)
+   · 초대      : 목록에서 사람을 눌러 [대전 신청] → 보낸 사람은 그 게임 방을 열고
+                 (?r=코드&host=1), 받은 사람이 수락하면 같은 방으로 들어간다(?r=코드).
+   ============================================================================= */
+(function (root) {
+  'use strict';
+  if (root.PortalPresence && root.PortalPresence.__gz) return;
+
+  var CFG = root.GZ_CFG || {};
+  var GAME_ID = CFG.game || '';
+  var IS_PORTAL = CFG.ui ? (CFG.ui === 'portal') : !GAME_ID;
+  var LOC = GAME_ID || 'portal';
+
+  var GAMES = {
+    matgo: { name: '한판 맞고', icon: '🎴', host: true },
+    jigsaw: { name: '한판 직소', icon: '🧩', host: true },
+    ladder: { name: '한판 사다리', icon: '🪜', host: true },
+    'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
+    match3: { name: 'Match3 낙하형', icon: '💎', host: true },
+    'match3-swap': { name: 'Match3 스왑형', icon: '💠', host: true }
+  };
+
+  var LS_KEY = 'gamezone.profile.v1';
+  var LS_ALERT = 'gamezone.inviteAlert.v1';
+  var BEAT_MS = 3000;
+  var DEAD_MS = 11000;
+  var TOPIC = 'gamezone/v1/cwclab1/presence';
+  var BROKERS = [
+    { name: 'TBMQ', url: 'wss://demo.tbmq.io/mqtt', user: 'demo' },
+    { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+    { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+    { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' }
+  ];
+  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+  /* ── 작은 도우미 ─────────────────────────────────────────── */
+  function $(s, r) { return (r || document).querySelector(s); }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function randCode(n) {
+    var s = '', buf = null;
+    try {
+      if (root.crypto && root.crypto.getRandomValues) { buf = new Uint32Array(n); root.crypto.getRandomValues(buf); }
+    } catch (e) { buf = null; }
+    for (var i = 0; i < n; i++) {
+      var v = buf ? buf[i] : Math.floor(Math.random() * 4294967296);
+      s += CODE_CHARS.charAt(v % CODE_CHARS.length);
+    }
+    return s;
+  }
+  function randUid() { return 'u' + randCode(4).toLowerCase() + randCode(8).toLowerCase(); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function jget(k) { var v = lsGet(k); if (!v) return null; try { return JSON.parse(v); } catch (e) { return null; } }
+  function jset(k, o) { return lsSet(k, JSON.stringify(o)); }
+  function visible(el) {
+    if (!el) return false;
+    if (el.classList && el.classList.contains('hidden')) return false;
+    try {
+      var st = getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') return false;
+    } catch (e) {}
+    return el.getClientRects().length > 0;
+  }
+
+  /* ── MQTT 3.1.1 over WebSocket (필요한 패킷만 직접 만든다) ───── */
+  var TD = (typeof TextDecoder !== 'undefined') ? new TextDecoder('utf-8') : null;
+  function utf8(s) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(s);
+    var out = [], e = unescape(encodeURIComponent(s));
+    for (var i = 0; i < e.length; i++) out.push(e.charCodeAt(i));
+    return out;
+  }
+  function mqStr(s) { var b = utf8(s); return [b.length >> 8, b.length & 255].concat(Array.prototype.slice.call(b)); }
+  function mqLen(n) { var o = []; do { var d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; }
+  function mqPkt(t, f, body) {
+    var rl = mqLen(body.length), out = new Uint8Array(1 + rl.length + body.length);
+    out[0] = (t << 4) | (f & 15); out.set(rl, 1); out.set(body, 1 + rl.length); return out;
+  }
+
+  function MqClient(opt) {
+    this.opt = opt; this.ws = null; this.buf = new Uint8Array(0);
+    this.ready = false; this.pid = 1; this.waiters = {}; this.ka = null; this.dead = false;
+  }
+  MqClient.prototype.connect = function () {
+    var self = this, o = this.opt;
+    if (self.dead) return Promise.reject(new Error('dead'));
+    return new Promise(function (resolve, reject) {
+      var settled = false, ws;
+      var timer = setTimeout(function () {
+        if (settled) return; settled = true;
+        try { ws && ws.close(); } catch (e) {}
+        reject(new Error('timeout'));
+      }, 7000);
+      try { ws = new WebSocket(o.url, 'mqtt'); } catch (e) { clearTimeout(timer); reject(e); return; }
+      self.ws = ws;
+      try { ws.binaryType = 'arraybuffer'; } catch (e) {}
+      ws.onopen = function () {
+        try {
+          var flags = 2 | (o.user ? 0x80 : 0);
+          var body = [0, 4, 77, 81, 84, 84, 4, flags, 0, 45].concat(mqStr(o.clientId));
+          if (o.user) body = body.concat(mqStr(o.user));
+          ws.send(mqPkt(1, 0, body));
+        } catch (e) { if (!settled) { settled = true; clearTimeout(timer); reject(e); } }
+      };
+      ws.onmessage = function (ev) { self.feed(ev.data); };
+      ws.onerror = function () { if (!settled) { settled = true; clearTimeout(timer); reject(new Error('error')); } };
+      ws.onclose = function () {
+        self.ready = false; self.stopKa();
+        if (!settled) { settled = true; clearTimeout(timer); reject(new Error('closed')); }
+        else if (o.onClose) o.onClose();
+      };
+      self._connack = function (code) {
+        if (code === 0) { self.ready = true; settled = true; clearTimeout(timer); self.startKa(); resolve(true); }
+        else { settled = true; clearTimeout(timer); reject(new Error('refused' + code)); }
+      };
+    });
+  };
+  MqClient.prototype.subscribe = function (topic) {
+    var self = this;
+    return new Promise(function (resolve, reject) {
+      if (!self.ready || !self.ws) return reject(new Error('not ready'));
+      var id = self.pid++; if (self.pid > 60000) self.pid = 1;
+      self.waiters[id] = { resolve: resolve, reject: reject };
+      try { self.ws.send(mqPkt(8, 2, [id >> 8, id & 255].concat(mqStr(topic)).concat([0]))); }
+      catch (e) { delete self.waiters[id]; return reject(e); }
+      setTimeout(function () { if (self.waiters[id]) { delete self.waiters[id]; reject(new Error('suback')); } }, 7000);
+    });
+  };
+  MqClient.prototype.publish = function (topic, text) {
+    if (!this.ready || !this.ws || this.ws.readyState !== 1) return false;
+    try { this.ws.send(mqPkt(3, 0, mqStr(topic).concat(Array.prototype.slice.call(utf8(text))))); return true; }
+    catch (e) { return false; }
+  };
+  MqClient.prototype.startKa = function () {
+    var self = this; this.stopKa();
+    this.ka = setInterval(function () {
+      if (self.ready && self.ws && self.ws.readyState === 1) { try { self.ws.send(new Uint8Array([0xc0, 0])); } catch (e) {} }
+    }, 22000);
+  };
+  MqClient.prototype.stopKa = function () { if (this.ka) { clearInterval(this.ka); this.ka = null; } };
+  MqClient.prototype.feed = function (data) {
+    var chunk;
+    if (typeof data === 'string') chunk = new Uint8Array(utf8(data));
+    else if (data && data.byteLength != null) chunk = new Uint8Array(data);
+    else return;
+    if (this.buf.length) {
+      var m = new Uint8Array(this.buf.length + chunk.length);
+      m.set(this.buf, 0); m.set(chunk, this.buf.length); this.buf = m;
+    } else this.buf = chunk;
+    var off = 0;
+    while (this.buf.length - off >= 2) {
+      var mult = 1, len = 0, i = off + 1, ok = false;
+      for (var k = 0; k < 4 && i < this.buf.length; k++) {
+        var d = this.buf[i++]; len += (d & 127) * mult; mult *= 128;
+        if ((d & 128) === 0) { ok = true; break; }
+      }
+      if (!ok || this.buf.length < i + len) break;
+      var type = this.buf[off] >> 4, body = this.buf.subarray(i, i + len);
+      off = i + len; this.packet(type, body);
+    }
+    if (off > 0) this.buf = this.buf.slice(off);
+  };
+  MqClient.prototype.packet = function (type, body) {
+    if (type === 2) { var c = body.length > 1 ? body[1] : 255, f = this._connack; this._connack = null; if (f) f(c); return; }
+    if (type === 9) {
+      var id = (body[0] << 8) | body[1], w = this.waiters[id]; if (!w) return;
+      delete this.waiters[id];
+      if (body[2] === 128) w.reject(new Error('subfail')); else w.resolve(true);
+      return;
+    }
+    if (type === 3) {
+      if (body.length < 2) return;
+      var tl = (body[0] << 8) | body[1]; if (body.length < 2 + tl) return;
+      var topic = '', text = '';
+      try {
+        topic = TD ? TD.decode(body.subarray(2, 2 + tl)) : decodeURIComponent(escape(String.fromCharCode.apply(null, body.subarray(2, 2 + tl))));
+        text = TD ? TD.decode(body.subarray(2 + tl)) : decodeURIComponent(escape(String.fromCharCode.apply(null, body.subarray(2 + tl))));
+      } catch (e) { return; }
+      if (text && this.opt.onMsg) this.opt.onMsg(topic, text);
+    }
+  };
+  MqClient.prototype.close = function () { this.dead = true; this.ready = false; this.stopKa(); try { this.ws && this.ws.close(); } catch (e) {} this.ws = null; };
+
+  /* ── 버스(브로커 4곳 + 같은 브라우저 탭) ─────────────────── */
+  var Bus = {
+    clients: [], started: false, bc: null, name: 'gamezone-presence-v1',
+    join: function () {
+      var self = this;
+      if (self.started) return; self.started = true;
+      if (typeof BroadcastChannel === 'function') {
+        try {
+          self.bc = new BroadcastChannel(self.name);
+          self.bc.onmessage = function (ev) { var d = ev.data; if (d && d.x) onText(d.x); };
+        } catch (e) { self.bc = null; }
+      }
+      self.clients = BROKERS.map(function (b, i) {
+        var c = new MqClient({
+          url: b.url, user: b.user || '',
+          clientId: 'gz' + (ME ? ME.uid.slice(-5) : randCode(5)) + i + randCode(3),
+          onMsg: function (topic, text) { if (topic === TOPIC) onText(text); },
+          onClose: function () { setTimeout(function () { try { self.revive(c); } catch (e) {} }, 2500); }
+        });
+        c.bi = i;
+        self.up(c);
+        return c;
+      });
+      setTimeout(function () { publish('who'); }, 900);
+      setInterval(function () { self.clients.forEach(function (c) { if (!c.ready) self.revive(c); }); }, 12000);
+    },
+    up: function (c) {
+      var self = this;
+      c.connect().then(function () {
+        c.subscribe(TOPIC).catch(function () {});
+        self.flush();
+      }, function () { c.dead = false; setTimeout(function () { self.up(c); }, 8000); });
+    },
+    revive: function (c) {
+      if (c.ready) return;
+      if (c.ws && c.ws.readyState === 1) return;
+      try { c.close(); } catch (e) {}
+      c.dead = false; c.ws = null; c.buf = new Uint8Array(0);
+      this.up(c);
+    },
+    pub: function (obj) {
+      var text = JSON.stringify(obj);
+      var n = 0;
+      this.clients.forEach(function (c) { if (c.ready && c.publish(TOPIC, text)) n++; });
+      if (this.bc) { try { this.bc.postMessage({ x: text }); n++; } catch (e) {} }
+      return n;
+    },
+    queue: [],
+    later: function (obj) { this.queue.push(obj); if (this.queue.length > 30) this.queue.shift(); },
+    flush: function () { var q = this.queue; this.queue = []; for (var i = 0; i < q.length; i++) this.pub(q[i]); },
+    ready: function () { return this.clients.filter(function (c) { return c.ready; }).length; }
+  };
+
+  /* ── 회원 정보 ──────────────────────────────────────────── */
+  var ME = jget(LS_KEY);
+  if (ME && (!ME.uid || !ME.nick)) ME = null;
+  var STATUS = 'online';
+  var PEERS = {};       /* uid -> { uid, nick, loc, st, ts, seen } */
+  var STATUS_LOCK = 0;  /* setStatus() 로 직접 지정한 시각 */
+
+  function saveMe() { jset(LS_KEY, ME); }
+  function cleanNick(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 10);
+  }
+
+  /* ── 메시지 처리 ────────────────────────────────────────── */
+  function onText(text) {
+    var m = null;
+    try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || !m.t) return;
+
+    if (m.t === 'beat' || m.t === 'hi') {
+      if (!m.uid) return;
+      if (ME && m.uid === ME.uid) return;        /* 내가 보낸 것이 되돌아온 것 */
+      var p = PEERS[m.uid] || {};
+      p.uid = m.uid;
+      p.nick = cleanNick(m.nick) || '이름없음';
+      p.loc = m.loc || 'portal';
+      p.st = m.st === 'playing' ? 'playing' : 'online';
+      p.ts = m.ts || Date.now();
+      p.seen = Date.now();
+      PEERS[m.uid] = p;
+      paint();
+      return;
+    }
+    if (m.t === 'bye') {
+      if (m.uid && PEERS[m.uid]) { delete PEERS[m.uid]; paint(); }
+      return;
+    }
+    if (m.t === 'who') { if (ME) sendBeat(); return; }
+    if (m.t === 'invite') {
+      if (!ME || m.to !== ME.uid) return;
+      showInvite(m);
+      return;
+    }
+    if (m.t === 'invite-no') {
+      if (!ME || m.to !== ME.uid) return;
+      toast((m.from && m.from.nick ? m.from.nick + ' 님' : '상대') + '이(가) 지금은 어렵다고 해요.', 3200);
+      return;
+    }
+  }
+
+  function publish(obj) {
+    var n = Bus.pub(obj);
+    if (!n) Bus.later(obj);
+    return n;
+  }
+  function sendBeat() {
+    if (!ME) return;
+    publish({ t: 'beat', uid: ME.uid, nick: ME.nick, loc: LOC, st: STATUS, ts: Date.now() });
+  }
+
+  /* ── 상태 감지(게임 페이지) ─────────────────────────────── */
+  function txt(el) { return el ? String(el.textContent || '') : ''; }
+
+  var RULES = {
+    matgo: function () {
+      /* 온라인 판이 시작되면 oppBal 이 '온라인 대전'으로 바뀐다 */
+      return /온라인/.test(txt($('#oppBal')));
+    },
+    jigsaw: function () {
+      var h = $('#olRoomHint');
+      if (!visible(h)) return false;
+      /* 방장: '시작을 누르면…'(상대 입장) · 참가자: '방장이 시작하면…' */
+      return /시작을 누르면|방장이 시작하면/.test(txt(h));
+    },
+    ladder: function () {
+      return visible($('#scr-play'));
+    },
+    'block-duel': function () {
+      var g = $('#gameScreen');
+      return !!g && visible(g) && g.classList.contains('onlineMode');
+    },
+    match3: function () {
+      var b = $('#netBadge');
+      if (b && visible(b) && /연결됨/.test(txt(b))) return true;
+      var p = $('#netPill');
+      return !!p && visible(p) && /연결됨/.test(txt(p));
+    },
+    'match3-swap': function () {
+      var b = $('#netBadge');
+      if (b && visible(b) && /연결됨/.test(txt(b))) return true;
+      var p = $('#netPill');
+      return !!p && visible(p) && /연결됨/.test(txt(p));
+    }
+  };
+
+  function detectPlaying() {
+    if (!GAME_ID) return false;
+    var f = RULES[GAME_ID];
+    if (!f) return false;
+    try { return !!f(); } catch (e) { return false; }
+  }
+
+  function tickStatus() {
+    if (Date.now() - STATUS_LOCK < 4000) return;      /* setStatus() 우선 */
+    var st = detectPlaying() ? 'playing' : 'online';
+    if (st !== STATUS) { STATUS = st; sendBeat(); }
+  }
+
+  /* ── 화면 그리기 ────────────────────────────────────────── */
+  function nick2(p) {
+    /* 같은 닉네임이 둘이면 뒤 두 글자로 구분한다 */
+    var n = p.nick, dup = false;
+    for (var k in PEERS) {
+      if (k !== p.uid && PEERS[k].nick === n) { dup = true; break; }
+    }
+    return dup ? n + '·' + String(p.uid).slice(-2) : n;
+  }
+
+  function peopleIn(loc) {
+    var a = [];
+    for (var k in PEERS) {
+      var p = PEERS[k];
+      if (loc && p.loc !== loc) continue;
+      a.push(p);
+    }
+    a.sort(function (x, y) {
+      if (x.st !== y.st) return x.st === 'playing' ? -1 : 1;
+      return String(x.nick).localeCompare(String(y.nick));
+    });
+    return a;
+  }
+
+  function chip(p, clickable) {
+    var g = GAMES[p.loc];
+    var play = p.st === 'playing';
+    var tag = play ? '⚔️ 대전 중' : '🟢 접속 중';
+    var where = (!IS_PORTAL || p.loc !== 'portal') && g ? ' · ' + esc(g.name) : '';
+    var cls = 'gzchip' + (play ? ' playing' : '') + (clickable && !play ? ' act' : '');
+    var label = '<b>' + esc(nick2(p)) + '</b><span>' + tag + where + '</span>';
+    if (clickable && !play) {
+      return '<button type="button" class="' + cls + '" data-gz-invite="' + esc(p.uid) + '" data-gz-game="' + esc(p.loc) + '" title="' + esc(p.nick) + ' 님에게 대전 신청">' + label + '</button>';
+    }
+    return '<span class="' + cls + '">' + label + '</span>';
+  }
+
+  function countLine(list) {
+    var play = 0;
+    for (var i = 0; i < list.length; i++) if (list[i].st === 'playing') play++;
+    var on = list.length - play;
+    var bits = [];
+    if (on) bits.push('🟢 접속 중 ' + on + '명');
+    if (play) bits.push('⚔️ 대전 중 ' + play + '명');
+    return bits.join(' · ');
+  }
+
+  var LAST_HTML = {};
+  function paint() {
+    if (!IS_PORTAL) return;
+    $$('[data-gz-who]').forEach(function (box) {
+      var loc = box.getAttribute('data-gz-who');
+      var list = loc === 'all' ? peopleIn(null) : peopleIn(loc);
+      if (!list.length) {
+        box.hidden = true;
+        if (LAST_HTML[loc]) { box.innerHTML = ''; LAST_HTML[loc] = ''; }
+        return;
+      }
+      var html = '';
+      if (loc === 'all') html += '<span class="gzcount">' + countLine(list) + '</span>';
+      html += list.map(function (p) { return chip(p, loc !== 'all' && p.loc === loc); }).join('');
+      if (LAST_HTML[loc] !== html) { box.innerHTML = html; LAST_HTML[loc] = html; }
+      box.hidden = false;
+    });
+    var me = $('#gzNick');
+    if (me) me.textContent = ME ? ME.nick : '';
+    var bar = $('#gzMe');
+    if (bar) bar.hidden = !ME;
+    var sub = $('#gzSub');
+    if (sub && ME) {
+      var other = peopleIn(null).length;
+      sub.textContent = other ? '나 말고 ' + other + '명 접속 중' : '혼자 접속 중 — 친구에게 링크를 보내 보세요';
+    }
+    var ava = $('#gzAva');
+    if (ava && ME) ava.textContent = ME.nick.slice(0, 1).toUpperCase();
+  }
+
+  /* ── 스타일·모달·토스트 ─────────────────────────────────── */
+  var CSS = ''
+    + '.gzchip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;font-weight:700;'
+    + 'color:#dbe6ff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);'
+    + 'border-radius:999px;padding:5px 10px;line-height:1;text-decoration:none}'
+    + '.gzchip b{font-weight:800}'
+    + '.gzchip span{font-size:11px;font-weight:700;color:#9fb0d6}'
+    + '.gzchip.playing{background:rgba(255,138,92,.16);border-color:rgba(255,138,92,.45)}'
+    + '.gzchip.playing span{color:#ffbfa0}'
+    + '.gzchip.act{cursor:pointer}'
+    + '.gzchip.act:hover{background:rgba(255,203,77,.18);border-color:rgba(255,203,77,.5)}'
+    + '.gzwho{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'
+    + '.card>.gzwho{position:relative;z-index:4}'
+    + '.gzcount{font-size:11.5px;font-weight:800;color:#8b9ac0;margin-right:2px}'
+    + '.gzsect{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:16px;'
+    + 'background:linear-gradient(150deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),linear-gradient(180deg,#141c2e,#101728);'
+    + 'border:1px solid rgba(255,255,255,.09)}'
+    + '.gzsect[hidden]{display:none}'
+    + '.gzme{display:flex;align-items:center;gap:10px;flex-wrap:wrap}'
+    + '.gzava{width:36px;height:36px;flex:0 0 auto;border-radius:12px;display:grid;place-items:center;font-size:15px;font-weight:900;'
+    + 'color:#0a0d15;background:linear-gradient(140deg,#ffcb4d,#ffe9a8)}'
+    + '.gzmetxt{min-width:0;flex:1 1 120px;display:flex;flex-direction:column;gap:2px}'
+    + '.gzmetxt b{font-size:14px}'
+    + '.gzmetxt span{font-size:11.5px;color:#9aa6c4}'
+    + '.gzbtn{font:inherit;font-size:11.5px;font-weight:800;color:#dbe6ff;background:rgba(255,255,255,.08);'
+    + 'border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:6px 10px;cursor:pointer}'
+    + '.gzbtn:hover{background:rgba(255,255,255,.16)}'
+    + '.gzwrap{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;'
+    + 'padding:20px;background:rgba(4,7,14,.72);backdrop-filter:blur(6px)}'
+    + '.gzwrap[hidden]{display:none}'
+    + '.gzcard{width:100%;max-width:360px;border-radius:22px;padding:22px 20px 18px;text-align:center;'
+    + 'background:linear-gradient(160deg,#1b2540,#121a2b);border:1px solid rgba(255,255,255,.14);'
+    + 'box-shadow:0 24px 60px rgba(0,0,0,.6)}'
+    + '.gzcard .gzemoji{font-size:34px;line-height:1}'
+    + '.gzcard h3{margin:10px 0 4px;font-size:19px;font-weight:900;letter-spacing:-.01em;color:#eef2ff}'
+    + '.gzcard p{margin:0 0 14px;font-size:12.5px;line-height:1.6;color:#9aa6c4}'
+    + '.gzinput{width:100%;box-sizing:border-box;font:inherit;font-size:16px;font-weight:800;text-align:center;color:#eef2ff;'
+    + 'background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:13px 12px;outline:none}'
+    + '.gzinput:focus{border-color:#ffcb4d;box-shadow:0 0 0 3px rgba(255,203,77,.18)}'
+    + '.gzgo{width:100%;margin-top:12px;font:inherit;font-size:15px;font-weight:900;color:#0a0d15;border:0;border-radius:14px;'
+    + 'padding:13px;cursor:pointer;background:linear-gradient(140deg,#ffcb4d,#ffe9a8)}'
+    + '.gzgo:active{transform:scale(.99)}'
+    + '.gzerr{min-height:16px;margin-top:8px;font-size:11.5px;font-weight:700;color:#ff9a9a}'
+    + '.gztoast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:2147483100;'
+    + 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,520px);'
+    + 'padding:11px 14px;border-radius:16px;font-size:13px;font-weight:700;color:#eef2ff;'
+    + 'background:linear-gradient(160deg,#243050,#161f33);border:1px solid rgba(255,203,77,.5);'
+    + 'box-shadow:0 16px 40px rgba(0,0,0,.55)}'
+    + '.gztoast .gzbtn{background:linear-gradient(140deg,#ffcb4d,#ffe9a8);color:#0a0d15;border:0}'
+    + '.gztoast.gwarn{border-color:rgba(255,138,92,.5)}';
+
+  function injectCss() {
+    if (document.getElementById('gzStyle')) return;
+    var st = document.createElement('style');
+    st.id = 'gzStyle';
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  var toastT = null;
+  function toast(html, ms) {
+    var old = document.getElementById('gzToast');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var d = document.createElement('div');
+    d.id = 'gzToast';
+    d.className = 'gztoast';
+    d.innerHTML = html;
+    document.body.appendChild(d);
+    if (toastT) clearTimeout(toastT);
+    toastT = setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, ms || 4200);
+    return d;
+  }
+
+  function renameModal(first) {
+    injectCss();
+    var w = document.createElement('div');
+    w.className = 'gzwrap';
+    w.id = 'gzModal';
+    w.innerHTML = ''
+      + '<div class="gzcard">'
+      + '<div class="gzemoji">🎮</div>'
+      + '<h3>' + (first ? '닉네임을 정해 주세요' : '닉네임 바꾸기') + '</h3>'
+      + '<p>' + (first ? '가입은 이 한 칸이면 끝이에요.<br>포털에 들어오면 친구들이 누가 접속 중인지 볼 수 있어요.'
+        : '포털과 게임에서 이 이름으로 보여요.') + '</p>'
+      + '<input class="gzinput" id="gzNickIn" maxlength="10" placeholder="예: 석호" autocomplete="off">'
+      + '<div class="gzerr" id="gzErr"></div>'
+      + '<button class="gzgo" id="gzNickGo" type="button">' + (first ? '시작하기' : '저장') + '</button>'
+      + '</div>';
+    document.body.appendChild(w);
+    var inp = $('#gzNickIn', w), err = $('#gzErr', w);
+    if (ME) inp.value = ME.nick;
+    setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+
+    function submit() {
+      var v = cleanNick(inp.value);
+      if (v.length < 2) { err.textContent = '두 글자 이상으로 적어 주세요.'; inp.focus(); return; }
+      if (ME) {
+        ME.nick = v; saveMe(); sendBeat(); paint();
+      } else {
+        ME = { uid: randUid(), nick: v, since: Date.now() };
+        saveMe(); startPresence(); paint();
+        var pend = jget(LS_ALERT);
+        if (pend) { lsDel(LS_ALERT); runInvite(pend, true); }
+      }
+      if (w.parentNode) w.parentNode.removeChild(w);
+    }
+    $('#gzNickGo', w).addEventListener('click', submit);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  }
+
+  /* ── 초대 ───────────────────────────────────────────────── */
+  var INVITE_TTL = 90000;
+  function gameUrl(id, params) {
+    var p = location.pathname;
+    var base = p;
+    if (GAME_ID) {
+      var i = p.indexOf('/' + GAME_ID + '/');
+      base = i >= 0 ? p.slice(0, i + 1) : p.replace(/[^/]*$/, '');
+    } else {
+      base = p.replace(/[^/]*$/, '');
+    }
+    return base + id + '/index.html' + (params || '');
+  }
+  function go(url) {
+    try { location.href = url; } catch (e) { location.replace(url); }
+  }
+  function runInvite(m, quiet) {
+    var g = GAMES[m.game];
+    if (!g) return;
+    var url = gameUrl(m.game, '?r=' + encodeURIComponent(m.code));
+    if (quiet) { go(url); return; }
+    var d = toast('<span>' + g.icon + ' <b>' + esc((m.from && m.from.nick) || '친구') + '</b> 님이 <b>' + esc(g.name)
+      + '</b> 대전을 신청했어요!</span>'
+      + '<button class="gzbtn" type="button" id="gzYes">수락하고 입장</button>'
+      + '<button class="gzbtn" type="button" id="gzNo" style="background:rgba(255,255,255,.1);color:#cbd6ee">무시</button>', 20000);
+    $('#gzYes', d).addEventListener('click', function () {
+      jset(LS_ALERT, m);
+      if (!ME) { renameModal(true); return; }
+      runInvite(m, true);
+    });
+    $('#gzNo', d).addEventListener('click', function () {
+      if (d.parentNode) d.parentNode.removeChild(d);
+      publish({ t: 'invite-no', to: m.from && m.from.uid, from: { uid: ME ? ME.uid : '', nick: ME ? ME.nick : '' } });
+    });
+  }
+  function showInvite(m) {
+    if (!m.code || !GAMES[m.game]) return;
+    if (Date.now() - (m.ts || 0) > INVITE_TTL) return;
+    if (!ME) { jset(LS_ALERT, m); renameModal(true); return; }
+    runInvite(m, false);
+  }
+  function inviteUser(uid, gameId) {
+    var p = PEERS[uid], g = GAMES[gameId];
+    if (!p || !g || !ME) return;
+    if (p.st === 'playing') { toast('⚔️ ' + esc(p.nick) + ' 님은 지금 대전 중이에요.', 3000); return; }
+    var code = randCode(4);
+    publish({ t: 'invite', to: uid, from: { uid: ME.uid, nick: ME.nick }, game: gameId, code: code, ts: Date.now() });
+    /* 보낸 사람은 그 코드로 방을 열고 기다린다 */
+    go(gameUrl(gameId, '?r=' + code + '&host=1'));
+  }
+
+  /* ── 시작 ───────────────────────────────────────────────── */
+  function startPresence() {
+    if (!ME) return;
+    Bus.join();
+    sendBeat();
+    setTimeout(sendBeat, 700);
+    setTimeout(sendBeat, 2000);
+    setInterval(sendBeat, BEAT_MS);
+    setInterval(function () {
+      var now = Date.now(), changed = false;
+      for (var k in PEERS) {
+        if (now - (PEERS[k].seen || 0) > DEAD_MS) { delete PEERS[k]; changed = true; }
+      }
+      if (changed) paint();
+    }, BEAT_MS);
+    if (GAME_ID) setInterval(tickStatus, 1500);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { sendBeat(); tickStatus(); }
+    });
+    root.addEventListener('pagehide', function () { publish({ t: 'bye', uid: ME.uid }); });
+    root.addEventListener('focus', function () { sendBeat(); });
+    root.addEventListener('online', function () { sendBeat(); });
+  }
+
+  function wirePortal() {
+    injectCss();
+    if (!ME) { renameModal(true); }
+    else { paint(); }
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-gz-invite]') : null;
+      if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      var uid = t.getAttribute('data-gz-invite');
+      var game = t.getAttribute('data-gz-game');
+      var p = PEERS[uid];
+      if (!ME) { renameModal(true); return; }
+      if (!p) return;
+      var g = GAMES[game] || {};
+      if (!confirm(p.nick + ' 님에게 ' + (g.name || game) + ' 대전을 신청할까요?\n(신청하면 내 화면이 그 게임 방으로 넘어가 대기합니다)')) return;
+      inviteUser(uid, game);
+    });
+    var rb = $('#gzRename');
+    if (rb) rb.addEventListener('click', function () { renameModal(false); });
+    var lb = $('#gzLogout');
+    if (lb) lb.addEventListener('click', function () {
+      if (!confirm('로그아웃하면 이 기기에서 닉네임이 지워져요. 계속할까요?')) return;
+      publish({ t: 'bye', uid: ME.uid });
+      lsDel(LS_KEY); lsDel(LS_ALERT);
+      setTimeout(function () { location.reload(); }, 120);
+    });
+  }
+
+  /* 게임 페이지에서도 초대 토스트는 받을 수 있게 문서 클릭 위임은 걸지 않는다 */
+  injectCss();
+  if (IS_PORTAL) wirePortal();
+  if (ME) startPresence();
+
+  root.PortalPresence = {
+    __gz: 1,
+    version: 1,
+    me: function () { return ME; },
+    peers: function () { return peopleIn(null); },
+    setStatus: function (st) {
+      STATUS = st === 'playing' ? 'playing' : 'online';
+      STATUS_LOCK = Date.now();
+      sendBeat();
+      paint();
+    },
+    status: function () { return STATUS; },
+    refresh: sendBeat,
+    invite: inviteUser,
+    gameUrl: gameUrl,
+    login: function (nick) {
+      if (ME) return ME;
+      var v = cleanNick(nick);
+      if (v.length < 2) return null;
+      ME = { uid: randUid(), nick: v, since: Date.now() };
+      saveMe(); startPresence(); paint();
+      if (IS_PORTAL) { var w = $('#gzModal'); if (w && w.parentNode) w.parentNode.removeChild(w); }
+      return ME;
+    }
+  };
+})(window);
