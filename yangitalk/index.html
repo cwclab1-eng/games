@@ -1372,7 +1372,7 @@ function ensureFriend(u) {
    앱이 열려 있는 동안 3초마다 내 코드 주제(p/<내코드>)로 하트비트를 보낸다.
    친구는 그 주제를 구독해 두었다가 12초 넘게 소식이 없으면 미접속으로 본다. */
 var PRESENCE_MS = 3000;
-var PRESENCE_TIMEOUT = 12000;
+var PRESENCE_TIMEOUT = 20000;
 var presenceRenderT = 0;
 function schedulePresenceRender() {
   if (presenceRenderT) return;
@@ -1415,6 +1415,9 @@ function startPresence() {
   };
   beat();
   setInterval(beat, PRESENCE_MS);
+  /* 화면으로 돌아오거나 다시 보이면 바로 한 번 더 알린다 */
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) beat(); });
+  window.addEventListener('focus', function () { beat(); });
   /* 경과 시간이 바뀌는 것만 가볍게 다시 칠한다 */
   setInterval(function () { if (S.active) updateRoomPresence(); }, 5000);
   S.friends.forEach(watchPresence);
@@ -1643,7 +1646,8 @@ function onRoomMsg(code, p) {
     if (S.invite && S.invite.code === p.roomCode && gj) {
       openGame(gj, p.roomCode, true);
       toast((p.by.nick || '상대') + ' 님이 「' + gj.name + '」에 들어왔어요 — 함께 입장합니다', 3000);
-    } else if (!S.overlay || S.overlay.code !== p.roomCode) {
+    } else if (room.type === 'direct' && (!S.overlay || S.overlay.code !== p.roomCode)) {
+      /* 1:1 방에서만 알린다 — 단체방은 모집 카드로 안내한다 */
       toast((p.by.nick || '상대') + ' 님이 「' + ((p.game && p.game.name) || '게임') + '」에 들어오려 합니다 — [게임 참가]를 눌러 주세요', 4200);
     }
     return;
@@ -2323,6 +2327,14 @@ function escapeText(t) {
     return '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>';
   });
 }
+function recruitSub(g, st) {
+  var cap = (st.min < st.max ? (st.min + '~' + st.max + '인') : (st.max + '인'));
+  var d = String(g.desc || '');
+  /* desc 에 이미 인원이 들어 있으면 두 번 쓰지 않는다 ("2~6인 · 2~6인 · 사다리타기") */
+  if (!d) return cap;
+  if (/\d+\s*[~-]\s*\d+\s*인|\d+\s*인/.test(d)) return d;
+  return cap + ' · ' + d;
+}
 function recruitCardHTML(room, m) {
   var g = m.game || {};
   var st = recruitState(m);
@@ -2330,8 +2342,7 @@ function recruitCardHTML(room, m) {
   var names = st.yes.map(function (x) { return esc(x.nick); }).join(' · ');
   var h = '<div class="gcard recruit' + (m.started ? ' started' : '') + '">';
   h += '<div class="gh"><div class="thumb">' + gameThumb(g.id) + '</div>' +
-    '<div><b>' + esc(g.name || '게임') + '</b><small>' +
-    (st.min < st.max ? (st.min + '~' + st.max + '인') : (st.max + '인')) + ' · ' + esc(g.desc || '') + '</small></div></div>';
+    '<div><b>' + esc(g.name || '게임') + '</b><small>' + esc(recruitSub(g, st)) + '</small></div></div>';
   h += '<div class="rc-count">현재 ' + st.count + ' / 정원 ' + st.max + '명' +
     (st.full ? '<span class="full">정원 마감</span>' : '') + '</div>';
   h += '<div class="rc-people">' + (names ? '🟢 <b>' + names + '</b> 동의' : '<span class="none">아직 동의한 사람이 없어요</span>') + '</div>';
