@@ -308,7 +308,7 @@
       var gp = PENDING.game, cdp = PENDING.code, nk = PENDING.nick;
       endPending();
       toast('🤝 ' + esc(nk) + ' 님이 참여했어요 — 방으로 들어갑니다.', 2500);
-      go(gameUrl(gp, '?r=' + encodeURIComponent(cdp) + '&host=1'));
+      go(enterUrl(gp, cdp, true));
       return;
     }
     if (m.t === 'invite-no') {
@@ -622,6 +622,17 @@
   }
   function go(url) { try { location.href = url; } catch (e) { location.replace(url); } }
 
+  /* 같은 방으로 들어가는 주소 — 게임별 자동 입장 파라미터까지 붙인다
+     · host=1 : 이 4자리 코드로 방장이 된다(참가자는 없이 입장)
+     · name=  : 게임 안의 닉네임칸을 포털 닉네임으로 채운다(한판 사다리는 이름이 없으면 방을 안 연다)
+     · auto=1 : 한판 사다리에서 이름 적고 누를 필요 없이 바로 입장 */
+  function enterUrl(game, code, asHost) {
+    var u = gameUrl(game, '?r=' + encodeURIComponent(code) + (asHost ? '&host=1' : ''));
+    if (ME && ME.nick) u += '&name=' + encodeURIComponent(ME.nick);
+    if (game === 'ladder') u += '&auto=1';
+    return u;
+  }
+
   function endPending(html, ms) {
     if (PENDING && PENDING.timer) clearTimeout(PENDING.timer);
     if (PENDING && PENDING.rep) clearInterval(PENDING.rep);
@@ -710,7 +721,7 @@
       INVITE_OPEN = false; CURRENT = null;
       publish({ t: 'invite-yes', to: m.from && m.from.uid, from: { uid: ME.uid, nick: ME.nick }, game: m.game, code: m.code });
       INBOX = [];
-      go(gameUrl(m.game, '?r=' + encodeURIComponent(m.code)));
+      go(enterUrl(m.game, m.code, false));
     });
     $('#gzDecline', w).addEventListener('click', function () {
       if (w.parentNode) w.parentNode.removeChild(w);
