@@ -769,11 +769,16 @@
     if (!ME || !ME.nick) return;
     ['nickInput', 'inName', 'olName'].forEach(function (id) {
       var el = document.getElementById(id);
-      if (el && 'value' in el && !String(el.value || '').trim()) {
-        el.value = ME.nick;
-        try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-      }
+      if (!el || !('value' in el)) return;
+      var v = String(el.value || '').trim();
+      if (v && v !== '플레이어' && v !== '친구') return;   /* 게임 기본값이면 포털 닉네임으로 */
+      el.value = ME.nick;
+      try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
     });
+    /* 게임이 자기 저장소에 기본값을 넣어 두는 경우 */
+    try {
+      if (localStorage.getItem('blockduel.nick') === '플레이어') localStorage.setItem('blockduel.nick', ME.nick);
+    } catch (e) {}
     /* 게임이 자기 저장소에서 이름을 읽는 경우 (한판 맞고) — 이미 정한 이름은 건드리지 않는다 */
     if (GAME_ID === 'matgo') {
       try { if (!localStorage.getItem('hanpan2.nick')) localStorage.setItem('hanpan2.nick', ME.nick); } catch (e) {}
