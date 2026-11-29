@@ -4013,7 +4013,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       ST.relayMsg = '공용 목록에서 삭제했습니다 — “' + (entry.name || id) + '” (' + id + ')';
       render();
       toast('공용 목록에서 삭제했어요', 3600);
-      /* 중계가 index.json 을 고쳤어도 GitHub Pages 가 잠깐 옜 목록을 줄 수 있어 두 번에 걸쳐 맞춘다 */
+      /* 중계가 index.json 을 고쳤어도 GitHub Pages 가 잠깐 옛 목록을 줄 수 있어 두 번에 걸쳐 맞춘다 */
       setTimeout(function () { loadGh(false); }, 700);
       setTimeout(function () { loadGh(false); }, 2600);
       return true;
