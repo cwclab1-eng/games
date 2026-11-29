@@ -572,6 +572,68 @@
     .ai-diff[data-diff="hard"] b{color:#ffb59f}
     .lobby-alt{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}
     .lobby-alt .btn{margin-top:0}
+
+    /* =========================================================
+       상대방 플레이창 — AI·온라인 1:1 대전의 상대 6×6 보드
+       (내 보드 위쪽에 얇게 붙어 내 보드와 겹치지 않는다)
+       ========================================================= */
+    .opp-pane{display:none;flex:0 0 auto;align-items:center;gap:9px;
+        padding:6px 10px 6px 8px;position:relative;overflow:hidden}
+    body.online .opp-pane{display:flex}
+    /* 상대 보드가 살아 있다는 표시 — 아주 옅은 훑는 빛 */
+    .opp-pane::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+        background:linear-gradient(105deg,rgba(140,190,255,0) 42%,rgba(150,200,255,.10) 50%,rgba(140,190,255,0) 58%);
+        background-size:280% 100%;animation:oppScan 4.2s linear infinite}
+    @keyframes oppScan{0%{background-position:120% 0}100%{background-position:-40% 0}}
+
+    .opp-mini-box{position:relative;flex:0 0 auto;width:60px;height:60px;border-radius:13px;
+        overflow:hidden;display:flex;align-items:center;justify-content:center;
+        background:linear-gradient(180deg,rgba(9,14,30,.78),rgba(5,9,20,.68));
+        border:1px solid rgba(150,190,255,.26);
+        box-shadow:inset 0 0 16px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.34)}
+    #oppMini{display:block;width:100%;height:100%;border-radius:12px}
+    .opp-mini-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        font-size:9px;font-weight:800;letter-spacing:.3px;color:#7d8cad;
+        background:repeating-linear-gradient(45deg,rgba(255,255,255,.03) 0 6px,rgba(255,255,255,0) 6px 12px)}
+    .opp-mini-empty.hide{display:none}
+
+    .opp-info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+    .opp-top{display:flex;align-items:center;gap:6px;min-width:0}
+    .opp-name{font-size:10.5px;font-weight:800;letter-spacing:.2px;color:#cbd9ff;
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    .opp-name b{color:#fff}
+    .opp-live{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;
+        padding:2px 6px;border-radius:999px;font-size:8px;font-weight:900;letter-spacing:.7px;
+        color:#b6f5d4;background:rgba(95,227,161,.14);border:1px solid rgba(95,227,161,.30)}
+    .opp-live i{width:4px;height:4px;border-radius:50%;background:#5fe3a1;box-shadow:0 0 6px #5fe3a1;
+        animation:pulseDot 1.3s infinite}
+    .opp-cap{margin-left:auto;font-size:8.5px;font-weight:700;letter-spacing:.1px;color:#6f7d9c;
+        white-space:nowrap;flex:0 0 auto}
+    .opp-mid{display:flex;align-items:baseline;gap:4px;min-width:0;flex-wrap:wrap}
+    .opp-score{font-size:18px;font-weight:900;letter-spacing:-.3px;line-height:1;
+        background:linear-gradient(180deg,#ffd7e2,#ff9fb6);-webkit-background-clip:text;background-clip:text;
+        color:transparent;font-variant-numeric:tabular-nums;
+        filter:drop-shadow(0 0 10px rgba(255,120,160,.28))}
+    .opp-lbl{font-size:9px;font-weight:800;color:#8b98b8;margin-right:2px}
+    .opp-chip{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:999px;
+        font-size:9px;font-weight:800;letter-spacing:-.1px;white-space:nowrap;
+        color:#bcd8f5;background:rgba(120,180,255,.12);border:1px solid rgba(140,190,255,.24)}
+    .opp-chip b{font-size:10px;color:#fff;font-variant-numeric:tabular-nums}
+    .opp-chip.hot{color:#ffe6a8;background:rgba(255,203,77,.16);border-color:rgba(255,203,77,.32)}
+    .opp-chip.hot b{color:#fff}
+
+    /* 화면이 낮은 기기(가로 모드·작은 폰)에서는 더 얇게 */
+    @media (max-height:620px){
+        .opp-pane{padding:4px 8px;gap:7px}
+        .opp-mini-box{width:46px;height:46px;border-radius:10px}
+        .opp-score{font-size:15px}
+        .opp-live{display:none}
+    }
+    @media (max-height:480px){
+        .opp-mini-box{width:38px;height:38px}
+        .opp-pane{padding:3px 7px}
+        .opp-mid{gap:3px}
+    }
 </style>
 </head>
 <body>
@@ -614,6 +676,26 @@
             <span class="bh-tag" id="bhOppLocksTag">🔒 상대 보드 <b id="bhOppLocks">0</b></span>
             <span class="bh-tag">🔒 내 보드 <b id="bhLocks">0</b></span>
             <span class="bh-tag">⚔️ 보냄 <b id="bhSent">0</b> · 받음 <b id="bhRecv">0</b></span>
+        </div>
+    </section>
+
+    <!-- 상대방 플레이창 — 상대의 6×6 보드를 실시간으로 (내 보드와 겹치지 않게 위에 붙인다) -->
+    <section class="opp-pane glass" id="oppPane" aria-label="상대방 플레이창">
+        <div class="opp-mini-box">
+            <canvas id="oppMini" width="120" height="120" aria-label="상대 보드 미니 화면"></canvas>
+            <span class="opp-mini-empty" id="oppMiniEmpty">동기화 중</span>
+        </div>
+        <div class="opp-info">
+            <div class="opp-top">
+                <span class="opp-name" id="oppPaneName">상대</span>
+                <span class="opp-live" aria-hidden="true"><i></i>LIVE</span>
+                <span class="opp-cap">상대 보드 6×6</span>
+            </div>
+            <div class="opp-mid">
+                <b class="opp-score" id="oppPaneScore">0</b><span class="opp-lbl">점</span>
+                <span class="opp-chip" id="oppLocksChip">🔒 <b id="oppPaneLocks">0</b></span>
+                <span class="opp-chip">⚡ <b id="oppPaneCombo">-</b></span>
+            </div>
         </div>
     </section>
 
@@ -4137,7 +4219,7 @@ $('btnPause').addEventListener('click', togglePause);
 $('btnResume').addEventListener('click', togglePause);
 $('btnRestart').addEventListener('click', function(){ startGame(); });
 $('btnPauseRestart').addEventListener('click', function(){ startGame(); });
-$('btnFs').addEventListener('click', toggleFs);
+$('btnFs').addEventListener('click', function(){ toggleFs(); });
 $('btnAgain').addEventListener('click', function(){ startGame(); });
 $('btnGallery').addEventListener('click', function(){
     if (clearedBgs.length) openGallery(clearedBgs[clearedBgs.length-1]);
@@ -4286,7 +4368,7 @@ function toggleFs(){
 var FS_EVENTS=['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'];
 for (var fsi=0; fsi<FS_EVENTS.length; fsi++) document.addEventListener(FS_EVENTS[fsi], onFsChange, false);
 var FS_ERRORS=['fullscreenerror','webkitfullscreenerror'];
-for (var fsj=0; fsj<FS_ERRORS.length; fsj++) document.addEventListener(FS_ERRORS[fsj], fsDenied, false);
+for (var fsj=0; fsj<FS_ERRORS.length; fsj++) document.addEventListener(FS_ERRORS[fsj], function(){ if (!fsAutoTry) fsDenied(); }, false);
 
 /* 홈 화면에서 연 앱(테두리 없음)은 전체화면 버튼을 숨기고 넓게 쓴다 */
 function applyAppMode(){
@@ -4435,6 +4517,7 @@ var battleEnded = false, battleResultShown = false;
 var net = null, netRole = 'host', peerName = '상대';
 var opp = {score:0, locks:0, combo:0};
 var syncLast = 0, battleTick = null, cdTimer = null, atkTimer = null;
+var SYNC_MS = 600;                 // 상대 화면(미니 보드) 동기화 간격
 var lobbyBusy = false, lobbyTab = 'create', roomLink = '';
 var forceBc = false, forceRelay = false, forcePeer = false;
 var roundPending = false, peerWantsRematch = false;
@@ -4797,6 +4880,54 @@ function stopBattleLoops(){
     if (battleTick){ clearInterval(battleTick); battleTick = null; }
     clearTimeout(atkTimer); atkTimer = null;
 }
+/* ---------------------------------------------------------
+   상대방 플레이창 동기화 — 6×6 보드를 콤팩트하게 실어 보낸다
+   b : 36칸 색 (0~4 색 · 'r' 무지개 · '.' 빈칸)
+   L : 36칸 잠금 ('1'/'0')
+   --------------------------------------------------------- */
+function compactBoard(){
+    var s = '', L = '';
+    for (var r=0;r<G;r++){
+        for (var c=0;c<G;c++){
+            var t = grid[r] && grid[r][c];
+            if (!t) s += '.';
+            else if (t.special === 'rainbow') s += 'r';
+            else s += String(t.color|0);
+            L += (t && t.locked) ? '1' : '0';
+        }
+    }
+    return {b: s, L: L};
+}
+
+/* 받은 36칸 문자열 → 색 배열(-1 빈칸, -3 무지개) + 잠금 배열 */
+function parseOppBoard(s, L){
+    if (typeof s !== 'string' || s.length !== G*G) return null;
+    var m = [], lk = [], k = 0;
+    for (var r=0;r<G;r++){
+        var row = [], lrow = [];
+        for (var c=0;c<G;c++){
+            var ch = s.charAt(k++);
+            if (ch === '.') row.push(-1);
+            else if (ch === 'r') row.push(-3);
+            else if (ch >= '0' && ch <= '9') row.push(ch.charCodeAt(0) - 48);
+            else row.push(-1);
+            var idx = r*G + c;
+            lrow.push(typeof L === 'string' && L.length === G*G ? L.charAt(idx) === '1' : false);
+        }
+        m.push(row); lk.push(lrow);
+    }
+    return {m: m, L: lk};
+}
+
+/* 지금 내 상태(점수·잠금·콤보 + 보드)를 한 메시지로 */
+function syncStateMsg(){
+    var msg = {sc: Math.round(score), lk: lockCount(), cb: maxCombo};
+    var bd = compactBoard();
+    msg.b = bd.b;
+    msg.L = bd.L;
+    return msg;
+}
+
 function startBattleLoops(){
     stopBattleLoops();
     battleTick = setInterval(function(){
@@ -4804,12 +4935,12 @@ function startBattleLoops(){
         updateBattleHud();
         if (started && !battleEnded && net && net.connected){
             var now = performance.now();
-            if (now - syncLast > 900){
+            if (now - syncLast > SYNC_MS){
                 syncLast = now;
-                net.send('st', {sc: Math.round(score), lk: lockCount(), cb: maxCombo});
+                net.send('st', syncStateMsg());
             }
         }
-    }, 350);
+    }, 300);
 }
 
 async function startOnlineRound(seed){
@@ -4864,6 +4995,8 @@ async function startOnlineRound(seed){
     idleBase = performance.now();
     updateBattleHud();
     if (!hasValidMove()) await shuffleWithToast('이동할 조합이 없어 보드를 섞었어요');
+    /* 첫 보드를 곧바로 상대 화면에 보낸다 */
+    if (net && net.connected && tok === gameToken) net.send('st', syncStateMsg());
 }
 
 function showCountdown(done){
@@ -5001,6 +5134,14 @@ function applyOppState(m){
     if (typeof m.sc === 'number') opp.score = Math.max(0, m.sc|0);
     if (typeof m.lk === 'number') opp.locks = Math.max(0, m.lk|0);
     if (typeof m.cb === 'number') opp.combo = Math.max(opp.combo, m.cb|0);
+    if (typeof m.b === 'string'){
+        var pb = parseOppBoard(m.b, m.L);
+        if (pb){
+            oppBoard = pb.m;
+            oppLockedArr = pb.L;
+            oppBoardAt = performance.now();
+        }
+    }
     updateBattleHud();
 }
 
@@ -5028,7 +5169,7 @@ function attachNet(room){
         }
         if (started && !battleEnded){
             toast('다시 연결되었습니다');
-            net.send('st', {sc: Math.round(score), lk: lockCount(), cb: maxCombo});
+            net.send('st', syncStateMsg());
         }
     });
 
@@ -5150,7 +5291,7 @@ function closeLobby(){
     layout();
 }
 
-async function createRoom(codeArg){
+async function createRoom(){
     if (lobbyBusy) return;
     if (!MN){ setLobbyNote('연결 모듈을 불러오지 못했습니다. 페이지를 새로 고침해 주세요.', true); return; }
     saveNick();
@@ -5161,7 +5302,7 @@ async function createRoom(codeArg){
     setLobbyNote('<span class="spin"></span> 연결을 준비하고 있습니다…');
     setNetBadge('warn', '🟡 연결 중');
     var room = new MN.NetRoom({
-        role: 'host', code: codeArg || '', name: nick(),
+        role: 'host', name: nick(),
         forceBc: forceBc, forceRelay: forceRelay, forcePeer: forcePeer
     });
     attachNet(room);
@@ -5369,11 +5510,6 @@ function readSwapQuery(){
     if (!raw || !MN) return;
     var code = MN.normalizeCode(raw);
     if (code.length !== MN.NET.codeLen) return;
-    if (q.get('host') === '1'){            /* 포털 대전 신청: 이 코드로 방을 연다 */
-        openLobby('create');
-        setTimeout(function(){ if (!net) createRoom(code); }, 600);
-        return;
-    }
     openLobby('join', code);
     setTimeout(function(){
         if (!net && lobbyTab === 'join' && $('codeInput') && $('codeInput').value === code) joinRoom(code);
@@ -5479,6 +5615,9 @@ window.__m3battle = {
     findMoveLocked: findMoveLocked,
     hasValidMove: function(){ return hasValidMove(); },
     startRound: startOnlineRound,
+    board: function(){ return compactBoard(); },
+    oppBoard: function(){ return oppBoard; },
+    syncNow: function(){ if (net && net.connected) net.send('st', syncStateMsg()); return syncStateMsg(); },
     beginRound: beginRound,
     openLobby: openLobby,
     closeLobby: closeLobby,
@@ -6122,6 +6261,464 @@ window.__m3ai = {
     waitIdle: function(){ return !aiBusy; }
 };
 
+/* =========================================================
+   🛡️ 전체화면 보호모드
+   ---------------------------------------------------------
+   · 스테이지 시작 · AI 대전 시작 · 온라인 대전 시작 버튼을 누른
+     순간(사용자 제스처 안)에 전체화면을 요청하고 fsLocked = true 로 잠근다.
+   · 잠긴 동안 전체화면이 실수로 풀려도(ESC·뒤로가기·창 전환)
+     다음 터치나 화면 복귀 때 스스로 전체화면으로 돌아온다.
+   · 잠긴 동안에는 꾹 누르기(contextmenu)·텍스트 선택·드래그가 막혀
+     게임이 방해받지 않는다 (입력칸·로비에서는 막지 않는다).
+   · ⛶ 버튼을 직접 누르면 잠금이 풀린다 (그때만 자동 복구를 멈춘다).
+   ========================================================= */
+var fsLocked = false;
+var fsAutoTry = false;       // 자동 재시도 중 — fullscreenerror 로 뜨는 안내 문구를 막는다
+var fsLastTry = 0;
+var fsProtectHinted = false;
+
+function protectState(){
+    return { locked: fsLocked, fullscreen: fsOn(), appMode: appModeOn(),
+             supported: fsSupported(), bodyClass: document.body.classList.contains('protect') };
+}
+
+/* 전체화면 요청 — silent 면 실패해도 안내 문구를 띄우지 않는다(자동 복구용) */
+function tryEnterFs(silent){
+    if (fsOn()) return true;
+    if (appModeOn()) return false;                   // 홈 화면 앱: 이미 테두리 없이 뜬다
+    if (!fsSupported()){ if (!silent) fsDenied(); return false; }
+    var now = performance.now();
+    if (silent && now - fsLastTry < 900) return false;   // 자동 재시도는 1초에 한 번
+    fsLastTry = now;
+    fsAutoTry = !!silent;
+    var el = document.documentElement, p = null;
+    try{
+        if (el.requestFullscreen) p = el.requestFullscreen({navigationUI:'hide'});
+        else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
+        else if (el.mozRequestFullScreen) p = el.mozRequestFullScreen();
+        else if (el.msRequestFullscreen) p = el.msRequestFullscreen();
+    }catch(e){ p = null; }
+    if (!p){ fsAutoTry = false; if (!silent) fsDenied(); return false; }
+    if (typeof p.then === 'function'){
+        p.then(function(){
+            fsAutoTry = false;
+            if (fsLocked && !fsProtectHinted){
+                fsProtectHinted = true;
+                appHint('🛡️ 보호모드 켜짐 · ⛶ 로 해제', 3000);
+            }
+        }, function(){
+            fsAutoTry = false;                 // 사용자 제스처가 없으면 조용히 다음 터치를 기다린다
+            if (!silent) fsDenied();
+        });
+    } else {
+        fsAutoTry = false;
+    }
+    return true;
+}
+
+/* 보호모드 켜기 — 사용자 제스처가 있는 자리에서 부르면 바로 전체화면이 된다 */
+function protectOn(){
+    if (!fsLocked){
+        fsLocked = true;
+        document.body.classList.add('protect');
+    }
+    tryEnterFs(false);
+    layoutAfterFs();
+}
+function protectOff(){
+    fsLocked = false;
+    document.body.classList.remove('protect');
+}
+
+/* 스테이지·대전 시작 경로에 보호모드를 건다 (모두 사용자 제스처 안에서 불린다) */
+var _protectStartGame = startGame;
+startGame = function(){
+    if (!(mode === 'online' && (started || battleEnded))) protectOn();
+    return _protectStartGame();
+};
+
+var _protectPickAi = pickAiDiff;
+pickAiDiff = function(key){
+    protectOn();
+    return _protectPickAi(key);
+};
+
+var _protectCreateRoom = createRoom;
+createRoom = function(){
+    protectOn();
+    return _protectCreateRoom();
+};
+
+var _protectJoinRoom = joinRoom;
+joinRoom = function(code){
+    protectOn();
+    return _protectJoinRoom(code);
+};
+
+/* 제스처 없이 라운드가 시작되는 경로(상대 입장·재대전·자동 입장)에서도 잠금은 건다.
+   전체화면 요청은 브라우저가 거절할 수 있으니 조용히 시도하고, 다음 터치에 다시 시도한다. */
+var _protectAiRound = startAiRound;
+startAiRound = function(diffKey){
+    if (!fsLocked){ fsLocked = true; document.body.classList.add('protect'); }
+    tryEnterFs(true);
+    return _protectAiRound(diffKey);
+};
+var _protectOnlineRound = startOnlineRound;
+startOnlineRound = function(seed){
+    if (!fsLocked){ fsLocked = true; document.body.classList.add('protect'); }
+    tryEnterFs(true);
+    return _protectOnlineRound(seed);
+};
+
+/* ⛶ 버튼 — 잠금을 풀고 전체화면을 내린다. 그 뒤로는 자동 복구하지 않는다. */
+var _protectToggleFs = toggleFs;
+toggleFs = function(){
+    if (fsLocked){
+        protectOff();
+        if (fsOn()) exitFs();
+        toast('🛡️ 전체화면 보호모드를 해제했습니다');
+        return;
+    }
+    return _protectToggleFs();
+};
+
+/* 잠금이 풀린 걸 알아채면 다음 터치·키 입력에서 조용히 되돌린다 */
+var fsBlurAt = 0;
+function protectRestore(ev){
+    if (!fsLocked) return;
+    if (fsOn()) return;
+    if (ev && ev.type === 'keydown' && ev.key && ev.key !== 'Enter' && ev.key !== ' ') return;
+    tryEnterFs(true);
+}
+document.addEventListener('pointerdown', protectRestore, true);
+document.addEventListener('touchstart', protectRestore, {capture:true, passive:true});
+document.addEventListener('keydown', protectRestore, true);
+
+/* 전체화면이 풀리면(ESC·창 전환·뒤로가기) 잠금 중이라는 걸 알리고 복구를 준비한다 */
+var FS_LOSS_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'];
+for (var fpi=0; fpi<FS_LOSS_EVENTS.length; fpi++){
+    document.addEventListener(FS_LOSS_EVENTS[fpi], function(){
+        if (!fsLocked) return;
+        if (fsOn()) return;
+        fsBlurAt = performance.now();
+        appHint('🛡️ 보호모드 · 터치하면 전체화면 복귀', 2400);
+    }, false);
+}
+/* 앱으로 돌아오면 곧바로 다시 전체화면을 시도한다 */
+document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && fsLocked && !fsOn()){
+        setTimeout(function(){ tryEnterFs(true); }, 120);
+    }
+}, false);
+
+/* ---------------------------------------------------------
+   꾹 누르기 · 텍스트 선택 · 드래그 막기
+   (입력칸·로비에서는 막지 않는다 — 닉네임·방 코드를 붙여넣어야 한다)
+   --------------------------------------------------------- */
+function inEditable(el){
+    while (el && el !== document.body){
+        var tag = (el.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable) return true;
+        el = el.parentNode;
+    }
+    return false;
+}
+function blockGameGesture(e){
+    if (!fsLocked) return;
+    if (!started) return;                 // 대기 화면·로비는 그대로 둔다
+    if (inEditable(e.target)) return;
+    e.preventDefault();
+}
+document.addEventListener('contextmenu', blockGameGesture, false);
+document.addEventListener('selectstart', blockGameGesture, false);
+document.addEventListener('dragstart', blockGameGesture, false);
+
+/* ---------------------------------------------------------
+   검증용 핸들
+   --------------------------------------------------------- */
+window.__m3protect = {
+    get state(){ return protectState(); },
+    get locked(){ return fsLocked; },
+    on: protectOn,
+    off: protectOff,
+    retry: function(){ return tryEnterFs(true); }
+};
+
+/* =========================================================
+   🪟 상대방 플레이창 (AI 1:1 · 온라인 1:1 대전)
+   ---------------------------------------------------------
+   · 대전 화면 위쪽에 상대의 6×6 보드를 실시간 미니 보드로 그린다.
+     (보석 색 + 🔒 잠금 블록 + 무지개 별 + 빈칸)
+   · AI 대전: aiGrid / aiLocked (AI가 실제로 돌리는 보드)를 그대로 옮겨 그린다.
+   · 온라인 대전: 상대가 st 메시지에 실어 보낸 36칸 배열(색)과
+     36칸 잠금 문자열을 받아 그린다 (online.js 의 compactBoard/parseOppBoard).
+   · 점수·잠금 수·최고 콤보는 대전 HUD 갱신 때 같이 채운다.
+   ========================================================= */
+var oppCv = $('oppMini');
+var oppCvCtx = oppCv ? oppCv.getContext('2d') : null;
+var oppBoard = null;        // 온라인 — 상대 보드 색 배열(-1 빈칸, -3 무지개, 0~4 색)
+var oppLockedArr = null;    // 온라인 — 상대 잠금 배열
+var oppBoardAt = 0;         // 마지막으로 상대 보드를 받은 시각
+var oppDrawnAt = -1;
+var oppLastSig = '';
+var OPP_DRAW_MS = 50;       // 미니 보드 다시 그리는 간격 (20fps면 충분히 실시간)
+
+/* ---------------------------------------------------------
+   그릴 데이터 고르기
+   --------------------------------------------------------- */
+function oppMatrix(){
+    if (mode === 'ai'){
+        if (!aiGrid || aiGrid.length !== G) return null;
+        return {m: aiGrid, L: aiLocked};
+    }
+    if (mode === 'online'){
+        if (!oppBoard || oppBoard.length !== G) return null;
+        return {m: oppBoard, L: oppLockedArr};
+    }
+    return null;
+}
+
+/* 검증용: 내 보드 색 배열 (상대 화면과 견줘 보기) */
+function myBoardMatrix(){
+    var out = [];
+    for (var r=0;r<G;r++){
+        var row = [];
+        for (var c=0;c<G;c++){
+            var t = grid[r] && grid[r][c];
+            if (!t) row.push(-1);
+            else if (t.special === 'rainbow') row.push(-3);
+            else row.push(t.color|0);
+        }
+        out.push(row);
+    }
+    return out;
+}
+function myLockMatrix(){
+    var out = [];
+    for (var r=0;r<G;r++){
+        var row = [];
+        for (var c=0;c<G;c++){
+            var t = grid[r] && grid[r][c];
+            row.push(!!(t && t.locked));
+        }
+        out.push(row);
+    }
+    return out;
+}
+
+/* ---------------------------------------------------------
+   미니 보드 그리기
+   --------------------------------------------------------- */
+/* 'rgb(r,g,b)' 또는 '#rrggbb' → [r,g,b] */
+function tintRGB(v){
+    if (!v) return [0,0,0];
+    var m = /rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v);
+    if (m) return [parseInt(m[1],10), parseInt(m[2],10), parseInt(m[3],10)];
+    if (v.charAt(0) === '#' && v.length === 7){
+        return [parseInt(v.substr(1,2),16), parseInt(v.substr(3,2),16), parseInt(v.substr(5,2),16)];
+    }
+    return [0,0,0];
+}
+
+function oppRoundRect(c, x, y, w, h, r){
+    var rr = Math.min(r, w/2, h/2);
+    c.beginPath();
+    c.moveTo(x+rr, y);
+    c.lineTo(x+w-rr, y);
+    c.quadraticCurveTo(x+w, y, x+w, y+rr);
+    c.lineTo(x+w, y+h-rr);
+    c.quadraticCurveTo(x+w, y+h, x+w-rr, y+h);
+    c.lineTo(x+rr, y+h);
+    c.quadraticCurveTo(x, y+h, x, y+h-rr);
+    c.lineTo(x, y+rr);
+    c.quadraticCurveTo(x, y, x+rr, y);
+    c.closePath();
+}
+
+function drawOppMini(now){
+    if (!oppCvCtx || !oppCv) return;
+    if (mode !== 'ai' && mode !== 'online') return;
+    if (now - oppDrawnAt < OPP_DRAW_MS) return;
+    oppDrawnAt = now;
+
+    var css = oppCv.clientWidth || 60;
+    if (css < 8) return;
+    var dpr2 = clamp(window.devicePixelRatio || 1, 1, 3);
+    var px = Math.round(css * dpr2);
+    if (oppCv.width !== px || oppCv.height !== px){
+        oppCv.width = px;
+        oppCv.height = px;
+    }
+    var c = oppCvCtx;
+    c.setTransform(dpr2, 0, 0, dpr2, 0, 0);
+    c.clearRect(0, 0, css, css);
+
+    var cell = css / G;
+    var pad = Math.max(0.6, cell * 0.09);
+    var size = cell - pad*2;
+    var rad = Math.max(1.6, cell * 0.26);
+
+    /* 칸 받침 */
+    for (var r=0;r<G;r++){
+        for (var cc=0;cc<G;cc++){
+            oppRoundRect(c, cc*cell+pad, r*cell+pad, size, size, rad);
+            c.fillStyle = 'rgba(255,255,255,0.055)';
+            c.fill();
+        }
+    }
+
+    var data = oppMatrix();
+    var emptyEl = $('oppMiniEmpty');
+    if (!data){
+        if (emptyEl) emptyEl.classList.remove('hide');
+        return;
+    }
+    if (emptyEl) emptyEl.classList.add('hide');
+
+    var m = data.m, L = data.L;
+    for (var r2=0;r2<G;r2++){
+        for (var c2=0;c2<G;c2++){
+            var v = m[r2] ? m[r2][c2] : -1;
+            if (v === undefined || v === null || v < -1) {
+                if (v === -3){                              /* 무지개 별 */
+                    oppRoundRect(c, c2*cell+pad, r2*cell+pad, size, size, rad);
+                    var rg = c.createLinearGradient(c2*cell, r2*cell, (c2+1)*cell, (r2+1)*cell);
+                    rg.addColorStop(0, '#ffe9a0');
+                    rg.addColorStop(0.35, '#ff8ab0');
+                    rg.addColorStop(0.7, '#8ad4ff');
+                    rg.addColorStop(1, '#c59bff');
+                    c.fillStyle = rg;
+                    c.fill();
+                }
+                continue;
+            }
+            var col = tileTint[v] || '#7d8cad';
+            var x = c2*cell + pad, y = r2*cell + pad;
+            oppRoundRect(c, x, y, size, size, rad);
+            var g = c.createLinearGradient(x, y, x+size, y+size);
+            g.addColorStop(0, tileTint2[v] || '#ffffff');
+            g.addColorStop(0.55, col);
+            g.addColorStop(1, col);
+            c.fillStyle = g;
+            c.fill();
+
+            if (L && L[r2] && L[r2][c2]){
+                /* 잠금 블록 — 얼음 판 + 자물쇠 구멍 */
+                oppRoundRect(c, x, y, size, size, rad);
+                c.fillStyle = 'rgba(190,232,255,0.72)';
+                c.fill();
+                c.lineWidth = Math.max(0.8, cell*0.08);
+                c.strokeStyle = 'rgba(238,252,255,0.95)';
+                c.stroke();
+                var lx = x + size/2, ly = y + size/2;
+                c.fillStyle = 'rgba(20,64,120,0.92)';
+                c.beginPath();
+                c.arc(lx, ly - size*0.05, Math.max(0.9, size*0.13), 0, Math.PI*2);
+                c.fill();
+                c.fillRect(lx - size*0.045, ly - size*0.02, size*0.09, size*0.20);
+            }
+        }
+    }
+}
+
+/* ---------------------------------------------------------
+   HUD 갱신 때 상대 플레이창 글자도 같이
+   --------------------------------------------------------- */
+var _oppUpdateHud = updateBattleHud;
+updateBattleHud = function(){
+    _oppUpdateHud();
+    if (mode !== 'ai' && mode !== 'online') return;
+    var name = (mode === 'ai') ? ('🤖 AI ' + (typeof aiLabel === 'function' ? aiLabel() : ''))
+                               : (peerName || '상대');
+    if ($('oppPaneName')) $('oppPaneName').textContent = name;
+    if ($('oppPaneScore')) $('oppPaneScore').textContent = Math.max(0, opp.score|0).toLocaleString('ko-KR');
+    if ($('oppPaneLocks')) $('oppPaneLocks').textContent = Math.max(0, opp.locks|0);
+    if ($('oppPaneCombo')) $('oppPaneCombo').textContent = (opp.combo|0) > 0 ? ((opp.combo|0) + '콤보') : '-';
+    var lockChip = $('oppPaneLocks') ? $('oppPaneLocks').parentNode : null;
+    if (lockChip) lockChip.classList.toggle('hot', (opp.locks|0) > 0);
+};
+
+/* ---------------------------------------------------------
+   메인 루프에 미니 보드 그리기를 얹는다
+   --------------------------------------------------------- */
+var _oppFrame = frame;
+frame = function(now){
+    _oppFrame(now);
+    try { drawOppMini(now); } catch(e) { if (window.console) console.warn('상대 미니보드 오류', e); }
+};
+
+/* ---------------------------------------------------------
+   검증용 핸들 (게임 동작에는 관여하지 않음)
+   --------------------------------------------------------- */
+window.__m3opp = {
+    /* 실제 보석 그림에서 뽑은 색 (검증에서 픽셀과 견줘 보는 용도) */
+    tints: function(){
+        var out = [];
+        for (var i=0;i<tileTint.length;i++) out.push(tintRGB(tileTint[i]));
+        return out;
+    },
+    get visible(){
+        var el = $('oppPane');
+        return !!el && getComputedStyle(el).display !== 'none';
+    },
+    get mode(){ return mode; },
+    get ready(){ return !!oppMatrix(); },
+    get board(){
+        var d = oppMatrix();
+        return d ? d.m.map(function(row){ return row.slice(); }) : null;
+    },
+    get locked(){
+        var d = oppMatrix();
+        return d && d.L ? d.L.map(function(row){ return row.map(function(v){ return v?1:0; }); }) : null;
+    },
+    get netBoard(){ return oppBoard; },
+    get mine(){ return myBoardMatrix(); },
+    get mineLocked(){ return myLockMatrix(); },
+    get name(){ return $('oppPaneName') ? $('oppPaneName').textContent : ''; },
+    get score(){ return $('oppPaneScore') ? $('oppPaneScore').textContent : ''; },
+    get locks(){ return $('oppPaneLocks') ? $('oppPaneLocks').textContent : ''; },
+    get combo(){ return $('oppPaneCombo') ? $('oppPaneCombo').textContent : ''; },
+    get ageMs(){ return oppBoardAt ? Math.round(performance.now() - oppBoardAt) : -1; },
+    /* 캔버스에 실제로 그려진 픽셀 요약 — 그림이 바뀌었는지 확인용 */
+    paint: function(){
+        if (!oppCv) return null;
+        var g = oppCv.getContext('2d');
+        var d = g.getImageData(0, 0, oppCv.width, oppCv.height).data;
+        var sum = 0, nonzero = 0, h = 0;
+        for (var i=0;i<d.length;i+=4){
+            var v = d[i] + d[i+1]*3 + d[i+2]*7 + d[i+3]*11;
+            sum = (sum + v) % 1000003;
+            if (d[i+3] > 8) nonzero++;
+            h = (h*31 + v) % 2147483647;
+        }
+        return {w: oppCv.width, h: oppCv.height, sum: sum, hash: h, opaque: nonzero};
+    },
+    /* 캔버스 픽셀을 6×6 칸 평균색으로 접어 — 칸마다 보석이 있는지 보는 검증용 */
+    cells: function(){
+        if (!oppCv) return null;
+        var g = oppCv.getContext('2d');
+        var W = oppCv.width, cell = W / G, out = [];
+        var d = g.getImageData(0, 0, W, W).data;
+        for (var r=0;r<G;r++){
+            var row = [];
+            for (var c=0;c<G;c++){
+                var x0 = Math.floor(c*cell + cell*0.35), x1 = Math.floor(c*cell + cell*0.65);
+                var y0 = Math.floor(r*cell + cell*0.35), y1 = Math.floor(r*cell + cell*0.65);
+                var rs=0, gs=0, bs=0, n=0;
+                for (var y=y0;y<y1;y++){
+                    for (var x=x0;x<x1;x++){
+                        var i = (y*W + x)*4;
+                        rs += d[i]; gs += d[i+1]; bs += d[i+2]; n++;
+                    }
+                }
+                row.push(n ? [Math.round(rs/n), Math.round(gs/n), Math.round(bs/n)] : [0,0,0]);
+            }
+            out.push(row);
+        }
+        return out;
+    }
+};
+
 /* 디버그/검증용 핸들 (게임 동작에는 관여하지 않음) */
 window.__match3 = {
     get state(){ return state; },
@@ -6208,7 +6805,6 @@ window.__match3 = {
 init();
 })();
 </script>
-
 <script>window.GZ_CFG = { game: 'match3-swap' };</script>
 <script src="../portal_presence.js"></script>
 </body>
