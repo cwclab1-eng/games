@@ -5705,8 +5705,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       box.innerHTML = OL.seats.map(function (s, i) {
         return '<div class="seatRow' + (s.connected === false ? ' off' : '') + '">'
           + '<b class="seatNo">' + (i + 1) + '</b>'
-          + '<span class="seatName">' + esc(s.name || '친구') + (s.pid === 'me' ? ' <i>방장</i>' : '') + '</span>'
-          + '<span class="seatTag">' + (s.connected === false ? '끊김' : '준비') + '</span></div>';
+          + '<span class="seatName">' + esc(s.name || '친구') + '</span>'
+          + '<span class="seatTag">' + (s.pid === 'me' ? '나 · 방장' : (s.connected === false ? '끊김' : '준비')) + '</span></div>';
       }).join('');
       var empty = Math.max(0, OL.capacity - OL.seats.length);
       for (var i = 0; i < empty; i++) {
@@ -5717,8 +5717,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var gs = $('#guestSeats');
     if (gs) {
       gs.innerHTML = OL.seats.map(function (s) {
-        return '<div class="seatRow"><span class="seatName">' + esc(s.name || '친구') + (s.pid === 'me' ? ' <i>방장</i>' : '') + '</span>'
-          + '<span class="seatTag">' + (s.connected === false ? '끊김' : '준비') + '</span></div>';
+        return '<div class="seatRow"><span class="seatName">' + esc(s.name || '친구') + '</span>'
+          + '<span class="seatTag">' + (s.pid === 'me' ? '나 · 방장' : (s.connected === false ? '끊김' : '준비')) + '</span></div>';
       }).join('');
     }
     var sb = $('#btnGameStart');
