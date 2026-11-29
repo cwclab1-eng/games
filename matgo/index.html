@@ -769,7 +769,7 @@ body.embed .lobbyNote{display:none}
 .vsCpBy{font-size:10.5px;color:var(--ink2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsCpBy b{color:#7a5a10;font-weight:800}
 .vsCpBy i{font-style:normal;color:#3b6b3a;font-weight:700}
-.vsCpActs{display:flex;gap:5px;margin-top:5px}
+.vsCpActs{display:flex;gap:5px;margin-top:5px;flex-wrap:wrap}
 .vsRecBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 11px;border-radius:11px;font-size:11px;
   color:#FFF3EF;background:rgba(178,58,58,.85);border:1px solid rgba(255,214,206,.55)}
 .vsRecBar b{font-weight:800}
@@ -3075,6 +3075,9 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
      v24 에서 파일 내보내기/불러오기는 없앴다(화면에서 사라짐) — 주고받기는 공용 목록 하나로.
    · 공유 이름 — 포털에 로그인한 닉네임(gamezone.profile.v1)이 팩 작성자·공유 이름이 된다
      (포털에 없으면 ?name= · 게임에 적어 둔 이름, 그것도 없으면 '익명')
+   · 내가 올린 항목은 지울 수 있다 (v26) — 공용 목록에서 내 것에만 [🗑️ 삭제].
+     누르면 한 번 더 물어보고, 중계 서버에 { action:'delete', packId, author } 를 보내
+     GitHub 의 voices/{id}.json 과 index.json 항목을 함께 지운다. 기본 목소리(jungseogho)는 못 지운다.
    · 공용 서버(Firebase Realtime Database REST) — 주소를 넣으면 저장·목록·미리듣기·적용.
      공개 저장소에 남의 DB 키를 박지 않는다 — 주소는 localStorage · URL(?vdb=) · 입력칸으로만 받는다.
 
@@ -3138,6 +3141,8 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     opp: 'builtin:tts',        // AI 대전 상대(AI) 목소리 팩 — 기본은 표준어 TTS
     pbuf: {},                  // 팩 id → { bufs, loading } (팩마다 따로 풀어 둔다)
     ghPacks: [], ghMsg: '', ghBusy: false, ghLoadedAt: 0,
+    ghDelId: '',               // [🗑️ 삭제] 를 눌러 '정말 삭제' 로 바뀐 항목 (v26)
+    ghGone: {},                // 방금 지운 id — GitHub Pages 가 잠깐 옛 index.json 을 줘도 다시 보이지 않게
     relayMsg: '', lastShare: null
   };
   var REC = { on: false, key: null, rec: null, stream: null, chunks: [], timer: null, t0: 0 };
@@ -3949,6 +3954,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
         desc: String(e.desc || ''), n: e.n || 0, consent: e.consent !== false,
         url: String(e.url || ''), created: e.created || 0, mine: false });
     });
+    out.forEach(function (e) { e.mine = isGhMine(e); });
     out.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
     return out;
   }
@@ -3960,11 +3966,16 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       return r.json();
     }).then(function (j) {
       ST.ghBusy = false;
+      var all = normGhIndex(j);
       var mine = ST.ghPacks.filter(function (x) { return x.mine; });
-      ST.ghPacks = normGhIndex(j);
+      /* 방금 지운 id 는 index 가 아직 옛것이어도 보이지 않게 하고, 목록에서 사라졌으면 기록도 지운다 */
+      Object.keys(ST.ghGone).forEach(function (gid) {
+        if (!all.some(function (x) { return x.id === gid; })) delete ST.ghGone[gid];
+      });
+      ST.ghPacks = all.filter(function (x) { return !ST.ghGone[x.id]; });
       /* index.json 이 아직 갱신 전이면(CDN 캐시) 방금 올린 내 항목을 잃지 않게 남긴다 */
       mine.forEach(function (m) {
-        if (!ST.ghPacks.some(function (x) { return x.id === m.id; })) ST.ghPacks.unshift(m);
+        if (!ST.ghGone[m.id] && !ST.ghPacks.some(function (x) { return x.id === m.id; })) ST.ghPacks.unshift(m);
       });
       ST.ghLoadedAt = Date.now();
       ST.ghMsg = ST.ghPacks.length ? '' : '아직 공용 목소리가 없어요 — 첫 목소리를 올려 보세요';
@@ -3977,6 +3988,90 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       renderGh();
       if (loud) toast('공용 목소리 목록을 불러오지 못했어요');
       return -1;
+    });
+  }
+  /* ---------- 내가 올린 항목인가 · 공용 목록에서 지우기 (v26) ----------
+     정석호 님 요청: "자기가 올린 항목은 삭제 가능 하도록수정"
+     · 현재 로그인 닉네임(포털)과 작성자가 같으면 내 것
+     · 아니어도 로컬에 같은 팩(packId)을 가진 팩이 있으면 내 것 — 올린 뒤 닉네임을 바꿔도 내 것으로 보인다
+     · 기본 목소리(jungseogho)는 내장이라 지울 수 없다 (중계 서버도 거부한다)
+     지우기는 올리기와 같은 중계 주소로 { action:'delete', packId, author } 를 보낸다.
+     중계가 GitHub 의 voices/{id}.json 과 index.json 항목을 함께 지운다. */
+  var GH_BUILTIN = 'jungseogho';
+  function isGhMine(e) {
+    if (!e || !e.id) return false;
+    var id = String(e.id);
+    if (id === GH_BUILTIN) return false;
+    var nick = portalNick();
+    if (nick && String(e.author || '') === nick) return true;
+    for (var i = 0; i < ST.packs.length; i++) {
+      var p = ST.packs[i];
+      if (!p || p.builtin) continue;
+      if (String(p.ghId || '') === id) return true;
+      if (String(p.id || '') === id) return true;
+      var u = String(p.ghUrl || '').replace(/[?#].*$/, '');
+      if (u && u.slice(-(id.length + 5)) === '/' + id + '.json') return true;
+    }
+    return false;
+  }
+  function ghDelete(entry) {
+    var id = entry ? String(entry.id || '') : '';
+    if (!id) return Promise.resolve(false);
+    if (id === GH_BUILTIN) { toast('기본 목소리(jungseogho)는 삭제할 수 없습니다'); return Promise.resolve(false); }
+    if (!isGhMine(entry)) { toast('본인이 올린 목소리만 삭제할 수 있습니다'); return Promise.resolve(false); }
+    var url = relayUrl();
+    if (!url) {
+      ST.ghDelId = '';
+      ST.relayMsg = '중계 서버가 아직 연결되지 않았습니다 — 주소를 넣고 [연결]을 누르면 내 목소리를 지울 수 있어요';
+      renderGh();
+      toast('중계 서버가 연결되지 않아 삭제하지 못했어요 — 주소칸에 중계 서버 주소를 넣어 주세요', 4200);
+      return Promise.resolve(false);
+    }
+    var body = { action: 'delete', packId: id, author: portalNick() || String(entry.author || '') };
+    ST.ghBusy = true; ST.ghMsg = '공용 목록에서 지우는 중…'; renderGh();
+    var ctl = null;
+    try { ctl = new AbortController(); } catch (e) { ctl = null; }
+    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) { } }, 25000);
+    /* 올리기와 같은 이유로 text/plain — Apps Script 웹 앱은 CORS 사전 요청에 답하지 않는다 */
+    return fetch(url, { method: 'POST', mode: 'cors', cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+        if (!r.ok || !j || j.ok === false) {
+          throw new Error((j && (j.error || j.message)) || ('HTTP ' + r.status));
+        }
+        return j;
+      });
+    }).then(function (j) {
+      clearTimeout(to);
+      ST.ghBusy = false; ST.ghDelId = '';
+      ST.ghGone[id] = Date.now();
+      ST.ghPacks = ST.ghPacks.filter(function (x) { return String(x.id) !== id; });
+      /* 올려 둔 내 로컬 팩은 그대로 두고, 공용 주소만 지운다(없는 팩을 가리키지 않게) */
+      ST.packs.forEach(function (p) {
+        if (!p || p.builtin) return;
+        var hit = String(p.ghId || '') === id || String(p.ghUrl || '').indexOf('/' + id + '.json') >= 0;
+        if (!hit) return;
+        p.ghId = ''; p.ghUrl = '';
+        savePack(p);
+      });
+      ST.relayMsg = '공용 목록에서 삭제했습니다 — “' + (entry.name || id) + '” (' + id + ')';
+      render();
+      toast('공용 목록에서 삭제했어요', 3600);
+      /* 중계가 index.json 을 고쳤어도 GitHub Pages 가 잠깐 옜 목록을 줄 수 있어 두 번에 걸쳐 맞춘다 */
+      setTimeout(function () { loadGh(false); }, 700);
+      setTimeout(function () { loadGh(false); }, 2600);
+      return true;
+    }, function (err) {
+      clearTimeout(to);
+      ST.ghBusy = false;
+      var why = (err && err.name === 'AbortError') ? '시간 초과' : ((err && err.message) || '연결 실패');
+      ST.relayMsg = '삭제하지 못했습니다 (' + why + ')';
+      renderGh();
+      toast('공용 목록에서 지우지 못했습니다 (' + why + ')', 4200);
+      return false;
     });
   }
   function ghPackURL(entry) {
@@ -4117,12 +4212,19 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     if (!ST.ghPacks.length) { list.innerHTML = ''; return; }
     var html = '';
     ST.ghPacks.forEach(function (p) {
+      /* 내가 올린 항목에만 [🗑️ 삭제] — 한 번 누르면 '정말 삭제?' 로 바뀌고 다시 누를 때 지운다 */
+      var del = (p.mine && String(p.id) !== GH_BUILTIN)
+        ? (ST.ghDelId === p.id
+          ? '<button class="vsPAct del" data-gact="del" data-gid="' + esc(p.id) + '">정말 삭제</button>'
+          : '<button class="vsPAct del" data-gact="delask" data-gid="' + esc(p.id) + '">🗑️ 삭제</button>')
+        : '';
       html += '<div class="vsCp" data-gid="' + esc(p.id) + '">' +
         '<div class="vsCpTop"><b>' + esc(p.name) + '</b><span>' + (p.n || 0) + '개' +
         (p.consent === false ? ' · 미승인' : '') + '</span></div>' +
         '<div class="vsCpBy">👤 공유한 사람 <b>' + esc(p.author || '익명') + '</b>' + (p.mine ? ' <i>내가 올림</i>' : '') + '</div>' +
         '<div class="vsCpActs"><button class="vsPAct" data-gact="preview" data-gid="' + esc(p.id) + '">▶ 미리듣기</button>' +
-        '<button class="vsPAct pick" data-gact="apply" data-gid="' + esc(p.id) + '">⬇ 내 기기에 추가</button></div></div>';
+        '<button class="vsPAct pick" data-gact="apply" data-gid="' + esc(p.id) + '">⬇ 내 기기에 추가</button>' +
+        del + '</div></div>';
     });
     list.innerHTML = html;
   }
@@ -4291,6 +4393,8 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       if (!entry) return;
       if (act === 'preview') { previewGh(entry); return; }
       if (act === 'apply') { applyGh(entry); return; }
+      if (act === 'delask') { ST.ghDelId = gid; renderGh(); return; }
+      if (act === 'del') { ghDelete(entry); return; }
     });
     var rs = $('vsRelaySave');
     if (rs) rs.addEventListener('click', function () { setRelay($('vsRelayUrl') ? $('vsRelayUrl').value : ''); });
@@ -4398,6 +4502,9 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     describe: describe, clipsForShare: clipsForShare, shareGate: shareGate,
     setShared: setShared, shareGithub: shareGithub, lastShare: function () { return ST.lastShare; },
     loadGh: loadGh, fetchGh: fetchGh, previewGh: previewGh, applyGh: applyGh,
+    /* v26 — 내가 올린 공용 목소리 지우기 */
+    isGhMine: isGhMine, ghDelete: ghDelete,
+    ghGone: function () { return Object.keys(ST.ghGone); }, ghDelId: function () { return ST.ghDelId; },
     ghPacks: function () { return ST.ghPacks.slice(); }, ghBase: ghBase,
     relayUrl: relayUrl, setRelay: setRelay,
     applyOpp: applyOpp, opp: function () { return ST.opp; }, setOpp: function (id) { ST.opp = id || 'builtin:tts'; writeMeta(); applyOpp(); renderOpp(); },
