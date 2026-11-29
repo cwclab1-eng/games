@@ -1199,7 +1199,6 @@ function updateToolbar(){
   const tb = $('toolbar');
   tb.classList.toggle('dim', !b);
   $('tbHint').classList.toggle('hidden', !!b);
-  document.querySelectorAll('.panel').forEach(p => { /* 탭 상태 유지 */ });
   if(!b) return;
   const st = styleOf(b);
   $('sizeVal').textContent = b.size + 'px';
@@ -1459,7 +1458,6 @@ function downloadBlob(blob, name){
 
 async function saveImage(){
   try{
-    $('stage') && null;
     const f = fitAll();
     saveDraft();
     toast('이미지를 만드는 중이에요…', 1500);
