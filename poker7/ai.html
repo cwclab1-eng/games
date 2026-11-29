@@ -115,7 +115,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   background:
     radial-gradient(120% 60% at 50% 42%, var(--felt-2), var(--felt-1) 62%, #0a110d 100%),
     linear-gradient(180deg,#0c1310,#0a0f0c);
-  padding:calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom));gap:4px;--barh:110px}
+  padding:calc(6px + env(safe-area-inset-top)) 10px calc(6px + env(safe-area-inset-bottom));gap:4px;--barh:118px}
 #scrTable::before{content:"";position:absolute;inset:0;pointer-events:none;
   background:radial-gradient(140% 90% at 50% 50%, transparent 52%, rgba(0,0,0,.5) 100%)}
 #tTop{position:relative;display:flex;align-items:center;gap:6px;z-index:2;flex:0 0 auto}
@@ -229,14 +229,20 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .handLine small{color:#8fa795}
 
 /* ── 베팅 바 ──────────────────────────────────────────── */
+/* ── 베팅·초이스 버튼 ────────────────────────────────────
+   폰 화면 아래 끝까지 꽉 차게 — 화면 좌우 여백(10px)과 아래 여백을 상쇄해
+   버튼이 화면 폭 전체를 쓰고 바닥에 붙는다(2026-11-29 정석호 님 요청). */
 #barZone{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:flex-end;
-  min-height:var(--barh,110px);padding-top:2px}
-.betBar{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:52px;gap:6px}
-.bb{position:relative;border-radius:12px;overflow:hidden;font-size:13px;font-weight:800;
+  min-height:var(--barh,118px);padding-top:2px;padding-bottom:env(safe-area-inset-bottom);
+  margin:0 -10px calc(-6px - env(safe-area-inset-bottom))}
+.betBar{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:56px;gap:4px;width:100%}
+.bb{position:relative;border-radius:12px;overflow:hidden;font-size:15px;font-weight:800;
   color:#eaf1ea;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1;
-  text-shadow:0 1px 2px rgba(0,0,0,.4)}
-.bb b{font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.92}
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;
+  text-shadow:0 1px 2px rgba(0,0,0,.4);letter-spacing:-.01em}
+.bb b{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;opacity:.92}
+/* 아래 줄 버튼은 바닥에 붙은 느낌으로 아래 모서리만 덜 둥글게 */
+.betBar .bb:nth-child(n+5){border-bottom-left-radius:7px;border-bottom-right-radius:7px}
 .bb[data-slot="1"]{background:linear-gradient(160deg,#3f86ea,#265fb4);border-color:rgba(120,180,255,.4)}
 .bb.raise{background:linear-gradient(160deg,#ffd76a,#e0a025);color:#20180a;text-shadow:none;
   border-color:rgba(255,220,130,.6)}
@@ -249,13 +255,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   transform-origin:left center;transform:scaleX(var(--hold,0));pointer-events:none}
 .bb .holdRing{display:none}
 
-.choiceBar{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
-.cbtn{height:54px;border-radius:14px;font-size:15px;font-weight:800;border:1px solid var(--line)}
+.choiceBar{display:grid;grid-template-columns:1.35fr 1fr;gap:4px;width:100%}
+.cbtn{height:84px;border-radius:14px;font-size:18px;font-weight:800;border:1px solid var(--line);letter-spacing:-.01em}
 .cbtn.ghost{background:rgba(255,255,255,.07)}
 .cbtn.primary{background:linear-gradient(160deg,#ffd76a,#e8a92c);color:#20180a;
   box-shadow:0 8px 20px rgba(232,169,44,.25)}
 .cbtn.primary[disabled]{opacity:.38;box-shadow:none}
-.waitBar{height:54px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+.waitBar{height:84px;border-radius:14px;display:flex;align-items:center;justify-content:center;
   font-size:13.5px;color:var(--dim);background:rgba(255,255,255,.04);border:1px solid var(--line)}
 
 /* ── 모달 ─────────────────────────────────────────────── */
@@ -355,10 +361,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
 /* ── 좁은 화면 ────────────────────────────────────────── */
 @media (max-height:760px){
-  #scrTable{--cw:72px;--ch:102px;--barh:102px}
+  #scrTable{--cw:72px;--ch:102px;--barh:108px}
   .cardsRow.fan{--cw:68px;--ch:96px;min-height:104px}
-  .betBar{grid-auto-rows:48px}
-  .bb{font-size:12.5px}
+  .betBar{grid-auto-rows:52px}
+  .bb{font-size:14px}
+  .cbtn,.waitBar{height:76px}
+  .cbtn{font-size:17px}
   .potBox b{font-size:23px}
   .potChips{height:40px}
   .chipStack i{width:26px;height:7px;margin-top:-3.5px}
@@ -367,11 +375,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   #oppZone .seatSlot.side .opCards{--cw:46px;--ch:65px}
 }
 @media (max-height:640px){
-  #scrTable{--cw:60px;--ch:84px;--barh:93px}
+  #scrTable{--cw:60px;--ch:84px;--barh:98px}
   .cardsRow.fan{--cw:58px;--ch:82px;min-height:92px}
-  .betBar{grid-auto-rows:44px;gap:5px}
-  .bb{font-size:11.5px}
-  .bb b{font-size:10px}
+  .betBar{grid-auto-rows:46px;gap:4px}
+  .bb{font-size:13.5px}
+  .bb b{font-size:11px}
+  .cbtn,.waitBar{height:64px;font-size:15.5px}
   .prow{height:19px}
   .brandTxt h1{font-size:19px}
   .potBox b{font-size:21px}
@@ -677,12 +686,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 <div class="row2 row4">
       <button id="btnRanksH" class="bigbtn ghost jsRanks">족보표</button>
       <button id="btnBgH" class="bigbtn ghost">배경 <small id="bgCountH">0</small></button>
-      <button id="btnVoiceH" class="bigbtn ghost">🎙️ 목소리 <small id="vsReadyH">0/20</small></button>
+      <button id="btnVoiceH" class="bigbtn ghost">🎙️ 목소리 <small id="vsReadyH">0/25</small></button>
       <button id="btnSetH" class="bigbtn ghost">설정</button>
     </div>
 
     <div id="brokeBox" class="broke hidden">
-      <div class="brokeTxt">칩이 없습니다 · <b>무료 리필 5,000</b><br><small>오늘 <span id="refillLeft">3</span>회 남음</small></div>
+      <div class="brokeTxt">칩이 없습니다 · <b>무료 리필 5,000</b><br><small>리필 쿠폰 <span id="refillLeft">10</span>개 남음</small></div>
       <button id="btnRefill" class="smallbtn">리필 받기</button>
     </div>
 
@@ -775,9 +784,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <button id="btnVoiceBack" class="iconbtn" aria-label="뒤로">←</button>
       <div class="brandTxt">
         <h1>🎙️ 목소리 스튜디오</h1>
-        <p>21문장을 녹음하면 베팅·족보에 내 목소리가 나옵니다</p>
+        <p>25문장을 녹음하면 베팅·족보에 내 목소리가 나옵니다</p>
       </div>
-      <span class="netPill on" id="vsReady">0 / 20</span>
+      <span class="netPill on" id="vsReady">0 / 25</span>
     </header>
 
     <div class="vsBody">
@@ -837,7 +846,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <label class="setRow"><span>파란 카드 뒷면 <small>기본은 빨간 뒷면</small></span><input type="checkbox" id="setBack" class="sw"></label>
     </div>
     <button id="btnResetChips" class="bigbtn ghost danger">칩 초기화 (10,000)</button>
-    <p class="fineprint">칩은 기기에만 저장됩니다 · 무료 리필 하루 3회</p>
+    <p class="fineprint">칩은 기기에만 저장됩니다 · 무료 리필 쿠폰 하루 10개</p>
   </div>
 </div>
 
@@ -970,7 +979,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   };
 
   /* ── 지갑(칩) ───────────────────────────────────────────── */
-  var REFILL = 5000, REFILL_MAX = 3;
+  /* 무료 리필 쿠폰 — 하루 10개(2026-11-29 정석호 님 요청으로 3 → 10). 한 번에 5,000칩. */
+  var REFILL = 5000, REFILL_MAX = 10;
   var wallet = P7.wallet = {
     data: { chips: 10000, refillDate: '', refillCount: 0 },
     load: function () {
@@ -978,9 +988,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var today = new Date().toISOString().slice(0, 10);
       if (!d || typeof d.chips !== 'number') d = { chips: 10000, refillDate: today, refillCount: 0 };
       if (d.refillDate !== today) { d.refillDate = today; d.refillCount = 0; }
+      /* 예전엔 하루 3개였다 — 저장값이 10을 넘어도 새 기준(10)으로 맞춘다 */
+      d.refillCount = Math.max(0, Math.min(REFILL_MAX, Math.round(+d.refillCount || 0)));
       wallet.data = d;
       return d;
     },
+    max: REFILL_MAX,
+    amount: REFILL,
     save: function () { store.jset('poker7.chips.v1', wallet.data); },
     get: function () { return wallet.data.chips; },
     add: function (n) { wallet.data.chips = Math.max(0, Math.round(wallet.data.chips + n)); wallet.save(); return wallet.data.chips; },
@@ -2490,15 +2504,36 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     return false;
   };
 
-  var NAMES = { call: '콜', ping: '콜', ddang: '따당', quarter: '쿼터', half: '하프', full: '풀', allin: '올인', fold: '다이', check: '체크', choice: '초이스' };
+  /* 버튼(행동) 이름 ↔ 목소리 키 — 화면 라벨과 1:1 로 맞춘다.
+     주의: '삥'(kind=ping)은 예전에 '콜' 목소리·TTS 를 내보내고 있었다(2026-11-29 수정).
+     키 'bbing' 을 따로 두어 콜과 섞이지 않게 한다. */
+  var ACT_LINE = {
+    check: { key: 'check', text: '체크' },
+    call: { key: 'call', text: '콜' },
+    ping: { key: 'bbing', text: '삥' },
+    ddang: { key: 'ddang', text: '따당' },
+    quarter: { key: 'quarter', text: '쿼터' },
+    half: { key: 'half', text: '하프' },
+    full: { key: 'full', text: '풀' },
+    allin: { key: 'allin', text: '올인' },
+    fold: { key: 'fold', text: '다이' },
+    choice: { key: 'choice', text: '초이스' }
+  };
+  A.actLine = ACT_LINE;
+  var NAMES = {};
+  Object.keys(ACT_LINE).forEach(function (k) { NAMES[k] = ACT_LINE[k].text; });
   A.sayAct = function (kind, who) {
-    var key = NAMES[kind] ? kind : null;
-    if (key === 'ping') key = 'call';
-    if (key && A.playVoice(key, who)) return;
-    if (NAMES[kind]) speakTTS(NAMES[kind]);
+    var L = ACT_LINE[kind];
+    if (!L) return;
+    if (A.playVoice(L.key, who)) return;
+    speakTTS(L.text);
   };
 
-  var HAND_KEY = { 2: 'pair', 3: 'twopair', 4: 'triple', 5: 'straight', 6: 'straight', 7: 'straight', 8: 'flush', 9: 'fullhouse', 10: 'quad', 11: 'stfl', 12: 'stfl', 13: 'royal' };
+  /* 족보 이름도 화면 표기와 같은 키로 — 마운틴/백스트레이트/백스티플을 스트레이트·스티플로 뭉개지 않는다 */
+  var HAND_KEY = {
+    2: 'pair', 3: 'twopair', 4: 'triple', 5: 'straight', 6: 'bstraight', 7: 'mountain',
+    8: 'flush', 9: 'fullhouse', 10: 'quad', 11: 'stfl', 12: 'bstfl', 13: 'royal'
+  };
   A.sayHand = function (cat, label, who) {
     var key = HAND_KEY[cat];
     if (key && A.playVoice(key, who)) return;
@@ -2674,7 +2709,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
 /* ===== 46_voice.js ===== */
 /* ===== 한판 7포커 · 46_voice.js — 목소리 스튜디오 (녹음 · 팩 · 공용 목소리) =====
-   기획서 6-3 의 20문장을 직접 녹음해 게임에 넣는다.
+   기획서 6-3 의 문장 목록(버튼 10 + 족보 12 + 감탄 3 = 25)을 직접 녹음해 게임에 넣는다.
    · 내 차례는 내 목소리, 상대 차례는 상대 목소리(기본은 표준어 TTS)
    · 저장은 IndexedDB(poker7_voice_v1) → 못 쓰면 localStorage
    · 공용 목소리는 GitHub Pages 의 poker7/voices/index.json 을 읽어 온다(읽기 전용).
@@ -2687,25 +2722,29 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   var P7 = window.P7, U = P7.util, A = P7.audio;
   var $ = U.$, $$ = U.$$;
 
-  /* 20문장 — 40_audio 의 키와 1:1 */
+  /* 문장 목록 — 40_audio 의 ACT_LINE·HAND_KEY 키와 1:1 */
   var LINES = [
+    { k: 'check', n: '체크', s: '체크' },
     { k: 'call', n: '콜', s: '콜' },
-    { k: 'half', n: '하프', s: '하프' },
-    { k: 'quarter', n: '쿼터', s: '쿼터' },
-    { k: 'full', n: '풀', s: '풀' },
+    { k: 'bbing', n: '삥', s: '삥' },
     { k: 'ddang', n: '따당', s: '따당' },
+    { k: 'quarter', n: '쿼터', s: '쿼터' },
+    { k: 'half', n: '하프', s: '하프' },
+    { k: 'full', n: '풀', s: '풀' },
     { k: 'allin', n: '올인', s: '올인' },
     { k: 'fold', n: '다이', s: '다이' },
-    { k: 'check', n: '체크', s: '체크' },
     { k: 'choice', n: '초이스', s: '초이스' },
     { k: 'pair', n: '원페어', s: '원페어' },
     { k: 'twopair', n: '투페어', s: '투페어' },
     { k: 'triple', n: '트리플', s: '트리플' },
     { k: 'straight', n: '스트레이트', s: '스트레이트' },
+    { k: 'bstraight', n: '백스트레이트', s: '백스트레이트' },
+    { k: 'mountain', n: '마운틴', s: '마운틴' },
     { k: 'flush', n: '플러시', s: '플러시' },
     { k: 'fullhouse', n: '풀하우스', s: '풀하우스' },
     { k: 'quad', n: '포카드', s: '포카드' },
     { k: 'stfl', n: '스티플', s: '스티플' },
+    { k: 'bstfl', n: '백스티플', s: '백스티플' },
     { k: 'royal', n: '로티플', s: '로티플' },
     { k: 'win', n: '좋았어', s: '좋았어' },
     { k: 'lose', n: '아깝다', s: '아깝다' },
@@ -2869,7 +2908,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (sel) {
       sel.innerHTML = '<option value="tts">기본 TTS (표준어)</option>' +
         ST.packs.map(function (p) {
-          return '<option value="' + p.id + '">' + esc(p.name) + ' (' + count(p) + '/20)</option>';
+          return '<option value="' + p.id + '">' + esc(p.name) + ' (' + count(p) + ' / ' + LINES.length + ')</option>';
         }).join('');
       sel.value = cp ? cp.id : 'tts';
     }
@@ -3243,7 +3282,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     $('#refillLeft').textContent = w.refillLeft();
     $('#btnStart').disabled = false;
     var vr = $('#vsReadyH');
-    if (vr) vr.textContent = voiceReady() + '/' + (P7.voiceStudio ? P7.voiceStudio.total : 20);
+    if (vr) vr.textContent = voiceReady() + '/' + (P7.voiceStudio ? P7.voiceStudio.total : 25);
     paintSound();
     if (P7.bg && P7.bg.apply) P7.bg.apply();
   }
