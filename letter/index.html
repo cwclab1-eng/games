@@ -263,6 +263,25 @@
   #mainNav.hidden{display:none}
   .withnav{padding-bottom:calc(84px + env(safe-area-inset-bottom)) !important}
 
+  /* 🔒 개인정보 안심 배너 — 연락처는 이 폰에만 (v8.1) */
+  #addrSafe{margin:0 0 9px;padding:11px 13px 12px;border-radius:16px;
+    background:linear-gradient(140deg,#f1fbf3,#edf7ef 52%,#fffaf1);
+    border:1px solid rgba(70,150,110,.34);box-shadow:0 5px 16px rgba(60,140,100,.13)}
+  #addrSafe .sft{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#2b6b4d;line-height:1.4}
+  #addrSafe .sft .lk{font-size:15px;line-height:1}
+  #addrSafe .sfb{font-size:11.6px;line-height:1.68;color:#44614f;margin-top:5px;letter-spacing:-.01em;
+    word-break:keep-all;overflow-wrap:break-word}
+  #addrSafe .sfb b{color:#276349;font-weight:800}
+  #addrSafe .sfc{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+  #addrSafe .sfc span{font-size:10.5px;font-weight:800;color:#2b6b4d;background:rgba(255,255,255,.86);
+    border:1px solid rgba(70,150,110,.26);border-radius:8px;padding:3px 7px;line-height:1.35;white-space:nowrap}
+  .addrimport{font-size:11.2px;line-height:1.6;color:#4f6a59;margin:1px 1px 9px;padding:7px 9px;word-break:keep-all;overflow-wrap:break-word;
+    background:rgba(255,255,255,.66);border-left:3px solid rgba(70,150,110,.5);border-radius:0 10px 10px 0}
+  .addrimport b{color:#276349}
+  .smstip{word-break:keep-all;overflow-wrap:break-word}
+  .smstip .sfline{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(150,110,80,.24);color:#4f6a59}
+  .smstip .sfline b{color:#276349}
+
   #screenAddr,#screenSms{background:#f6ece0}
   .addrscroll,.smsscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom))}
   .addrbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
@@ -531,12 +550,18 @@
       <button class="iconbtn" id="addrAdd" aria-label="새 연락처 추가">＋</button>
     </div>
     <div class="addrscroll withnav">
+      <div id="addrSafe" role="note" aria-label="연락처 저장 안내">
+        <div class="sft"><span class="lk" aria-hidden="true">🔒</span>내 휴대폰에만 안전하게 저장돼요</div>
+        <div class="sfb">불러오거나 입력한 <b>연락처·그룹·발송 기록</b>은 서버로 전송되지 않고 <b>다른 사람과 절대 공유되지 않아요.</b> 지금 쓰는 이 휴대폰 브라우저 안에만 따로 보관됩니다.</div>
+        <div class="sfc"><span>서버 전송 없음</span><span>내 폰에만 저장</span><span>이 폰에서 불러와 바로 사용</span></div>
+      </div>
       <div class="addrbar">
         <button class="mini" id="btnImportContacts" hidden>📇 내 연락처에서</button>
         <label class="mini" for="vcfInput">📄 vCard 파일 불러오기</label>
         <input type="file" id="vcfInput" accept=".vcf,text/vcard,text/x-vcard" hidden>
         <button class="mini pri" id="btnNewGroup">＋ 그룹 만들기</button>
       </div>
+      <p class="addrimport">📇 <b>내 연락처</b>·<b>vCard 파일</b>로 불러온 사람도 서버로 보내지 않고 <b>이 폰에만 저장</b>돼요 — 불러오자마자 이 폰에서 편지·문자에 바로 씁니다.</p>
       <div id="importResult" hidden></div>
       <div class="chiprow" id="addrGroups"></div>
       <div class="addrsel">
@@ -561,7 +586,7 @@
         <input id="gName" type="text" placeholder="새 그룹 이름 (예: 우체국)" autocomplete="off" maxlength="14">
         <button class="mini pri" id="gAdd">추가</button>
       </div>
-      <p class="pfnote">이름은 편지에 그대로 찍히는 호칭이에요("홍길동 과장님"처럼). 생일을 넣어 두면 앱을 열 때 가까운 생일을 알려 드려요. 주소록은 이 폰에만 저장돼요.</p>
+      <p class="pfnote">이름은 편지에 그대로 찍히는 호칭이에요("홍길동 과장님"처럼). 생일을 넣어 두면 앱을 열 때 가까운 생일을 알려 드려요.</p>
     </div>
   </section>
 
@@ -576,6 +601,7 @@
       <div class="smstip">
         <b>버튼을 누르면 문자 앱이 열립니다(자동 발송 아님).</b> 이미지는 문자 앱에 자동으로 붙지 않아요 —
         [🖼 이미지 저장]으로 저장한 뒤 문자에 사진으로 첨부해 주세요.
+        <span class="sfline">🔒 주소록과 발송 기록은 <b>이 폰에만 저장</b>되고 서버로 전송되지 않아요. 이 폰에서 불러와 바로 씁니다.</span>
       </div>
       <label class="smsbody">
         <span class="lb">문자에 넣을 문구 ({이름} 자리에 호칭이 들어가요)</span>
@@ -3686,7 +3712,8 @@ function showImportResult(res){
     (res.skipped.length ? '<div class="ires skip">↩️ ' + res.skipped.length + '건은 건너뛰었어요 — ' + skipTxt + '</div>' : '') +
     (res.added.length ? '<div class="ires names">' + res.added.slice(0, 8).map(p => esc(p.name)).join(' · ') +
       (res.added.length > 8 ? ' 외' : '') + '</div>' : '') +
-    '<div class="ires note">가져온 뒤 [수정]에서 이름(호칭)·그룹·생일을 다듬어 두면 편지에 그대로 찍혀요.</div>';
+    '<div class="ires note">가져온 뒤 [수정]에서 이름(호칭)·그룹·생일을 다듬어 두면 편지에 그대로 찍혀요.</div>' +
+    '<div class="ires note">🔒 가져온 연락처도 서버로 보내지 않고 이 휴대폰에만 저장돼요.</div>';
   toast(res.added.length + '명을 가져왔어요' + (res.skipped.length ? ' · ' + res.skipped.length + '건 건너뜀' : ''), 3800);
 }
 function importVcf(file){
