@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Cute+Font&family=Do+Hyeon&family=Dongle&family=East+Sea+Dokdo&family=Gaegu&family=Gamja+Flower&family=Gowun+Batang&family=Gowun+Dodum&family=Hi+Melody&family=Jua&family=Nanum+Brush+Script&family=Nanum+Myeongjo&family=Nanum+Pen+Script&family=Poor+Story&family=Song+Myung&family=Yeon+Sung&display=swap" rel="stylesheet" crossorigin="anonymous">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none !important}
   html,body{margin:0;padding:0;height:100%;overflow:hidden}
   body{
     font-family:"Nanum Gothic","Apple SD Gothic Neo","Malgun Gothic",system-ui,-apple-system,sans-serif;
@@ -252,6 +253,122 @@
     padding:5px;display:grid;place-items:center}
   .stkchip:active{transform:scale(.94)}
 
+  /* ============ 📒 주소록 · 📨 단체문자 · 🎂 생일 (v8) ============ */
+  #mainNav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(250,244,236,.97);border-top:1px solid rgba(150,110,80,.2);z-index:40;box-shadow:0 -6px 18px rgba(120,80,50,.10)}
+  #mainNav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:11px;font-weight:800;color:#8a6a52;padding:6px 3px;border-radius:12px;min-height:48px;line-height:1.2}
+  #mainNav button b{font-size:17px;font-weight:400;line-height:1}
+  #mainNav button.on{background:#b0592f;color:#fff;box-shadow:0 4px 12px rgba(160,80,50,.24)}
+  #mainNav.hidden{display:none}
+  .withnav{padding-bottom:calc(84px + env(safe-area-inset-bottom)) !important}
+
+  #screenAddr,#screenSms{background:#f6ece0}
+  .addrscroll,.smsscroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(20px + env(safe-area-inset-bottom))}
+  .addrbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .mini{font-size:12px;font-weight:800;color:#5a4436;background:#fff;border:1px solid rgba(150,110,80,.26);
+    border-radius:10px;padding:8px 11px;min-height:38px;display:inline-flex;align-items:center;gap:5px;
+    box-shadow:0 2px 6px rgba(120,80,50,.06);cursor:pointer;white-space:nowrap}
+  .mini:active{transform:scale(.97)}
+  .mini.pri{background:linear-gradient(140deg,#c2683f,#a8512f);color:#fff;border-color:#a8512f}
+  .mini.on{background:#b0592f;color:#fff;border-color:#b0592f}
+  .chiprow{display:flex;gap:6px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .chiprow::-webkit-scrollbar{display:none}
+  .addrsel{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;padding:8px 10px;border-radius:12px;
+    background:rgba(255,255,255,.72);border:1px solid rgba(150,110,80,.18)}
+  .addrsel .cnt{font-size:12px;font-weight:800;color:#a2523a}
+  .addrsel .go{margin-left:auto;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(140deg,#c2683f,#a8512f);
+    padding:9px 12px;border-radius:10px;min-height:38px;border:0}
+  .acard{display:flex;align-items:center;gap:9px;padding:10px;border-radius:14px;background:#fff;
+    border:1px solid rgba(150,110,80,.18);box-shadow:0 2px 8px rgba(120,80,50,.06);margin-bottom:7px}
+  .acard .achk{width:22px;height:22px;accent-color:#b0592f;flex:0 0 auto;margin:0}
+  .acard .amain{flex:1;min-width:0}
+  .acard .anm{font-size:13.5px;font-weight:800;color:#3f2e24;display:flex;align-items:center;gap:5px;flex-wrap:wrap;line-height:1.35}
+  .acard .aph{font-size:11.8px;color:#8a7462;margin-top:2px;font-variant-numeric:tabular-nums}
+  .badge{font-size:10px;font-weight:800;padding:2px 6px;border-radius:7px;background:rgba(200,120,90,.14);
+    color:#a2523a;border:1px solid rgba(200,120,90,.3);white-space:nowrap;line-height:1.3}
+  .badge.wait{background:rgba(140,130,120,.12);color:#7a6a5c;border-color:rgba(140,130,120,.26)}
+  .badge.img{background:rgba(90,130,200,.14);color:#3f5f9a;border-color:rgba(90,130,200,.3)}
+  .badge.open{background:rgba(200,150,60,.16);color:#8f6320;border-color:rgba(200,150,60,.32)}
+  .badge.sent{background:rgba(70,150,110,.14);color:#2f7a58;border-color:rgba(70,150,110,.32)}
+  .badge.bday{background:rgba(226,120,166,.15);color:#b0467a;border-color:rgba(226,120,166,.34)}
+  .acard .abtns{display:flex;gap:4px;flex:0 0 auto}
+  .acard .abtns button{font-size:11.5px;font-weight:800;color:#6b5344;background:#f7efe4;border:1px solid rgba(150,110,80,.2);
+    border-radius:9px;padding:7px 8px;min-height:36px}
+  .acard .abtns button.del{color:#b0483a;background:#fff;border-color:rgba(180,80,60,.26)}
+  .aempty{font-size:12.5px;line-height:1.7;color:#8a7462;background:rgba(255,255,255,.6);border:1px dashed rgba(150,110,80,.3);
+    border-radius:14px;padding:16px 14px;text-align:center;margin-bottom:8px}
+  .aform{display:block !important;background:linear-gradient(140deg,#fffaf1,#f7ecdb);border:1px solid rgba(180,120,80,.32)}
+  .aform[hidden]{display:none !important}
+  .aform .atitle{font-size:12.5px;font-weight:800;color:#a2523a;margin-bottom:6px}
+  .aform .frow{display:flex;align-items:center;gap:8px;margin:6px 0}
+  .aform .frow span{flex:0 0 104px;font-size:11.5px;font-weight:800;color:#8a6a52;line-height:1.3}
+  .aform .frow input,.aform .frow select{flex:1;min-width:0;font:inherit;font-size:13px;padding:9px 10px;
+    border-radius:10px;border:1px solid rgba(150,110,80,.3);background:#fff;color:#3f2e24;min-height:40px}  .aform .fbtns{display:flex;gap:6px;margin-top:8px}
+  .aform .fbtns button{flex:1;font-size:13px;font-weight:800;padding:11px;border-radius:11px;background:#f3e6d8;color:#5a4436;min-height:44px}
+  .aform .fbtns button.pri{background:linear-gradient(140deg,#c2683f,#a8512f);color:#fff}
+  .grow{display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:12px;background:#fff;
+    border:1px solid rgba(150,110,80,.18);margin-bottom:6px;font-size:12.5px;font-weight:800;color:#5a4436}
+  .grow .gcnt{font-size:11px;font-weight:700;color:#8a7462}
+  .grow .sp{flex:1}
+  .grow input{flex:1;min-width:0;font:inherit;font-size:13px;font-weight:700;padding:7px 9px;border-radius:9px;
+    border:1px solid rgba(150,110,80,.3);background:#fff;min-height:36px;color:#3f2e24}
+  .grow button{font-size:11.5px;font-weight:800;color:#6b5344;background:#f7efe4;border:1px solid rgba(150,110,80,.2);
+    border-radius:9px;padding:7px 9px;min-height:36px}
+  .grow button.del{color:#b0483a;background:#fff;border-color:rgba(180,80,60,.26)}
+  #importResult{background:linear-gradient(140deg,#f2fbf4,#eaf5ee);border:1px solid rgba(70,150,110,.32);
+    border-radius:14px;padding:12px;margin-bottom:10px}
+  #importResult .atitle{font-size:12.5px;font-weight:800;color:#2f6b4f;margin-bottom:6px}
+  #importResult .ires{font-size:12px;color:#3f5a4a;line-height:1.6}
+  #importResult .ires.skip{color:#96703a;margin-top:2px}
+  #importResult .ires.names{color:#4a5a50;margin-top:2px}
+  #importResult .ires.note{color:#7a8a80;margin-top:6px;font-size:11.5px}
+
+  #rcptBar{display:flex;align-items:center;gap:7px;padding:4px 10px;background:rgba(255,252,246,.96);
+    border-bottom:1px solid rgba(150,110,80,.16);font-size:11.5px;font-weight:800;color:#8a6a52;z-index:4}
+  #rcptBar[hidden]{display:none}
+  #rcptBar .lab{flex:0 0 auto}
+  #rcptBar select{flex:1;min-width:0;font:inherit;font-size:12.5px;font-weight:700;color:#3f2e24;padding:5px 7px;
+    border-radius:9px;border:1px solid rgba(150,110,80,.28);background:#fff;min-height:32px}
+  #rcptBar .hint{flex:0 0 auto;color:#a2523a;font-size:11px}
+
+  #bdayBanner{margin:10px 0 2px;padding:10px 12px;border-radius:15px;
+    background:linear-gradient(140deg,#fff3f8,#fdeef4 55%,#f7efe4);border:1px solid rgba(226,120,166,.34);
+    box-shadow:0 5px 16px rgba(190,110,150,.14)}
+  #bdayBanner .bt{font-size:12.5px;font-weight:800;color:#b0467a;margin-bottom:5px}
+  #bdayBanner button{display:flex;width:100%;align-items:center;gap:6px;font-size:12px;font-weight:800;color:#6b3f56;
+    background:rgba(255,255,255,.72);border:1px solid rgba(226,120,166,.26);border-radius:11px;padding:8px 10px;
+    margin-top:5px;min-height:40px;text-align:left}
+  #bdayBanner button .go{margin-left:auto;color:#b0467a;font-size:11px;white-space:nowrap}
+
+  .smstip{font-size:11.5px;line-height:1.6;color:#8a7462;background:rgba(255,255,255,.66);
+    border:1px solid rgba(150,110,80,.2);border-radius:12px;padding:9px 11px;margin-bottom:9px}
+  .smstip b{color:#a2523a}
+  .smsbody{display:block;margin-bottom:9px}
+  .smsbody .lb{display:block;font-size:11.5px;font-weight:800;color:#8a6a52;margin-bottom:4px}
+  .smsbody textarea{width:100%;min-height:64px;font:inherit;font-size:12.8px;line-height:1.6;padding:10px;border-radius:12px;
+    border:1px solid rgba(150,110,80,.28);background:#fff;color:#3f2e24;resize:vertical}
+  .actrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .scard{padding:10px;border-radius:14px;background:#fff;border:1px solid rgba(150,110,80,.18);
+    box-shadow:0 2px 8px rgba(120,80,50,.06);margin-bottom:7px}
+  .scard .stop{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+  .scard .snm{font-size:13.5px;font-weight:800;color:#3f2e24}
+  .scard .sph{font-size:11.5px;color:#8a7462;font-variant-numeric:tabular-nums}
+  .scard .sacts{display:flex;gap:5px;flex-wrap:wrap}
+  .scard .sacts button,.scard .sacts a{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
+    font-size:11.8px;font-weight:800;color:#5a4436;background:#f7efe4;border:1px solid rgba(150,110,80,.22);
+    border-radius:10px;padding:10px 8px;min-height:44px;text-decoration:none}
+  .scard .sacts .s-sms{background:linear-gradient(140deg,#e8b27b,#cf8b52);color:#2a1d14;border-color:#cf8b52}
+  .scard .sacts .s-sent{background:rgba(70,150,110,.14);color:#2f7a58;border-color:rgba(70,150,110,.3)}
+  .scard.sent{opacity:.74}
+  .logrow{display:flex;align-items:center;gap:7px;font-size:11.8px;color:#5a4436;background:#fff;
+    border:1px solid rgba(150,110,80,.16);border-radius:11px;padding:8px 10px;margin-bottom:5px}
+  .logrow .lg{flex:1;min-width:0;line-height:1.5}
+  .logrow .when{color:#8a7462;font-weight:700}
+  .logrow button{font-size:11px;font-weight:800;color:#b0483a;background:#fff;border:1px solid rgba(180,80,60,.26);
+    border-radius:8px;padding:6px 8px;min-height:32px}
+  .logempty{font-size:12px;color:#8a7462;padding:6px 2px}
+
   #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
     background:rgba(40,28,20,.94);color:#fff;font-size:12.5px;font-weight:700;line-height:1.45;padding:10px 15px;border-radius:12px;
     max-width:86vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -264,12 +381,13 @@
 
   <!-- 편지지 고르기 -->
   <section class="screen" id="screenPick">
-    <div class="pickscroll">
+    <div class="pickscroll withnav">
       <header class="phead">
         <div class="eyebrow">💌 한판 편지지</div>
         <h1>마음을 눌러 담는<br><em>편지지</em></h1>
         <p class="lede">2002년 졸업작품으로 만들었던 편지지를 폰에서 다시 꺼냈어요. 마음에 드는 편지지를 고르고, 손글씨로 적어 카톡·문자·메일로 보내 보세요.</p>
       </header>
+      <div id="bdayBanner" class="hidden"></div>
       <div class="pbar">
         <button id="btnNew">✎ 새 편지</button>
         <button id="btnRandom">🎲 오늘의 편지지</button>
@@ -321,6 +439,11 @@
       <div class="ttl" id="editTitle">봄 · 벚꽃</div>
       <button class="done" id="btnDone">완성</button>
     </div>
+    <div id="rcptBar" hidden>
+      <span class="lab">받는 사람</span>
+      <select id="rcptSel" aria-label="받는 사람 고르기"></select>
+      <span class="hint">{이름} 자리에 들어가요</span>
+    </div>
     <div id="stage">
       <div id="paper">
         <div id="paperBg"></div>
@@ -355,6 +478,7 @@
           <div class="grp2"><button data-act="lh-" aria-label="줄간격 좁게">≡−</button><span class="val" id="lhVal">1.8</span><button data-act="lh+" aria-label="줄간격 넓게">≡+</button></div>
           <span class="cap">이 글상자만</span>
           <div class="grp2 dirg"><button data-act="dir-h" data-dir="h" aria-label="이 글상자를 가로쓰기">가로</button><button data-act="dir-v" data-dir="v" aria-label="이 글상자를 세로쓰기">세로</button></div>
+          <button class="chip" data-act="name" aria-label="받는 사람 호칭이 들어갈 자리 넣기">{이름} 넣기</button>
         </div>
         <div class="trow" id="advRow">
           <div class="grp2" title="기울기"><button data-act="rot-" aria-label="반시계로 기울이기">↺</button><span class="val" id="rotVal">0°</span><button data-act="rot+" aria-label="시계로 기울이기">↻</button></div>
@@ -398,6 +522,81 @@
     </div>
     <div class="sfoot"><button id="btnEdit">✎ 다시 고치기</button></div>
   </section>
+
+  <!-- 📒 주소록 -->
+  <section class="screen" id="screenAddr" hidden>
+    <div class="ehead">
+      <button class="iconbtn" id="addrBack" aria-label="편지지로 돌아가기">←</button>
+      <div class="ttl">📒 주소록</div>
+      <button class="iconbtn" id="addrAdd" aria-label="새 연락처 추가">＋</button>
+    </div>
+    <div class="addrscroll withnav">
+      <div class="addrbar">
+        <button class="mini" id="btnImportContacts" hidden>📇 내 연락처에서</button>
+        <label class="mini" for="vcfInput">📄 vCard 파일 불러오기</label>
+        <input type="file" id="vcfInput" accept=".vcf,text/vcard,text/x-vcard" hidden>
+        <button class="mini pri" id="btnNewGroup">＋ 그룹 만들기</button>
+      </div>
+      <div id="importResult" hidden></div>
+      <div class="chiprow" id="addrGroups"></div>
+      <div class="addrsel">
+        <button class="mini" id="addrSelAll">전체 선택</button>
+        <button class="mini" id="addrSelNone">선택 해제</button>
+        <button class="mini" id="addrSelGroup" hidden>그룹 전체</button>
+        <span class="cnt" id="addrSelCount">선택 0명</span>
+        <button class="go" id="addrGoSms">📨 단체문자로 →</button>
+      </div>
+      <div class="acard aform" id="addrForm" hidden>
+        <div class="atitle" id="addrFormTitle">새 연락처</div>
+        <label class="frow"><span>이름 (편지에 찍힐 호칭)</span><input id="fName" type="text" autocomplete="off" placeholder="예: 홍길동 과장님"></label>
+        <label class="frow"><span>전화번호</span><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="010-1234-5678"></label>
+        <label class="frow"><span>그룹</span><select id="fGroup"></select></label>
+        <label class="frow"><span>생일 (월/일)</span><input id="fBday" type="text" autocomplete="off" placeholder="예: 3/8 — 비워도 돼요"></label>
+        <div class="fbtns"><button class="pri" id="fSave">저장</button><button id="fCancel">취소</button></div>
+      </div>
+      <div id="addrList"></div>
+      <div class="dsec">그룹 관리</div>
+      <div id="grpList"></div>
+      <div class="grow" id="grpAddRow">
+        <input id="gName" type="text" placeholder="새 그룹 이름 (예: 우체국)" autocomplete="off" maxlength="14">
+        <button class="mini pri" id="gAdd">추가</button>
+      </div>
+      <p class="pfnote">이름은 편지에 그대로 찍히는 호칭이에요("홍길동 과장님"처럼). 생일을 넣어 두면 앱을 열 때 가까운 생일을 알려 드려요. 주소록은 이 폰에만 저장돼요.</p>
+    </div>
+  </section>
+
+  <!-- 📨 단체문자 발송 -->
+  <section class="screen" id="screenSms" hidden>
+    <div class="ehead">
+      <button class="iconbtn" id="smsBack" aria-label="편지지로 돌아가기">←</button>
+      <div class="ttl" id="smsTitle">📨 단체문자 발송</div>
+      <button class="done" id="smsPickPeople">👥 고르기</button>
+    </div>
+    <div class="smsscroll withnav">
+      <div class="smstip">
+        <b>버튼을 누르면 문자 앱이 열립니다(자동 발송 아님).</b> 이미지는 문자 앱에 자동으로 붙지 않아요 —
+        [🖼 이미지 저장]으로 저장한 뒤 문자에 사진으로 첨부해 주세요.
+      </div>
+      <label class="smsbody">
+        <span class="lb">문자에 넣을 문구 ({이름} 자리에 호칭이 들어가요)</span>
+        <textarea id="smsBody" placeholder="{이름}, 안녕하세요! 마음을 담은 편지지 보내요 💌"></textarea>
+      </label>
+      <div class="actrow">
+        <button class="mini pri" id="smsSaveAll">🖼 전체 이미지 한 번에 저장</button>
+        <button class="mini" id="smsOnlyLeft">남은 사람만 보기</button>
+      </div>
+      <div id="smsList"></div>
+      <div class="dsec">발송 기록</div>
+      <div id="smsLog"></div>
+      <button class="mini" id="smsLogClear" style="margin-top:6px">기록 전체 지우기</button>
+    </div>
+  </section>
+
+  <nav id="mainNav" class="hidden" aria-label="주요 화면">
+    <button type="button" data-nav="screenPick" class="on"><b>💌</b>편지지</button>
+    <button type="button" data-nav="screenAddr"><b>📒</b>주소록</button>
+    <button type="button" data-nav="screenSms"><b>📨</b>단체문자</button>
+  </nav>
 
 </div>
 <div id="askWrap"><div class="askbox">
@@ -604,7 +803,7 @@ const STICKERS = {
 };
 const STICKER_ORDER = ['heart','sparkle','ribbon','clover','star','flower','stamp','leaf','tape','sheep','sun','luckybag','postmark'];
 
-const S = { themeId:'spring', photo:null, veil:true, boxes:[], frame:'', stickers:[], designName:null };
+const S = { themeId:'spring', photo:null, veil:true, boxes:[], frame:'', stickers:[], designName:null, recipient:null };
 let seq = 1;
 let activeId = null;
 let fmt = 'jpg';
@@ -736,9 +935,19 @@ function wrapText(b, text){
   return out;
 }
 
+// 글상자에 써 둔 {이름}/{name} 자리에 받는 사람 호칭을 넣는다(화면·저장 이미지 공통)
+function fillName(t, name){
+  return String(t == null ? '' : t).replace(/\{이름\}|\{name\}/g, name || '');
+}
+function rcptNameKey(){ return S.recipient && S.recipient.name ? S.recipient.name : ''; }
+function subName(t){
+  const n = rcptNameKey();
+  return n ? fillName(t, n) : String(t == null ? '' : t);
+}
+
 // 글상자 하나의 배치 결과
 function layoutText(b){
-  const text = b.text || '';
+  const text = subName(b.text || '');
   if(b.dir === 'v'){
     const step = Math.max(1, b.size + (b.ls || 0));
     const perCol = Math.max(1, Math.floor(b.h / step));
@@ -758,7 +967,7 @@ function layoutText(b){
   return {dir:'h', lines, lh, width: b.w, height: lines.length * lh};
 }
 function layoutOf(b){
-  const key = [b.text || '', b.w, b.h, b.size, b.lh, b.font, b.dir, b.ls || 0].join('\u0001');
+  const key = [b.text || '', b.w, b.h, b.size, b.lh, b.font, b.dir, b.ls || 0, rcptNameKey()].join('\u0001');
   if(b._lk === key && b._L) return b._L;
   const L = layoutText(b);
   b._lk = key; b._L = L;
@@ -807,10 +1016,13 @@ function boxHasText(){ return S.boxes.some(b => (b.text || '').trim().length > 0
 
 /* ---------- 화면 전환 ---------- */
 function show(name){
-  ['screenPick','screenDesign','screenEdit','screenShare'].forEach(id => {
+  ['screenPick','screenDesign','screenEdit','screenShare','screenAddr','screenSms'].forEach(id => {
     const el = $(id); if(!el) return;
     el.hidden = (id !== name);
   });
+  const nav = $('mainNav');
+  if(nav) nav.classList.toggle('hidden', ['screenPick','screenAddr','screenSms'].indexOf(name) < 0);
+  document.querySelectorAll('#mainNav [data-nav]').forEach(b => b.classList.toggle('on', b.dataset.nav === name));
 }
 
 /* ---------- 1. 편지지 고르기 ---------- */
@@ -1326,6 +1538,7 @@ function openEditor(){
   buildBoxLayer();
   buildStkLayer();
   activeId = null; updateToolbar();
+  refreshRcptBar();
   requestAnimationFrame(() => { layoutPaper(); });
   if(!localStorage.getItem('hanpan.letter.seenTip')){
     localStorage.setItem('hanpan.letter.seenTip', '1');
@@ -2420,6 +2633,7 @@ function buildToolbar(){
     const act = btn.dataset.act;
     if(act === 'del'){ deleteActive(); return; }
     if(act === 'split'){ splitPhrase(); return; }
+    if(act === 'name'){ insertNameToken(); return; }
     const b = boxById(activeId); if(!b) return;
     if(act === 'size-') b.size = clamp(b.size - 2, 12, 96);
     else if(act === 'size+') b.size = clamp(b.size + 2, 12, 96);
@@ -2525,6 +2739,7 @@ function packBox(b){
 function saveDraft(){
   try{
     const data = {v:5, ts:Date.now(), themeId:S.themeId, veil:S.veil, frame:S.frame || '', designName:S.designName || '',
+      rcpt: S.recipient ? {pid:S.recipient.pid || '', name:S.recipient.name || ''} : null,
       photo:S.photo && S.photo.length < 900000 ? S.photo : null,
       stickers:S.stickers.map(s => ({kind:s.kind, x:s.x, y:s.y, size:s.size, rot:s.rot || 0, op:s.op == null ? 1 : s.op})),
       boxes:S.boxes.map(packBox)};
@@ -2543,6 +2758,7 @@ function loadDraft(){
     S.designName = d.designName || null;
     S.veil = d.veil !== false;
     S.photo = d.photo || null;
+    S.recipient = (d.rcpt && d.rcpt.name) ? {pid:d.rcpt.pid || '', name:d.rcpt.name} : null;
     S.frame = d.frame || '';
     S.stickers = (d.stickers || []).map(s => ({id:'s' + (seq++), kind:s.kind, x:s.x, y:s.y,
       size:s.size || 40, rot:s.rot || 0, op:s.op == null ? 1 : s.op}));
@@ -2890,7 +3106,7 @@ async function saveImage(){
 }
 
 function letterText(){
-  return S.boxes.map(b => (b.text || '').trim()).filter(Boolean).join('\n\n');
+  return S.boxes.map(b => subName((b.text || '').trim())).filter(Boolean).join('\n\n');
 }
 function packStyle(st){
   return {b:st.bold?1:0, s:st.shadow?1:0, k:st.stroke||0, kc:st.strokeColor||'', h:st.hl?1:0,
@@ -2913,7 +3129,7 @@ function letterLink(){
     s:S.stickers.map(st => [st.kind, Math.round(st.x), Math.round(st.y), Math.round(st.size),
                             Math.round(st.rot || 0), st.op == null ? 1 : st.op]),
     b:S.boxes.map(b => [
-    Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h || 520), b.text || '',
+    Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h || 520), subName(b.text || ''),
     b.font, b.size, b.color, b.lh, b.align, b.dir || 'h', packStyle(styleOf(b)),
     Math.round(b.rot || 0), +(b.ls || 0), +(b.op == null ? 1 : b.op)
   ])};
@@ -3043,6 +3259,714 @@ function handlePhoto(file){
   fr.readAsDataURL(file);
 }
 
+/* =====================================================================
+   📒 주소록 · 📨 단체문자 · 🎂 생일 알림 (v8)
+   — 저장 키는 초안(hanpan.letter.draft.v5)과 따로 둔다.
+   ===================================================================== */
+const ADDR_KEY = 'hanpan.letter.addr.v1';
+const SEL_KEY  = 'hanpan.letter.sel.v1';
+const MSG_KEY  = 'hanpan.letter.msg.v1';
+const STATUS_LABEL = {'':'대기', img:'이미지 저장함', open:'문자 열어 보냄', sent:'보냄'};
+
+let ADDR = {groups:[], people:[], sent:[]};
+let SEL = new Set();
+let addrFilter = 'all';       // 'all' | 'none' | 그룹 id
+let addrEditId = null;
+let grpEditId = null;
+let smsOnlyLeft = false;
+
+const pad2 = n => String(n).padStart(2, '0');
+function uid(pre){ return pre + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+/* ---------- 저장/불러오기 ---------- */
+function loadAddr(){
+  try{
+    const raw = localStorage.getItem(ADDR_KEY);
+    if(raw){
+      const d = JSON.parse(raw) || {};
+      return {groups:Array.isArray(d.groups)?d.groups:[],
+              people:Array.isArray(d.people)?d.people:[],
+              sent:Array.isArray(d.sent)?d.sent:[]};
+    }
+  }catch(e){}
+  return {groups:[], people:[], sent:[]};
+}
+function saveAddr(){ try{ localStorage.setItem(ADDR_KEY, JSON.stringify(ADDR)); }catch(e){} }
+function saveSel(){ try{ localStorage.setItem(SEL_KEY, JSON.stringify(Array.from(SEL))); }catch(e){} }
+function loadSel(){
+  try{ const a = JSON.parse(localStorage.getItem(SEL_KEY) || '[]'); return new Set(Array.isArray(a) ? a : []); }
+  catch(e){ return new Set(); }
+}
+function saveMsgBody(){
+  try{ localStorage.setItem(MSG_KEY, JSON.stringify({body:(($('smsBody') || {}).value || '')})); }catch(e){}
+}
+
+/* ---------- 번호·날짜 도구 ---------- */
+function phoneDigits(s){
+  let d = String(s == null ? '' : s).replace(/[^\d+]/g, '');
+  if(d.indexOf('+82') === 0) d = '0' + d.slice(3);
+  return d.replace(/\D/g, '');
+}
+function phonePretty(s){
+  const d = phoneDigits(s);
+  if(d.length === 11) return d.slice(0,3) + '-' + d.slice(3,7) + '-' + d.slice(7);
+  if(d.length === 10) return d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6);
+  return d;
+}
+function normBday(v){
+  const s = String(v == null ? '' : v).trim();
+  if(!s) return '';
+  let m, out = '';
+  if((m = /^--(\d{2})-?(\d{2})$/.exec(s))) out = m[1] + '-' + m[2];
+  else if((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) out = pad2(m[2]) + '-' + pad2(m[3]);
+  else if((m = /^(\d{4})(\d{2})(\d{2})$/.exec(s))) out = m[2] + '-' + m[3];
+  else if((m = /^(\d{1,2})\s*[\/\.\-월]?\s*(\d{1,2})\s*일?$/.exec(s))) out = pad2(m[1]) + '-' + pad2(m[2]);
+  if(!out) return '';
+  const mm = +out.slice(0,2), dd = +out.slice(3,5);
+  if(mm < 1 || mm > 12 || dd < 1 || dd > 31) return '';
+  return out;
+}
+function bdayText(mmdd){
+  const v = normBday(mmdd);
+  return v ? ((+v.slice(0,2)) + '월 ' + (+v.slice(3,5)) + '일') : '';
+}
+function shortDate(ts){ const d = new Date(ts); return (d.getMonth()+1) + '/' + d.getDate(); }
+function whenText(ts){
+  const d = new Date(ts);
+  return (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function safeName(s){ return String(s || '').replace(/[^\w가-힣]+/g, '') || '편지'; }
+
+/* ---------- 주소록 도구 ---------- */
+function groupOf(p){ return ADDR.groups.filter(g => g.id === p.group)[0] || null; }
+function personByPhone(d){ const x = phoneDigits(d); return ADDR.people.filter(p => phoneDigits(p.phone) === x)[0] || null; }
+function addrPeople(f){
+  if(f === 'all') return ADDR.people.slice();
+  if(f === 'none') return ADDR.people.filter(p => !groupOf(p));
+  return ADDR.people.filter(p => p.group === f);
+}
+function isGroupFilter(){
+  return addrFilter !== 'all' && addrFilter !== 'none' && ADDR.groups.some(g => g.id === addrFilter);
+}
+
+/* ---------- 받는 사람({이름} 치환) ---------- */
+function refreshRcptBar(){
+  const bar = $('rcptBar'); if(!bar) return;
+  if(!ADDR.people.length){ bar.hidden = true; return; }
+  bar.hidden = false;
+  const sel = $('rcptSel'); if(!sel) return;
+  const cur = S.recipient ? S.recipient.pid : '';
+  sel.innerHTML = '<option value="">받는 사람 없음 ({이름} 그대로)</option>' +
+    ADDR.people.map(p => '<option value="' + p.id + '">' + esc(p.name) + '</option>').join('');
+  sel.value = ADDR.people.some(p => p.id === cur) ? cur : '';
+}
+function refreshBoxes(){
+  S.boxes.forEach(b => { if(b.el) paintBoxContent(b); });
+  fitAll();
+  layoutPaper();
+}
+function setRecipient(pid){
+  const p = pid ? ADDR.people.filter(x => x.id === pid)[0] : null;
+  S.recipient = p ? {pid:p.id, name:p.name} : null;
+  refreshRcptBar();
+  if(!$('screenEdit').hidden) refreshBoxes();
+  saveDraftSoon();
+}
+function refreshRecipientName(){
+  if(!S.recipient) return;
+  const p = ADDR.people.filter(x => x.id === S.recipient.pid)[0];
+  if(!p) S.recipient = null;
+  else S.recipient.name = p.name;
+  refreshRcptBar();
+}
+function insertNameToken(){
+  const b = boxById(activeId);
+  if(!b){ toast('먼저 이름을 넣을 글상자를 눌러 주세요', 2600); return; }
+  const txt = b.text || '';
+  let at = txt.length;
+  if(lastCaret && lastCaret.boxId === b.id && lastCaret.a != null){
+    const k = textLengthNoNL(txt) ? textOffsetOfChar(txt, Math.min(lastCaret.a, textLengthNoNL(txt))) : -1;
+    if(k >= 0) at = k;
+  }
+  b.text = txt.slice(0, at) + '{이름}' + txt.slice(at);
+  if(b.editing){ b.editing = false; if(b.el) b.el.classList.remove('editing'); }
+  focusBox(b);
+  fitBox(b);
+  updateToolbar();
+  saveDraft();
+  toast('{이름}을 넣었어요. 받는 사람마다 그 자리에 주소록 호칭이 들어갑니다.', 3600);
+}
+function textLengthNoNL(t){ return String(t || '').split('').filter(c => c !== '\n').length; }
+
+/* ---------- 주소록 화면 ---------- */
+function openAddr(){ show('screenAddr'); buildAddr(); refreshSelBar(); }
+function refreshSelBar(){
+  const c = $('addrSelCount'); if(c) c.textContent = '선택 ' + SEL.size + '명';
+  const go = $('addrGoSms'); if(go) go.style.opacity = SEL.size ? 1 : .55;
+}
+function setSelFor(list, on){
+  list.forEach(p => { if(on) SEL.add(p.id); else SEL.delete(p.id); });
+  saveSel();
+  document.querySelectorAll('#addrList .acard').forEach(row => {
+    const ch = row.querySelector('.achk');
+    if(ch) ch.checked = SEL.has(row.dataset.pid);
+  });
+  refreshSelBar();
+}
+
+function buildAddr(){
+  const gp = $('addrGroups');
+  if(gp){
+    gp.innerHTML = '';
+    const mk = (id, label, n) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (addrFilter === id ? ' on' : '');
+      b.dataset.gfilter = id;
+      b.textContent = label + (n == null ? '' : ' ' + n);
+      b.addEventListener('click', () => { addrFilter = id; buildAddr(); });
+      gp.appendChild(b);
+    };
+    mk('all', '전체', ADDR.people.length);
+    ADDR.groups.forEach(g => mk(g.id, g.name, ADDR.people.filter(p => p.group === g.id).length));
+    if(ADDR.people.some(p => !groupOf(p))) mk('none', '그룹 없음');
+  }
+  const gsel = $('addrSelGroup');
+  if(gsel){
+    gsel.hidden = !isGroupFilter();
+    gsel.textContent = '이 그룹 모두';
+  }
+  refreshSelBar();
+
+  const list = $('addrList');
+  if(list){
+    list.innerHTML = '';
+    const ppl = addrPeople(addrFilter);
+    if(!ADDR.people.length){
+      list.innerHTML = '<div class="aempty">아직 주소록이 비어 있어요.<br>위의 <b>vCard 파일</b>·<b>내 연락처</b>로 한 번에 불러오거나<br>오른쪽 위 <b>＋</b>로 한 분씩 넣어 보세요.</div>';
+    }else if(!ppl.length){
+      list.innerHTML = '<div class="aempty">이 그룹에 들어 있는 사람이 없어요.<br>[수정]에서 그룹을 골라 넣어 주세요.</div>';
+    }
+    ppl.forEach(p => list.appendChild(personRow(p)));
+  }
+
+  const gl = $('grpList');
+  if(gl){
+    gl.innerHTML = '';
+    if(!ADDR.groups.length) gl.innerHTML = '<div class="logempty">아직 그룹이 없어요. 아래 칸에 “가족”처럼 하나 만들어 보세요.</div>';
+    ADDR.groups.forEach(g => {
+      const n = ADDR.people.filter(p => p.group === g.id).length;
+      const row = document.createElement('div');
+      row.className = 'grow';
+      row.dataset.gid = g.id;
+      if(grpEditId === g.id){
+        row.innerHTML = '<input id="gRename" type="text" maxlength="14" value="' + esc(g.name) + '">' +
+          '<button class="mini pri" data-gsave="1">저장</button><button data-gcancel="1">취소</button>';
+      }else{
+        row.innerHTML = '<span>' + esc(g.name) + '</span><span class="gcnt">' + n + '명</span>' +
+          '<span class="sp"></span><button data-gren="1">이름 바꾸기</button><button class="del" data-gdel="1">삭제</button>';
+      }
+      gl.appendChild(row);
+    });
+  }
+  const fs = $('fGroup');
+  if(fs && $('addrForm') && !$('addrForm').hidden){
+    const cur = fs.value;
+    fs.innerHTML = '<option value="">그룹 없음</option>' +
+      ADDR.groups.map(g => '<option value="' + g.id + '">' + esc(g.name) + '</option>').join('');
+    fs.value = cur;
+  }
+}
+
+function personRow(p){
+  const row = document.createElement('div');
+  row.className = 'acard';
+  row.dataset.pid = p.id;
+  const g = groupOf(p);
+  const badges = [];
+  if(g) badges.push('<span class="badge">' + esc(g.name) + '</span>');
+  if(p.bday) badges.push('<span class="badge bday">🎂 ' + bdayText(p.bday) + '</span>');
+  if(p.lastSentAt) badges.push('<span class="badge sent">보냄 ' + shortDate(p.lastSentAt) + '</span>');
+  row.innerHTML =
+    '<input class="achk" type="checkbox" ' + (SEL.has(p.id) ? 'checked' : '') +
+      ' aria-label="' + esc(p.name) + ' 선택">' +
+    '<div class="amain"><div class="anm">' + esc(p.name) + badges.join('') + '</div>' +
+    '<div class="aph">' + esc(phonePretty(p.phone)) + '</div></div>' +
+    '<div class="abtns"><button data-edit="1" aria-label="' + esc(p.name) + ' 수정">수정</button>' +
+    '<button class="del" data-del="1" aria-label="' + esc(p.name) + ' 삭제">삭제</button></div>';
+  row.querySelector('.achk').addEventListener('change', e => {
+    if(e.target.checked) SEL.add(p.id); else SEL.delete(p.id);
+    saveSel(); refreshSelBar();
+  });
+  row.querySelector('[data-edit]').addEventListener('click', () => openForm(p.id));
+  row.querySelector('[data-del]').addEventListener('click', () => {
+    if(!confirm('‘' + p.name + '’을(를) 주소록에서 지울까요?')) return;
+    ADDR.people = ADDR.people.filter(x => x.id !== p.id);
+    SEL.delete(p.id);
+    if(S.recipient && S.recipient.pid === p.id) setRecipient('');
+    saveAddr(); saveSel(); buildAddr(); refreshRcptBar(); renderBdayBanner();
+    toast('주소록에서 지웠어요', 1800);
+  });
+  return row;
+}
+
+function openForm(pid){
+  const p = pid ? ADDR.people.filter(x => x.id === pid)[0] : null;
+  addrEditId = p ? p.id : null;
+  $('addrFormTitle').textContent = p ? '연락처 수정' : '새 연락처';
+  $('fName').value = p ? p.name : '';
+  $('fPhone').value = p ? phonePretty(p.phone) : '';
+  $('fBday').value = p && p.bday ? bdayText(p.bday) : '';
+  const s = $('fGroup');
+  s.innerHTML = '<option value="">그룹 없음</option>' +
+    ADDR.groups.map(g => '<option value="' + g.id + '">' + esc(g.name) + '</option>').join('');
+  s.value = p ? (p.group || '') : (isGroupFilter() ? addrFilter : '');
+  $('addrForm').hidden = false;
+  try{ $('addrForm').scrollIntoView({block:'nearest'}); }catch(e){}
+  setTimeout(() => { try{ $('fName').focus({preventScroll:true}); }catch(e){} }, 60);
+}
+
+function saveForm(){
+  const name = ($('fName').value || '').trim();
+  const phone = phoneDigits($('fPhone').value);
+  const group = $('fGroup').value || '';
+  const bdayRaw = $('fBday').value || '';
+  const bday = normBday(bdayRaw);
+  if(!name){ toast('이름(편지에 찍힐 호칭)을 적어 주세요', 2600); try{ $('fName').focus(); }catch(e){} return; }
+  if(phone.length < 9 || phone.length > 12){ toast('전화번호를 다시 확인해 주세요 (예: 010-1234-5678)', 2800); try{ $('fPhone').focus(); }catch(e){} return; }
+  if(bdayRaw.trim() && !bday){ toast('생일은 3/8처럼 월/일로 적어 주세요', 2800); try{ $('fBday').focus(); }catch(e){} return; }
+  const dup = personByPhone(phone);
+  if(dup && dup.id !== addrEditId){ toast('이미 ‘' + dup.name + '’으로 주소록에 있는 번호예요', 3000); return; }
+  if(addrEditId){
+    const p = ADDR.people.filter(x => x.id === addrEditId)[0];
+    if(p){ p.name = name; p.phone = phone; p.group = group; p.bday = bday; }
+    toast('‘' + name + '’ 정보를 고쳤어요', 2000);
+  }else{
+    ADDR.people.push({id:uid('p'), name:name, phone:phone, group:group, bday:bday,
+                      st:'', stAt:0, lastSentAt:0});
+    toast('‘' + name + '’을(를) 주소록에 넣었어요', 2200);
+  }
+  addrEditId = null;
+  $('addrForm').hidden = true;
+  saveAddr(); buildAddr(); refreshRecipientName(); refreshRcptBar(); renderBdayBanner();
+}
+
+function addGroup(){
+  const nm = ($('gName').value || '').trim();
+  if(!nm){ toast('그룹 이름을 적어 주세요', 2200); try{ $('gName').focus(); }catch(e){} return; }
+  if(ADDR.groups.some(g => g.name === nm)){ toast('같은 이름의 그룹이 이미 있어요', 2400); return; }
+  ADDR.groups.push({id:uid('g'), name:nm});
+  $('gName').value = '';
+  saveAddr(); buildAddr();
+  toast('‘' + nm + '’ 그룹을 만들었어요', 2200);
+}
+
+function onGroupClick(e){
+  const row = e.target.closest('.grow');
+  if(!row || !row.dataset.gid) return;
+  const gid = row.dataset.gid;
+  const g = ADDR.groups.filter(x => x.id === gid)[0];
+  if(!g) return;
+  if(e.target.closest('[data-gren]')){
+    grpEditId = gid; buildAddr();
+    setTimeout(() => { const i = $('gRename'); if(i){ i.focus(); i.select(); } }, 50);
+    return;
+  }
+  if(e.target.closest('[data-gcancel]')){ grpEditId = null; buildAddr(); return; }
+  if(e.target.closest('[data-gsave]')){
+    const nm = ($('gRename').value || '').trim();
+    if(!nm){ toast('그룹 이름을 적어 주세요', 2200); return; }
+    if(ADDR.groups.some(x => x.name === nm && x.id !== gid)){ toast('같은 이름의 그룹이 이미 있어요', 2400); return; }
+    g.name = nm; grpEditId = null; saveAddr(); buildAddr();
+    toast('그룹 이름을 ‘' + nm + '’(으)로 바꿨어요', 2000);
+    return;
+  }
+  if(e.target.closest('[data-gdel]')){
+    const n = ADDR.people.filter(p => p.group === gid).length;
+    if(!confirm('‘' + g.name + '’ 그룹을 지울까요?' + (n ? '\n' + n + '명은 그룹 없음으로 남습니다.' : ''))) return;
+    ADDR.groups = ADDR.groups.filter(x => x.id !== gid);
+    ADDR.people.forEach(p => { if(p.group === gid) p.group = ''; });
+    if(addrFilter === gid) addrFilter = 'all';
+    grpEditId = null;
+    saveAddr(); buildAddr();
+    toast('그룹을 지웠어요', 1800);
+  }
+}
+
+/* ---------- vCard · 연락처 가져오기 ---------- */
+function decodeVcardBytes(buf){
+  let txt = new TextDecoder('utf-8').decode(buf);
+  if(/\uFFFD/.test(txt)){
+    try{ const t2 = new TextDecoder('euc-kr').decode(buf); if(t2 && !/\uFFFD/.test(t2)) return t2; }catch(e){}
+  }
+  return txt;
+}
+function decodeQP(v){
+  const src = String(v || '').replace(/=([0-9A-Fa-f]{2})/g, (m, h) => '%' + h);
+  try{ return decodeURIComponent(src); }catch(e){ return v; }
+}
+function vcardText(v){
+  return String(v == null ? '' : v)
+    .replace(/\\n/gi, ' ').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\').trim();
+}
+function parseVCard(text){
+  let s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  s = s.replace(/=\n/g, '');                       // quoted-printable 줄 이음
+  const raw = s.split('\n');
+  const lines = [];
+  raw.forEach(l => { if(/^[ \t]/.test(l) && lines.length) lines[lines.length-1] += l.slice(1); else lines.push(l); });
+  const cards = [];
+  let cur = null;
+  lines.forEach(line => {
+    const t = line.trim();
+    if(!t) return;
+    const up = t.toUpperCase();
+    if(up === 'BEGIN:VCARD'){ cur = {fn:'', n:'', tels:[], bday:''}; return; }
+    if(up === 'END:VCARD'){ if(cur) cards.push(cur); cur = null; return; }
+    if(!cur) return;
+    const i = t.indexOf(':');
+    if(i < 0) return;
+    const head = t.slice(0, i), val0 = t.slice(i + 1);
+    const segs = head.split(';');
+    const key = segs[0].split('.').pop().toUpperCase();
+    const param = segs.slice(1).join(';').toUpperCase();
+    const val = (param.indexOf('QUOTED-PRINTABLE') >= 0 || /=([0-9A-Fa-f]{2})/.test(val0)) ? decodeQP(val0) : val0;
+    if(key === 'FN') cur.fn = vcardText(val);
+    else if(key === 'N'){
+      const f = val.split(';');
+      const fam = vcardText(f[0] || ''), giv = vcardText(f[1] || '');
+      const hangul = /[가-힣]/.test(fam + giv);
+      cur.n = (fam && giv) ? (hangul ? fam + giv : giv + ' ' + fam) : (fam || giv);
+    }
+    else if(key === 'TEL'){ const v = vcardText(val); if(v) cur.tels.push(v); }
+    else if(key === 'BDAY') cur.bday = normBday(val);
+  });
+  return cards.map(c => ({
+    name: (c.fn || c.n || '').trim(),
+    tels: c.tels,
+    bday: c.bday || ''
+  })).filter(c => c.name || c.tels.length);
+}
+function importCards(cards){
+  const added = [], skipped = [];
+  (cards || []).forEach(c => {
+    const baseName = (c.name || '').trim();
+    const tels = (c.tels || []).map(phoneDigits).filter(d => d.length >= 9);
+    if(!baseName && !tels.length) return;
+    if(!tels.length){ skipped.push({name: baseName || '(이름 없음)', why:'번호 없음'}); return; }
+    const seen = {};
+    tels.forEach((d, i) => {
+      if(seen[d]) return;
+      seen[d] = 1;
+      const nm = i === 0 ? baseName : (baseName || '연락처') + ' (번호' + (i + 1) + ')';
+      const dup = personByPhone(d);
+      if(dup){ skipped.push({name:nm, why:'이미 있는 번호', phone:d}); return; }
+      const p = {id:uid('p'), name:nm || phonePretty(d), phone:d, group:'',
+                 bday: i === 0 ? (c.bday || '') : '', st:'', stAt:0, lastSentAt:0};
+      ADDR.people.push(p);
+      added.push(p);
+    });
+  });
+  saveAddr(); buildAddr(); refreshRcptBar(); renderBdayBanner();
+  return {added:added, skipped:skipped};
+}
+function showImportResult(res){
+  const host = $('importResult');
+  if(!host) return;
+  host.hidden = false;
+  const skipTxt = res.skipped.slice(0, 4).map(s => esc(s.name) + '(' + s.why + ')').join(', ') +
+    (res.skipped.length > 4 ? ' 외' : '');
+  host.innerHTML =
+    '<div class="atitle">📥 연락처 가져오기 결과</div>' +
+    '<div class="ires">' + (res.added.length ? '✅ ' + res.added.length + '명을 주소록에 넣었어요' : '새로 넣은 사람이 없어요') + '</div>' +
+    (res.skipped.length ? '<div class="ires skip">↩️ ' + res.skipped.length + '건은 건너뛰었어요 — ' + skipTxt + '</div>' : '') +
+    (res.added.length ? '<div class="ires names">' + res.added.slice(0, 8).map(p => esc(p.name)).join(' · ') +
+      (res.added.length > 8 ? ' 외' : '') + '</div>' : '') +
+    '<div class="ires note">가져온 뒤 [수정]에서 이름(호칭)·그룹·생일을 다듬어 두면 편지에 그대로 찍혀요.</div>';
+  toast(res.added.length + '명을 가져왔어요' + (res.skipped.length ? ' · ' + res.skipped.length + '건 건너뜀' : ''), 3800);
+}
+function importVcf(file){
+  const fr = new FileReader();
+  fr.onload = () => {
+    const txt = decodeVcardBytes(fr.result);
+    const res = importCards(parseVCard(txt));
+    if(!res.added.length && !res.skipped.length){
+      toast('연락처를 찾지 못했어요. vCard(.vcf) 파일인지 확인해 주세요.', 3800);
+      return;
+    }
+    showImportResult(res);
+  };
+  fr.onerror = () => toast('파일을 읽지 못했어요. 다른 파일로 해 보세요.');
+  fr.readAsArrayBuffer(file);
+}
+function importVcfText(txt){ const res = importCards(parseVCard(txt)); showImportResult(res); return res; }
+async function pickContacts(){
+  try{
+    let items;
+    try{ items = await navigator.contacts.select(['name', 'tel', 'birthday'], {multiple:true}); }
+    catch(e){ items = await navigator.contacts.select(['name', 'tel'], {multiple:true}); }
+    if(!items || !items.length){ toast('고른 연락처가 없어요', 2000); return; }
+    const cards = items.map(it => {
+      const nm = Array.isArray(it.name) ? it.name.filter(Boolean).join(' ') : (it.name || '');
+      const bd = it.birthday ? normBday(Array.isArray(it.birthday) ? it.birthday[0] : it.birthday) : '';
+      return {name:nm, tels: Array.isArray(it.tel) ? it.tel : (it.tel ? [it.tel] : []), bday:bd};
+    });
+    showImportResult(importCards(cards));
+  }catch(e){
+    toast('연락처를 불러오지 못했어요. vCard 파일로 해 보세요.', 3400);
+  }
+}
+
+/* ---------- 🎂 생일 알림 ---------- */
+function bdayDiff(bday){
+  const v = normBday(bday);
+  if(!v) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let t = new Date(today.getFullYear(), (+v.slice(0,2)) - 1, (+v.slice(3,5)));
+  if(t.getTime() < today.getTime()) t = new Date(today.getFullYear() + 1, (+v.slice(0,2)) - 1, (+v.slice(3,5)));
+  return Math.round((t.getTime() - today.getTime()) / 86400000);
+}
+function bdayHits(){
+  return ADDR.people.map(p => ({p:p, d:bdayDiff(p.bday)}))
+    .filter(x => x.d != null && x.d <= 3)
+    .sort((a, b) => a.d - b.d);
+}
+function renderBdayBanner(){
+  const host = $('bdayBanner');
+  if(!host) return;
+  const hits = bdayHits();
+  if(!hits.length){ host.classList.add('hidden'); host.innerHTML = ''; return; }
+  host.classList.remove('hidden');
+  host.innerHTML = '<div class="bt">🎂 이번 주 생일 — 그 사람에게 연하장 한 장 어때요?</div>' +
+    hits.map(h => {
+      const when = h.d === 0 ? '오늘' : (h.d === 1 ? '내일' : h.d + '일 뒤');
+      return '<button type="button" data-bday="' + h.p.id + '"><span>' + when + ' · ' + bdayText(h.p.bday) +
+        ' ' + esc(h.p.name) + '</span><span class="go">연하장 만들기 →</span></button>';
+    }).join('');
+  host.querySelectorAll('[data-bday]').forEach(b => {
+    b.addEventListener('click', () => {
+      const p = ADDR.people.filter(x => x.id === b.dataset.bday)[0];
+      if(!p) return;
+      setRecipient(p.id);
+      openGallery();
+      toast('받는 사람: ' + p.name + ' — 디자인을 고르면 그 이름으로 편지가 만들어져요', 4400);
+    });
+  });
+}
+
+/* ---------- 📨 단체문자 ---------- */
+function defaultSmsBody(){ return '{이름}, 안녕하세요! 마음을 담은 편지지 보내요 💌'; }
+function smsBodyRaw(){ return ($('smsBody') && $('smsBody').value) || ''; }
+function smsBodyFor(p){ return fillName(smsBodyRaw().trim(), p.name); }
+function smsUrl(p){
+  const body = smsBodyFor(p);
+  return 'sms:' + phoneDigits(p.phone) + (body ? '?body=' + encodeURIComponent(body) : '');
+}
+function smsPeople(){ return ADDR.people.filter(p => SEL.has(p.id)); }
+
+function openSms(){
+  if($('smsBody') && !$('smsBody').value) $('smsBody').value = defaultSmsBody();
+  show('screenSms');
+  buildSms();
+  try{ $('smsList').scrollTop = 0; }catch(e){}
+}
+function updateSmsLinks(){
+  document.querySelectorAll('#smsList [data-sact="sms"]').forEach(a => {
+    const row = a.closest('.scard');
+    const p = row ? ADDR.people.filter(x => x.id === row.dataset.pid)[0] : null;
+    if(p) a.setAttribute('href', smsUrl(p));
+  });
+}
+function buildSms(){
+  const host = $('smsList');
+  if(!host) return;
+  const all = smsPeople();
+  $('smsTitle').textContent = '📨 단체문자' + (all.length ? ' (' + all.length + '명)' : '');
+  host.innerHTML = '';
+  if(!all.length){
+    host.innerHTML = '<div class="aempty">아직 보낼 사람을 고르지 않았어요.<br>[👥 고르기]로 <b>주소록</b>에서 사람이나 그룹을 골라 주세요.</div>';
+  }else{
+    const shown = smsOnlyLeft ? all.filter(p => p.st !== 'sent') : all;
+    if(!shown.length) host.innerHTML = '<div class="aempty">모두 보냄 표시가 되어 있어요. 🎉</div>';
+    shown.forEach(p => host.appendChild(smsRow(p)));
+  }
+  const btn = $('smsOnlyLeft');
+  if(btn){
+    btn.classList.toggle('on', smsOnlyLeft);
+    btn.textContent = smsOnlyLeft ? '전체 보기' : '남은 사람만 보기';
+  }
+  buildLog();
+}
+function smsRow(p){
+  const row = document.createElement('div');
+  row.className = 'scard' + (p.st === 'sent' ? ' sent' : '');
+  row.dataset.pid = p.id;
+  row.innerHTML =
+    '<div class="stop"><span class="snm">' + esc(p.name) + '</span>' +
+    '<span class="sph">' + esc(phonePretty(p.phone)) + '</span>' +
+    '<span class="badge ' + (p.st || 'wait') + '">' + STATUS_LABEL[p.st || ''] + '</span></div>' +
+    '<div class="sacts">' +
+      '<button type="button" data-sact="img">🖼 이미지 저장</button>' +
+      '<a class="s-sms" data-sact="sms" href="' + esc(smsUrl(p)) + '">💬 문자 열기</a>' +
+      '<button type="button" class="s-sent" data-sact="sent">✅ 보냄</button>' +
+    '</div>';
+  const bimg = row.querySelector('[data-sact="img"]');
+  bimg.addEventListener('click', async () => {
+    bimg.disabled = true; bimg.textContent = '만들어요…';
+    try{ await smsSaveImage(p); }
+    catch(e){ toast('이미지를 만들지 못했어요. 다시 시도해 주세요.'); }
+    bimg.disabled = false; bimg.textContent = '🖼 이미지 저장';
+    buildSms();
+  });
+  row.querySelector('[data-sact="sms"]').addEventListener('click', () => {
+    smsTouch(p);
+    setTimeout(buildSms, 0);       // 문자 앱이 열린 뒤 이 화면으로 돌아오면 상태가 보이게
+  });
+  row.querySelector('[data-sact="sent"]').addEventListener('click', () => markSent(p));
+  return row;
+}
+function smsTouch(p){
+  if(!p.st || p.st === 'img'){ p.st = 'open'; p.stAt = Date.now(); saveAddr(); }
+}
+function markSent(p){
+  p.st = 'sent'; p.stAt = Date.now(); p.lastSentAt = p.stAt;
+  ADDR.sent.unshift({id:uid('r'), pid:p.id, name:p.name, phone:p.phone, at:p.stAt,
+    design: S.designName || (S.themeId === 'photo' ? '내 사진' : themeById(S.themeId).name)});
+  if(ADDR.sent.length > 300) ADDR.sent.length = 300;
+  saveAddr(); buildSms();
+  toast('‘' + p.name + '’ 보냄으로 표시했어요', 2200);
+}
+function buildLog(){
+  const host = $('smsLog');
+  if(!host) return;
+  host.innerHTML = '';
+  if(!ADDR.sent.length){
+    host.innerHTML = '<div class="logempty">아직 보낸 기록이 없어요. [✅ 보냄]을 누르면 여기에 쌓여요.</div>';
+    return;
+  }
+  ADDR.sent.slice(0, 40).forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'logrow';
+    row.dataset.rid = r.id;
+    row.innerHTML = '<div class="lg"><span class="when">' + whenText(r.at) + '</span> · ' + esc(r.name) +
+      ' <span class="when">' + esc(phonePretty(r.phone)) + '</span></div><button data-logdel="1">삭제</button>';
+    row.querySelector('[data-logdel]').addEventListener('click', () => {
+      ADDR.sent = ADDR.sent.filter(x => x.id !== r.id);
+      saveAddr(); buildSms();
+      toast('기록을 지웠어요', 1600);
+    });
+    host.appendChild(row);
+  });
+}
+function clearLog(){
+  if(!ADDR.sent.length){ toast('지울 발송 기록이 없어요', 2000); return; }
+  if(!confirm('발송 기록을 모두 지울까요?\n주소록의 [보냄] 표시도 함께 지워집니다.')) return;
+  ADDR.sent = [];
+  ADDR.people.forEach(p => { if(p.st === 'sent'){ p.st = ''; p.stAt = 0; } p.lastSentAt = 0; });
+  saveAddr(); buildSms(); buildAddr();
+  toast('발송 기록을 모두 지웠어요', 2200);
+}
+
+/* 맞춤 편지지 이미지(1170×2532) — 그 사람의 호칭으로 {이름}을 채워 그린다 */
+async function personBlob(p, scale){
+  const prev = S.recipient;
+  S.recipient = {pid:p.id, name:p.name};
+  try{
+    const cv = await renderLetter(scale || EXPORT_SCALE);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    return blob;
+  }finally{
+    S.recipient = prev;
+    if(!$('screenEdit').hidden) refreshBoxes();
+  }
+}
+async function smsSaveImage(p){
+  const blob = await personBlob(p);
+  downloadBlob(blob, '한판편지지_' + safeName(p.name) + '_' + stamp() + '.png');
+  p.st = 'img'; p.stAt = Date.now();
+  saveAddr();
+  return blob;
+}
+async function smsSaveAll(){
+  const left = smsPeople().filter(p => p.st !== 'img' && p.st !== 'sent');
+  if(!left.length){ toast('이미 저장했거나 보낸 사람만 남았어요', 2600); return; }
+  const btn = $('smsSaveAll');
+  btn.disabled = true;
+  for(let i = 0; i < left.length; i++){
+    btn.textContent = '🖼 저장 중… ' + (i + 1) + '/' + left.length;
+    try{ await smsSaveImage(left[i]); }
+    catch(e){ toast('‘' + left[i].name + '’ 이미지를 만들지 못했어요', 2400); }
+    await new Promise(r => setTimeout(r, 320));
+  }
+  btn.disabled = false;
+  btn.textContent = '🖼 전체 이미지 한 번에 저장';
+  buildSms();
+  toast(left.length + '명의 편지지 이미지를 저장했어요. 문자에 사진으로 첨부해 주세요.', 4400);
+}
+
+/* ---------- 화면 시작 ---------- */
+function goHome(){
+  buildPicker(); refreshResume(); renderBdayBanner(); refreshRcptBar();
+  show('screenPick');
+}
+function initAddr(){
+  ADDR = loadAddr();
+  SEL = loadSel();
+  SEL = new Set(ADDR.people.filter(p => SEL.has(p.id)).map(p => p.id));
+  try{
+    const m = JSON.parse(localStorage.getItem(MSG_KEY) || '{}');
+    if($('smsBody')) $('smsBody').value = (m && m.body) || defaultSmsBody();
+  }catch(e){ if($('smsBody') && !$('smsBody').value) $('smsBody').value = defaultSmsBody(); }
+
+  $('addrBack').addEventListener('click', goHome);
+  $('addrAdd').addEventListener('click', () => openForm(null));
+  $('fCancel').addEventListener('click', () => { addrEditId = null; $('addrForm').hidden = true; });
+  $('fSave').addEventListener('click', saveForm);
+  $('btnNewGroup').addEventListener('click', () => {
+    try{ $('gName').scrollIntoView({block:'center'}); }catch(e){}
+    setTimeout(() => { try{ $('gName').focus({preventScroll:true}); }catch(e){} }, 80);
+  });
+  $('gAdd').addEventListener('click', addGroup);
+  $('gName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addGroup(); } });
+  $('vcfInput').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if(f) importVcf(f);
+    e.target.value = '';
+  });
+  if(navigator.contacts && typeof navigator.contacts.select === 'function'){
+    const b = $('btnImportContacts');
+    b.hidden = false;
+    b.addEventListener('click', pickContacts);
+  }
+  $('addrSelAll').addEventListener('click', () => setSelFor(addrPeople(addrFilter), true));
+  $('addrSelNone').addEventListener('click', () => setSelFor(ADDR.people, false));
+  $('addrSelGroup').addEventListener('click', () => setSelFor(addrPeople(addrFilter), true));
+  $('addrGoSms').addEventListener('click', () => {
+    if(!SEL.size){ toast('먼저 보낼 사람을 골라 주세요', 2400); return; }
+    openSms();
+  });
+  $('grpList').addEventListener('click', onGroupClick);
+  $('smsBack').addEventListener('click', goHome);
+  $('smsPickPeople').addEventListener('click', openAddr);
+  $('smsBody').addEventListener('input', () => { saveMsgBody(); updateSmsLinks(); });
+  $('smsSaveAll').addEventListener('click', smsSaveAll);
+  $('smsOnlyLeft').addEventListener('click', () => { smsOnlyLeft = !smsOnlyLeft; buildSms(); });
+  $('smsLogClear').addEventListener('click', clearLog);
+  $('rcptSel').addEventListener('change', e => setRecipient(e.target.value));
+  document.querySelectorAll('#mainNav [data-nav]').forEach(b => {
+    b.addEventListener('click', () => {
+      const n = b.dataset.nav;
+      if(n === 'screenPick') goHome();
+      else if(n === 'screenAddr') openAddr();
+      else if(n === 'screenSms') openSms();
+    });
+  });
+  buildAddr();
+  refreshRcptBar();
+  renderBdayBanner();
+}
+
 /* ---------- 초기화 ---------- */
 function finish(){
   const r = fitAll();
@@ -3054,10 +3978,14 @@ function finish(){
 
 function init(){
   buildToolbar();
+  initAddr();
   const hasDraft = loadDraft();
+  refreshRecipientName();
   buildPicker();
   refreshResume();
+  renderBdayBanner();
   bindDsnTabs();
+  show('screenPick');
 
   $('resumeCard').addEventListener('click', () => openEditor());
   $('btnNew').addEventListener('click', () => {
@@ -3129,7 +4057,18 @@ window.__LETTER_TEST__ = {
   layout: layoutOf, textRect: textRect, fitAll: fitAll, split: splitPhrase,
   designs: DESIGNS, applyDesign: applyDesign,
   redraw: function(){ paintBackground(); buildBoxLayer(); layoutPaper(); },
-  ensureAllFonts: ensureAllFonts
+  ensureAllFonts: ensureAllFonts,
+  /* v8 — 주소록·단체문자·이름 치환 */
+  addr: function(){ return ADDR; }, sel: function(){ return Array.from(SEL); },
+  openAddr: openAddr, openSms: openSms, goHome: goHome,
+  buildAddr: buildAddr, buildSms: buildSms,
+  importCards: importCards, parseVCard: parseVCard, importVcfText: importVcfText,
+  normBday: normBday, bdayHits: bdayHits,
+  smsUrl: smsUrl, smsPeople: smsPeople, markSent: markSent, smsTouch: smsTouch,
+  personBlob: personBlob, saveAll: smsSaveAll,
+  fillName: fillName, subName: subName, setRcpt: setRecipient, rcpt: function(){ return S.recipient; },
+  refreshBoxes: refreshBoxes, insertNameToken: insertNameToken,
+  keys: {addr:ADDR_KEY, sel:SEL_KEY, msg:MSG_KEY, draft:DRAFT_KEY}
 };
 })();
 </script>
