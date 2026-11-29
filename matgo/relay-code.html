@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Code.gs 전체 복사</title>
+<style>
+body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:20px auto;padding:0 16px;background:#111;color:#eee}
+button{width:100%;padding:16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#f5b700;color:#111;cursor:pointer;margin-bottom:12px}
+.ok{background:#2ecc71;color:#111}
+pre{background:#1e1e1e;padding:12px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.45;max-height:60vh;white-space:pre-wrap;word-break:break-all}
+</style></head><body>
+<h2>한판 맞고 중계 서버 (Code.gs)</h2>
+<button id="btn" onclick="copyCode()">📋 Code.gs 전체 내용 복사하기</button>
+<p id="msg" style="color:#aaa;font-size:14px">버튼을 누르면 전체 코드가 복사됩니다. Apps Script의 Code.gs에 그대로 붙여넣어 주세요.</p>
+<pre id="code">/**
+ * 한판 맞고 — 🎙️ 목소리 공유 중계 서버 (Google Apps Script)
+ * =============================================================================
+ * 정석호 님의 구글 계정(cwclab1@gmail.com)에서 무료로 돌리는 원클릭 업로드 중계.
+ * 게임의 [🌐 GitHub에 공유하기] 버튼이 이 주소로 팩 JSON 을 POST 하면,
+ * GitHub Contents API 로 `cwclab1-eng/games/matgo/voices/&lt;id&gt;.json` 을 저장하고
+ * `matgo/voices/index.json` 목록에 항목을 더한다.
+ *
+ * 배포 (5분)
+ *   1) https://script.google.com  →  새 프로젝트  →  이 파일 내용을 모두 붙여넣기
+ *   2) 프로젝트 설정 → 스크립트 속성 에 추가
+ *        GH_TOKEN  = GitHub fine-grained PAT  (Repository: cwclab1-eng/games,
+ *                    Permissions: Contents = Read and write)
+ *        GH_REPO   = cwclab1-eng/games        (기본값과 같으면 생략 가능)
+ *        GH_DIR    = matgo/voices             (기본값과 같으면 생략 가능)
+ *        ALLOW_ORIGIN = *                     (특정 사이트만 허용하려면 주소를 적는다)
+ *   3) 배포 → 새 배포 → 유형: 웹 앱
+ *        실행 계정: 나  /  액세스: 모든 사용자
+ *   4) 나온 웹 앱 URL(https://script.google.com/macros/s/…/exec)을
+ *      게임의 목소리 스튜디오 [중계 서버 주소] 칸에 붙여넣고 [연결]
+ *      (또는 친구에게는 초대 링크에 &amp;vrelay=&lt;URL&gt; 로 붙여 보내면 된다)
+ *
+ * ⚠️ 토큰은 절대 이 파일이나 저장소에 적지 않는다. Script Properties 에만 둔다.
+ * ⚠️ Apps Script 는 응답 코드를 바꿀 수 없어 늘 200 을 돌려준다.
+ *    그래서 실패는 본문의 {&quot;ok&quot;:false,&quot;error&quot;:&quot;…&quot;} 로 알린다 (게임이 이 값을 읽는다).
+ *
+ * API (게임 → 중계)
+ *   POST { packId, name, author, desc, consent:true, clips }  → 팩 저장 + index.json 갱신
+ *   POST { action:&#x27;delete&#x27;, packId, author }                 → 내가 올린 팩 삭제 (v26)
+ * =============================================================================
+ */
+
+var DEFAULT_REPO = &#x27;cwclab1-eng/games&#x27;;
+var DEFAULT_DIR = &#x27;matgo/voices&#x27;;
+var MAX_BYTES = 4 * 1024 * 1024;          // 팩 하나 상한 4MB
+var MAX_CLIPS = 60;
+var MAX_NAME = 24, MAX_AUTHOR = 20, MAX_DESC = 80;
+var AUDIO_RE = /^data:audio\/(mpeg|mp3|wav|x-wav|webm|ogg|mp4|m4a|aac)(;[^,]*)?;base64,[A-Za-z0-9+\/=]+$/;
+
+function props_() { return PropertiesService.getScriptProperties(); }
+function repo_() { return props_().getProperty(&#x27;GH_REPO&#x27;) || DEFAULT_REPO; }
+function dir_() { return (props_().getProperty(&#x27;GH_DIR&#x27;) || DEFAULT_DIR).replace(/^\/+|\/+$/g, &#x27;&#x27;); }
+function origin_() { return props_().getProperty(&#x27;ALLOW_ORIGIN&#x27;) || &#x27;*&#x27;; }
+function token_() {
+  var t = props_().getProperty(&#x27;GH_TOKEN&#x27;) || props_().getProperty(&#x27;GITHUB_TOKEN&#x27;) || &#x27;&#x27;;
+  if (!t) throw new Error(&#x27;GH_TOKEN(스크립트 속성)이 없습니다&#x27;);
+  return t;
+}
+
+/* ---------------------------------------------------------------- 응답 */
+function out_(obj) {
+  var o = {};
+  for (var k in obj) o[k] = obj[k];
+  o.cors = true;
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doOptions() { return out_({ ok: true }); }
+
+function doGet(e) {
+  try {
+    var idx = ghGet_(dir_() + &#x27;/index.json&#x27;);
+    return out_({ ok: true, index: idx ? idx.json : null, repo: repo_(), dir: dir_() });
+  } catch (err) {
+    return out_({ ok: false, error: String(err &amp;&amp; err.message || err) });
+  }
+}
+
+function doPost(e) {
+  try {
+    if (!e || !e.postData || !e.postData.contents) return out_({ ok: false, error: &#x27;빈 요청입니다&#x27; });
+    var body;
+    try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: &#x27;JSON 형식이 아닙니다&#x27; }); }
+    /* v26 — 공용 목록에서 본인이 올린 목소리 지우기. 올리기와 같은 주소이고 action 만 다르다. */
+    if (body &amp;&amp; typeof body === &#x27;object&#x27; &amp;&amp; String(body.action || &#x27;&#x27;).toLowerCase() === &#x27;delete&#x27;) {
+      return out_(del_(body));
+    }
+    var v = validate_(body);
+    if (!v.ok) return out_(v);
+    return out_(save_(v.pack));
+  } catch (err) {
+    return out_({ ok: false, error: String(err &amp;&amp; err.message || err) });
+  }
+}
+
+/* ---------------------------------------------------------------- 검사 */
+function str_(v, n) { return String(v == null ? &#x27;&#x27; : v).replace(/[\u0000-\u001f&lt;&gt;]/g, &#x27; &#x27;).trim().slice(0, n); }
+
+function validate_(body) {
+  if (!body || typeof body !== &#x27;object&#x27;) return { ok: false, error: &#x27;팩 데이터가 없습니다&#x27; };
+  if (body.consent !== true) {
+    /* 녹음자가 공유를 승인한 팩만 올라간다 — 게임 화면의 ‘공유 승인’ 토글 */
+    return { ok: false, error: &#x27;녹음자가 공유를 승인한 목소리만 공유할 수 있어요 (consent 필요)&#x27; };
+  }
+  var clips = body.clips;
+  if (!clips || typeof clips !== &#x27;object&#x27;) return { ok: false, error: &#x27;목소리(clips)가 없습니다&#x27; };
+  var keys = Object.keys(clips);
+  if (!keys.length) return { ok: false, error: &#x27;목소리가 비어 있습니다&#x27; };
+  if (keys.length &gt; MAX_CLIPS) return { ok: false, error: &#x27;항목이 너무 많습니다 (최대 &#x27; + MAX_CLIPS + &#x27;)&#x27; };
+  var clean = {}, total = 0;
+  for (var i = 0; i &lt; keys.length; i++) {
+    var k = String(keys[i]).slice(0, 24), v = clips[keys[i]];
+    if (!/^[A-Za-z0-9_]{1,24}$/.test(k)) return { ok: false, error: &#x27;항목 이름이 올바르지 않습니다: &#x27; + k };
+    if (typeof v !== &#x27;string&#x27; || !AUDIO_RE.test(v)) return { ok: false, error: &#x27;오디오 형식이 아닙니다: &#x27; + k };
+    total += v.length;
+    if (total &gt; MAX_BYTES) return { ok: false, error: &#x27;팩이 너무 큽니다 (4MB 이하)&#x27; };
+    clean[k] = v;
+  }
+  var name = str_(body.name, MAX_NAME);
+  if (!name) return { ok: false, error: &#x27;팩 이름이 없습니다&#x27; };
+  var id = str_(body.packId || body.id || &#x27;&#x27;, 40).toLowerCase().replace(/[^a-z0-9_-]/g, &#x27;&#x27;);
+  if (!id) id = &#x27;v&#x27; + Utilities.getUuid().replace(/-/g, &#x27;&#x27;).slice(0, 12);
+  if (id === &#x27;index&#x27; || id === &#x27;jungseogho&#x27;) {
+    if (id === &#x27;jungseogho&#x27; &amp;&amp; !props_().getProperty(&#x27;ALLOW_BUILTIN_OVERWRITE&#x27;)) {
+      return { ok: false, error: &#x27;기본 목소리(jungseogho)는 덮어쓸 수 없습니다&#x27; };
+    }
+    if (id === &#x27;index&#x27;) return { ok: false, error: &#x27;쓸 수 없는 이름입니다&#x27; };
+  }
+  return { ok: true, pack: {
+    id: id, name: name, author: str_(body.author, MAX_AUTHOR) || &#x27;익명&#x27;,
+    desc: str_(body.desc, MAX_DESC), created: Number(body.created) || Date.now(),
+    consent: true, clips: clean, bytes: total
+  } };
+}
+
+/* ---------------------------------------------------------------- 삭제 (v26)
+ * { action:&#x27;delete&#x27;, packId, author } 한 번으로
+ *   1) index.json 에서 그 id 를 찾아 작성자가 같은지 본다 (본인 것만)
+ *   2) GitHub Contents API DELETE 로 voices/{id}.json 을 지운다 (이미 없으면 그냥 넘어간다)
+ *   3) index.json 에서 그 항목을 빼고 다시 올린다
+ * 기본 목소리(jungseogho)는 내장이라 지울 수 없다 — ALLOW_BUILTIN_OVERWRITE 를 켠 경우에만 허용.
+ * ------------------------------------------------------------------------ */
+function del_(body) {
+  var id = str_(body.packId || body.id || &#x27;&#x27;, 40).toLowerCase().replace(/[^a-z0-9_-]/g, &#x27;&#x27;);
+  if (!id || id === &#x27;index&#x27;) return { ok: false, error: &#x27;삭제할 목소리를 찾지 못했습니다&#x27; };
+  if (id === &#x27;jungseogho&#x27; &amp;&amp; !props_().getProperty(&#x27;ALLOW_BUILTIN_OVERWRITE&#x27;)) {
+    return { ok: false, error: &#x27;기본 목소리(jungseogho)는 삭제할 수 없습니다&#x27; };
+  }
+  var author = str_(body.author, MAX_AUTHOR);
+  var idxPath = dir_() + &#x27;/index.json&#x27;;
+  var cur = ghGet_(idxPath);
+  var idx = cur &amp;&amp; cur.json &amp;&amp; typeof cur.json === &#x27;object&#x27; ? cur.json : null;
+  if (!idx || !(idx.packs instanceof Array)) {
+    return { ok: false, error: &#x27;공용 목록에 이 목소리가 없습니다&#x27; };
+  }
+  var at = -1;
+  for (var i = 0; i &lt; idx.packs.length; i++) {
+    if (idx.packs[i] &amp;&amp; String(idx.packs[i].id) === id) { at = i; break; }
+  }
+  if (at &lt; 0) return { ok: false, error: &#x27;공용 목록에 이 목소리가 없습니다&#x27; };
+  var owner = str_(idx.packs[at].author, MAX_AUTHOR);
+  if (!author || author !== owner) {
+    return { ok: false, error: &#x27;본인이 올린 목소리만 삭제할 수 있습니다&#x27; };
+  }
+  var name = str_(idx.packs[at].name, MAX_NAME);
+  ghDel_(dir_() + &#x27;/&#x27; + id + &#x27;.json&#x27;, &#x27;목소리 삭제: &#x27; + name + &#x27; (&#x27; + id + &#x27;)&#x27;);
+  idx.packs.splice(at, 1);
+  idx.updated = new Date().toISOString().replace(/\.\d+Z$/, &#x27;Z&#x27;);
+  ghPut_(idxPath, idx, &#x27;목소리 목록 갱신(삭제): &#x27; + name + &#x27; (&#x27; + id + &#x27;)&#x27;);
+  return { ok: true, deleted: id, index: idx };
+}
+
+/* ---------------------------------------------------------------- GitHub */
+function ghFetch_(url, opt) {
+  opt = opt || {};
+  opt.headers = opt.headers || {};
+  opt.headers[&#x27;Authorization&#x27;] = &#x27;Bearer &#x27; + token_();
+  opt.headers[&#x27;Accept&#x27;] = &#x27;application/vnd.github+json&#x27;;
+  opt.headers[&#x27;X-GitHub-Api-Version&#x27;] = &#x27;2022-11-28&#x27;;
+  if (opt.body) opt.headers[&#x27;Content-Type&#x27;] = &#x27;application/json&#x27;;
+  opt.muteHttpExceptions = true;
+  var res = UrlFetchApp.fetch(url, opt);
+  return { code: res.getResponseCode(), text: res.getContentText() };
+}
+
+function ghGet_(path) {
+  var r = ghFetch_(&#x27;https://api.github.com/repos/&#x27; + repo_() + &#x27;/contents/&#x27; + path, { method: &#x27;get&#x27; });
+  if (r.code === 404) return null;
+  if (r.code !== 200) throw new Error(&#x27;GitHub 읽기 실패 (&#x27; + r.code + &#x27;): &#x27; + r.text.slice(0, 160));
+  var j = JSON.parse(r.text);
+  var txt = Utilities.newBlob(Utilities.base64Decode(j.content.replace(/\n/g, &#x27;&#x27;))).getDataAsString(&#x27;UTF-8&#x27;);
+  return { json: JSON.parse(txt), sha: j.sha };
+}
+
+function ghPut_(path, obj, message) {
+  var body = {
+    message: message,
+    content: Utilities.base64Encode(Utilities.newBlob(JSON.stringify(obj)).getBytes())
+  };
+  var cur = ghGet_(path);
+  if (cur) body.sha = cur.sha;
+  var r = ghFetch_(&#x27;https://api.github.com/repos/&#x27; + repo_() + &#x27;/contents/&#x27; + path, {
+    method: &#x27;put&#x27;, payload: JSON.stringify(body), contentType: &#x27;application/json&#x27;
+  });
+  if (r.code !== 200 &amp;&amp; r.code !== 201) throw new Error(&#x27;GitHub 쓰기 실패 (&#x27; + r.code + &#x27;): &#x27; + r.text.slice(0, 160));
+  var j = JSON.parse(r.text);
+  return j.content &amp;&amp; j.content.html_url;
+}
+
+function ghDel_(path, message) {
+  var cur = ghGet_(path);
+  if (!cur) return true;                 // 이미 없는 파일이면 그대로 통과
+  var r = ghFetch_(&#x27;https://api.github.com/repos/&#x27; + repo_() + &#x27;/contents/&#x27; + path, {
+    method: &#x27;delete&#x27;, payload: JSON.stringify({ message: message, sha: cur.sha }),
+    contentType: &#x27;application/json&#x27;
+  });
+  if (r.code !== 200 &amp;&amp; r.code !== 204) {
+    throw new Error(&#x27;GitHub 삭제 실패 (&#x27; + r.code + &#x27;): &#x27; + r.text.slice(0, 160));
+  }
+  return true;
+}
+
+function pageURL_(id) {
+  return &#x27;https://cwclab1-eng.github.io/games/&#x27; + dir_() + &#x27;/&#x27; + id + &#x27;.json&#x27;;
+}
+
+function save_(pack) {
+  var packPath = dir_() + &#x27;/&#x27; + pack.id + &#x27;.json&#x27;;
+  var packBody = {
+    format: &#x27;hanpan-voice-pack&#x27;, version: 1, id: pack.id,
+    name: pack.name, author: pack.author, desc: pack.desc,
+    consent: true, created: pack.created, app: &#x27;한판 맞고&#x27;, clips: pack.clips
+  };
+  ghPut_(packPath, packBody, &#x27;목소리 공유: &#x27; + pack.name + &#x27; (&#x27; + pack.id + &#x27;)&#x27;);
+
+  var idxPath = dir_() + &#x27;/index.json&#x27;;
+  var cur = ghGet_(idxPath);
+  var idx = cur &amp;&amp; cur.json &amp;&amp; typeof cur.json === &#x27;object&#x27; ? cur.json : {};
+  if (idx.format !== &#x27;hanpan-voice-index&#x27;) {
+    idx = { format: &#x27;hanpan-voice-index&#x27;, version: 1, updated: &#x27;&#x27;, base: pageURL_(&#x27;&#x27;), packs: [] };
+    idx.base = idx.base.replace(/\/$/, &#x27;/&#x27;);
+  }
+  if (!idx.packs || !(idx.packs instanceof Array)) idx.packs = [];
+  var entry = { id: pack.id, name: pack.name, author: pack.author, desc: pack.desc,
+    n: Object.keys(pack.clips).length, consent: true, url: pack.id + &#x27;.json&#x27;,
+    created: pack.created, bytes: pack.bytes };
+  var replaced = false;
+  for (var i = 0; i &lt; idx.packs.length; i++) {
+    if (idx.packs[i] &amp;&amp; idx.packs[i].id === pack.id) { idx.packs[i] = entry; replaced = true; break; }
+  }
+  if (!replaced) idx.packs.unshift(entry);
+  idx.updated = new Date().toISOString().replace(/\.\d+Z$/, &#x27;Z&#x27;);
+  ghPut_(idxPath, idx, &#x27;목소리 목록 갱신: &#x27; + pack.name);
+  return { ok: true, id: pack.id, url: pageURL_(pack.id), indexUrl: pageURL_(&#x27;index.json&#x27;),
+    n: entry.n, bytes: pack.bytes, updated: idx.updated };
+}
+</pre>
+<script>
+function copyCode(){
+  var t = document.getElementById('code').textContent;
+  navigator.clipboard.writeText(t).then(function(){
+    var b = document.getElementById('btn');
+    b.textContent = '✅ 복사 완료! 이제 Code.gs에 붙여넣으세요';
+    b.className = 'ok';
+  }).catch(function(){
+    var r = document.createRange();
+    r.selectNodeContents(document.getElementById('code'));
+    var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    document.execCommand('copy');
+    document.getElementById('btn').textContent = '✅ 복사 완료!';
+  });
+}
+</script></body></html>
