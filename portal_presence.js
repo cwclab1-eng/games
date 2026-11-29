@@ -24,6 +24,7 @@
 
   var GAMES = {
     matgo: { name: '한판 맞고', icon: '🎴', host: true },
+    poker7: { name: '한판 7포커', icon: '🃏', host: true },
     jigsaw: { name: '한판 직소', icon: '🧩', host: true },
     ladder: { name: '한판 사다리', icon: '🪜', host: true },
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
@@ -374,7 +375,9 @@
       return !!g && visible(g) && g.classList.contains('onlineMode');
     },
     match3: function () { return onlineConnected(); },
-    'match3-swap': function () { return onlineConnected(); }
+    'match3-swap': function () { return onlineConnected(); },
+    /* 7포커는 판이 시작되면 게임이 body.inMatch 를 켜고 끈다 */
+    poker7: function () { return document.body.classList.contains('inMatch'); }
   };
 
   function detectPlaying() {
@@ -782,6 +785,9 @@
     /* 게임이 자기 저장소에서 이름을 읽는 경우 (한판 맞고) — 이미 정한 이름은 건드리지 않는다 */
     if (GAME_ID === 'matgo') {
       try { if (!localStorage.getItem('hanpan2.nick')) localStorage.setItem('hanpan2.nick', ME.nick); } catch (e) {}
+    }
+    if (GAME_ID === 'poker7') {
+      try { if (!localStorage.getItem('poker7.nick.v1')) localStorage.setItem('poker7.nick.v1', ME.nick); } catch (e) {}
     }
   }
 
