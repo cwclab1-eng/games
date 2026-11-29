@@ -1,0 +1,19 @@
+{
+ "format": "hanpan-voice-index",
+ "version": 1,
+ "updated": "2026-11-29T03:18:28Z",
+ "base": "https://cwclab1-eng.github.io/games/matgo/voices/",
+ "packs": [
+  {
+   "id": "jungseogho",
+   "name": "정석호 님 기본 목소리",
+   "author": "정석호 님",
+   "desc": "한판 맞고에 들어 있는 직접 녹음한 외침 30개",
+   "n": 30,
+   "consent": true,
+   "url": "jungseogho.json",
+   "created": 1764200000000,
+   "bytes": 241178
+  }
+ ]
+}
