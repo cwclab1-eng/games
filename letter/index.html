@@ -128,6 +128,7 @@
   #tbHint{position:absolute;left:0;right:0;top:34px;bottom:0;background:rgba(250,244,236,.99);z-index:3;padding:0 16px;text-align:center;line-height:1.5}
   .cap{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#a2523a;background:rgba(200,120,90,.12);border:1px solid rgba(200,120,90,.3);border-radius:8px;padding:3px 6px;white-space:nowrap}
   .chip.spl{font-weight:800;color:#fff;background:linear-gradient(140deg,#7a5cc0,#5c3f9e);border-color:#5c3f9e}
+  .chip.spl.mini{font-size:11px;padding:4px 8px;border-radius:9px}
   .chip.spl:active{transform:scale(.97)}
   #colorPick{flex:0 0 auto;width:23px;height:23px;border-radius:50%;overflow:hidden;border:1px solid rgba(120,90,60,.3);padding:0;background:#fff}
   #colorPick input{width:200%;height:200%;margin:-50%;border:0;background:none}
@@ -213,6 +214,7 @@
         <button class="tab" data-tab="deco">꾸미기</button>
         <button class="tab" data-tab="color">색</button>
         <div class="spacer"></div>
+        <button class="chip spl mini" data-act="split" aria-label="커서가 있는 줄이나 선택한 구절을 새 글상자로 분리">✂ 구절 분리</button>
         <button class="danger" data-act="del" aria-label="글상자 지우기">🗑</button>
       </div>
       <div class="trow hint" id="tbHint">글씨를 누르면 꾸미기 · ✂로 줄만 떼어내기</div>
@@ -228,7 +230,6 @@
           <div class="grp2"><button data-act="lh-" aria-label="줄간격 좁게">≡−</button><span class="val" id="lhVal">1.8</span><button data-act="lh+" aria-label="줄간격 넓게">≡+</button></div>
           <span class="cap">이 글상자만</span>
           <div class="grp2 dirg"><button data-act="dir-h" data-dir="h" aria-label="이 글상자를 가로쓰기">가로</button><button data-act="dir-v" data-dir="v" aria-label="이 글상자를 세로쓰기">세로</button></div>
-          <button class="chip spl" data-act="split" aria-label="커서가 있는 줄이나 선택한 구절을 새 글상자로 분리">✂ 구절 분리</button>
         </div>
       </div>
       <div class="panel" data-panel="deco">
