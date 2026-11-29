@@ -2617,7 +2617,8 @@ async function openShare(fromLink){
 }
 
 function fileName(){
-  const t = S.themeId === 'photo' ? '내사진' : themeById(S.themeId).name.replace(/[^\w가-힣]+/g, '');
+  const base = S.designName || (S.themeId === 'photo' ? '내사진' : themeById(S.themeId).name);
+  const t = base.replace(/[^\w가-힣]+/g, '');
   return '한판편지지_' + t + '_' + stamp() + '.' + fmt;
 }
 function mime(){ return fmt === 'png' ? 'image/png' : 'image/jpeg'; }
