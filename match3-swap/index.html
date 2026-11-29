@@ -5291,7 +5291,7 @@ function closeLobby(){
     layout();
 }
 
-async function createRoom(){
+async function createRoom(codeArg){
     if (lobbyBusy) return;
     if (!MN){ setLobbyNote('연결 모듈을 불러오지 못했습니다. 페이지를 새로 고침해 주세요.', true); return; }
     saveNick();
@@ -5302,7 +5302,7 @@ async function createRoom(){
     setLobbyNote('<span class="spin"></span> 연결을 준비하고 있습니다…');
     setNetBadge('warn', '🟡 연결 중');
     var room = new MN.NetRoom({
-        role: 'host', name: nick(),
+        role: 'host', code: codeArg || '', name: nick(),
         forceBc: forceBc, forceRelay: forceRelay, forcePeer: forcePeer
     });
     attachNet(room);
@@ -5510,6 +5510,11 @@ function readSwapQuery(){
     if (!raw || !MN) return;
     var code = MN.normalizeCode(raw);
     if (code.length !== MN.NET.codeLen) return;
+    if (q.get('host') === '1'){            /* 포털 대전 신청: 이 코드로 방을 연다 */
+        openLobby('create');
+        setTimeout(function(){ if (!net) createRoom(code); }, 600);
+        return;
+    }
     openLobby('join', code);
     setTimeout(function(){
         if (!net && lobbyTab === 'join' && $('codeInput') && $('codeInput').value === code) joinRoom(code);
@@ -6344,9 +6349,9 @@ pickAiDiff = function(key){
 };
 
 var _protectCreateRoom = createRoom;
-createRoom = function(){
+createRoom = function(code){
     protectOn();
-    return _protectCreateRoom();
+    return _protectCreateRoom(code);
 };
 
 var _protectJoinRoom = joinRoom;
