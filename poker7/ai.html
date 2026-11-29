@@ -235,7 +235,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 #barZone{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:flex-end;
   min-height:var(--barh,118px);padding-top:2px;padding-bottom:env(safe-area-inset-bottom);
   margin:0 -10px calc(-6px - env(safe-area-inset-bottom))}
-.betBar{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:56px;gap:4px;width:100%}
+.betBar{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:56px;gap:4px;width:100%}
+/* 7버튼 — 윗줄 4개(체크·콜·삥/따당·다이)는 3칸씩, 아랫줄 3개(쿼터·하프·풀)는 4칸씩
+   나눠 가져 두 줄 모두 화면 폭을 남김없이 채운다(2026-11-30 올인 버튼 삭제). */
+.betBar .bb:nth-child(-n+4){grid-column:span 3}
+.betBar .bb:nth-child(n+5){grid-column:span 4}
 .bb{position:relative;border-radius:12px;overflow:hidden;font-size:15px;font-weight:800;
   color:#eaf1ea;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.1;
@@ -248,7 +252,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   border-color:rgba(255,220,130,.6)}
 .bb.raise b{opacity:.85}
 .bb.fold{background:rgba(255,255,255,.05);color:#b7c4bb;border-color:rgba(255,255,255,.1)}
-.bb.allin{background:linear-gradient(160deg,#ef6a5e,#b8352e);border-color:rgba(255,140,130,.45)}
 .bb:active{transform:scale(.975)}
 .bb[disabled]{opacity:.32;filter:saturate(.35)}
 .bb.holding::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.28);
@@ -769,7 +772,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         <button type="button" class="bb raise" data-slot="4">쿼터<b>0</b></button>
         <button type="button" class="bb raise" data-slot="5">하프<b>0</b></button>
         <button type="button" class="bb raise" data-slot="6">풀<b>0</b></button>
-        <button type="button" class="bb allin" data-slot="7">올인<b>0</b></button>
       </div>
       <div id="choiceBar" class="choiceBar hidden">
         <button type="button" id="btnAuto" class="cbtn ghost">자동으로 골라 줘</button>
@@ -1641,25 +1643,23 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         case 'quarter': return need + pot * 0.25;
         case 'half': return need + pot * 0.5;
         case 'full': return need + pot * 1.0;
-        case 'allin': return chips;
         default: return 0;
       }
     }
     function mk(kind, label, enabled) {
       var raw = amount(kind);
       var amt = up(raw);
-      if (kind === 'allin') {
-        amt = chips;                                   /* 올인은 팟 상한과 무관하게 전부 */
-      } else if (kind === 'check' || kind === 'fold') {
+      if (kind === 'check' || kind === 'fold') {
         amt = 0;
       } else if (kind === 'call') {
+        /* 가진 칩보다 콜 금액이 크면 가진 칩 전액으로 캡 — 그대로 올인 처리된다 */
         amt = Math.min(amt, chips);
       } else {
         amt = Math.min(amt, cap, chips);
       }
       var o = {
         kind: kind, label: label, amount: amt, enabled: !!enabled,
-        allin: (kind === 'allin' && chips > 0) || (kind !== 'check' && kind !== 'fold' && kind !== 'allin' && chips > 0 && amt >= chips)
+        allin: kind !== 'check' && kind !== 'fold' && chips > 0 && amt >= chips
       };
       return o;
     }
@@ -1683,7 +1683,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     out.push(mk('quarter', '쿼터', raises('quarter')));
     out.push(mk('half', '하프', raises('half')));
     out.push(mk('full', '풀', raises('full')));
-    out.push(mk('allin', '올인', me.alive && chips > 0 && !me.allIn));
     return out;
   }
 
@@ -3476,9 +3475,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     stopTimer();
     var gained = Math.max(0, h.pot - before);
     if (!gained && res.done && h.result) gained = Math.max(0, h.result.pot - before);
-    A.play(soundFor(kind));
-    if (pid === S.myPid) A.sayAct(kind, 'me'); else A.sayAct(kind, 'op');
-    showBadge(pid, kind, gained || res.amount || 0);
+    /* 가진 칩을 전부 건 베팅(콜·레이즈가 칩에 걸려 캡된 경우)은 '올인'으로 알린다 */
+    var showKind = (kind !== 'check' && kind !== 'fold' && h.p[pid] && h.p[pid].allIn) ? 'allin' : kind;
+    A.play(soundFor(showKind));
+    if (pid === S.myPid) A.sayAct(showKind, 'me'); else A.sayAct(showKind, 'op');
+    showBadge(pid, showKind, gained || res.amount || 0);
     if (gained > 0) {
       var fromEl = $('.opChips b, .chips b', panelOf(pid)) || $('#potVal');
       FX.chipFly(fromEl, $('#potVal'));
@@ -3486,7 +3487,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var pb = $('#potWrap');
       if (pb) { pb.classList.remove('bump'); void pb.offsetWidth; pb.classList.add('bump'); }
     }
-    if (kind === 'allin') U.vibe([60, 40, 60]);
+    if (showKind === 'allin') U.vibe([60, 40, 60]);
     render();
     if (P7.online && P7.online.on) { P7.online.afterHostAction(res, pid); return; }
     UI.afterAction(res);
@@ -4116,6 +4117,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (h.done) wt.textContent = '정산 중…';
     else if (S.phase === 'choice') wt.textContent = '초이스를 확인하세요';
     else if (S.phase === 'reveal') wt.textContent = '카드를 나누는 중…';
+    else if (me && me.alive && me.allIn) wt.textContent = '올인 — 더 걸 수 없습니다 · 남은 카드를 기다립니다…';
     else if (h.turn) wt.textContent = seatName(h.turn) + ' 님이 고민 중…';
     else wt.textContent = '잠시만요…';
   }
