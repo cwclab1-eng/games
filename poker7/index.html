@@ -6104,6 +6104,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var s = seatOf(sid);
     if (!s) return;
     s.connected = false;
+    /* 아직 판을 시작하지 않았으면 빈자리로 돌려 새 친구가 들어올 수 있게 한다 */
+    if (OL.role === 'host' && !OL.started && s.pid !== 'me') {
+      OL.seats = OL.seats.filter(function (x) { return x.sid !== sid; });
+    }
     renderLobby();
     if (OL.role === 'host') broadcastLobby();
   }
@@ -6140,11 +6144,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   function onPeerGone() {
     if (!OL.on) return;
     var mid = OL.h && !OL.h.done;
-    if (!mid) { endSession('연결이 끊겼습니다'); return; }
     if (OL.role === 'host') {
-      /* 끊긴 사람 자리는 그대로 두고, 그 차례가 오면 타이머가 자동 다이로 정리한다 */
-      OL.room.send('lobby', { cap: OL.capacity, seats: OL.seats.map(function (s) { return { pid: s.pid, name: s.name, connected: s.connected !== false }; }) });
-      P7.toast('연결이 끊긴 사람은 차례가 오면 자동으로 다이 처리됩니다', 3200);
+      if (mid) {
+        /* 끊긴 사람 자리는 그대로 두고, 그 차례가 오면 타이머가 자동 다이로 정리한다 */
+        OL.room.send('lobby', { cap: OL.capacity, seats: OL.seats.map(function (s) { return { pid: s.pid, name: s.name, connected: s.connected !== false }; }) });
+        P7.toast('연결이 끊긴 사람은 차례가 오면 자동으로 다이 처리됩니다', 3200);
+      }
+      /* 판이 없으면 로비에 남아 새 친구를 기다린다 */
       return;
     }
     endSession('방장과의 연결이 끊겼습니다');
