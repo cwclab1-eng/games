@@ -4476,6 +4476,16 @@ window.HP.STAGE = 1;
     if (!d || !d.id) { setPeer(ctxOf({ mode: 'tts' })); SH.gotAt = Date.now(); stopRetry(); return; }
     SH.gotAt = Date.now();
     stopRetry();
+    /* 같은 팩의 설명이 또 오면(클립 재전송·재전송 요청) 이미 받은 클립은 그대로 둔다 */
+    var prev = SH.peer;
+    if (prev && prev.id === d.id && prev.mode === 'pack' && d.mode === 'pack' && prev.got > 0) {
+      prev.n = d.n || prev.n;
+      prev.name = d.name || prev.name;
+      prev.share = !!d.share;
+      if (prev.state !== 'ready') prev.state = 'pending';
+      setPeer(prev);
+      return;
+    }
     var c = ctxOf(d);
     if (d.mode === 'builtin') {
       c.mode = 'builtin'; c.state = 'ready';
@@ -4484,10 +4494,22 @@ window.HP.STAGE = 1;
       loadRemote(c, d);
     } else if (d.mode === 'pack' && d.share) {
       c.mode = 'pack'; c.state = 'pending';     // 클립 조각을 기다린다
+      askClips(c);
     } else {
       c.mode = 'tts'; c.state = 'ready';
     }
     setPeer(c);
+  }
+
+  /* 클립 조각이 다 안 오면(중계가 한두 개를 놓쳤을 때) 한 번 더 달라고 한다 */
+  function askClips(c) {
+    var tries = 0;
+    function ask() {
+      if (!SH.on || SH.peer !== c || c.mode !== 'pack' || !c.n || c.got >= c.n) return;
+      if (SH.room) SH.room.send('vask', { n: c.n, got: c.got });
+      if (++tries < 2) SH.timers.push(setTimeout(ask, 7000));
+    }
+    SH.timers.push(setTimeout(ask, 7000));
   }
 
   function takeClip(m) {
