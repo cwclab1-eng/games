@@ -766,6 +766,9 @@ body.embed .lobbyNote{display:none}
 .vsCpTop{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12px;color:var(--ink);min-width:0}
 .vsCpTop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vsCpTop span{font-size:10px;color:var(--ink2);white-space:nowrap}
+.vsCpBy{font-size:10.5px;color:var(--ink2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vsCpBy b{color:#7a5a10;font-weight:800}
+.vsCpBy i{font-style:normal;color:#3b6b3a;font-weight:700}
 .vsCpActs{display:flex;gap:5px;margin-top:5px}
 .vsRecBar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:8px 11px;border-radius:11px;font-size:11px;
   color:#FFF3EF;background:rgba(178,58,58,.85);border:1px solid rgba(255,214,206,.55)}
@@ -1187,12 +1190,6 @@ body.embed .lobbyNote{display:none}
         <input id="vsNewName" class="vsInput" maxlength="24" placeholder="새 팩 이름 (예: 내 목소리)" aria-label="새 목소리 팩 이름" autocomplete="off">
         <button class="vsBtn gold" id="vsNew">+ 만들기</button>
       </div>
-      <div class="vsRow2">
-        <button class="vsBtn" id="vsExport">📤 내보내기</button>
-        <button class="vsBtn" id="vsImportBtn">📥 불러오기</button>
-        <input type="file" id="vsImport" class="vsFile" accept=".json,.matgovoice.json,application/json" aria-label="목소리 팩 파일 불러오기">
-      </div>
-      <div class="vsNote">내보낸 파일(.matgovoice.json)을 친구에게 보내면, 친구가 ‘불러오기’로 넣어 들어 보고 골라 쓸 수 있어요.</div>
 
       <div class="vsFbRow">
         <span>팩에 없는 항목은</span>
@@ -1207,6 +1204,7 @@ body.embed .lobbyNote{display:none}
       <div class="vsNote" id="vsOppNote">AI가 낼 때는 표준어 TTS 로 들립니다</div>
 
       <h3>🌐 공용 목소리 (GitHub)</h3>
+      <div class="vsNote" id="vsMe">공유 이름 — 포털에 로그인한 이름으로 팩이 저장·공유됩니다</div>
       <div class="vsRow2">
         <button class="vsBtn" id="vsGhReload">🔄 목록 새로고침</button>
       </div>
@@ -1216,14 +1214,14 @@ body.embed .lobbyNote{display:none}
         <input id="vsRelayUrl" class="vsInput" placeholder="중계 서버 주소 (Apps Script · Worker)" aria-label="공유 중계 서버 주소" autocomplete="off" spellcheck="false">
         <button class="vsBtn gold" id="vsRelaySave">연결</button>
       </div>
-      <div class="vsNote">공유 승인을 켠 내 팩은 <b>[🌐 GitHub에 공유하기]</b> 한 번으로 공용 목소리에 올라갑니다. 중계 서버 주소를 넣어야 올리기가 됩니다.</div>
+      <div class="vsNote">공유 승인을 켠 내 팩은 <b>[🌐 GitHub에 공유하기]</b> 한 번으로 공용 목소리에 올라갑니다. 중계 서버 주소를 넣으면 바로 올릴 수 있어요.</div>
 
       <h3>공용 목소리 서버</h3>
       <div class="vsRow">
         <input id="vsCloudUrl" class="vsInput" placeholder="https://xxx.firebaseio.com" aria-label="공용 서버 주소" autocomplete="off" spellcheck="false">
         <button class="vsBtn gold" id="vsCloudConnect">연결</button>
       </div>
-      <div class="vsCloudState off" id="vsCloudState">공용 서버 주소가 아직 연결되지 않았어요 · 아래 ‘내보내기/불러오기’로 친구와 바로 주고받을 수 있어요</div>
+      <div class="vsCloudState off" id="vsCloudState">공용 서버 주소가 아직 연결되지 않았어요 · 위의 🌐 공용 목소리(GitHub)에서 친구 목소리를 골라 쓸 수 있어요</div>
       <div class="vsRow2">
         <button class="vsBtn hidden" id="vsCloudUpload">☁️ 현재 팩 올리기</button>
         <button class="vsBtn hidden" id="vsCloudReload">🔄 목록 새로고침</button>
@@ -3064,7 +3062,7 @@ window.HP.STAGE = 2;
 })();
 
 /* ===== 42_voice_studio.js ===== */
-/* ===== 한판 맞고 · 목소리 스튜디오 (v22) =====
+/* ===== 한판 맞고 · 목소리 스튜디오 (v24) =====
    정석호 님 요청 — "목소리를 직접 녹음해서 바꾸고, 여러 목소리 팩을 들어 보고
    골라서 친구와 주고받을 수 있게".
 
@@ -3072,7 +3070,10 @@ window.HP.STAGE = 2;
    · 외침 30개마다  🎙️ 직접 녹음 · 📁 파일 올리기 · ▶ 미리듣기 · ↺ 기본 복원
    · 목소리 팩 — 기본(정석호 님) · 기본 TTS(표준어) · 내가 만든 팩 여러 개
      저장은 IndexedDB(hanpan_voice_v1) 가 본체, 못 쓰는 브라우저는 localStorage 로 내려간다
-   · 친구와 주고받기 — .matgovoice.json 파일 내보내기 / 불러오기
+   · 친구와 주고받기 — 🌐 공용 목소리(GitHub)에 올리고 골라 쓰기.
+     v24 에서 파일 내보내기/불러오기는 없앴다(화면에서 사라짐) — 주고받기는 공용 목록 하나로.
+   · 공유 이름 — 포털에 로그인한 닉네임(gamezone.profile.v1)이 팩 작성자·공유 이름이 된다
+     (포털에 없으면 ?name= · 게임에 적어 둔 이름, 그것도 없으면 '익명')
    · 공용 서버(Firebase Realtime Database REST) — 주소를 넣으면 저장·목록·미리듣기·적용.
      공개 저장소에 남의 DB 키를 박지 않는다 — 주소는 localStorage · URL(?vdb=) · 입력칸으로만 받는다.
 
@@ -3131,7 +3132,7 @@ window.HP.STAGE = 2;
   var ST = {
     packs: [], cur: 'builtin:jungseogho', cloud: '', fallback: 'default',
     clips: {}, bufs: {}, loading: {}, inited: false, busy: false,
-    pv: 0, delId: '', cloudPacks: [], cloudMsg: '', cloudBusy: false, last: null,
+    pv: 0, delId: '', cloudPacks: [], cloudMsg: '', cloudBusy: false,
     /* v23 — 화자 분리·공유 승인·GitHub 공용 목소리 */
     opp: 'builtin:tts',        // AI 대전 상대(AI) 목소리 팩 — 기본은 표준어 TTS
     pbuf: {},                  // 팩 id → { bufs, loading } (팩마다 따로 풀어 둔다)
@@ -3149,7 +3150,32 @@ window.HP.STAGE = 2;
   function countClips(p) { return (p && p.clips) ? Object.keys(p.clips).length : 0; }
   function customPacks() { return ST.packs.filter(function (p) { return !p.builtin; }); }
   function bytesOf(o) { try { return new Blob([typeof o === 'string' ? o : JSON.stringify(o)]).size; } catch (e) { return JSON.stringify(o).length; } }
-  function safeName(s) { return String(s || '목소리').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30) || '목소리'; }
+
+  /* ---------- 공유 이름 = 포털 로그인 닉네임 (v24) ----------
+     포털(portal_presence.js)은 같은 주소의 localStorage 'gamezone.profile.v1' 에 {uid, nick} 을
+     둔다 — 게임 페이지도 같은 값을 그대로 읽는다. 포털에 이름이 없으면 초대 링크의 ?name=,
+     게임에 적어 둔 이름(hanpan2.nick) 순서로 찾고, 그래도 없으면 '익명' 으로 올린다. */
+  function portalNick() {
+    var v = '';
+    try {
+      var me = JSON.parse(localStorage.getItem('gamezone.profile.v1') || 'null');
+      if (me && me.nick) v = String(me.nick);
+    } catch (e) { }
+    if (!v) {
+      try { if (window.PortalPresence && window.PortalPresence.me) { var m = window.PortalPresence.me(); if (m && m.nick) v = String(m.nick); } } catch (e) { }
+    }
+    if (!v) v = paramOf('name') || '';
+    if (!v) { try { v = String(localStorage.getItem('hanpan2.nick') || ''); } catch (e) { } }
+    v = v.replace(/\s+/g, ' ').trim().slice(0, 20);
+    return v;
+  }
+  function myAuthor() { return portalNick() || '익명'; }
+  /* 팩 이름이 기본값(비어 있음 · '내 목소리 N' · '목소리 팩')이면 '{닉네임}의 목소리' 로 */
+  function isDefaultName(n) {
+    n = String(n == null ? '' : n).trim();
+    return !n || /^(내 목소리|목소리 팩|새 목소리 팩)( ?\d+)?$/.test(n);
+  }
+  function nickPackName() { var n = portalNick(); return n ? (n + '의 목소리') : ''; }
   function speakText(key) {
     if (/^go\d$/.test(key)) { var g = V.goLine ? V.goLine(parseInt(key.slice(2), 10)) : null; return (g && g.text) || key; }
     return V.line(key) || (KEY_OF[key] ? KEY_OF[key].s : key);
@@ -3214,6 +3240,9 @@ window.HP.STAGE = 2;
   }
   function savePack(p) {
     p.n = countClips(p);
+    /* 내 팩의 작성자는 지금 로그인한 포털 닉네임 — 예전 '정석호 님' 값도 닉네임이 있으면 옮긴다 */
+    var nick = p.builtin ? '' : portalNick();
+    if (nick && (!p.author || p.author === AUTHOR)) p.author = nick;
     var rec = { id: p.id, name: p.name, author: p.author || '', desc: p.desc || '', created: p.created || Date.now(), n: p.n,
       shared: !!p.shared, ghId: p.ghId || '', ghUrl: p.ghUrl || '', clips: p.clips || {} };
     return dbPut(rec).then(function (r) {
@@ -3253,6 +3282,11 @@ window.HP.STAGE = 2;
       list.sort(function (a, b) { return (a.created || 0) - (b.created || 0); });
       ST.packs = BUILTIN.concat(list);
       if (!packOf(ST.cur)) ST.cur = BUILTIN[0].id;
+      /* 포털 닉네임이 있으면 내 팩의 작성자를 그 이름으로 맞춰 둔다 */
+      var mine = portalNick();
+      if (mine) ST.packs.forEach(function (p) {
+        if (!p.builtin && (!p.author || p.author === AUTHOR)) { p.author = mine; savePack(p); }
+      });
       return ST.packs;
     });
   }
@@ -3420,8 +3454,10 @@ window.HP.STAGE = 2;
     return true;
   }
   function makePack(name) {
-    var nm = String(name || '').trim().slice(0, 24) || ('내 목소리 ' + (customPacks().length + 1));
-    var p = { id: newId(), name: nm, author: AUTHOR, desc: AUTHOR + ' 목소리 팩', created: Date.now(), n: 0, clips: {} };
+    /* 이름을 비워 두면 '{닉네임}의 목소리' — 로그인 이름이 없을 때만 '내 목소리 N' */
+    var nm = String(name || '').trim().slice(0, 24) || nickPackName() || ('내 목소리 ' + (customPacks().length + 1));
+    var au = myAuthor();
+    var p = { id: newId(), name: nm, author: au, desc: au + ' 목소리 팩', created: Date.now(), n: 0, clips: {} };
     ST.packs.push(p);
     ST.cur = p.id;
     savePack(p); apply(); render();
@@ -3436,7 +3472,7 @@ window.HP.STAGE = 2;
   function dupPack(id) {
     var src = packOf(id);
     if (!src) return null;
-    var p = { id: newId(), name: (src.name + ' 복사').slice(0, 24), author: AUTHOR,
+    var p = { id: newId(), name: (src.name + ' 복사').slice(0, 24), author: myAuthor(),
       desc: src.desc || '', created: Date.now(), clips: {}, n: 0 };
     if (src.clips) Object.keys(src.clips).forEach(function (k) { p.clips[k] = src.clips[k]; });
     ST.packs.push(p);
@@ -3610,38 +3646,17 @@ window.HP.STAGE = 2;
     applyBlob(key || 'go1', blob, 'record');
   }
 
-  /* ---------- 파일 내보내기 / 불러오기 ---------- */
+  /* ---------- 팩 JSON (공용 서버·GitHub 공용 목소리와 같은 모양) ----------
+     v24 부터 파일 내보내기/불러오기 화면은 없다. 이 모양은 중계 업로드(shareGithub)와
+     공용 목소리 받기(applyGh·cloudApply)가 그대로 쓴다. */
   function packJSON(p) {
     p = p || activePack();
     return {
       format: 'hanpan-voice-pack', version: 1, id: p.ghId || p.id,
-      name: p.name, author: p.author || AUTHOR, desc: p.desc || '',
+      name: p.name, author: p.author || myAuthor(), desc: p.desc || '',
       created: p.created || Date.now(), app: '한판 맞고',
       consent: p.shared === true, clips: p.clips || {}
     };
-  }
-  function exportPack(p) {
-    p = p || activePack();
-    if (p.builtin) { toast('기본 팩은 앱에 들어 있어요 — 내 팩을 만들어 내보내 주세요'); return false; }
-    var json = packJSON(p), txt = JSON.stringify(json);
-    var name = safeName(p.name) + '.matgovoice.json';
-    try {
-      var blob = new Blob([txt], { type: 'application/json' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = name;
-      a.rel = 'noopener';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) { } }, 5000);
-      ST.last = { name: name, size: blob.size, json: json };
-      toast('내보냈습니다 — ' + name);
-    } catch (e) {
-      toast('내보내지 못했어요 — 브라우저 저장 공간을 확인해 주세요');
-      return false;
-    }
-    return true;
   }
   function importJSON(txt, fileName) {
     var j = null;
@@ -3665,17 +3680,8 @@ window.HP.STAGE = 2;
     ST.packs.push(p);
     savePack(p);
     render();
-    toast('“' + p.name + '” 팩을 불러왔습니다 — ▶ 로 들어 보고 선택하세요');
+    if (fileName) toast('“' + p.name + '” 팩을 불러왔습니다 — ▶ 로 들어 보고 선택하세요');
     return p;
-  }
-  function importFile(file) {
-    if (!file) return;
-    try {
-      var fr = new FileReader();
-      fr.onload = function () { importJSON(fr.result, file.name); };
-      fr.onerror = function () { toast('파일을 읽지 못했어요'); };
-      fr.readAsText(file);
-    } catch (e) { toast('파일을 읽지 못했어요'); }
   }
 
   /* ---------- 공용 서버 (Firebase Realtime Database REST) ---------- */
@@ -3855,18 +3861,29 @@ window.HP.STAGE = 2;
   }
   function shareGithub(p) {
     p = p || activePack();
+    /* 공유는 언제나 지금 로그인한 포털 닉네임으로 — 작성자를 맞추고,
+       팩 이름이 기본값이면 '{닉네임}의 목소리' 로 바꿔 저장한다. */
+    if (p && !p.builtin) {
+      var nick = portalNick();
+      if (nick) {
+        var changed = false;
+        if (p.author !== nick) { p.author = nick; changed = true; }
+        if (isDefaultName(p.name)) { p.name = nick + '의 목소리'; changed = true; }
+        if (changed) { savePack(p); render(); }
+      }
+    }
     var g = shareGate(p);
     if (!g.ok) { toast(g.why); renderGh(); return Promise.resolve(false); }
     var url = relayUrl();
     if (!url) {
-      ST.relayMsg = '중계 서버가 아직 연결되지 않았습니다 — 중계 주소를 연결하거나, 아래 ‘📤 내보내기’로 JSON 을 만들어 보내 주세요';
+      ST.relayMsg = '중계 서버가 아직 연결되지 않았습니다 — 아래 ‘중계 서버 주소’ 칸에 주소를 넣고 [연결]을 눌러 주세요';
       renderGh();
       toast('중계 서버가 아직 연결되지 않았습니다 — 주소칸에 중계 서버 주소를 넣어 주세요', 4200);
       return Promise.resolve(false);
     }
     var packId = p.ghId || ('u' + String(p.id).replace(/[^a-zA-Z0-9]/g, '').slice(-16));
     var body = {
-      packId: packId, name: p.name, author: p.author || AUTHOR, desc: p.desc || '',
+      packId: packId, name: p.name, author: p.author || myAuthor(), desc: p.desc || '',
       consent: true, created: p.created || Date.now(), clips: p.clips || {}
     };
     ST.busy = true; ST.relayMsg = 'GitHub에 올리는 중…'; renderGh();
@@ -3891,13 +3908,20 @@ window.HP.STAGE = 2;
       p.ghId = String(j.id || packId);
       p.ghUrl = String(j.url || (ghBase() + p.ghId + '.json'));
       savePack(p);
-      var entry = { id: p.ghId, name: p.name, author: p.author || AUTHOR, desc: p.desc || '',
+      var entry = { id: p.ghId, name: p.name, author: p.author || myAuthor(), desc: p.desc || '',
         n: countClips(p), consent: true, url: p.ghUrl, created: p.created || Date.now(), mine: true };
       ST.ghPacks = [entry].concat(ST.ghPacks.filter(function (x) { return x.id !== entry.id; }));
-      ST.relayMsg = '“' + p.name + '” 목소리를 GitHub 공용 목소리에 올렸습니다';
-      ST.lastShare = { ok: true, id: p.ghId, url: p.ghUrl, at: Date.now(), bytes: g.size };
+      ST.relayMsg = '“' + p.name + '” 목소리를 ' + entry.author + ' 이름으로 GitHub 공용 목소리에 올렸습니다';
+      ST.lastShare = { ok: true, id: p.ghId, url: p.ghUrl, at: Date.now(), bytes: g.size, author: entry.author };
       render();
-      toast('GitHub 공용 목소리에 올렸습니다 — 이제 누구나 골라 쓸 수 있어요', 4200);
+      toast('“' + p.name + '” — ' + entry.author + ' 이름으로 공용 목소리에 올렸습니다. 이제 누구나 골라 쓸 수 있어요', 4200);
+      /* 목록 새로고침 — 중계가 index.json 을 고쳤으면 서버 기준으로, 아직 반영 전이면 방금 항목을 남긴다 */
+      var fresh = function () {
+        loadGh(false).then(function () {
+          if (!ST.ghPacks.some(function (x) { return x.id === entry.id; })) { ST.ghPacks.unshift(entry); renderGh(); }
+        });
+      };
+      setTimeout(fresh, 900);
       return true;
     }, function (err) {
       clearTimeout(to);
@@ -3931,7 +3955,12 @@ window.HP.STAGE = 2;
       return r.json();
     }).then(function (j) {
       ST.ghBusy = false;
+      var mine = ST.ghPacks.filter(function (x) { return x.mine; });
       ST.ghPacks = normGhIndex(j);
+      /* index.json 이 아직 갱신 전이면(CDN 캐시) 방금 올린 내 항목을 잃지 않게 남긴다 */
+      mine.forEach(function (m) {
+        if (!ST.ghPacks.some(function (x) { return x.id === m.id; })) ST.ghPacks.unshift(m);
+      });
       ST.ghLoadedAt = Date.now();
       ST.ghMsg = ST.ghPacks.length ? '' : '아직 공용 목소리가 없어요 — 첫 목소리를 올려 보세요';
       renderGh();
@@ -4044,7 +4073,7 @@ window.HP.STAGE = 2;
       var n = p.mode === 'tts' ? 'TTS' : (countClips(p) + '/30');
       html += '<div class="vsPack' + (on ? ' on' : '') + '" data-id="' + p.id + '">' +
         '<div class="vsPackTop"><div class="vsPackName">' + esc(p.name) + ' ' + tag + '</div>' +
-        '<div class="vsPackMeta">' + esc(p.author || '') + ' · ' + n + '</div></div>' +
+        '<div class="vsPackMeta">' + esc(p.author || '익명') + ' · ' + n + '</div></div>' +
         '<div class="vsPackActs">' +
         '<button class="vsPAct" data-pact="preview" data-id="' + p.id + '">▶ 들어보기</button>' +
         (on ? '<button class="vsPAct cur" data-pact="sel" data-id="' + p.id + '">적용중</button>'
@@ -4084,8 +4113,9 @@ window.HP.STAGE = 2;
     var html = '';
     ST.ghPacks.forEach(function (p) {
       html += '<div class="vsCp" data-gid="' + esc(p.id) + '">' +
-        '<div class="vsCpTop"><b>' + esc(p.name) + '</b><span>' + esc(p.author || '공용') + ' · ' + (p.n || 0) + '개' +
+        '<div class="vsCpTop"><b>' + esc(p.name) + '</b><span>' + (p.n || 0) + '개' +
         (p.consent === false ? ' · 미승인' : '') + '</span></div>' +
+        '<div class="vsCpBy">👤 공유한 사람 <b>' + esc(p.author || '익명') + '</b>' + (p.mine ? ' <i>내가 올림</i>' : '') + '</div>' +
         '<div class="vsCpActs"><button class="vsPAct" data-gact="preview" data-gid="' + esc(p.id) + '">▶ 미리듣기</button>' +
         '<button class="vsPAct pick" data-gact="apply" data-gid="' + esc(p.id) + '">⬇ 내 기기에 추가</button></div></div>';
     });
@@ -4120,7 +4150,7 @@ window.HP.STAGE = 2;
     var up = $('vsCloudUpload'), off = $('vsCloudOff'), rf = $('vsCloudReload');
     if (!ST.cloud) {
       box.className = 'vsCloudState off';
-      box.innerHTML = '공용 서버 주소가 아직 연결되지 않았어요 · 아래 ‘내보내기/불러오기’로 친구와 바로 주고받을 수 있어요';
+      box.innerHTML = '공용 서버 주소가 아직 연결되지 않았어요 · 위의 🌐 공용 목소리(GitHub)에서 친구 목소리를 골라 쓸 수 있어요';
       if (up) up.classList.add('hidden');
       if (off) off.classList.add('hidden');
       if (rf) rf.classList.add('hidden');
@@ -4138,7 +4168,7 @@ window.HP.STAGE = 2;
     var html = '';
     ST.cloudPacks.forEach(function (p) {
       html += '<div class="vsCp" data-cid="' + p.id + '">' +
-        '<div class="vsCpTop"><b>' + esc(p.name) + '</b><span>' + esc(p.author || '') + ' · ' + p.n + '개</span></div>' +
+        '<div class="vsCpTop"><b>' + esc(p.name) + '</b><span>' + esc(p.author || '익명') + ' · ' + p.n + '개</span></div>' +
         '<div class="vsCpActs"><button class="vsPAct" data-cact="preview" data-cid="' + p.id + '">▶ 미리듣기</button>' +
         '<button class="vsPAct pick" data-cact="apply" data-cid="' + p.id + '">내 게임에 적용</button></div></div>';
     });
@@ -4184,6 +4214,15 @@ window.HP.STAGE = 2;
     t.setAttribute('aria-checked', ST.fallback === 'tts' ? 'true' : 'false');
   }
 
+  function renderMe() {
+    var el = $('vsMe');
+    if (!el) return;
+    var nick = portalNick();
+    el.innerHTML = nick
+      ? '공유 이름 <b>' + esc(nick) + '</b> · 포털에 로그인한 이름으로 팩이 저장·공유됩니다'
+      : '포털에 닉네임을 정하면 그 이름으로 공유됩니다 — 지금은 <b>익명</b> 으로 올라갑니다';
+  }
+
   function render() {
     if (!$('studio')) return;
     var p = activePack();
@@ -4191,7 +4230,7 @@ window.HP.STAGE = 2;
     if ($('vsCurSub')) $('vsCurSub').textContent = curSub(p);
     if ($('vsPackN')) $('vsPackN').textContent = ST.packs.length;
     renderPacks(); renderCloud(); renderItems(); renderRecBar(); renderFb(); renderHomeLabel();
-    renderGh(); renderOpp();
+    renderGh(); renderOpp(); renderMe();
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -4264,12 +4303,6 @@ window.HP.STAGE = 2;
       makePack(nm);
       if ($('vsNewName')) $('vsNewName').value = '';
     });
-
-    var ex = $('vsExport');
-    if (ex) ex.addEventListener('click', function () { exportPack(); });
-    var ib = $('vsImportBtn'), ifl = $('vsImport');
-    if (ib && ifl) ib.addEventListener('click', function () { ifl.click(); });
-    if (ifl) ifl.addEventListener('change', function () { var f = ifl.files && ifl.files[0]; ifl.value = ''; if (f) importFile(f); });
 
     var fd = $('vsFbDef'), ft = $('vsFbTts');
     if (fd) fd.addEventListener('click', function () { ST.fallback = 'default'; writeMeta(); apply(); render(); toast('팩에 없는 항목은 정석호 님 목소리로 나갑니다'); });
@@ -4344,14 +4377,16 @@ window.HP.STAGE = 2;
     state: function () {
       return { cur: ST.cur, cloud: ST.cloud, fallback: ST.fallback, rec: REC.on, recKey: REC.key,
         packs: ST.packs.map(function (p) { return { id: p.id, name: p.name, builtin: !!p.builtin, mode: p.mode || 'record', n: countClips(p),
-          shared: !!p.shared, ghId: p.ghId || '', ghUrl: p.ghUrl || '' }; }),
+          shared: !!p.shared, ghId: p.ghId || '', ghUrl: p.ghUrl || '', author: p.author || '' }; }),
         clips: Object.keys(ST.clips || {}), bufs: Object.keys(ST.bufs || {}), cloudPacks: ST.cloudPacks.length,
         opp: ST.opp, ghPacks: ST.ghPacks.length, ghMsg: ST.ghMsg, relay: relayUrl(),
-        relayMsg: ST.relayMsg, ghBase: ghBase(), lastShare: ST.lastShare };
+        relayMsg: ST.relayMsg, ghBase: ghBase(), lastShare: ST.lastShare, nick: portalNick() };
     },
     resolve: resolve, select: selectPack, make: makePack, dup: dupPack, del: delPack,
     applyFile: applyBlob, resetKey: resetKey, previewKey: previewKey, previewPack: previewPack,
-    export: exportPack, importJSON: importJSON, importFile: importFile, lastExport: function () { return ST.last; },
+    /* v24 — 파일 대신 공용 목록. importJSON 은 공용 목소리를 받을 때 쓰는 내부 형식 */
+    importJSON: importJSON,
+    portalNick: portalNick, myAuthor: myAuthor,
     cloud: Cloud, connect: connectCloud, disconnect: disconnectCloud, loadCloud: loadCloud, upload: uploadCurrent,
     cloudPacks: function () { return ST.cloudPacks.slice(); },
     /* v23 — 공유 승인 · GitHub 공용 목소리 · 화자 분리 */
