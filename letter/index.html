@@ -3335,6 +3335,10 @@ function whenText(ts){
   const d = new Date(ts);
   return (d.getMonth()+1) + '월 ' + d.getDate() + '일 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
+function hhmmText(ts){
+  const d = new Date(ts);
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
 function safeName(s){ return String(s || '').replace(/[^\w가-힣]+/g, '') || '편지'; }
 
 /* ---------- 주소록 도구 ---------- */
@@ -3805,7 +3809,8 @@ function smsRow(p){
   row.innerHTML =
     '<div class="stop"><span class="snm">' + esc(p.name) + '</span>' +
     '<span class="sph">' + esc(phonePretty(p.phone)) + '</span>' +
-    '<span class="badge ' + (p.st || 'wait') + '">' + STATUS_LABEL[p.st || ''] + '</span></div>' +
+    '<span class="badge ' + (p.st || 'wait') + '">' + STATUS_LABEL[p.st || ''] +
+      (p.st && p.stAt ? ' ' + hhmmText(p.stAt) : '') + '</span></div>' +
     '<div class="sacts">' +
       '<button type="button" data-sact="img">🖼 이미지 저장</button>' +
       '<a class="s-sms" data-sact="sms" href="' + esc(smsUrl(p)) + '">💬 문자 열기</a>' +
