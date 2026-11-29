@@ -289,6 +289,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .resDelta{text-align:center;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;color:#7fe0a5}
 .resDelta.down{color:#ff8f86}
 .resBtns{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
+.resBtns.solo{grid-template-columns:1fr}
 
 /* ── 엿보기 ───────────────────────────────────────────── */
 .peek{position:fixed;z-index:70;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);
@@ -4784,9 +4785,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (mid && OL.role === 'host') {
       /* 상대가 끊겼다 — 남은 사람의 기권승으로 정리한다 */
       var h = OL.h;
+      var pot = h.pot;
+      h.p.me.chips += pot;            /* 기권한 상대의 팟은 남은 사람 몫 */
       h.done = true;
       h.winner = 'me';
-      h.result = { type: 'forfeit', winner: 'me', folder: 'op', pot: h.pot, hands: null };
+      h.result = { type: 'forfeit', winner: 'me', folder: 'op', pot: pot, hands: null };
       h.pot = 0;
       h.round = 'showdown';
       OL.room.send('st', { st: pack(h), ev: [{ t: 'forfeit' }], dl: 0 });
@@ -4900,6 +4903,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     OL.startChips = { me: OL.g.chips.me, op: OL.g.chips.op };
     var h = E.startHand(OL.g, mix);
     OL.h = h;
+    if (OL.room) OL.room.inMatch = true;
     OL.handNo = h.no;
     OL.deckWasMixed = !noGuest && !!OL.gc;
     h.events = [];
@@ -5165,6 +5169,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   function showSettle(h, res, rev, note) {
     clearSettle();
+    hideNetOverlay();
     var r = normResult(res, h);
     OL.res = r;
     var win = r.winner === 'me';
@@ -5221,7 +5226,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       el.className = 'osVerify ' + (v.deck ? 'ok' : 'bad');
     });
 
-    document.getElementById('osAgain').addEventListener('click', function () {
+    if (r.type === 'forfeit') {
+      var ab = document.getElementById('osAgain');
+      if (ab && ab.parentNode) ab.parentNode.removeChild(ab);
+      var rb2 = w.querySelector('.resBtns');
+      if (rb2) rb2.classList.add('solo');
+    }
+    var againBtn = document.getElementById('osAgain');
+    if (againBtn) againBtn.addEventListener('click', function () {
       if (OL.role === 'host') { clearSettle(); hostNewHand(); return; }
       var b = document.getElementById('osAgain');
       if (b) { b.textContent = '상대를 기다리는 중…'; b.disabled = true; }
