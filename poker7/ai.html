@@ -3993,11 +3993,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (!avail || avail < 90) avail = 200;
     var inner = Math.max(40, (panel ? panel.clientWidth : 80) - 8);
     var ch = Math.round(avail / (1 + Math.max(0, n - 1) * 0.47));
-    ch = Math.max(56, Math.min(96, ch));
+    ch = Math.max(38, Math.min(96, ch));
     ch = Math.min(ch, Math.round(inner / 0.708));
     var vis = n > 1 ? (avail - ch) / (n - 1) : ch;
-    vis = Math.max(24, Math.min(46, vis, ch * 0.64));
-    if (n > 1 && vis * (n - 1) + ch > avail) ch = Math.max(52, avail - vis * (n - 1));
+    vis = Math.max(14, Math.min(46, vis, ch * 0.64));
+    /* 아직도 넘치면(짧은 화면) 비율을 지켜 한 번 더 줄인다 */
+    if (n > 1 && vis * (n - 1) + ch > avail) {
+      var k = avail / (vis * (n - 1) + ch);
+      ch = Math.max(30, Math.floor(ch * k));
+      vis = Math.max(10, Math.floor(vis * k));
+    }
     box.style.setProperty('--ch', ch + 'px');
     box.style.setProperty('--cw', Math.round(ch * 0.708) + 'px');
     box.style.setProperty('--ov', Math.max(0, Math.round(ch - vis)) + 'px');
