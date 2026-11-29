@@ -3882,6 +3882,7 @@ async function personBlob(p, scale){
   }
 }
 async function smsSaveImage(p){
+  if(!boxHasText()) toast('아직 쓴 글이 없어 편지지 배경만 저장돼요. 편지지 탭에서 글씨를 적으면 그 내용으로 만들어져요.', 4000);
   const blob = await personBlob(p);
   downloadBlob(blob, '한판편지지_' + safeName(p.name) + '_' + stamp() + '.png');
   p.st = 'img'; p.stAt = Date.now();
