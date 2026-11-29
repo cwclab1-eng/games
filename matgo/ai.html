@@ -3416,6 +3416,9 @@ window.HP.STAGE = 1;
     var p = ensureCustom();
     p.clips = p.clips || {};
     p.clips[key] = uri;
+    /* 공용(GitHub)에서 받은 팩을 내 목소리로 고쳐 녹음하면, 그 팩은 다시 ‘내 팩’이 된다 —
+       예전 ghUrl 로 상대에게 다른 소리를 보내지 않도록 공용 연결을 끊는다. */
+    if (p.ghUrl) { p.ghUrl = ''; p.ghId = ''; }
     if (buf) ST.bufs[key] = buf;
     ST.clips = p.clips;
     return savePack(p).then(function () { render(); });
@@ -3941,10 +3944,15 @@ window.HP.STAGE = 1;
     if (!p) return { v: 1, id: 'builtin:tts', name: '기본 TTS (표준어)', mode: 'tts', builtin: true, share: false, n: 0 };
     if (p.mode === 'tts') return { v: 1, id: 'builtin:tts', name: p.name, mode: 'tts', builtin: true, share: false, n: 0 };
     if (p.builtin) return { v: 1, id: 'builtin:jungseogho', name: '정석호 님 기본 목소리', mode: 'builtin', builtin: true, share: true, n: 30 };
+    /* GitHub 공용 목소리는 이미 모두에게 공개된 팩 — 상대는 그 주소에서 받아 쓴다 */
+    if (p.ghUrl) {
+      return { v: 1, id: p.id, name: p.name, author: p.author || '', mode: 'pack', builtin: false,
+        share: true, n: countClips(p), ghId: p.ghId || '', ghUrl: p.ghUrl, source: 'github' };
+    }
     var share = p.shared === true;
     return { v: 1, id: p.id, name: p.name, author: p.author || '', mode: share ? 'pack' : 'tts',
       builtin: false, share: share, n: countClips(p), ghId: p.ghId || '', ghUrl: p.ghUrl || '',
-      source: (share && p.ghUrl) ? 'github' : (share ? 'local' : 'none') };
+      source: share ? 'local' : 'none' };
   }
   function clipsForShare() {
     var p = activePack();
