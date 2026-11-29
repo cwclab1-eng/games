@@ -393,10 +393,12 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .osNote{margin:0;text-align:center;font-size:11.5px;line-height:1.5;color:#ffd98a}
 
 /* ═══════════════ 내 히든 카드 표시 ═══════════════ */
-.card.hid{box-shadow:inset 0 0 0 2px rgba(94,174,255,.8), 0 0 0 1px rgba(0,0,0,.4), 0 3px 9px rgba(0,0,0,.5)}
-.card.hid .hidtag{position:absolute;top:2px;right:2px;z-index:2;display:flex;align-items:center;justify-content:center;
-  width:15px;height:15px;border-radius:5px;font-size:8.5px;line-height:1;
-  background:rgba(8,18,32,.85);color:#a9d2ff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.card.hid{box-shadow:inset 0 0 0 2px rgba(94,174,255,.9), 0 0 0 1px rgba(0,0,0,.4), 0 3px 9px rgba(0,0,0,.5)}
+.card.hid::after{content:"";position:absolute;left:0;right:0;bottom:0;height:12px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(20,60,110,0),rgba(20,60,110,.35))}
+.card.hid .hidtag{position:absolute;top:2px;left:2px;z-index:3;display:flex;align-items:center;justify-content:center;
+  width:16px;height:16px;border-radius:5px;font-size:9px;line-height:1;
+  background:rgba(8,26,46,.88);color:#bcdcff;box-shadow:0 1px 4px rgba(0,0,0,.55)}
 .card .lock{z-index:2}
 
 /* ═══════════════ 테이블 배경(수집한 배경) ═══════════════ */
@@ -4425,6 +4427,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (h.done) {
       st.all = { me: ids(h.p.op.cards), op: ids(h.p.me.cards) };
       st.result = swapResult(h.result);
+      st.chg = {
+        me: h.p.op.chips - ((OL.startChips && OL.startChips.op) || 0),
+        op: h.p.me.chips - ((OL.startChips && OL.startChips.me) || 0)
+      };
     } else if (h.turn === 'op' && h.round !== 'choice' && h.round !== 'signal') {
       st.opts = mapOpts(E.betOptions(h, 'op'));
     }
@@ -4457,6 +4463,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       h.p.op.cards = st.all.op.map(function (id) { return cardObj(id, false); });
     }
     if (st.done && st.result) { h.result = st.result; h.winner = st.result.winner; h.hands = st.result.hands; }
+    if (st.chg) h.chg = st.chg;
     return h;
   }
 
@@ -4890,6 +4897,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var mix = ((OL.seedH ^ OL.seedG) >>> 0);
     var deckIds = U.shuffle(R.newDeck(), U.rng(mix)).map(function (c) { return c.s + c.r; }).join(',');
     var hp = P7.crypto.sha256hex(deckIds);
+    OL.startChips = { me: OL.g.chips.me, op: OL.g.chips.op };
     var h = E.startHand(OL.g, mix);
     OL.h = h;
     OL.handNo = h.no;
@@ -5163,8 +5171,10 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     var title = r.type === 'forfeit' ? (win ? '기권승' : '기권')
       : r.type === 'fold' ? (win ? '승리' : '다이')
         : (win ? '승리' : (r.winner === 'split' ? '무승부' : '패배'));
-    var before = (h.no && OL.beforeChips) ? OL.beforeChips : null;
-    var d = h.p.me.chips - (before == null ? h.p.me.chips : before);
+    /* 이번 판 칩 증감 — 방장이 계산해 양쪽에 같은 값으로 보여 준다 */
+    var d = 0;
+    if (h.chg && typeof h.chg.me === 'number') d = h.chg.me;
+    else if (OL.role === 'host' && OL.startChips) d = h.p.me.chips - OL.startChips.me;
     /* 상대를 올인(칩 0)시켜 이기면 보상 배경 1장 — 한 판에 한 번만 */
     var reward = null;
     if (P7.bg && r.winner === 'me' && h.p.op.chips <= 0 && !OL.rewarded[h.no]) {
@@ -5485,7 +5495,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   };
 
   /* 테스트용 */
-  OL.__t = { pack: pack, hydrate: hydrate, verifyDeck: verifyDeck, hostNewHand: hostNewHand };
+  OL.__t = { pack: pack, hydrate: hydrate, verifyDeck: verifyDeck, hostNewHand: hostNewHand, showSettle: showSettle };
 })();
 
 /* ===== 60_boot.js ===== */
