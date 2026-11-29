@@ -1081,7 +1081,7 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
 else init();
 
 /* 자동 검사용(사용 화면에는 영향 없음) */
-window.__LETTER_TEST__ = { render: renderLetter, link: letterLink, state: S,
+window.__LETTER_TEST__ = { render: renderLetter, link: letterLink, state: S, select: selectBox,
   redraw: function(){ paintBackground(); buildBoxLayer(); layoutPaper(); } };
 })();
 </script>
