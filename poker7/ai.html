@@ -2807,9 +2807,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var i = +el.dataset.i;
       var c = S.h.p.me.cards[i];
       if (!c || !c.down || S.reveal.me) return;
-      var showDown = !P7.settings.data || P7.settings.data.peek !== false;
-      if (showDown && !S.locked[R.cardId(c)]) return;   /* 앞면으로 보이는 카드는 엿볼 필요 없음 */
-      /* 두 번 탭 → 잠금 */
+      /* 두 번 탭 → 그 카드만 가리기/보이기 (앞면 표시 설정과 무관) */
       var now = Date.now();
       if (S.lastTap.i === i && now - S.lastTap.t < 320) {
         var id = R.cardId(c);
@@ -2821,6 +2819,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         return;
       }
       S.lastTap = { i: i, t: now };
+      var showDown = !P7.settings.data || P7.settings.data.peek !== false;
+      if (showDown && !S.locked[R.cardId(c)]) return;   /* 앞면으로 보이는 카드는 엿볼 필요 없음 */
       if (!P7.settings.data.peek || S.locked[R.cardId(c)]) return;
       down = c;
       started = Date.now();

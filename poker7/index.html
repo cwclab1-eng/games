@@ -2860,9 +2860,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       var i = +el.dataset.i;
       var c = S.h.p.me.cards[i];
       if (!c || !c.down || S.reveal.me) return;
-      var showDown = !P7.settings.data || P7.settings.data.peek !== false;
-      if (showDown && !S.locked[R.cardId(c)]) return;   /* 앞면으로 보이는 카드는 엿볼 필요 없음 */
-      /* 두 번 탭 → 잠금 */
+      /* 두 번 탭 → 그 카드만 가리기/보이기 (앞면 표시 설정과 무관) */
       var now = Date.now();
       if (S.lastTap.i === i && now - S.lastTap.t < 320) {
         var id = R.cardId(c);
@@ -2874,6 +2872,8 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         return;
       }
       S.lastTap = { i: i, t: now };
+      var showDown = !P7.settings.data || P7.settings.data.peek !== false;
+      if (showDown && !S.locked[R.cardId(c)]) return;   /* 앞면으로 보이는 카드는 엿볼 필요 없음 */
       if (!P7.settings.data.peek || S.locked[R.cardId(c)]) return;
       down = c;
       started = Date.now();
@@ -4350,8 +4350,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     hmNo: 0, hc: '', sh: '', sg: '', verify: null,
     choiceSent: false, actSeq: 0, seenAct: {}, res: null, rewarded: {},
     deadline: 0, startResend: null, startAcked: false, commitT: null,
-    booted: false, leaving: false, inMatch: false, handNo: 0, rematchFrom: 0
+    booted: false, leaving: false, inMatch: false, handNo: 0, rematchFrom: 0,
+    trace: []
   };
+  function tr(x) {
+    OL.trace.push(String(x));
+    if (OL.trace.length > 60) OL.trace.shift();
+  }
+  OL.tr = tr;
 
   /* ═══════════ 준비 ═══════════ */
   function myName() {
@@ -4922,6 +4928,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 
   function broadcast(ev, pid) {
     if (OL.role !== 'host' || !OL.room || !OL.h) return;
+    tr('bc round=' + OL.h.round + ' turn=' + OL.h.turn + ' pot=' + OL.h.pot);
     var msg = { st: pack(OL.h), ev: ev || [], pid: pid ? sw(pid) : null, dl: NET().turnMs };
     OL.room.send('st', msg);
   }
@@ -4931,6 +4938,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (OL.role !== 'host') return;
     ackStart();
     var h = OL.h;
+    tr('act< ' + (m && m.kind) + ' no=' + (m && m.no) + ' hno=' + (h && h.no) + ' turn=' + (h && h.turn));
     if (!h || h.done || !m) return;
     if (m.no && m.no !== h.no) return;
     var key = String(m.actId || '');
@@ -4956,6 +4964,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (!h || h.done || h.turn !== 'op') { broadcast([], null); return; }
     var before = h.pot;
     var res = E.apply(h, 'op', kind);
+    tr('apply ' + kind + ' ok=' + res.ok + ' turn=' + h.turn + ' round=' + h.round);
     if (!res.ok) { broadcast([], null); return; }
     stopTimer();
     var gained = Math.max(0, h.pot - before);
@@ -4969,11 +4978,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       if (pb) { pb.classList.remove('bump'); void pb.offsetWidth; pb.classList.add('bump'); }
     }
     paint();
-    afterHostAction(res, 'op');
+    OL.afterHostAction(res, 'op');
   }
 
   OL.afterHostAction = function (res, pid) {
     if (OL.role !== 'host') return;
+    tr('after ' + (pid || '?') + ' done=' + !!(res && res.done) + ' roundEnd=' + !!(res && res.roundEnd) +
+      ' turn=' + (OL.h && OL.h.turn) + ' round=' + (OL.h && OL.h.round) + ' checks=' + (OL.h && OL.h.checks));
     broadcast((res && res.events) || [], pid);
     if (res && res.done) { hostSettle(); return; }
     if (res && res.roundEnd) {
@@ -5319,12 +5330,22 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   /* ═══════════ 내 행동 (UI 에서 호출) ═══════════ */
   /* 손님 → 방장: 같은 actId 로 한 번 더 보낸다(중계가 한 번 놓쳐도 적용되고,
      방장은 actId 로 중복을 걸러 같은 행동이 두 번 적용되지 않는다). */
+  function stToken(h) {
+    return h ? (h.no + ':' + h.round + ':' + h.turn + ':' + h.pot + ':' + h.p.me.chips) : '';
+  }
+
   function sendActRetry(msg) {
     if (!OL.room || !OL.room.connected) { P7.toast('연결이 끊겼습니다'); return; }
-    OL.room.send('act', msg);
-    setTimeout(function () {
-      if (OL.on && OL.room && OL.h && OL.h.no === msg.no && !OL.h.done) OL.room.send('act', msg);
-    }, 700);
+    var tok = stToken(OL.h);
+    var n = 0;
+    (function fire() {
+      if (!OL.on || !OL.room || !OL.h || OL.h.done) return;
+      if (stToken(OL.h) !== tok) return;        /* 상태가 바뀌었으면 보냈다는 뜻 — 그만 */
+      OL.room.send('act', msg);
+      if (++n < 4) { setTimeout(fire, 700 + n * 300); return; }
+      /* 그래도 그대로면 한 번 동기화를 청해 상태를 다시 받는다 */
+      OL.room.send('sync', {});
+    })();
   }
 
   OL.choose = function (discard, open) {
