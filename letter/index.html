@@ -96,8 +96,8 @@
   .boxwrap .pill{position:absolute;left:50%;top:-34px;transform:translateX(-50%);display:none;align-items:center;gap:1px;
     background:#a8512f;color:#fff;padding:2px;border-radius:999px;white-space:nowrap;z-index:9;touch-action:none;
     box-shadow:0 5px 14px rgba(90,45,20,.42);border:1px solid rgba(255,255,255,.3)}
-  .boxwrap .pill .grip{display:grid;place-items:center;width:36px;height:32px;font-size:17px;font-weight:800;
-    border-radius:999px;background:rgba(255,255,255,.18);cursor:grab;touch-action:none}
+  .boxwrap .pill .grip{display:grid;place-items:center;width:50px;height:32px;font-size:11px;font-weight:800;
+    border-radius:999px;background:rgba(255,255,255,.24);cursor:grab;touch-action:none;letter-spacing:-.02em}
   .boxwrap .pill .grip::after{content:'';position:absolute;inset:-8px -4px -8px 0}
   .boxwrap .pill .grip{position:relative}
   .boxwrap .pill .dirlab{font-size:10px;font-weight:800;padding:0 2px;opacity:.92;letter-spacing:-.02em}
@@ -1329,7 +1329,7 @@ function openEditor(){
   requestAnimationFrame(() => { layoutPaper(); });
   if(!localStorage.getItem('hanpan.letter.seenTip')){
     localStorage.setItem('hanpan.letter.seenTip', '1');
-    setTimeout(() => toast('글씨를 한 번 누르면 고쳐 쓸 수 있고, 끌면 위치가 움직여요', 3600), 500);
+    setTimeout(() => toast('글씨를 한 번 누르면 고쳐 쓰고, ✥이동 손잡이나 글씨를 끌면 위치가 옮겨져요', 3600), 500);
   }
   saveDraft();
 }
@@ -1365,7 +1365,7 @@ function buildBoxEl(b){
   const pill = document.createElement('div');
   pill.className = 'pill';
   pill.innerHTML =
-    '<span class="grip" aria-label="잡아서 옮기기">✥</span>' +
+    '<span class="grip" aria-label="잡아서 옮기기">✥ 이동</span>' +
     '<span class="dirlab">가로</span>' +
     '<button type="button" data-nudge="left" aria-label="왼쪽으로 1픽셀">◀</button>' +
     '<button type="button" data-nudge="up" aria-label="위로 1픽셀">▲</button>' +
