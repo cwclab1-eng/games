@@ -692,7 +692,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <button id="btnVoiceBack" class="iconbtn" aria-label="뒤로">←</button>
       <div class="brandTxt">
         <h1>🎙️ 목소리 스튜디오</h1>
-        <p>20문장을 녹음하면 베팅·족보에 내 목소리가 나옵니다</p>
+        <p>21문장을 녹음하면 베팅·족보에 내 목소리가 나옵니다</p>
       </div>
       <span class="netPill on" id="vsReady">0 / 20</span>
     </header>
@@ -2325,7 +2325,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     return false;
   };
 
-  var NAMES = { call: '콜', ping: '콜', ddang: '따당', quarter: '쿼터', half: '하프', full: '풀', allin: '올인', fold: '다이', check: '체크' };
+  var NAMES = { call: '콜', ping: '콜', ddang: '따당', quarter: '쿼터', half: '하프', full: '풀', allin: '올인', fold: '다이', check: '체크', choice: '초이스' };
   A.sayAct = function (kind, who) {
     var key = NAMES[kind] ? kind : null;
     if (key === 'ping') key = 'call';
@@ -2532,6 +2532,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     { k: 'allin', n: '올인', s: '올인' },
     { k: 'fold', n: '다이', s: '다이' },
     { k: 'check', n: '체크', s: '체크' },
+    { k: 'choice', n: '초이스', s: '초이스' },
     { k: 'pair', n: '원페어', s: '원페어' },
     { k: 'twopair', n: '투페어', s: '투페어' },
     { k: 'triple', n: '트리플', s: '트리플' },
@@ -2717,7 +2718,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (mine) mine.textContent = cp ? cp.name : '기본 TTS (녹음 없음)';
     var ready = cp ? count(cp) : 0;
     var badge = $('#vsReady');
-    if (badge) badge.textContent = ready + ' / 20';
+    if (badge) badge.textContent = ready + ' / ' + LINES.length;
 
     box.innerHTML = LINES.map(function (L, i) {
       var has = cp && cp.clips[L.k];
@@ -2948,6 +2949,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   }
 
   /* ── 열기 ───────────────────────────────────────────────── */
+  VS.total = LINES.length;
   VS.open = function () {
     if (!ST.inited) { ST.inited = true; load().then(render); }
     else render();
@@ -3076,7 +3078,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     $('#refillLeft').textContent = w.refillLeft();
     $('#btnStart').disabled = false;
     var vr = $('#vsReadyH');
-    if (vr) vr.textContent = voiceReady() + '/20';
+    if (vr) vr.textContent = voiceReady() + '/' + (P7.voiceStudio ? P7.voiceStudio.total : 20);
     paintSound();
     if (P7.bg && P7.bg.apply) P7.bg.apply();
   }
@@ -3336,6 +3338,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (!ok) return;
     stopTimer();
     A.play('flip');
+    A.sayAct('choice', 'me');
     S.phase = 'reveal';
     render();
     maybeFinishChoice();
