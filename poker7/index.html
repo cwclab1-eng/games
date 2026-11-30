@@ -331,6 +331,23 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 .resBtns{display:grid;grid-template-columns:1.2fr 1fr;gap:8px}
 .resBtns.solo{grid-template-columns:1fr}
 
+/* ── 자동 다음 판 ─────────────────────────────────────── */
+.autoBox{margin-top:2px;padding:7px 9px 8px;border-radius:11px;background:rgba(255,215,106,.08);
+  border:1px solid rgba(255,215,106,.24);display:flex;flex-direction:column;gap:6px}
+.autoCount{text-align:center;font-size:12px;font-weight:800;color:#ffe7a6;font-variant-numeric:tabular-nums}
+.autoBar{height:4px;border-radius:999px;background:rgba(255,255,255,.10);overflow:hidden}
+.autoBar i{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#ffd76a,#e8a92c);
+  transform-origin:left center;transition:transform .1s linear}
+.autoBtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.miniBtn{height:30px;border-radius:9px;font-size:11.5px;font-weight:800;color:#dfe9e2;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+.miniBtn:active{transform:scale(.985)}
+.miniBtn.paused{color:#ffe7a6;border-color:rgba(255,215,106,.45);background:rgba(255,215,106,.12)}
+.autoStop{padding:8px 10px;border-radius:11px;text-align:center;font-size:12px;font-weight:800;line-height:1.4;
+  color:#ffe7a6;background:rgba(255,215,106,.10);border:1px solid rgba(255,215,106,.30)}
+.autoStop.hidden{display:none}
+.autoStop.champ{color:#20180a;background:linear-gradient(160deg,#ffd76a,#e8a92c);border-color:transparent}
+
 /* ── 엿보기 ───────────────────────────────────────────── */
 .peek{position:fixed;z-index:70;left:50%;top:44%;transform:translate(-50%,-50%) scale(.9);
   width:150px;height:212px;border-radius:10px;box-shadow:0 18px 50px rgba(0,0,0,.7);
@@ -934,8 +951,17 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <div class="resHands" id="resHands"></div>
     <div class="resPots" id="resPots"></div>
     <div class="resDelta" id="resDelta">+0</div>
+    <div class="autoBox" id="autoBox">
+      <div class="autoCount" id="autoCount">3초 후 다음 판 시작…</div>
+      <div class="autoBar"><i id="autoBarFill"></i></div>
+      <div class="autoBtns">
+        <button id="btnNow" class="miniBtn">바로 다음 판</button>
+        <button id="btnPause" class="miniBtn">잠시 멈춤</button>
+      </div>
+    </div>
+    <div class="autoStop hidden" id="autoStop"></div>
     <div class="resBtns">
-      <button id="btnAgain" class="bigbtn primary">다시 한 판</button>
+      <button id="btnAgain" class="bigbtn primary">다음 판</button>
       <button id="btnHome" class="bigbtn ghost">홈으로</button>
     </div>
   </div>
@@ -3538,6 +3564,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     S.reward = null;
     S.beforeChips = S.h.p[S.myPid].chips + S.h.p[S.myPid].total;
     S.locked = {};
+    autoCancel();
     hideModals();
     P7.fs.guard(true);
     render();
@@ -3793,6 +3820,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   /* ═══════════════ 결과 ═══════════════ */
   function handleResult(res) {
     stopTimer();
+    autoCancel();
     var h = S.h;
     if (!h || !h.done) return;
     var r = res && res.result ? res.result : h.result;
@@ -3942,10 +3970,142 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       var bgc = P7.bg.onWin(r.hands[S.myPid].cat);
       if (bgc) P7.toast('🎨 ' + (bgc.hand || '') + ' 승리! 배경 변경', 2200);
     }
+    planAutoNext();
   }
 
   function winRow(r, pid) {
     return (r.winners || []).indexOf(pid) >= 0;
+  }
+
+  /* ═══════════════ 자동 다음 판 (2026-11-30) ═══════════════
+     “올인(파산)되기 전까진 다음 판으로 자동 진행” — 한 판이 끝나면 3초 카운트다운 뒤
+     별도 클릭 없이 다음 판을 시작한다. 파산·최종 우승·새 배경 보상처럼 사람이
+     확인해야 하는 순간에는 멈추고 이유를 보여 준다. */
+  var AUTO_MS = 3000;
+  var autoCtl = null;
+
+  /* 남은 초를 세는 공용 타이머 — AI 결과 모달과 온라인 정산 시트가 함께 쓴다 */
+  UI.countdown = function (o) {
+    var total = o.ms || AUTO_MS;
+    var st = { left: total, timer: null, paused: false, done: false };
+    function pick(v) {
+      return typeof v === 'function' ? v() : (typeof v === 'string' ? document.querySelector(v) : v);
+    }
+    function paint() {
+      var e = pick(o.el), b = o.bar ? pick(o.bar) : null;
+      var sec = Math.max(0, Math.ceil(st.left / 1000));
+      if (e && o.text) e.textContent = o.text(sec);
+      if (b) b.style.transform = 'scaleX(' + Math.max(0, Math.min(1, st.left / total)) + ')';
+    }
+    function tick() {
+      st.left -= 100;
+      if (st.left <= 0) {
+        st.left = 0; st.done = true; clearInterval(st.timer); st.timer = null;
+        paint();
+        if (o.onEnd) o.onEnd();
+        return;
+      }
+      paint();
+    }
+    st.start = function () {
+      clearInterval(st.timer);
+      if (st.done) return st;
+      st.paused = false; st.timer = setInterval(tick, 100); paint();
+      return st;
+    };
+    st.resume = function () { return st.start(); };
+    st.pause = function () { clearInterval(st.timer); st.timer = null; st.paused = true; };
+    st.stop = function () { clearInterval(st.timer); st.timer = null; st.done = true; st.paused = false; };
+    st.paint = paint;
+    return st;
+  };
+
+  /* 자동 진행을 멈춰야 하는가 — 멈추면 {kind, text}, 이어 가도 되면 null */
+  UI.autoBlock = function (opt) {
+    var h = S.h;
+    if (!h || !h.done) return { kind: 'wait', text: '' };
+    var reward = (opt && 'reward' in opt) ? opt.reward : S.reward;
+    var me = h.p[S.myPid];
+    if (reward) return { kind: 'reward', text: '🎁 새 배경을 얻었습니다! 보상을 확인한 뒤 [다음 판]을 눌러 주세요' };
+    if (S.room) {
+      var live = h.seats.filter(function (pid) { return h.p[pid].chips > 0; });
+      if (live.length <= 1) {
+        var last = live.length ? seatName(live[0]) : '';
+        return { kind: 'over', champ: last === '나', text: last === '나'
+          ? '🏆 마지막까지 남았습니다 — 최종 우승!'
+          : '게임이 끝났습니다' + (last ? ' · 마지막 남은 사람 ' + last : '') };
+      }
+      if (me && me.chips < h.ante) return { kind: 'broke', text: '칩이 모자랍니다 · 다음 판을 누르면 10,000칩으로 리필됩니다' };
+      return null;
+    }
+    if (P7.wallet.get() < (S.g ? S.g.ante : h.ante)) return { kind: 'broke', text: '칩이 모자랐습니다 · 무료 리필을 받은 뒤 다시 시작해 주세요' };
+    var opps = h.seats.filter(function (pid) { return pid !== S.myPid; });
+    var busted = opps.length > 0 && opps.every(function (pid) { return h.p[pid].chips <= 0; });
+    if (busted) return { kind: 'champ', champ: true, text: '🏆 모든 상대를 파산시켰습니다 — 최종 우승!' };
+    return null;
+  };
+
+  function autoPanel(show) { var b = $('#autoBox'); if (b) U.show(b, !!show); }
+
+  function autoNote(b) {
+    var el = $('#autoStop');
+    if (!el) return;
+    if (!b) { el.textContent = ''; el.className = 'autoStop hidden'; return; }
+    el.textContent = b.text || '';
+    el.className = 'autoStop' + (b.champ ? ' champ' : '') + (b.text ? '' : ' hidden');
+  }
+
+  function autoCancel() {
+    if (autoCtl) { autoCtl.stop(); autoCtl = null; }
+    autoPanel(false);
+    autoNote(null);
+    var pb = $('#btnPause');
+    if (pb) { pb.textContent = '잠시 멈춤'; pb.classList.remove('paused'); }
+  }
+  UI.autoCancel = autoCancel;
+
+  function planAutoNext() {
+    autoCancel();
+    if (!S.h || !S.h.done) return;
+    var b = UI.autoBlock();
+    if (b) { autoPanel(false); autoNote(b); return; }
+    autoPanel(true);
+    autoCtl = UI.countdown({
+      ms: AUTO_MS,
+      el: '#autoCount',
+      bar: function () { return $('#autoBarFill'); },
+      text: function (sec) { return sec + '초 후 다음 판 시작…'; },
+      onEnd: function () { autoCtl = null; nextHandNow(); }
+    }).start();
+  }
+  UI.planAutoNext = planAutoNext;
+
+  /* 다음 판 시작 — [다음 판]·[바로 다음 판]·카운트다운 종료가 모두 여기로 온다 */
+  function nextHandNow() {
+    if (!S.h || !S.h.done) return;
+    autoCancel();
+    U.show($('#resultModal'), false);
+    if (!S.room && P7.wallet.get() < S.g.ante) {
+      P7.toast('칩이 모자랍니다 · 무료 리필을 받아 주세요');
+      goHome();
+      return;
+    }
+    A.sayAgain('me');
+    beginHand();
+  }
+  UI.nextHandNow = nextHandNow;
+
+  function toggleAutoPause() {
+    if (!autoCtl) return;
+    var pb = $('#btnPause'), cnt = $('#autoCount');
+    if (autoCtl.paused) {
+      autoCtl.resume();
+      if (pb) { pb.textContent = '잠시 멈춤'; pb.classList.remove('paused'); }
+    } else {
+      autoCtl.pause();
+      if (cnt) cnt.textContent = '자동 진행을 멈췄습니다 · [계속하기]를 누르면 이어집니다';
+      if (pb) { pb.textContent = '계속하기'; pb.classList.add('paused'); }
+    }
   }
 
   /* ═══════════════ 그리기 ═══════════════ */
@@ -4401,6 +4561,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (P7.online && P7.online.on) { try { P7.online.closeNet(); } catch (e) { } }
     stopTimer();
     clearTimeout(S.aiTimer); clearTimeout(S.stepTimer);
+    autoCancel();
     S.h = null; S.g = null; S.phase = 'home';
     P7.fs.guard(false);
     hideModals();
@@ -4562,17 +4723,13 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       });
     });
 
-    $('#btnAgain').addEventListener('click', function () {
-      U.show($('#resultModal'), false);
-      if (!S.room && P7.wallet.get() < S.g.ante) {
-        P7.toast('칩이 모자랍니다 · 무료 리필을 받아 주세요');
-        goHome();
-        return;
-      }
-      A.sayAgain('me');
-      beginHand();
-    });
+    $('#btnAgain').addEventListener('click', function () { nextHandNow(); });
+    var bNow = $('#btnNow');
+    if (bNow) bNow.addEventListener('click', function () { nextHandNow(); });
+    var bPause = $('#btnPause');
+    if (bPause) bPause.addEventListener('click', function () { toggleAutoPause(); });
     $('#btnHome').addEventListener('click', function () {
+      autoCancel();
       U.show($('#resultModal'), false);
       goHome();
     });
@@ -6004,7 +6161,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     choiceSent: false, actSeq: 0, seenAct: {}, deadline: 0, revealed: null,
     booted: false, leaving: false, inMatch: false, handNo: 0, rewarded: {}, trace: [],
     ecdh: null, bootKeys: {}, seatKeys: {}, seatKeyObjs: {}, remotePub: {}, started: false, guestSeat: '', rematch: false,
-    seatResend: {}, lastNo: 0
+    seatResend: {}, lastNo: 0, autoCtl: null, autoNo: 0, nextInfo: null, settleNo: 0
   };
   function tr(x) {
     OL.trace.push(String(x));
@@ -6311,6 +6468,8 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   /* ═══════════ 방 만들기 / 참가 ═══════════ */
   function closeNet() {
     stopTimer();
+    autoStop();
+    OL.nextInfo = null; OL.settleNo = 0; OL.autoNo = 0;
     clearTimeout(OL.commitT);
     if (OL.startResend) { clearInterval(OL.startResend); OL.startResend = null; }
     if (OL.room) { try { OL.room.close(); } catch (e) { } }
@@ -6594,8 +6753,21 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       if (OL.role !== 'host') return;
       OL.rematch = true;
       var b = document.getElementById('osAgain');
-      if (b) { b.textContent = '다시 한 판 (친구 수락함)'; b.classList.add('ready'); }
-      P7.toast('다시 한 판 신청이 왔습니다', 2400);
+      if (b) { b.textContent = '다음 판 (친구 수락함)'; b.classList.add('ready'); }
+      P7.toast('다음 판 신청이 왔습니다', 2400);
+      /* 친구가 [바로 다음 판]을 눌렀으면 기다리지 않고 바로 시작한다 */
+      if (OL.autoCtl && OL.h && OL.h.done) { clearSettle(); hostNewHand(); }
+    });
+    r.on('next', function (m) {
+      if (OL.role !== 'guest' || !m) return;
+      OL.nextInfo = m;
+      if (document.getElementById('olSettle') && OL.h && OL.h.done) guestApplyNext(m);
+    });
+    r.on('hold', function (m) {
+      if (OL.role !== 'host' || !m) return;
+      if (!OL.h || !OL.h.done || !OL.autoCtl || OL.autoCtl.paused) return;
+      hostAutoPause();
+      P7.toast('친구가 잠시 멈춤을 요청했습니다', 2000);
     });
     r.on('leave', function (m) { markGone(m && m.sid); });
     r.on('disconnected', function () {
@@ -7067,14 +7239,89 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     return p.then(function () { return out; });
   }
 
+  /* ═══════════ 자동 다음 판 (2026-11-30) ═══════════
+     “올인(파산)되기 전까진 다음 판으로 자동 진행” — 방장이 3초를 세고 다음 판을 열면
+     손님 화면도 같은 카운트다운을 보다가 끊김 없이 다음 판으로 넘어간다. */
+  var AUTO_MS = 3000;
+
+  function autoEl(id) { return document.getElementById(id); }
+  function setAutoText(t) { var e = autoEl('osAuto'); if (e) e.textContent = t; }
+  function autoStop() {
+    if (OL.autoCtl) { OL.autoCtl.stop(); OL.autoCtl = null; }
+  }
+  function hostAutoSend(msg) {
+    if (OL.role !== 'host' || !OL.room) return;
+    OL.room.send('next', msg);
+  }
+
+  /* 방장: 3초 뒤 다음 판 */
+  function hostAutoStart(ms, no) {
+    var left = ms || AUTO_MS;
+    autoStop();
+    OL.autoNo = no;
+    OL.autoCtl = P7.ui.countdown({
+      ms: left,
+      el: function () { return autoEl('osAuto'); },
+      bar: function () { return autoEl('osAutoBar'); },
+      text: function (sec) { return sec + '초 후 다음 판 시작…'; },
+      onEnd: function () {
+        OL.autoCtl = null;
+        if (!OL.on || OL.role !== 'host') return;
+        clearSettle();
+        hostNewHand();
+      }
+    }).start();
+    var pb = autoEl('osPause');
+    if (pb) { pb.textContent = '잠시 멈춤'; pb.classList.remove('paused'); }
+    hostAutoSend({ on: 1, ms: left, no: no, paused: 0 });
+  }
+
+  /* 방장: 잠시 멈춤 ↔ 계속하기 */
+  function hostAutoPause() {
+    if (!OL.autoCtl) return;
+    var pb = autoEl('osPause');
+    var left = Math.max(0, OL.autoCtl.left);
+    if (OL.autoCtl.paused) {
+      OL.autoCtl.resume();
+      if (pb) { pb.textContent = '잠시 멈춤'; pb.classList.remove('paused'); }
+      hostAutoSend({ on: 1, ms: left, no: OL.autoNo, paused: 0 });
+    } else {
+      OL.autoCtl.pause();
+      setAutoText('자동 진행을 멈췄습니다 · [계속하기]를 누르면 이어집니다');
+      if (pb) { pb.textContent = '계속하기'; pb.classList.add('paused'); }
+      hostAutoSend({ on: 1, ms: left, no: OL.autoNo, paused: 1 });
+    }
+  }
+
+  /* 손님: 방장이 보낸 카운트다운을 그대로 보여 준다 */
+  function guestApplyNext(info) {
+    if (!info) return;
+    if (!info.on || info.paused) {
+      autoStop();
+      setAutoText(info.on ? '방장이 자동 진행을 멈췄습니다 · 기다리는 중…' : '방장이 자동 진행을 멈췄습니다');
+      return;
+    }
+    autoStop();
+    OL.autoCtl = P7.ui.countdown({
+      ms: info.ms || AUTO_MS,
+      el: function () { return autoEl('osAuto'); },
+      bar: function () { return autoEl('osAutoBar'); },
+      text: function (sec) { return sec + '초 후 다음 판 시작…'; },
+      onEnd: function () { OL.autoCtl = null; setAutoText('다음 판을 기다리는 중…'); }
+    }).start();
+  }
+
   /* ═══════════ 정산 시트 ═══════════ */
-  function clearSettle() {
+  function clearSettle(keepAuto) {
+    if (!keepAuto) autoStop();
     var el = document.getElementById('olSettle');
     if (el && el.parentNode) el.parentNode.removeChild(el);
   }
 
   function showSettle(h, res, rev, note) {
-    clearSettle();
+    var repeat = (OL.settleNo === h.no);
+    OL.settleNo = h.no;
+    clearSettle(repeat);
     hideNetOverlay();
     var win = (res.winners || []).indexOf(OL.mySeat) >= 0;
     var d = (res.delta && typeof res.delta[OL.mySeat] === 'number') ? res.delta[OL.mySeat] : 0;
@@ -7116,7 +7363,13 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       + '<div class="resDelta' + (d < 0 ? ' down' : '') + '" id="osDelta">' + (d > 0 ? '+' : '') + U.fmt(d) + ' 칩</div>'
       + '<div class="osVerify" id="osVerify">공정성 검증 중…</div>'
       + (note ? '<p class="osNote">' + esc(note) + '</p>' : '')
-      + '<div class="resBtns"><button id="osAgain" class="bigbtn primary">다시 한 판</button>'
+      + '<div class="autoBox" id="osAutoBox">'
+      + '<div class="autoCount" id="osAuto">3초 후 다음 판 시작…</div>'
+      + '<div class="autoBar"><i id="osAutoBar"></i></div>'
+      + '<div class="autoBtns"><button id="osNow" class="miniBtn">바로 다음 판</button>'
+      + '<button id="osPause" class="miniBtn">잠시 멈춤</button></div></div>'
+      + '<div class="autoStop hidden" id="osStop"></div>'
+      + '<div class="resBtns"><button id="osAgain" class="bigbtn primary">다음 판</button>'
       + '<button id="osHome" class="bigbtn ghost">나가기</button></div>'
       + '<p class="fineprint">좌석별 AES-GCM 암호화 · 커밋–리빌 덱 검증 · 칩은 두 기기에서만 쓰는 가상 칩입니다</p>'
       + '</div>';
@@ -7145,10 +7398,38 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       OL.room.send('rematch', { no: h.no });
     });
     document.getElementById('osHome').addEventListener('click', function () {
+      autoStop();
       clearSettle();
       if (OL.role === 'host') { OL.leaving = true; OL.room.send('bye', { sid: OL.mySid }); }
       else { OL.leaving = true; OL.room.send('leave', { sid: OL.mySid }); }
       setTimeout(function () { endSession('방에서 나왔습니다'); }, 140);
+    });
+
+    /* ── 자동 다음 판 — 방장이 세고, 손님은 같은 카운트다운을 본다 ── */
+    var block = P7.ui.autoBlock({ reward: reward });
+    var autoBoxEl = document.getElementById('osAutoBox');
+    var stopEl = document.getElementById('osStop');
+    if (block) {
+      autoStop();
+      if (autoBoxEl) autoBoxEl.classList.add('hidden');
+      if (stopEl) { stopEl.textContent = block.text; stopEl.className = 'autoStop' + (block.champ ? ' champ' : ''); }
+    } else if (!repeat) {
+      if (autoBoxEl) autoBoxEl.classList.remove('hidden');
+      if (stopEl) { stopEl.textContent = ''; stopEl.className = 'autoStop hidden'; }
+      if (OL.role === 'host') hostAutoStart(AUTO_MS, h.no);
+      else if (OL.nextInfo && OL.nextInfo.no === h.no) guestApplyNext(OL.nextInfo);
+      else setAutoText('방장이 다음 판을 준비하고 있습니다…');
+    }
+    var osNow = document.getElementById('osNow');
+    if (osNow) osNow.addEventListener('click', function () {
+      if (OL.role === 'host') { clearSettle(); hostNewHand(); return; }
+      if (againBtn) againBtn.click();
+    });
+    var osPause = document.getElementById('osPause');
+    if (osPause) osPause.addEventListener('click', function () {
+      if (OL.role === 'host') { hostAutoPause(); return; }
+      if (OL.room) OL.room.send('hold', { no: h.no });
+      setAutoText('방장에게 잠시 멈춤을 보냈습니다…');
     });
   }
 
