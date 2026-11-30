@@ -8,7 +8,7 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const NS = 'ps.v1';
-  const K_SET = NS + '.settings', K_DATA = NS + '.data', K_MINE = NS + '.mine';
+  const K_SET = NS + '.settings', K_DATA = NS + '.data', K_TEAM = NS + '.team';
 
   // ── 설정 ────────────────────────────────────────────────
   const DEF_SET = {
@@ -17,6 +17,7 @@
   };
   let settings = Object.assign({}, DEF_SET);
   try { Object.assign(settings, JSON.parse(localStorage.getItem(K_SET) || '{}')); } catch (e) {}
+  if (settings.mode === 'mine') settings.mode = 'person';   // 예전 ' 내 코스' 모드 → 집배원별 구분
   function saveSettings() { try { localStorage.setItem(K_SET, JSON.stringify(settings)); } catch (e) {} }
 
   // ── 진단용 로그(화면·검증 공용) ───────────────────────────
@@ -105,7 +106,7 @@
       dataInfo = { source: 'sample', savedAt: null, fileName: null };
     }
     renderDataMeta();
-    buildMineSelect();
+    buildTeamSelect();
   }
 
   function saveUserData(list, fileName) {
@@ -117,7 +118,7 @@
     }
     rows = normalizeRows(list);
     dataInfo = { source: 'user', savedAt, fileName };
-    renderDataMeta(); buildMineSelect();
+    renderDataMeta(); buildTeamSelect();
   }
 
   function renderDataMeta() {
@@ -343,42 +344,39 @@
     return true;
   }
 
-  // ── 내 담당 코스 (MODE 4) ────────────────────────────────
-  let myCourse = null;
-  function courseKey(r) { return [r.team, r.gu, r.course, r.name].join('|'); }
-  function courseList() {
-    const map = new Map();
-    rows.forEach((r) => { const k = courseKey(r); if (!map.has(k)) map.set(k, { team: r.team, gu: r.gu, course: r.course, name: r.name }); });
-    return Array.from(map.values());
+  // ── 집배원별 구분 (MODE 2) ────────────────────────────────
+  // 팀 구분이 끝난 우편물을 담당 집배원 개인별로 나누는 단계.
+  // 구분할 팀을 골라 두면 그 팀 우편물만 담당자 이름 중심으로 안내한다.
+  let sortTeam = '';                 // '' = 전체 팀
+  function teamList() {
+    const seen = [];
+    rows.forEach((r) => { if (!seen.includes(r.team)) seen.push(r.team); });
+    return seen;
   }
-  function buildMineSelect() {
-    const sel = $('#myCourse');
+  function buildTeamSelect() {
+    const sel = $('#sortTeam');
     if (!sel) return;
-    const list = courseList();
-    const groups = new Map();
-    list.forEach((c) => { if (!groups.has(c.team)) groups.set(c.team, []); groups.get(c.team).push(c); });
-    let html = '';
-    groups.forEach((arr, team) => {
-      html += `<optgroup label="${escapeHtml(team)}">`;
-      arr.forEach((c) => {
-        const k = [c.team, c.gu, c.course, c.name].join('|');
-        html += `<option value="${escapeHtml(k)}">${escapeHtml(c.team)} · ${escapeHtml(c.gu)} ${escapeHtml(c.course)} · ${escapeHtml(c.name)}</option>`;
-      });
-      html += '</optgroup>';
-    });
-    sel.innerHTML = html || '<option value="">주소표에 코스 정보가 없습니다</option>';
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(K_MINE) || 'null'); } catch (e) {}
-    const key = saved && saved.key;
-    if (key && Array.from(sel.options).some((o) => o.value === key)) sel.value = key;
-    else if (sel.options.length) sel.value = sel.options[0].value;
-    myCourse = parseCourseValue(sel.value, list);
+    const teams = teamList();
+    sel.innerHTML = '<option value="">전체 팀 (섞여 있어도 구분)</option>' +
+      teams.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    let saved = '';
+    try { saved = localStorage.getItem(K_TEAM) || ''; } catch (e) {}
+    sel.value = (saved && teams.includes(saved)) ? saved : '';
+    sortTeam = sel.value;
+    renderTeamNow();
   }
-  function parseCourseValue(v, list) {
-    if (!v) return null;
-    const [team, gu, course, name] = v.split('|');
-    const found = (list || courseList()).find((c) => c.team === team && c.gu === gu && c.course === course && c.name === name);
-    return found || { team, gu, course, name };
+  function renderTeamNow() {
+    const box = $('#teamNow');
+    if (!box) return;
+    if (!sortTeam) {
+      box.innerHTML = '<b>전체 팀</b> — 팀 이름까지 같이 안내합니다 (예: "개봉동팀, 조승환")';
+    } else {
+      box.innerHTML = `<b>${escapeHtml(sortTeam)}</b> 우편물만 담당자별로 안내합니다 (예: "조승환, 1코스"). 다른 팀이 섞이면 <b>타 팀</b>으로 알려 줍니다`;
+    }
+  }
+  function personState(row) {
+    if (!sortTeam) return 'all';
+    return row.team === sortTeam ? 'same' : 'other';
   }
 
   // ── 결과 표시 ────────────────────────────────────────────
@@ -403,23 +401,17 @@
     if (el.sub) el.sub.textContent = '';
   }
 
-  function mineState(row) {
-    if (!myCourse) return 'unknown';
-    return (row.team === myCourse.team && row.gu === myCourse.gu && row.course === myCourse.course) ? 'same' : 'other';
-  }
-
   function announcementFor(row) {
     const m = settings.mode;
     if (m === 'team') return row.team;
+    if (m === 'person') {
+      const st = personState(row);
+      if (st === 'other') return `타 팀, ${row.team}`;
+      if (st === 'all') return [row.team, row.name].filter(Boolean).join(', ');
+      return [row.name, row.course].filter(Boolean).join(', ');
+    }
     if (m === 'course') return [row.team, `${row.gu} ${row.course}`, row.name].filter(Boolean).join(', ');
     if (m === 'seq') return `${row.gu} ${row.course}, ${row.seq}번 순로`;
-    if (m === 'mine') {
-      const st = mineState(row);
-      if (st === 'same') return `${row.seq}번 순로, ${row.place}`;
-      const diffTeam = myCourse && myCourse.team !== row.team;
-      const scope = diffTeam ? `${row.team} ${row.gu} ${row.course}` : `${row.gu} ${row.course}`;
-      return `타 구역, ${scope}`;
-    }
     return row.team;
   }
 
@@ -440,25 +432,27 @@
     el.big.dataset.place = row.place;
     el.big.dataset.announce = text;
 
-    const mine = settings.mode === 'mine' ? mineState(row) : null;
-    el.big.className = 'bigcard' + (mine === 'same' ? ' mine-ok' : mine === 'other' ? ' mine-no' : '');
+    const pst = settings.mode === 'person' ? personState(row) : null;
+    el.big.className = 'bigcard' + (pst === 'same' || pst === 'all' ? ' person-ok' : pst === 'other' ? ' person-no' : '');
 
     let tag = '', main = '', sub = '';
     if (settings.mode === 'team') {
       tag = '팀 구분용'; main = row.team; sub = `${row.gu} ${row.course} · ${row.seq}번 순로`;
+    } else if (settings.mode === 'person') {
+      if (pst === 'other') {
+        tag = '다른 팀 우편물';
+        main = `타 팀, ${row.team}`;
+        sub = `담당 ${row.name} · ${row.gu} ${row.course}${row.place ? ' · ' + row.place : ''}`;
+      } else {
+        tag = pst === 'all' ? `${row.team} · 집배원별 구분` : `집배원별 구분 · ${row.team}`;
+        main = row.name || '담당 미지정';
+        sub = `${row.gu} ${row.course} · ${row.place}`;
+      }
     } else if (settings.mode === 'course') {
       tag = `${row.team}`; main = `${row.gu} ${row.course}`; sub = `담당 ${row.name} · ${row.seq}번 순로`;
-    } else if (settings.mode === 'seq') {
+    } else {
       tag = `${escapeHtmlSafe(row.gu)} ${escapeHtmlSafe(row.course)}`; main = `${row.seq}번 순로`;
       sub = `${row.team} · ${row.place}`;
-    } else {
-      if (mine === 'same') {
-        tag = '내 구역 · ' + `${row.gu} ${row.course}`; main = `${row.seq}번 순로, ${row.place}`;
-        sub = `${row.team} · 담당 ${row.name}`;
-      } else {
-        tag = `타 구역 · ${row.team}`; main = `${row.gu} ${row.course}`;
-        sub = `담당 ${row.name}${row.place ? ' · ' + row.place : ''}`;
-      }
     }
     el.tag.textContent = tag;
     el.main.textContent = main;
@@ -491,10 +485,10 @@
 
   function renderFail(reason, raw) {
     if (el.detail) el.detail.classList.add('show');
-    el.big.className = settings.mode === 'mine' ? 'bigcard mine-no' : 'bigcard empty';
+    el.big.className = 'bigcard empty';
     el.big.dataset.mode = settings.mode;
     el.big.dataset.team = ''; el.big.dataset.course = ''; el.big.dataset.seq = '';
-    el.tag.textContent = settings.mode === 'mine' ? '내 구역 확인' : '';
+    el.tag.textContent = settings.mode === 'person' ? '집배원별 구분' : '';
     el.main.textContent = reason || '주소를 찾지 못했습니다';
     el.sub.textContent = '주소 부분을 안내선 안에 크게 맞춰 다시 시도해 주세요';
     el.dAddr.textContent = '—'; el.dScore.textContent = '—';
@@ -678,7 +672,7 @@
     const shot = grab();
     if (!shot) {
       setStatus('카메라를 켜거나 사진·샘플 봉투를 골라 주세요', 'err');
-      if (settings.mode === 'mine') renderFail('아직 판독할 사진이 없습니다');
+      if (settings.mode === 'person') renderFail('아직 판독할 사진이 없습니다');
       return;
     }
     ocrBusy = true;
@@ -867,21 +861,25 @@
     settings.mode = mode;
     saveSettings();
     $$('#modes .mode').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    $('#mineBox').classList.toggle('on', mode === 'mine');
+    $('#teamBox').classList.toggle('on', mode === 'person');
     el.big.dataset.mode = mode;
     if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
-    if (mode === 'mine') {
-      const mc = myCourse;
-      setStatus(mc ? `내 코스: ${escapeHtml(mc.team)} ${escapeHtml(mc.gu)} ${escapeHtml(mc.course)} · ${escapeHtml(mc.name)}` : '내 담당 코스를 먼저 골라 주세요');
+    if (mode === 'person') {
+      setStatus(sortTeam
+        ? `집배원별 구분 · ${escapeHtml(sortTeam)} 우편물을 담당자별로 안내합니다`
+        : '집배원별 구분 · 전체 팀 우편물을 팀·담당자 이름으로 안내합니다');
     }
   }
 
   function bindUI() {
     $$('#modes .mode').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode); }));
-    $('#myCourse').addEventListener('change', (e) => {
-      myCourse = parseCourseValue(e.target.value);
-      try { localStorage.setItem(K_MINE, JSON.stringify({ key: e.target.value, at: Date.now() })); } catch (err) {}
-      setStatus(`내 코스: ${escapeHtml(myCourse.team)} ${escapeHtml(myCourse.gu)} ${escapeHtml(myCourse.course)}`);
+    $('#sortTeam').addEventListener('change', (e) => {
+      sortTeam = e.target.value;
+      try { localStorage.setItem(K_TEAM, sortTeam); } catch (err) {}
+      renderTeamNow();
+      setStatus(sortTeam
+        ? `구분할 팀: ${escapeHtml(sortTeam)} — 이 팀 우편물을 담당자별로 안내합니다`
+        : '구분할 팀: 전체 팀 — 팀·담당자 이름을 같이 안내합니다');
       if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
     });
 
@@ -992,7 +990,7 @@
     bindUI();
     $$('#segRate button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.rate) === Number(settings.rate))));
     setMode(settings.mode || 'team');
-    if (settings.mode === 'mine') $('#mineBox').classList.add('on');
+    if (settings.mode === 'person') $('#teamBox').classList.add('on');
     clearResult();
     el.log.innerHTML = '<li data-placeholder="1"><span class="t">—</span><span>아직 기록이 없습니다</span></li>';
     setStatus('준비됨 — 카메라를 켜거나 아래 샘플 봉투를 눌러 보세요');
@@ -1018,6 +1016,18 @@
     },
     rows: () => rows,
     dataInfo: () => dataInfo,
+    get sortTeam() { return sortTeam; },
+    teams: teamList,
+    personState,
+    setSortTeam(v) {
+      sortTeam = v || '';
+      const sel = $('#sortTeam');
+      if (sel) sel.value = sortTeam;
+      try { localStorage.setItem(K_TEAM, sortTeam); } catch (e) {}
+      renderTeamNow();
+      if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
+      return sortTeam;
+    },
     scans: 0,
     announcementFor,
     matchOcr,

@@ -46,11 +46,13 @@ h1,h2,h3,p{margin:0}
 .mode[aria-pressed="true"] .mtitle{color:var(--navy)}
 .mode[aria-pressed="true"] .mnum{color:var(--navy2)}
 
-/* my course selector (mode 4) */
-.mine{display:none;margin:8px 12px 0;background:#fff;border:1.5px solid #caddf0;border-radius:12px;padding:10px 12px}
-.mine.on{display:block}
-.mine label{display:block;font-size:12px;font-weight:800;color:var(--navy);margin-bottom:6px}
-.mine select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;font-weight:700;color:var(--ink)}
+/* team selector (집배원별 구분) */
+.picker{display:none;margin:8px 12px 0;background:#fff;border:1.5px solid #caddf0;border-radius:12px;padding:10px 12px}
+.picker.on{display:block}
+.picker label{display:block;font-size:12px;font-weight:800;color:var(--navy);margin-bottom:6px}
+.picker select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;font-weight:700;color:var(--ink)}
+.picker .now{font-size:12px;font-weight:700;color:var(--ink2);margin-top:7px;line-height:1.45}
+.picker .now b{color:var(--navy)}
 
 [hidden]{display:none!important}
 /* camera */
@@ -81,13 +83,15 @@ h1,h2,h3,p{margin:0}
   padding:11px 14px;box-shadow:var(--shadow);min-height:84px;display:flex;flex-direction:column;justify-content:center}
 .bigcard.empty{background:#fbfcfe;border-style:dashed;align-items:center;text-align:center}
 .bigcard.empty .bigmain{font-size:14px;font-weight:600;color:var(--ink3)}
-.bigcard.mine-ok{border-color:#9fd6bb;background:var(--green-soft)}
-.bigcard.mine-no{border-color:#f0c79b;background:var(--orange-soft)}
+.bigcard.person-ok{border-color:#9fd6bb;background:var(--green-soft)}
+.bigcard.person-no{border-color:#f0c79b;background:var(--orange-soft)}
 .bigtag{font-size:12.5px;font-weight:800;color:var(--navy2);letter-spacing:-.2px}
-.bigcard.mine-no .bigtag{color:var(--orange)}
+.bigcard.person-no .bigtag{color:var(--orange)}
 .bigmain{font-size:26px;font-weight:900;letter-spacing:-.8px;color:var(--ink);line-height:1.22;margin-top:3px;
   word-break:keep-all}
-.bigcard.mine-no .bigmain{color:#8d3f04}
+.bigcard.person-no .bigmain{color:#8d3f04}
+.bigcard[data-mode="person"] .bigmain{font-size:34px;letter-spacing:-1.2px}
+.bigcard[data-mode="person"].person-no .bigmain{font-size:27px;letter-spacing:-.8px}
 .bigsub{font-size:13px;color:var(--ink2);margin-top:5px}
 .detail{margin:8px 12px 0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none}
 .detail.show{display:block}
@@ -185,26 +189,27 @@ pre#rawText{margin:0;padding:10px 14px 14px;font-size:12px;line-height:1.5;color
     <span class="mtitle">팀 구분용</span>
     <span class="mdesc">"개봉동팀" — 팀만 빠르게</span>
   </button>
-  <button class="mode" data-mode="course" aria-pressed="false">
+  <button class="mode" data-mode="person" aria-pressed="false">
     <span class="mnum">MODE 2</span>
+    <span class="mtitle">집배원별 구분</span>
+    <span class="mdesc">팀 구분 후 담당자별 분류</span>
+  </button>
+  <button class="mode" data-mode="course" aria-pressed="false">
+    <span class="mnum">MODE 3</span>
     <span class="mtitle">코스 투입용</span>
     <span class="mdesc">팀 · 집배구 · 코스 · 담당자</span>
   </button>
   <button class="mode" data-mode="seq" aria-pressed="false">
-    <span class="mnum">MODE 3</span>
+    <span class="mnum">MODE 4</span>
     <span class="mtitle">순로 구분용</span>
     <span class="mdesc">집배구 · 코스 · 순로 번호</span>
   </button>
-  <button class="mode" data-mode="mine" aria-pressed="false">
-    <span class="mnum">MODE 4</span>
-    <span class="mtitle">집배원 개별구분용</span>
-    <span class="mdesc">내 코스 순로·배달지 / 타 구역</span>
-  </button>
 </div>
 
-<div class="mine" id="mineBox">
-  <label for="myCourse">내 담당 코스 선택 (집배원 개별구분용)</label>
-  <select id="myCourse"></select>
+<div class="picker" id="teamBox">
+  <label for="sortTeam">구분할 팀 선택 (팀 구분이 끝난 우편물을 담당자별로 나누는 단계)</label>
+  <select id="sortTeam"></select>
+  <div class="now" id="teamNow"></div>
 </div>
 
 <!-- 카메라 -->
