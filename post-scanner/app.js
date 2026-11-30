@@ -456,8 +456,8 @@
         tag = '내 구역 · ' + `${row.gu} ${row.course}`; main = `${row.seq}번 순로, ${row.place}`;
         sub = `${row.team} · 담당 ${row.name}`;
       } else {
-        tag = '타 구역'; main = `타 구역 · ${row.gu} ${row.course}`;
-        sub = `${row.team} · 담당 ${row.name}${row.place ? ' · ' + row.place : ''}`;
+        tag = `타 구역 · ${row.team}`; main = `${row.gu} ${row.course}`;
+        sub = `담당 ${row.name}${row.place ? ' · ' + row.place : ''}`;
       }
     }
     el.tag.textContent = tag;
