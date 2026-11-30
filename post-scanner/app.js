@@ -158,6 +158,13 @@
     idx.roads = Array.from(new Set(list.map((r) => r.road))).sort((x, y) => y.length - x.length);
     idx.dongs = Array.from(new Set(list.map((r) => r.dong).filter(Boolean))).sort((x, y) => y.length - x.length);
     idx.zips = new Set(list.map((r) => r.zip).filter(Boolean));
+    // 우편번호 5자리 → 행 목록 (고속 경로: 우편번호만으로 팀이 정해지면 바로 완료)
+    idx.zipRows = new Map();
+    list.forEach((r) => {
+      if (!r.zip) return;
+      const a = idx.zipRows.get(r.zip);
+      if (a) a.push(r); else idx.zipRows.set(r.zip, [r]);
+    });
   }
 
   // ── 배분표 3단 구조 ─────────────────────────────────────
@@ -643,6 +650,236 @@
     return { box, score: best.score, lines: best.items, sender: senderLabel ? senderLabel.text : '' };
   }
 
+  // ── 초고속 텍스트 블록 탐지 (Canvas 전용 · 10~30ms) ────────
+  //  봉투 전체를 작은 화면(기본 384px)으로 줄여 그레이스케일 → 가로 차분 에지 →
+  //  세로획 필터 → 행 단위 연결요소 → 글자/줄/블록 묶기 순서로 돌려
+  //  "글자가 가장 크고 여러 줄이 모인 덩어리" = 받는 사람 주소 후보를 찾는다.
+  //  OCR 을 돌리기 전에 영역만 먼저 잡아 두어 판독을 1회로 줄이는 것이 목적.
+  const FAST_DETECT = {
+    W: 384,            // 작업 해상도(가로)
+    minGlyphArea: 5,   // 글자 후보 최소 픽셀 수
+    minLineFill: 0.13, // 줄 안 글자 채움 비율(원·테두리 같은 가는 선 제거)
+    maxGlyphW: 0.45,   // 화면 폭 대비 이보다 넓은 연결요소는 배경선
+    maxGlyphH: 0.35
+  };
+
+  function fastTextBlocks(el, opt) {
+    opt = opt || {};
+    const t0 = (performance.now ? performance.now() : Date.now());
+    const sw = el.naturalWidth || el.videoWidth || el.width;
+    const sh = el.naturalHeight || el.videoHeight || el.height;
+    if (!sw || !sh) return { blocks: [], ms: 0, w: 0, h: 0 };
+    const w = opt.W || FAST_DETECT.W;
+    const h = Math.max(16, Math.round(sh * (w / sw)));
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(el, 0, 0, w, h);
+    let img;
+    try { img = cx.getImageData(0, 0, w, h); } catch (e) { return { blocks: [], ms: 0, w: w, h: h }; }
+    const d = img.data, n = w * h;
+    const g = new Uint8Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+    // 가로 차분(세로획) 에지
+    const dx = new Uint8Array(n);
+    for (let y = 0; y < h; y++) {
+      const r = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const v = g[r + x + 1] - g[r + x - 1];
+        dx[r + x] = v < 0 ? -v : v;
+      }
+    }
+    // 오쓰 임계값
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < n; i++) hist[dx[i]]++;
+    let total = n, sum = 0;
+    for (let v = 0; v < 256; v++) sum += v * hist[v];
+    let sumB = 0, wB = 0, best = -1, T = 24;
+    for (let v = 0; v < 256; v++) {
+      wB += hist[v]; if (!wB) continue;
+      const wF = total - wB; if (!wF) break;
+      sumB += v * hist[v];
+      const mB = sumB / wB, mF = (sum - sumB) / wF;
+      const btw = wB * wF * (mB - mF) * (mB - mF);
+      if (btw > best) { best = btw; T = v; }
+    }
+    T = Math.max(14, Math.min(70, T));
+    // 세로획 필터: 2px 이상 이어진 에지런만 남긴다(가는 사선·봉투 테두리 제거)
+    const ink = new Uint8Array(n);
+    for (let x = 1; x < w - 1; x++) {
+      let y = 0;
+      while (y < h) {
+        if (dx[y * w + x] > T) {
+          let y2 = y;
+          while (y2 < h && dx[y2 * w + x] > T) y2++;
+          if (y2 - y >= 2) for (let yy = y; yy < y2; yy++) ink[yy * w + x] = 1;
+          y = y2;
+        } else y++;
+      }
+    }
+    // 행 단위 런(run) 연결요소 — 글자 하나하나의 상자
+    const parent = [];
+    const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+    const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) parent[b] = a; };
+    const runs = [];
+    let prev = [], prevY = -9;
+    for (let y = 0; y < h; y++) {
+      const r = y * w;
+      const cur = [];
+      let x = 0;
+      while (x < w) {
+        if (ink[r + x]) {
+          let x2 = x;
+          while (x2 < w && ink[r + x2]) x2++;
+          const id = runs.length;
+          runs.push({ y: y, x0: x, x1: x2 - 1, id: id });
+          parent.push(id);
+          cur.push({ x0: x, x1: x2 - 1, id: id });
+          x = x2;
+        } else x++;
+      }
+      if (prevY === y - 1) {
+        for (let i = 0; i < cur.length; i++) {
+          const a = cur[i];
+          for (let j = 0; j < prev.length; j++) {
+            const b = prev[j];
+            if (b.x1 < a.x0) continue;
+            if (b.x0 > a.x1) break;
+            uni(b.id, a.id);
+          }
+        }
+      }
+      prev = cur; prevY = y;
+    }
+    const stat = new Map();
+    for (let i = 0; i < runs.length; i++) {
+      const r = runs[i], root = find(r.id);
+      let s = stat.get(root);
+      if (!s) { s = { x0: r.x0, y0: r.y, x1: r.x1, y1: r.y, area: 0 }; stat.set(root, s); }
+      if (r.x0 < s.x0) s.x0 = r.x0;
+      if (r.x1 > s.x1) s.x1 = r.x1;
+      if (r.y < s.y0) s.y0 = r.y;
+      if (r.y > s.y1) s.y1 = r.y;
+      s.area += (r.x1 - r.x0 + 1);
+    }
+    const glyphs = [];
+    stat.forEach((s) => {
+      const cw = s.x1 - s.x0 + 1, ch = s.y1 - s.y0 + 1;
+      if (s.area < FAST_DETECT.minGlyphArea || ch < 2 || cw < 2) return;
+      if (cw > w * FAST_DETECT.maxGlyphW || ch > h * FAST_DETECT.maxGlyphH) return;
+      if (cw > ch * 3.5 || ch > cw * 3.5) return;             // 가느다란 호·선
+      if (s.area / (cw * ch) < 0.12) return;
+      glyphs.push({ x0: s.x0, y0: s.y0, x1: s.x1, y1: s.y1, w: cw, h: ch, area: s.area });
+    });
+    // 글자 → 줄
+    glyphs.sort((a, b) => (a.y0 - b.y0) || (a.x0 - b.x0));
+    const lines = [];
+    glyphs.forEach((gl) => {
+      let target = null, bestOv = 0;
+      for (let i = lines.length - 1; i >= 0 && i >= lines.length - 40; i--) {
+        const ln = lines[i];
+        const ov = Math.min(ln.y1, gl.y1) - Math.max(ln.y0, gl.y0) + 1;
+        if (ov < Math.min(ln.h, gl.h) * 0.55) continue;
+        const gapX = Math.max(0, Math.max(gl.x0 - ln.x1, ln.x0 - gl.x1));
+        if (gapX > Math.max(ln.h, gl.h) * 2.6) continue;
+        if (ov > bestOv) { bestOv = ov; target = ln; }
+      }
+      if (target) {
+        target.x0 = Math.min(target.x0, gl.x0); target.x1 = Math.max(target.x1, gl.x1);
+        target.y0 = Math.min(target.y0, gl.y0); target.y1 = Math.max(target.y1, gl.y1);
+        target.w = target.x1 - target.x0 + 1; target.h = target.y1 - target.y0 + 1;
+        target.g += 1; target.area += gl.area;
+      } else {
+        lines.push({ x0: gl.x0, y0: gl.y0, x1: gl.x1, y1: gl.y1, w: gl.w, h: gl.h, g: 1, area: gl.area });
+      }
+    });
+    // 같은 줄로 보이는데 두 동강 난 것(단어 사이 공백)은 다시 잇는다
+    const merged = [];
+    lines.forEach((ln) => {
+      let hit = null;
+      for (let i = merged.length - 1; i >= 0 && i >= merged.length - 30; i--) {
+        const m = merged[i];
+        const ov = Math.min(m.y1, ln.y1) - Math.max(m.y0, ln.y0) + 1;
+        if (ov < Math.min(m.h, ln.h) * 0.6) continue;
+        const gapX = Math.max(0, Math.max(ln.x0 - m.x1, m.x0 - ln.x1));
+        if (gapX > Math.max(m.h, ln.h) * 2.0) continue;
+        hit = m; break;
+      }
+      if (hit) {
+        hit.x0 = Math.min(hit.x0, ln.x0); hit.x1 = Math.max(hit.x1, ln.x1);
+        hit.y0 = Math.min(hit.y0, ln.y0); hit.y1 = Math.max(hit.y1, ln.y1);
+        hit.w = hit.x1 - hit.x0 + 1; hit.h = hit.y1 - hit.y0 + 1;
+        hit.g += ln.g; hit.area += ln.area;
+      } else merged.push(ln);
+    });
+    // 글자 비율이 너무 낮은 줄(원·테두리)은 버린다
+    const textLines = merged.filter((ln) => {
+      ln.fill = ln.area / Math.max(1, ln.w * ln.h);
+      return ln.fill >= FAST_DETECT.minLineFill && ln.w >= w * 0.05;
+    });
+    // 줄 → 블록(같은 x 대역에서 위아래로 붙은 줄)
+    textLines.sort((a, b) => (a.y0 - b.y0) || (a.x0 - b.x0));
+    const blocks = [];
+    textLines.forEach((ln) => {
+      let target = null;
+      for (let i = blocks.length - 1; i >= 0 && i >= blocks.length - 40; i--) {
+        const b = blocks[i];
+        const gap = ln.y0 - b.y1;
+        const hmax = Math.max(b.lh, ln.h);
+        const ov = Math.min(ln.x1, b.x1) - Math.max(ln.x0, b.x0);
+        const ovr = ov / Math.max(1, Math.min(ln.w, b.w));
+        if (gap <= hmax * 0.85 && gap > -hmax * 1.8 && ovr > 0.25) { target = b; break; }
+      }
+      if (target) {
+        target.x0 = Math.min(target.x0, ln.x0); target.x1 = Math.max(target.x1, ln.x1);
+        target.y0 = Math.min(target.y0, ln.y0); target.y1 = Math.max(target.y1, ln.y1);
+        target.lines += 1; target.g += ln.g; target.lh = Math.max(target.lh, ln.h);
+        target.w = target.x1 - target.x0 + 1; target.h = target.y1 - target.y0 + 1;
+        target.fillSum += ln.fill;
+      } else {
+        blocks.push({ x0: ln.x0, y0: ln.y0, x1: ln.x1, y1: ln.y1, w: ln.w, h: ln.h, lh: ln.h, lines: 1, g: ln.g, fillSum: ln.fill });
+      }
+    });
+    blocks.forEach((b) => {
+      const cy = (b.y0 + b.y1) / 2 / h;
+      const cx2 = (b.x0 + b.x1) / 2 / w;
+      let s = Math.pow(b.lh, 1.5) * (1 + 0.22 * (b.lines - 1)) * Math.min(1, b.g / 6);
+      if (cy < 0.15) s *= 0.2;                       // 우편번호 칸·우표 줄
+      else if (cy < 0.22) s *= 0.55;
+      if (cx2 > 0.62 && cy < 0.34) s *= 0.45;         // 오른쪽 위 = 소인·우표 자리
+      if (b.lines === 1 && b.w < w * 0.35) s *= 0.5;   // 짧은 한 줄
+      if (b.w < w * 0.12 || b.h < 4) s *= 0.35;
+      if (b.g < 3) s *= 0.4;
+      if (b.fillSum / b.lines < 0.18) s *= 0.6;
+      b.score = s;
+    });
+    blocks.sort((a, b) => b.score - a.score);
+    return {
+      blocks: blocks.slice(0, 4).map((b) => ({
+        score: b.score, lines: b.lines, glyphs: b.g, lh: b.lh,
+        x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1
+      })),
+      w: w, h: h, T: T,
+      ms: +((performance.now ? performance.now() : Date.now()) - t0).toFixed(1)
+    };
+  }
+
+  // 탐지 결과(작업 좌표) → 실제 캔버스 좌표 + 여유 패딩
+  function fastRecipient(shot) {
+    const det = fastTextBlocks(shot.canvas);
+    if (!det.blocks.length) return { box: null, det: det, ms: det.ms };
+    const top = det.blocks[0];
+    const kx = shot.canvas.width / det.w, ky = shot.canvas.height / det.h;
+    const bw = (top.x1 - top.x0 + 1) * kx, bh = (top.y1 - top.y0 + 1) * ky;
+    const padX = Math.max(8, bw * 0.07), padY = Math.max(6, bh * 0.22);
+    const box = {
+      x0: Math.max(0, top.x0 * kx - padX), y0: Math.max(0, top.y0 * ky - padY),
+      x1: Math.min(shot.canvas.width, (top.x1 + 1) * kx + padX),
+      y1: Math.min(shot.canvas.height, (top.y1 + 1) * ky + padY)
+    };
+    return { box: box, score: top.score, top: top, det: det, ms: det.ms };
+  }
+
   // 잘라 낸 영역을 키워서 2차 판독
   function cropCanvas(src, box, upTo) {
     const w = box.x1 - box.x0, h = box.y1 - box.y0;
@@ -689,6 +926,62 @@
     if (!best) consider(findCandidates((ocr && ocr.text) || ''), 1);
     if (best && zips.size) best.zips = Array.from(zips);
     return best;
+  }
+
+  // 글자만 있는 결과(1-pass 크롭)도 같은 방식으로 본다
+  function matchOcrText(text) {
+    return matchOcr({ text: text || '' });
+  }
+
+  // ── 우편번호 5자리 고속 경로 ───────────────────────────────
+  //  읽힌 우편번호(08xxx)가 지금 모드에서 한 가지로 유일하게 정해지면
+  //  도로명·건물번호가 흐릿해도 바로 팀·집배구·코스·담당자를 안내한다.
+  function zipModeRow(list) {
+    const uniq = (f) => {
+      let key = null;
+      for (let i = 0; i < list.length; i++) {
+        const k = f(list[i]);
+        if (key === null) key = k;
+        else if (key !== k) return false;
+      }
+      return true;
+    };
+    if (settings.mode === 'team') return uniq((r) => r.team) ? list[0] : null;
+    if (settings.mode === 'person') return uniq((r) => r.team + '|' + r.name) ? list[0] : null;
+    if (settings.mode === 'course') return uniq((r) => r.team + '|' + r.gu + '|' + r.course) ? list[0] : null;
+    return uniq((r) => r.gu + '|' + r.course + '|' + String(r.seq)) ? list[0] : null;
+  }
+
+  function zipFastMatch(text) {
+    if (!idx.zipRows) return null;
+    const zips = findZips(text);
+    if (!zips.size) return null;
+    let found = null;
+    zips.forEach((z) => {
+      if (found) return;
+      const list = idx.zipRows.get(z);
+      if (!list || !list.length) return;
+      const row = zipModeRow(list);
+      if (row) found = { row: row, type: 'zip', score: 88, label: `우 ${z}`, zip: z, fast: true };
+    });
+    return found;
+  }
+
+  // 1-pass 판독 결과에서 가장 믿을 만한 매칭을 고른다
+  function pickMatch(text) {
+    const m = matchOcrText(text);
+    if (m && isConfidentMatch(m)) return m;
+    const z = zipFastMatch(text);
+    if (z && (!m || z.score >= m.score)) return z;
+    return m || z;
+  }
+
+  // 바로 안내해도 되는 확신인가 — 아니면 전체 프레임으로 한 번 더 확인한다
+  function isConfidentMatch(m) {
+    if (!m || !m.row) return false;
+    if (m.type === 'zip') return true;
+    if (m.type === 'road' || m.type === 'jibun') return m.score >= 55;
+    return false;
   }
 
   // ── 음성 안내 ────────────────────────────────────────────
@@ -962,6 +1255,7 @@
       cam.on = true;
       source = { type: 'camera', el: cam.video, name: '카메라' };
       camState('ready');
+      warmUp();                     // 카메라가 켜지면 엔진도 같이 데운다
       setStatus('카메라를 켰습니다 — 편지를 비추면 바로 안내합니다');
       // 카메라를 열면 자동 연속 판독을 기본으로 켠다(사용자가 끈 경우만 제외)
       if (settings.autoScan !== false) setAutoScan(true);
@@ -993,10 +1287,11 @@
     cam.still.hidden = false;
     cam.wrap.classList.add('ready', 'showstill');
     source = { type: 'image', el: cam.still, name: name || '사진' };
+    warmUp();
     setStatus(`${escapeHtml(name || '사진')} 불러옴 — <b>지금 바로 판독</b>을 누르세요`);
   }
 
-  function makeCanvas(img, sx, sy, sw, sh, targetW) {
+  function makeCanvas(img, sx, sy, sw, sh, targetW, pre) {
     targetW = targetW || 1400;
     let scale = targetW / Math.max(1, sw);
     scale = Math.max(0.35, Math.min(3, scale));
@@ -1009,12 +1304,13 @@
     if (ctx.filter !== undefined) ctx.filter = 'contrast(1.12) brightness(1.03)';
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
     if (ctx.filter !== undefined) ctx.filter = 'none';
-    preprocess(ctx, c.width, c.height);
+    if (pre !== false) preprocess(ctx, c.width, c.height);
     return c;
   }
 
   // 그레이스케일 + 2%·98% 대비 스트레치 (조명 편차 보정)
-  function preprocess(ctx, w, h) {
+  //  sharpen=true 이면 한 번 더 날카롭게 해 작은 글씨도 또렷하게 만든다.
+  function preprocess(ctx, w, h, sharpen) {
     let img;
     try { img = ctx.getImageData(0, 0, w, h); } catch (e) { return; }
     const d = img.data, n = w * h;
@@ -1032,8 +1328,24 @@
     const span = Math.max(24, hi - lo);
     const lut = new Uint8ClampedArray(256);
     for (let v = 0; v < 256; v++) lut[v] = Math.max(0, Math.min(255, ((v - lo) * 255) / span));
+    if (sharpen && w > 3 && h > 3) {
+      // 언샤프 마스크(3×3 상자 흐림 대비) — 대비 보정한 값을 이웃과 비교해 세운다
+      const tmp = new Uint8ClampedArray(n);
+      for (let i = 0; i < n; i++) tmp[i] = lut[gray[i]];
+      for (let y = 0; y < h; y++) {
+        const r = y * w;
+        for (let x = 0; x < w; x++) {
+          const i = r + x;
+          if (x === 0 || y === 0 || x === w - 1 || y === h - 1) { gray[i] = tmp[i]; continue; }
+          const blur = (tmp[i] * 4 + tmp[i - 1] + tmp[i + 1] + tmp[i - w] + tmp[i + w]) / 8;
+          gray[i] = Math.max(0, Math.min(255, tmp[i] * 1.55 - blur * 0.55));
+        }
+      }
+    } else {
+      for (let i = 0; i < n; i++) gray[i] = lut[gray[i]];
+    }
     for (let i = 0, p = 0; i < n; i++, p += 4) {
-      const v = lut[gray[i]];
+      const v = gray[i];
       d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
     }
     ctx.putImageData(img, 0, 0);
@@ -1059,30 +1371,48 @@
     return { sx, sy, sw, sh };
   }
 
-  // 카메라·사진의 '전체 화면'을 그대로 넘긴다 — 받는 사람 주소 영역은 OCR 뒤에 스스로 찾는다
+  // 카메라·사진의 '전체 화면'을 그대로 넘긴다 — 받는 사람 주소 영역은 먼저 초고속 블록 탐지로 찾는다
+  //  (탐지·표시용이므로 전처리 없이 가볍게 1000px 로만 줄여 둔다. OCR 은 필요한 부분만 따로 만든다)
   function grab() {
     if (testFrame && testFrame.naturalWidth) {
       const im = testFrame, sw = im.naturalWidth, sh = im.naturalHeight;
       return {
-        canvas: makeCanvas(im, 0, 0, sw, sh, 1400), source: '카메라(테스트 프레임)',
-        kind: 'image', el: im, sx: 0, sy: 0, sw, sh
+        canvas: makeCanvas(im, 0, 0, sw, sh, 1000, false), source: '카메라(테스트 프레임)',
+        kind: 'image', el: im, sx: 0, sy: 0, sw, sh, fullCanvas: null
       };
     }
     if (source.type === 'camera' && cam.video.videoWidth) {
       const v = cam.video, sw = v.videoWidth, sh = v.videoHeight;
       return {
-        canvas: makeCanvas(v, 0, 0, sw, sh, 1400), source: '카메라(전체 화면)',
-        kind: 'camera', el: v, sx: 0, sy: 0, sw, sh
+        canvas: makeCanvas(v, 0, 0, sw, sh, 1000, false), source: '카메라(전체 화면)',
+        kind: 'camera', el: v, sx: 0, sy: 0, sw, sh, fullCanvas: null
       };
     }
     if (source.type === 'image' && cam.still.naturalWidth) {
       const im = cam.still, sw = im.naturalWidth, sh = im.naturalHeight;
       return {
-        canvas: makeCanvas(im, 0, 0, sw, sh, 1400), source: im.dataset.name || '사진',
-        kind: 'image', el: im, sx: 0, sy: 0, sw, sh
+        canvas: makeCanvas(im, 0, 0, sw, sh, 1000, false), source: im.dataset.name || '사진',
+        kind: 'image', el: im, sx: 0, sy: 0, sw, sh, fullCanvas: null
       };
     }
     return null;
+  }
+
+  // 캔버스 좌표 박스 → 원본 좌표 → OCR 이 잘 읽는 폭(기본 760px)으로 자른다
+  function cropForOcr(shot, box, targetW, opts) {
+    opts = opts || {};
+    const k = shot.canvas.width ? shot.sw / shot.canvas.width : 1;
+    const sx = Math.max(0, Math.min(shot.sw - 8, box.x0 * k));
+    const sy = Math.max(0, Math.min(shot.sh - 8, box.y0 * k));
+    const cw = Math.max(16, Math.min(shot.sw - sx, (box.x1 - box.x0) * k));
+    const ch = Math.max(12, Math.min(shot.sh - sy, (box.y1 - box.y0) * k));
+    const tw = targetW || 760;
+    return makeCanvas(shot.el, sx, sy, cw, ch, tw, true);
+  }
+
+  // 전체 프레임 폴백용(1-pass 로 확신이 없을 때만 만든다) — 작게 줄여 잡음 많은 사진에서도 느려지지 않게
+  function makeFullCanvas(shot) {
+    return makeCanvas(shot.el, 0, 0, shot.sw, shot.sh, 900, true);
   }
 
   // 자동 판별한 수취인 영역을 화면 위에 표시
@@ -1107,7 +1437,7 @@
   function hideRecBox() { const el2 = $('#recBox'); if (el2) el2.hidden = true; }
 
   // ── OCR ─────────────────────────────────────────────────
-  let worker = null, workerLang = null, ocrBusy = false;
+  let worker = null, workerLang = null, ocrBusy = false, workerWarm = false, warmTask = null;
   const TESS_OPTS = {
     workerPath: 'vendor/worker.min.js',
     corePath: 'vendor/core',
@@ -1117,8 +1447,9 @@
 
   async function ensureWorker() {
     const lang = settings.lang || 'kor';
-    if (worker && workerLang === lang) return worker;
+    if (worker && workerLang === lang && workerWarm) return worker;
     if (worker) { try { await worker.terminate(); } catch (e) {} worker = null; }
+    workerWarm = false;
     setStatus('인식 엔진 준비 중… (처음 한 번만)', 'busy');
     const opts = Object.assign({}, TESS_OPTS, {
       logger: (m) => {
@@ -1134,17 +1465,102 @@
       user_defined_dpi: '300'
     });
     workerLang = lang;
+    workerWarm = true;
     return worker;
   }
 
-  async function recognize(canvas) {
+  // 엔진을 미리 데워 둔다 — 앱을 열 때·카메라를 켤 때 바로 불러 첫 판독 대기(0.6초+)를 없앤다
+  function warmUp() {
+    const lang = settings.lang || 'kor';
+    if (worker && workerWarm && workerLang === lang) return Promise.resolve(true);
+    if (warmTask) return warmTask;
+    warmTask = (async () => {
+      try {
+        const w = await ensureWorker();
+        // 빈 종이 한 장을 한 번 읽어 내부 버퍼까지 데워 둔다(첫 실제 판독이 느리지 않게)
+        const t = document.createElement('canvas');
+        t.width = 96; t.height = 32;
+        const tc = t.getContext('2d');
+        tc.fillStyle = '#fff'; tc.fillRect(0, 0, 96, 32);
+        tc.fillStyle = '#111'; tc.font = 'bold 18px sans-serif';
+        tc.fillText('우 00000', 4, 23);
+        await w.recognize(t, {}, { text: true, blocks: false });
+        return true;
+      } catch (e) {
+        if (window.__ps) window.__ps.warmError = String((e && e.message) || e);
+        return false;
+      } finally { warmTask = null; }
+    })();
+    return warmTask;
+  }
+
+  async function recognize(canvas, out) {
     const w = await ensureWorker();
-    const res = await w.recognize(canvas, {}, { blocks: true, text: true });
+    const res = await w.recognize(canvas, {}, out || { blocks: true, text: true });
     return res.data || {};
   }
 
+  // 글자만 필요할 때(1-pass 크롭) — 블록·줄 구조를 만들지 않아 더 빠르다
+  function recognizeText(canvas) {
+    return recognize(canvas, { text: true, blocks: false });
+  }
+
   // ── 스캔 파이프라인 ──────────────────────────────────────
+  //  ① 초고속 블록 탐지(Canvas, 10~30ms)로 봉투에서 받는 사람 주소 영역만 잡는다
+  //  ② 그 영역만 760px 로 줄여(대비+샤픈) OCR 을 단 1회
+  //  ③ 읽힌 우편번호가 팀을 유일하게 정하면 다로 안내(고속)
+  //  ④ 확신이 낮을 때만 전체 프레임을 한 번 더 읽는다(기존 폴백)
   let scanToken = 0;
+  const textDetector = (function () {
+    try { return (typeof window.TextDetector === 'function') ? new window.TextDetector() : null; } catch (e) { return null; }
+  })();
+
+  function speedLabel(ms, extra) {
+    const s = ms < 1000 ? (ms / 1000).toFixed(2) + '초' : (ms / 1000).toFixed(1) + '초';
+    return '⚡ ' + s + (extra ? ' · ' + extra : '');
+  }
+  function showSpeed(ms, extra, detail) {
+    const box = $('#scanSpeed'), t = $('#scanSpeedText');
+    if (!box || !t) return;
+    t.textContent = (ms < 1000 ? (ms / 1000).toFixed(2) + '초' : (ms / 1000).toFixed(1) + '초');
+    box.hidden = false;
+    box.dataset.fast = extra === '우편번호' ? 'zip' : 'ocr';
+    box.title = detail || ('판독 ' + Math.round(ms) + 'ms');
+  }
+
+  // 봉투 안 받는 사람 주소 영역 찾기 — TextDetector(있으면) → Canvas 블록 탐지
+  async function detectRecipientFast(shot) {
+    const t0 = performance.now();
+    if (textDetector && shot.el) {
+      try {
+        const items = await textDetector.detect(shot.el);
+        const list = (items || []).filter((it) => it && it.boundingBox);
+        const text = list.map((it) => String(it.rawValue || '').trim()).filter(Boolean).join('\n');
+        if (text && /(로|길|동|\d{4,5})/.test(text)) {
+          return { text: text, ms: Math.round(performance.now() - t0), source: 'TextDetector' };
+        }
+        if (list.length) {
+          // 글자는 못 읽었어도 글자 상자는 받았다 — 가장 큰 상자를 잘라 Tesseract 로 읽는다
+          let bestBox = null, bestArea = 0;
+          list.forEach((it) => {
+            const b = it.boundingBox;
+            const area = (b.width || 0) * (b.height || 0);
+            if (area > bestArea) { bestArea = area; bestBox = b; }
+          });
+          if (bestBox && bestBox.width > 20 && bestBox.height > 12) {
+            const kx = shot.canvas.width / shot.sw, ky = shot.canvas.height / shot.sh;
+            return {
+              box: { x0: bestBox.x * kx, y0: bestBox.y * ky, x1: (bestBox.x + bestBox.width) * kx, y1: (bestBox.y + bestBox.height) * ky },
+              ms: Math.round(performance.now() - t0), source: 'TextDetector(영역)'
+            };
+          }
+        }
+      } catch (e) { /* 미지원·오류 → Canvas 탐지 */ }
+    }
+    const r = fastRecipient(shot);
+    return { box: r.box, score: r.score, det: r.det, ms: Math.round(performance.now() - t0), source: 'Canvas' };
+  }
+
   async function doScan(trigger) {
     if (ocrBusy) return;
     const shot = grab();
@@ -1160,52 +1576,92 @@
     if (window.__ps) window.__ps.lastScanStartAt = watch.lastScanAt;
     $('#btnScan').classList.add('busy');
     if (cam.on || testFrame) camState('scan');
+    const timings = { detect: 0, ocr1: 0, ocr2: 0, total: 0 };
+    let path = '1-pass';
     try {
-      setStatus('판독 중… 0%', 'busy');
-      const data = await recognize(shot.canvas);
+      setStatus('판독 중…', 'busy');
+      let region = null, usedData = null, match = null, fastZip = false, detSource = '';
+
+      // ① 수취인 주소 영역을 먼저 찾는다(OCR 전에, 10~30ms)
+      const td = await detectRecipientFast(shot);
+      timings.detect = td.ms || 0;
+      detSource = td.source || '';
       if (myToken !== scanToken) return;
 
-      // ① 전체 프레임에서 받는 사람 주소 영역을 스스로 찾는다
-      const region = detectRecipientRegion(data, shot.canvas.width, shot.canvas.height);
-      showRecBox(region && region.box, shot.canvas.width, shot.canvas.height);
-      let match = matchOcr(data), usedData = data, refined = false;
-
-      // ② 찾은 영역만 잘라 키워서 다시 판독(2차 정밀)
-      if (region && region.box) {
-        const bw = region.box.x1 - region.box.x0, bh = region.box.y1 - region.box.y0;
-        const areaRatio = (bw * bh) / (shot.canvas.width * shot.canvas.height);
-        if (areaRatio < 0.8 && bw > 30 && bh > 20) {
-          try {
-            setStatus('수취인 영역 확대 판독 중…', 'busy');
-            const k = shot.sw / shot.canvas.width;
-            const sx = Math.max(0, region.box.x0 * k), sy = Math.max(0, region.box.y0 * k);
-            const cw = Math.min(shot.sw - sx, bw * k), chh = Math.min(shot.sh - sy, bh * k);
-            const crop = makeCanvas(shot.el, sx, sy, cw, chh, Math.min(1600, Math.max(1100, Math.round(cw))));
-            if (myToken !== scanToken) return;
-            const data2 = await recognize(crop);
-            if (myToken !== scanToken) return;
-            const m2 = matchOcr(data2);
-            if (m2 && (!match || m2.score >= match.score - 6)) { match = m2; usedData = data2; refined = true; }
-          } catch (e) { /* 2차 판독 실패는 1차 결과로 진행 */ }
-        }
+      if (td.text) {
+        // ②-a TextDetector 가 글자까지 줘다 — OCR 없이 바로 매칭
+        path = 'TextDetector';
+        usedData = { text: td.text, confidence: 0 };
+        const m = pickMatch(td.text);
+        if (m) { match = m; fastZip = m.type === 'zip'; }
+      } else if (td.box) {
+        region = { box: td.box, score: td.score || 0, source: td.source };
+        // ②-b 그 영역만 잘라 OCR 1회
+        try {
+          const crop = cropForOcr(shot, td.box, 760, { sharpen: true });
+          const t1 = performance.now();
+          const data = await recognizeText(crop);
+          timings.ocr1 = Math.round(performance.now() - t1);
+          if (myToken !== scanToken) return;
+          const txt = String(data.text || '').trim();
+          if (txt) {
+            usedData = data;
+            const m = pickMatch(txt);
+            if (m) { match = m; fastZip = m.type === 'zip'; }
+          }
+        } catch (e) { /* 1-pass 실패 → 전체 프레임 폴백 */ }
       }
 
+      // ③ 확신이 낮으면 전체 프레임을 한 번 더 읽어 확인한다(기존 방식 폴백)
+      if (!isConfidentMatch(match)) {
+        path = match ? 'full-frame(보강)' : 'full-frame(폴백)';
+        const full = shot.fullCanvas || (shot.fullCanvas = makeFullCanvas(shot));
+        const t2 = performance.now();
+        const data = await recognize(full);
+        timings.ocr2 = Math.round(performance.now() - t2);
+        if (myToken !== scanToken) return;
+        const reg2 = detectRecipientRegion(data, full.width, full.height);
+        if (reg2 && reg2.box) {
+          const kx = shot.canvas.width / full.width, ky = shot.canvas.height / full.height;
+          region = {
+            box: { x0: reg2.box.x0 * kx, y0: reg2.box.y0 * ky, x1: reg2.box.x1 * kx, y1: reg2.box.y1 * ky },
+            score: reg2.score || 0, source: '전체 프레임'
+          };
+        }
+        const m2 = pickMatch(String(data.text || ''));
+        if (m2 && (!match || m2.score >= match.score - 6)) {
+          match = m2; usedData = data; fastZip = m2.type === 'zip';
+        } else if (!usedData) usedData = data;
+      }
+
+      showRecBox(region && region.box, shot.canvas.width, shot.canvas.height);
       const ms = Math.round(performance.now() - t0);
+      timings.total = ms;
       window.__ps.scans = (window.__ps.scans || 0) + 1;
       window.__ps.lastRegion = region ? region.box : null;
-      const raw = (usedData.text || '').trim();
+      window.__ps.lastTimings = timings;
+      window.__ps.lastPath = path;
+      window.__ps.lastDetect = detSource;
+      window.__ps.lastCanvas = { w: shot.canvas.width, h: shot.canvas.height };
+      const raw = ((usedData && usedData.text) || '').trim();
       el.raw.textContent = raw || '—';
       if (!match) {
+        showSpeed(ms, '', '판독 ' + Math.round(ms) + 'ms · ' + path);
+        watch.lastMissAt = Date.now();
         renderFail('주소를 찾지 못했습니다', raw);
         if (cam.on || testFrame) camState('miss');
         setStatus('주소를 찾지 못했어요 — 봉투 전체가 보이게, 밝게 비춰 주세요', 'err');
         return;
       }
-      const conf = Math.round(usedData.confidence || 0);
-      const scoreText = `${match.type === 'road' ? '도로명+번호' : match.type === 'jibun' ? '동+번지' : match.type === 'road-near' ? '도로명(범위 밖 근사)' : '동/도로명만'} · 확신 ${Math.round(Math.min(100, match.score))}점 · OCR 신뢰 ${conf}% · ${ms}ms${refined ? ' · 수취인 영역 2차 판독' : ''}`;
+      const conf = Math.round((usedData && usedData.confidence) || 0);
+      const typeTxt = match.type === 'road' ? '도로명+번호' : match.type === 'jibun' ? '동+번지'
+        : match.type === 'road-near' ? '도로명(범위 밖 근사)' : match.type === 'zip' ? '우편번호 고속' : '동/도로명만';
+      const scoreText = `${typeTxt} · 확신 ${Math.round(Math.min(100, match.score))}점 · OCR 신뢰 ${conf}% · ${ms}ms · ${path}`;
+      showSpeed(ms, fastZip ? '우편번호' : '',
+        `판독 ${ms}ms (영역 찾기 ${timings.detect}ms · OCR1 ${timings.ocr1}ms · OCR2 ${timings.ocr2}ms · ${path})`);
       const text = renderResult(match, { address: match.label, scoreText, raw });
       if (cam.on || testFrame) camState('done');
-      setStatus(`판독 완료 (${ms}ms) — ${escapeHtml(text)}`);
+      setStatus(`판독 완료 (${speedLabel(ms)}${fastZip ? ' · 우편번호 고속' : ''}) — ${escapeHtml(text)}`);
     } catch (e) {
       console.error(e);
       const msg = (e && e.message) ? e.message : String(e);
@@ -1218,6 +1674,31 @@
       $('#btnScan').classList.remove('busy');
       window.__ps.lastDoneAt = Date.now();
     }
+  }
+
+  // 예전 2-pass 방식(전체 1400px → 크롭 1100px+) — 속도 비교·장애 시 대비용으로 그대로 남겨 둔다
+  async function doScanLegacy() {
+    const shot = grab();
+    if (!shot) return null;
+    const t0 = performance.now();
+    const full = makeCanvas(shot.el, 0, 0, shot.sw, shot.sh, 1400, true);
+    const data = await recognize(full);
+    const region = detectRecipientRegion(data, full.width, full.height);
+    let match = matchOcr(data), usedData = data;
+    if (region && region.box) {
+      const bw = region.box.x1 - region.box.x0, bh = region.box.y1 - region.box.y0;
+      const areaRatio = (bw * bh) / (full.width * full.height);
+      if (areaRatio < 0.8 && bw > 30 && bh > 20) {
+        const kx = shot.sw / full.width, ky = shot.sh / full.height;
+        const sx = Math.max(0, region.box.x0 * kx), sy = Math.max(0, region.box.y0 * ky);
+        const cw = Math.min(shot.sw - sx, bw * kx), chh = Math.min(shot.sh - sy, bh * ky);
+        const crop = makeCanvas(shot.el, sx, sy, cw, chh, Math.min(1600, Math.max(1100, Math.round(cw))));
+        const data2 = await recognize(crop);
+        const m2 = matchOcr(data2);
+        if (m2 && (!match || m2.score >= match.score - 6)) { match = m2; usedData = data2; }
+      }
+    }
+    return { ms: Math.round(performance.now() - t0), match: match, text: (usedData && usedData.text) || '' };
   }
 
   // ── 화면 켜짐 유지(Wake Lock) ────────────────────────────
@@ -1239,10 +1720,12 @@
   //  · 변화가 없으면 [지금 바로 판독] / 설정의 자동 간격(기본 4초)을 보조로 둔다
   const watch = {
     timer: null, cv: null, ctx: null, prev: null, moving: false, stable: 0,
-    lastScanAt: 0, ticks: 0, moves: 0, interval: 320
+    lastScanAt: 0, lastMissAt: 0, ticks: 0, moves: 0, interval: 220
   };
   const MOV_DIFF = 4.5;     // 이만큼 밝기가 바뀌면 '새 편지가 들어옴'
-  const STILL_DIFF = 2.0;   // 이 아래로 조용해지면 '자리 잡았다'
+  const MOV_STRONG = 0.015; // 확실히 바뀐 칸(48×36 중 1.5%) 비율 — 비슷한 밝기의 다른 편지도 잡는다
+  const STILL_DIFF = 2.4;   // 이 아래로 조용해지면 '자리 잡았다'
+  const STILL_STRONG = 0.008;
 
   function watchEl() {
     if (testFrame && testFrame.naturalWidth) return testFrame;
@@ -1265,23 +1748,30 @@
     const n = watch.cv.width * watch.cv.height;
     const g = new Uint8ClampedArray(n);
     for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = (d[p] * 3 + d[p + 1] * 4 + d[p + 2]) >> 3;
-    let diff = 0;
+    let mean = 0, strong = 0;
     if (watch.prev && watch.prev.length === n) {
-      let s = 0;
-      for (let i = 0; i < n; i++) s += Math.abs(g[i] - watch.prev[i]);
-      diff = s / n;
+      let s = 0, st = 0;
+      for (let i = 0; i < n; i++) {
+        const dd = Math.abs(g[i] - watch.prev[i]);
+        s += dd;
+        if (dd > 14) st++;
+      }
+      mean = s / n;
+      strong = st / n;
     }
     watch.prev = g;
-    return diff;
+    return { mean: mean, strong: strong };
   }
 
   function watchTick() {
     if (!autoTimer) return;
     watch.ticks++;
     if (ocrBusy) return;                        // 판독 중에는 화면만 비교하고 쉰다
-    const diff = frameDiff();
-    if (diff == null) return;
-    if (diff >= MOV_DIFF) {
+    const fd = frameDiff();
+    if (!fd) return;
+    const isMove = fd.mean >= MOV_DIFF || fd.strong >= MOV_STRONG;
+    if (isMove) {
+
       if (!watch.moving) {
         watch.moves++;
         lastAnnouncedRowKey = '';            // 새 장면 — 같은 주소라도 다시 안내한다
@@ -1293,7 +1783,7 @@
       return;
     }
     if (watch.moving) {
-      if (diff <= STILL_DIFF) {
+      if (fd.mean <= STILL_DIFF && fd.strong <= STILL_STRONG) {
         watch.stable++;
         if (watch.stable >= 1) { watch.moving = false; watch.stable = 0; kickScan('변화 감지'); }
       } else {
@@ -1302,8 +1792,10 @@
       return;
     }
     // 변화가 없어도 오래 막혀 있으면 한 번씩 다시 시도(편지가 처음부터 놓여 있는 경우)
+    //  방금 못 읽었으면(주소 없음) 조금 더 쉬었다가 다시 본다 — 어려운 사진에서 계속 매달리지 않게
     const gap = Date.now() - (watch.lastScanAt || 0);
-    if (gap > Math.max(2500, (Number(settings.interval) || 4000))) kickScan('정기');
+    const idle = watch.lastMissAt && Date.now() - watch.lastMissAt < 8000 ? 6000 : 1500;
+    if (gap > Math.max(idle, (Number(settings.interval) || 4000))) kickScan('정기');
   }
 
   function kickScan(why) {
@@ -2416,6 +2908,8 @@
     clearResult();
     el.log.innerHTML = '<li data-placeholder="1"><span class="t">—</span><span>아직 기록이 없습니다</span></li>';
     setStatus('준비됨 — 카메라를 켜거나 아래 샘플 봉투를 눌러 보세요');
+    // 인식 엔진을 뒤에서 미리 데워 둔다 — 첫 판독의 엔진 로딩 대기(0.6초+)를 없댄다
+    setTimeout(() => { warmUp(); }, 300);
     // 앱을 열 때 공용 배분표(관리자가 고친 배분)를 받아 온다
     setTimeout(() => { syncShared(false); }, 80);
     if (settings.autoCam !== false) setTimeout(() => { if (source.type === 'none' && !cam.on) startCamera(); }, 600);
@@ -2486,10 +2980,44 @@
       return sortTeam;
     },
     scans: 0,
+    lastTimings: null,
+    lastPath: '',
+    lastDetect: '',
     announcementFor,
-    matchOcr,
+    matchOcr, matchOcrText, pickMatch, zipFastMatch, isConfidentMatch,
     detectRecipientRegion, getLines,
+    fastTextBlocks, fastRecipient,
+    warmUp,
+    ocrInfo: () => ({
+      warm: !!(worker && workerWarm), warmBusy: !!warmTask, lang: workerLang,
+      textDetector: !!textDetector, lastTimings: window.__ps.lastTimings, lastPath: window.__ps.lastPath
+    }),
+    async scanLegacy() { return await doScanLegacy(); },
+    scanLegacyOn: async (src) => {
+      if (src) await window.__ps.setTestFrame(src);
+      return await doScanLegacy();
+    },
+    // 판독 속도 비교용: 지금 화면의 프레임으로 1-pass 새 방식과 예전 2-pass 방식을 번갈아 잰다
+    async benchSpeed(src, rounds) {
+      if (src) { await window.__ps.setTestFrame(src); await new Promise((r) => setTimeout(r, 30)); }
+      const n = Math.max(1, rounds || 2);
+      const out = { legacy: [], fast: [] };
+      for (let i = 0; i < n; i++) {
+        const a = await doScanLegacy();
+        out.legacy.push(a ? a.ms : null);
+        const t0 = performance.now();
+        await doScan('bench');
+        out.fast.push(Math.round(performance.now() - t0));
+      }
+      const med = (arr) => { const v = arr.filter((x) => x != null) .slice().sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+      out.legacyMs = med(out.legacy); out.fastMs = med(out.fast);
+      out.ratio = (out.legacyMs && out.fastMs) ? +(out.legacyMs / out.fastMs).toFixed(2) : null;
+      out.timings = window.__ps.lastTimings; out.path = window.__ps.lastPath;
+      return out;
+    },
     recognizeCanvas: async (canvas) => recognize(canvas),
+    recognizeTextCanvas: async (canvas) => recognizeText(canvas),
+    cropForOcr, makeFullCanvas,
     grab,
     net: netLog,
     csp: cspBlocked,

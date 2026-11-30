@@ -92,6 +92,11 @@ h1,h2,h3,p{margin:0}
 .camstate[data-k="scan"]{background:rgba(13,59,102,.94);border-color:#7fb4e6}
 .camstate[data-k="done"]{background:rgba(14,92,58,.95);border-color:#5ee2a0;color:#eafff4}
 .camstate[data-k="miss"]{background:rgba(140,30,40,.92);border-color:#f09a9a}
+/* 판독 속도 배지 */
+.speedbadge{position:absolute;right:8px;top:46px;background:rgba(10,22,34,.84);color:#bff7d8;
+  font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;letter-spacing:.2px;
+  border:1px solid rgba(94,226,160,.45);backdrop-filter:blur(2px);box-shadow:0 1px 5px rgba(0,0,0,.25)}
+.speedbadge[data-fast="zip"]{color:#fff2c2;border-color:rgba(255,202,106,.65)}
 
 /* big result */
 .bigcard{margin:9px 12px 0;background:var(--card);border-radius:var(--r);border:1.5px solid var(--line);
@@ -456,6 +461,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     <div class="guide" id="guide"><span>봉투 전체 — 받는 사람 주소 자동 판별</span></div>
     <div class="recbox" id="recBox" hidden><span>수취인 영역</span></div>
     <div class="camstate" id="camState" data-k="off"><span id="camStateText">카메라 꺼짐 — [📷 카메라 켜기]를 누르세요</span></div>
+    <div class="speedbadge" id="scanSpeed" hidden>⚡ <span id="scanSpeedText">0.00초</span></div>
     <div class="camstatus" id="camStatus">준비됨 — 아래 <b>지금 바로 판독</b>을 누르세요</div>
   </div>
 </div>
