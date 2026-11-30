@@ -3119,7 +3119,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
 
   var DB_NAME = 'hanpan_voice_v1', DB_VER = 1, S_PACKS = 'packs', S_META = 'meta';
   var LS_KEY = 'hanpan1.voicepack', LS_CLOUD = 'hanpan1.vdb';
-  var LS_RELAY = 'hanpan1.vrelay', LS_GHBASE = 'hanpan1.ghbase';
+  var LS_RELAY = 'hanpan1.vrelay', LS_GHBASE = 'hanpan1.ghbase', LS_GHAPI = 'hanpan1.ghapi';
   var MAX_CLIP = 600 * 1024;               // 한 항목 파일 크기 상한 (넘으면 5초 WAV 로 줄여 담는다)
   var MAX_SEC = 5;                         // 녹음·저장 길이 상한 (초)
   var MAX_PACK = 1.5 * 1024 * 1024;        // 공용 서버에 올릴 수 있는 팩 크기 (1.5MB)
@@ -3141,7 +3141,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     /* v23 — 화자 분리·공유 승인·GitHub 공용 목소리 */
     opp: 'builtin:tts',        // AI 대전 상대(AI) 목소리 팩 — 기본은 표준어 TTS
     pbuf: {},                  // 팩 id → { bufs, loading } (팩마다 따로 풀어 둔다)
-    ghPacks: [], ghMsg: '', ghBusy: false, ghLoadedAt: 0,
+    ghPacks: [], ghMsg: '', ghBusy: false, ghLoadedAt: 0, ghApiAt: 0,
     ghDelId: '',               // [🗑️ 삭제] 를 눌러 '정말 삭제' 로 바뀐 항목 (v26)
     ghGone: {},                // 방금 지운 id — GitHub Pages 가 잠깐 옛 index.json 을 줘도 다시 보이지 않게
     relayMsg: '', lastShare: null
@@ -3919,16 +3919,20 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       p.ghId = String(j.id || packId);
       p.ghUrl = String(j.url || (ghBase() + p.ghId + '.json'));
       savePack(p);
+      /* v27 — 올린 그 팩을 바로 게임 목소리로. 이미 풀어 둔 오디오 캐시를 비워 새 소리로 다시 푼다. */
+      delete ST.pbuf[p.id];
+      if (ST.cur !== p.id) { ST.cur = p.id; writeMeta(); }
+      apply();
       var entry = { id: p.ghId, name: p.name, author: p.author || myAuthor(), desc: p.desc || '',
         n: countClips(p), consent: true, url: p.ghUrl, created: p.created || Date.now(), mine: true };
       ST.ghPacks = [entry].concat(ST.ghPacks.filter(function (x) { return x.id !== entry.id; }));
       ST.relayMsg = '“' + p.name + '” 목소리를 ' + entry.author + ' 이름으로 GitHub 공용 목소리에 올렸습니다';
       ST.lastShare = { ok: true, id: p.ghId, url: p.ghUrl, at: Date.now(), bytes: g.size, author: entry.author };
       render();
-      toast('“' + p.name + '” — ' + entry.author + ' 이름으로 공용 목소리에 올렸습니다. 이제 누구나 골라 쓸 수 있어요', 4200);
+      toast('“' + p.name + '” — ' + entry.author + ' 이름으로 올렸습니다. 지금 이 팩으로 바뀌었어요', 4200);
       /* 목록 새로고침 — 중계가 index.json 을 고쳤으면 서버 기준으로, 아직 반영 전이면 방금 항목을 남긴다 */
       var fresh = function () {
-        loadGh(false).then(function () {
+        loadGh(false, 'force').then(function () {
           if (!ST.ghPacks.some(function (x) { return x.id === entry.id; })) { ST.ghPacks.unshift(entry); renderGh(); }
         });
       };
@@ -3959,36 +3963,137 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     out.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
     return out;
   }
-  function loadGh(loud) {
+  /* ---------- 목록·팩을 CDN 캐시 없이 (v27) ----------
+     정석호 님 요청(2026-11-30): "업로드한 목소리는 목소리팩에 바로 반영, 게임 시 바로 적용" +
+     "다른사람도 바로적용".
+
+     GitHub Pages 는 index.json·팩 JSON 을 몇 분 동안 캐시해 둘 수 있어서, 방금 올린 목소리가
+     다른 기기에서 늦게 뜨거나 옛 목록이 보인다. 그래서
+       ① 목록·팩 모두 캐시 무력화 URL(?t=) + cache:'no-store' 로 읽고,
+       ② 그래도 Pages 가 옛것을 주면 GitHub Contents API(CDN 을 거치지 않는다)로 한 번 더 읽어 합친다.
+     API 는 로그인 없이 시간당 60회 — 5초 안에 다시 부르지 않는다(넘으면 조용히 건너뛴다). */
+  function withT(u) {
+    u = String(u || '');
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+  }
+  function b64Text(b64) {
+    var raw;
+    try { raw = window.atob(String(b64 || '').replace(/\s+/g, '')); } catch (e) { return ''; }
+    var n = raw.length, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = raw.charCodeAt(i);
+    try { if (window.TextDecoder) return new window.TextDecoder('utf-8').decode(out); } catch (e) { }
+    var s = '';
+    for (var j = 0; j < n; j++) s += String.fromCharCode(out[j]);
+    try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+  }
+  /* https://<user>.github.io/<repo>/<dir>/ → api.github.com/repos/<user>/<repo>/contents/<dir>/ */
+  function ghApiRoot() {
+    /* ?ghapi= · HP_GH_API · localStorage 로 바꿀 수 있다(시험·다른 저장소) */
+    var u = paramOf('ghapi') || '';
+    try { u = u || localStorage.getItem(LS_GHAPI) || ''; } catch (e) { }
+    u = String(u || window.HP_GH_API || '').trim();
+    if (u) {
+      try { localStorage.setItem(LS_GHAPI, u); } catch (e) { }
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      if (!/\/$/.test(u)) u += '/';
+      return u;
+    }
+    var m = /^https?:\/\/([^.\/]+)\.github\.io\/([^\/]+)\/(.+)$/i.exec(String(ghBase()).replace(/\/+$/, ''));
+    if (!m) return '';
+    return 'https://api.github.com/repos/' + m[1] + '/' + m[2] + '/contents/' + m[3] + '/';
+  }
+  function apiIndex(force) {
+    var root = ghApiRoot();
+    if (!root) return Promise.resolve(null);
+    if (!force && Date.now() - (ST.ghApiAt || 0) < 5000) return Promise.resolve(null);
+    ST.ghApiAt = Date.now();
+    var ctl = null; try { ctl = new AbortController(); } catch (e) { ctl = null; }
+    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) { } }, 9000);
+    return fetch(withT(root + 'index.json'), {
+      cache: 'no-store', headers: { 'Accept': 'application/vnd.github+json' },
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      clearTimeout(to);
+      if (!r.ok) return null;
+      return r.json().then(function (j) {
+        var txt = (j && j.content) ? b64Text(j.content) : '';
+        if (!txt) return null;
+        try { return JSON.parse(txt); } catch (e) { return null; }
+      });
+    }, function () { clearTimeout(to); return null; });
+  }
+  /* 목록 반영 — 방금 올린 내 항목(mine)과 방금 지운 항목(ghGone)을 지킨다 */
+  function applyGhList(j, loud) {
+    var mine = ST.ghPacks.filter(function (x) { return x.mine; });
+    var all = normGhIndex(j || {});
+    Object.keys(ST.ghGone).forEach(function (gid) {
+      if (!all.some(function (x) { return x.id === gid; })) delete ST.ghGone[gid];
+    });
+    ST.ghPacks = all.filter(function (x) { return !ST.ghGone[x.id]; });
+    /* index.json 이 아직 갱신 전이면(CDN 캐시) 방금 올린 내 항목을 잃지 않게 남긴다 */
+    mine.forEach(function (m) {
+      if (ST.ghGone[m.id]) return;
+      var at = -1;
+      for (var i = 0; i < ST.ghPacks.length; i++) if (ST.ghPacks[i].id === m.id) { at = i; break; }
+      if (at < 0) ST.ghPacks.unshift(m);
+      else if (!ST.ghPacks[at].mine) ST.ghPacks[at].mine = true;
+    });
+    ST.ghLoadedAt = Date.now();
+    ST.ghMsg = ST.ghPacks.length ? '' : '아직 공용 목소리가 없어요 — 첫 목소리를 올려 보세요';
+    renderGh();
+    if (loud) toast(ST.ghPacks.length ? ('공용 목소리 ' + ST.ghPacks.length + '개를 불러왔습니다') : '아직 공용 목소리가 없어요');
+    return ST.ghPacks.length;
+  }
+  /* API 로 받은 최신 목록을 합친다 — 없던 팩은 더하고, 더 새 정보면 갈아 끼운다(중복 없음) */
+  function mergeGhApi(j) {
+    if (!j) return 0;
+    var extra = normGhIndex(j), touched = 0;
+    extra.forEach(function (e) {
+      if (ST.ghGone[e.id]) return;
+      var at = -1;
+      for (var i = 0; i < ST.ghPacks.length; i++) if (ST.ghPacks[i].id === e.id) { at = i; break; }
+      if (at < 0) { ST.ghPacks.unshift(e); touched++; return; }
+      var cur = ST.ghPacks[at];
+      if ((e.created || 0) > (cur.created || 0) || (e.n || 0) > (cur.n || 0)) {
+        ST.ghPacks[at] = { id: e.id, name: e.name, author: e.author, desc: e.desc, n: e.n,
+          consent: e.consent, url: e.url, created: e.created, mine: cur.mine || e.mine };
+        touched++;
+      }
+    });
+    if (touched) {
+      ST.ghPacks.sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+      renderGh();
+    }
+    return touched;
+  }
+  /* deep==='force' 면 5초 제한을 무시하고 API 까지 확인한다(스튜디오를 열 때·[새로고침]) */
+  function loadGh(loud, deep) {
     ST.ghBusy = true; ST.ghMsg = '공용 목소리 목록을 불러오는 중…'; renderGh();
-    var url = ghBase() + 'index.json';
-    return fetch(url + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    var apiP = apiIndex(deep === 'force');
+    var pagesP = fetch(withT(ghBase() + 'index.json'), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
-    }).then(function (j) {
+    });
+    return pagesP.then(function (j) {
       ST.ghBusy = false;
-      var all = normGhIndex(j);
-      var mine = ST.ghPacks.filter(function (x) { return x.mine; });
-      /* 방금 지운 id 는 index 가 아직 옛것이어도 보이지 않게 하고, 목록에서 사라졌으면 기록도 지운다 */
-      Object.keys(ST.ghGone).forEach(function (gid) {
-        if (!all.some(function (x) { return x.id === gid; })) delete ST.ghGone[gid];
-      });
-      ST.ghPacks = all.filter(function (x) { return !ST.ghGone[x.id]; });
-      /* index.json 이 아직 갱신 전이면(CDN 캐시) 방금 올린 내 항목을 잃지 않게 남긴다 */
-      mine.forEach(function (m) {
-        if (!ST.ghGone[m.id] && !ST.ghPacks.some(function (x) { return x.id === m.id; })) ST.ghPacks.unshift(m);
-      });
-      ST.ghLoadedAt = Date.now();
-      ST.ghMsg = ST.ghPacks.length ? '' : '아직 공용 목소리가 없어요 — 첫 목소리를 올려 보세요';
-      renderGh();
-      if (loud) toast(ST.ghPacks.length ? ('공용 목소리 ' + ST.ghPacks.length + '개를 불러왔습니다') : '아직 공용 목소리가 없어요');
-      return ST.ghPacks.length;
+      var n = applyGhList(j, loud);
+      /* API 결과는 조금 늦게 와도 된다 — 오면 조용히 합쳐 새 팩을 바로 보여 준다 */
+      apiP.then(function (aj) { if (aj) mergeGhApi(aj); }, function () { });
+      return n;
     }, function (err) {
-      ST.ghBusy = false;
-      ST.ghMsg = '공용 목소리 목록을 불러오지 못했어요 (' + ((err && err.message) || '연결 실패') + ')';
-      renderGh();
-      if (loud) toast('공용 목소리 목록을 불러오지 못했어요');
-      return -1;
+      return apiP.then(function (aj) {
+        ST.ghBusy = false;
+        if (!aj) {
+          ST.ghMsg = '공용 목소리 목록을 불러오지 못했어요 (' + ((err && err.message) || '연결 실패') + ')';
+          renderGh();
+          if (loud) toast('공용 목소리 목록을 불러오지 못했어요');
+          return -1;
+        }
+        var n = applyGhList(aj, loud);
+        ST.ghMsg = 'GitHub API 로 최신 목록을 받았습니다 (Pages 캐시 건너뜀)';
+        renderGh();
+        return n;
+      });
     });
   }
   /* ---------- 내가 올린 항목인가 · 공용 목록에서 지우기 (v26) ----------
@@ -4083,7 +4188,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
   }
   function fetchGh(entry) {
     if (!entry) return Promise.resolve(null);
-    return fetch(ghPackURL(entry) + '?t=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+    return fetch(withT(ghPackURL(entry)), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
@@ -4350,7 +4455,9 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     if (HP.show) HP.show('studio');
     render();
     if (ST.cloud) loadCloud(false);
-    if (!ST.ghPacks.length && !ST.ghBusy) loadGh(false);   // 🌐 공용 목소리 (GitHub) 목록
+    /* v27 — 열 때마다 최신: Pages 캐시(?t=)를 건너뛰고 GitHub API 까지 확인해
+       다른 사람이 방금 올린 목소리도 바로 보이게 한다 */
+    loadGh(false, 'force');
     return true;
   }
   function close() {
@@ -4490,6 +4597,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
           shared: !!p.shared, ghId: p.ghId || '', ghUrl: p.ghUrl || '', author: p.author || '' }; }),
         clips: Object.keys(ST.clips || {}), bufs: Object.keys(ST.bufs || {}), cloudPacks: ST.cloudPacks.length,
         opp: ST.opp, ghPacks: ST.ghPacks.length, ghMsg: ST.ghMsg, relay: relayUrl(),
+        ghLoadedAt: ST.ghLoadedAt, ghApiAt: ST.ghApiAt, ghApiRoot: ghApiRoot(),
         relayMsg: ST.relayMsg, ghBase: ghBase(), lastShare: ST.lastShare, nick: portalNick() };
     },
     resolve: resolve, select: selectPack, make: makePack, dup: dupPack, del: delPack,
@@ -4503,6 +4611,8 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     describe: describe, clipsForShare: clipsForShare, shareGate: shareGate,
     setShared: setShared, shareGithub: shareGithub, lastShare: function () { return ST.lastShare; },
     loadGh: loadGh, fetchGh: fetchGh, previewGh: previewGh, applyGh: applyGh,
+    /* v27 — 캐시 무력화 · CDN 우회 목록 */
+    withT: withT, apiIndex: apiIndex, ghApiRoot: ghApiRoot,
     /* v26 — 내가 올린 공용 목소리 지우기 */
     isGhMine: isGhMine, ghDelete: ghDelete,
     ghGone: function () { return Object.keys(ST.ghGone); }, ghDelId: function () { return ST.ghDelId; },

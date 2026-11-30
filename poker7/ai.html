@@ -818,7 +818,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <div class="vsCard">
         <div class="vsHead"><b>공용에 올리기</b><span>녹음자가 공유를 승인한 팩만</span></div>
         <button type="button" id="vsShare" class="bigbtn primary">GitHub 공용 목소리에 올리기</button>
-        <p class="fineprint">7포커 전용 중계 서버(GH_DIR=poker7/voices)가 필요합니다 · 주소는 ?vrelay= 로 넣습니다</p>
+        <p class="fineprint">중계 서버 주소는 ?vrelay= 로 연결합니다 · 올린 목소리는 이 기기에 바로 적용되고, 다른 사람 화면에도 새로고침 없이 바로 보입니다</p>
       </div>
     </div>
   </section>
@@ -2754,12 +2754,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   var DB = 'poker7_voice_v1', STORE = 'packs', LS = 'poker7.voice.v1', LS_RELAY = 'poker7.vrelay';
   var MAX_MS = 4000, MAX_BYTES = 220 * 1024;
   var RELAY_DEFAULT = '';           /* 7포커 전용 중계 주소가 생기면 여기에 */
+  var DIR = 'poker7/voices';        /* 중계 서버가 GitHub 에 쓰는 폴더 — relay/Code.gs 의 화이트리스트 */
 
   var VS = P7.voiceStudio = {};
   var ST = {
     packs: [], cur: 'tts', opp: 'tts', clips: {}, clipsOpp: {},
     pub: [], pubMsg: '', busy: false, rec: null, stream: null, chunks: [], t0: 0, timer: null,
-    idb: null, idbBad: false, inited: false, relay: ''
+    idb: null, idbBad: false, inited: false, relay: '',
+    pubJust: null, cap: null, capAt: 0
   };
   function toast(m) { if (P7.toast) P7.toast(m, 2200); }
   function uid() { return 'v' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
@@ -3071,28 +3073,101 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   function baseUrl() {
     try { return new URL('voices/index.json', location.href).href; } catch (e) { return 'voices/index.json'; }
   }
+  /* v27 — 목록·팩을 CDN 캐시 없이: ?t= + no-store, Pages 가 옛것이면 GitHub API 로 한 번 더.
+     정석호 님 요청(2026-11-30): "업로드한 목소리는 목소리팩에 바로 반영, 게임 시 바로 적용" +
+     "다른사람도 바로적용". */
+  function bust(u) {
+    u = String(u || '');
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+  }
+  function b64text(b64) {
+    var raw;
+    try { raw = window.atob(String(b64 || '').replace(/\s+/g, '')); } catch (e) { return ''; }
+    var n = raw.length, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = raw.charCodeAt(i);
+    try { if (window.TextDecoder) return new window.TextDecoder('utf-8').decode(out); } catch (e) { }
+    var s = '';
+    for (var j = 0; j < n; j++) s += String.fromCharCode(out[j]);
+    try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+  }
+  /* voices/index.json → api.github.com/repos/<user>/<repo>/contents/<dir>/index.json
+     ?ghapi= 로 바꿀 수 있다(시험·다른 저장소) */
+  function apiURL() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var v = q.get('ghapi');
+      if (v) return String(v).replace(/\/+$/, '') + '/index.json';
+    } catch (e) { }
+    var m = /^https?:\/\/([^.\/]+)\.github\.io\/([^\/]+)\/(.+)$/i.exec(String(baseUrl()).replace(/\/+$/, ''));
+    if (!m) return '';
+    return 'https://api.github.com/repos/' + m[1] + '/' + m[2] + '/contents/' + m[3];
+  }
+  function apiIndex() {
+    var u = apiURL();
+    if (!u) return Promise.resolve(null);
+    var ctl = null; try { ctl = new AbortController(); } catch (e) { ctl = null; }
+    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) { } }, 9000);
+    return fetch(bust(u), { cache: 'no-store', headers: { 'Accept': 'application/vnd.github+json' },
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      clearTimeout(to);
+      if (!r.ok) return null;
+      return r.json().then(function (j) {
+        var txt = (j && j.content) ? b64text(j.content) : '';
+        if (!txt) return null;
+        try { return JSON.parse(txt); } catch (e) { return null; }
+      });
+    }, function () { clearTimeout(to); return null; });
+  }
+  function mergeEnt(a, b) {
+    a = a || {}; b = b || {};
+    return { id: String(a.id || b.id || ''), name: String(a.name || b.name || '공용 목소리'),
+      author: String(a.author || b.author || ''), n: Math.max(a.n || 0, b.n || 0),
+      url: String(a.url || b.url || ''), created: a.created || b.created || 0 };
+  }
+  /* 받은 목록 반영 — 방금 올린 팩은 index 가 아직 옛것이어도 빠지지 않게 합친다(중복 없음) */
+  function setPub(j, silent) {
+    var list = (j && j.packs) ? j.packs : [];
+    var out = list.filter(function (p) { return p && p.id && p.url; }).map(function (p) {
+      return (ST.pubJust && ST.pubJust.id === p.id) ? mergeEnt(p, ST.pubJust) : p;
+    });
+    if (ST.pubJust && !out.some(function (p) { return p.id === ST.pubJust.id; })) out = [ST.pubJust].concat(out);
+    ST.pub = out;
+    ST.pubMsg = out.length ? '' : '아직 공용 목소리가 없습니다';
+    if (!silent) paintPublic();
+    return out.length;
+  }
   function loadPublic(force) {
     if (location.protocol === 'file:') {
-      ST.pub = [];
+      ST.pub = ST.pubJust ? [ST.pubJust] : [];
       ST.pubMsg = '인터넷 주소(GitHub Pages)에서 열면 공용 목소리를 받을 수 있습니다';
       paintPublic();
-      return;
+      return Promise.resolve(-1);
     }
     ST.pubMsg = '불러오는 중…';
     paintPublic();
-    var url = baseUrl() + (force ? ('?t=' + Date.now()) : '');
-    fetch(url, { cache: force ? 'no-store' : 'default' }).then(function (r) {
+    var apiP = apiIndex();                 /* Pages 와 동시에 — API 는 조금 늦게 와도 된다 */
+    return fetch(bust(baseUrl()), { cache: 'no-store' }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     }).then(function (j) {
-      var list = (j && j.packs) ? j.packs : [];
-      ST.pub = list.filter(function (p) { return p && p.id && p.url; });
-      ST.pubMsg = ST.pub.length ? '' : '아직 공용 목소리가 없습니다';
-      paintPublic();
+      var n = setPub(j, false);
+      apiP.then(function (aj) { if (aj && setPub(aj, false) >= 0) paintPublic(); }, function () { });
+      return n;
     }, function () {
-      ST.pub = [];
-      ST.pubMsg = '공용 목소리 목록이 없습니다 — 내 녹음은 이 기기에 그대로 저장됩니다';
-      paintPublic();
+      return apiP.then(function (aj) {
+        if (!aj) {
+          ST.pub = ST.pubJust ? [ST.pubJust] : [];
+          ST.pubMsg = ST.pub.length ? '' : '공용 목소리 목록이 없습니다 — 내 녹음은 이 기기에 그대로 저장됩니다';
+          paintPublic();
+          return -1;
+        }
+        var n = setPub(aj, false);
+        paintPublic();
+        ST.pubMsg = 'GitHub API 로 최신 목록을 받았습니다 (Pages 캐시 건너뜀)';
+        paintPublic();
+        return n;
+      });
     });
   }
   function paintPublic() {
@@ -3117,14 +3192,16 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (!/^https?:/i.test(url)) {
       try { url = new URL(url, baseUrl()).href; } catch (e) { }
     }
-    fetch(url).then(function (r) { return r.json(); }).then(function (j) {
+    fetch(bust(url), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       var p = norm({ id: uid(), name: (j.name || meta.name || '공용 목소리'), author: j.author || meta.author || '', clips: j.clips || {} });
       if (!p || !p.n) { toast('목소리가 비어 있습니다'); return; }
       ST.packs.push(p);
       save(p);
       ST.opp = p.id;                     /* 받은 목소리는 기본으로 '상대 목소리'에 */
+      /* 내 녹음이 아직 없으면 내 차례에도 — 받자마자 게임에서 들리게 */
+      if (!curPack() || !count(curPack())) ST.cur = p.id;
       writeLS(); applyAudio(); render();
-      toast('내려받았습니다 · 상대 목소리로 설정했습니다');
+      toast('내려받았습니다 · ' + (ST.cur === p.id ? '내 목소리로 바로 적용했습니다' : '상대 목소리로 바로 적용했습니다'), 3400);
     }, function () { toast('내려받지 못했습니다'); });
   }
 
@@ -3138,27 +3215,68 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     }
     if (ST.busy) return;
     ST.busy = true;
-    fetch(ST.relay, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        packId: p.id, name: p.name, author: p.author || (P7.nick && P7.nick()) || '익명',
-        desc: '한판 7포커 목소리', consent: true, clips: p.clips
-      })
-    }).then(function (r) { return r.json(); }).then(function (j) {
-      ST.busy = false;
-      if (j && j.ok) { toast('공용 목소리에 올렸습니다'); loadPublic(true); }
-      else toast((j && j.error) || '올리지 못했습니다', 3200);
-    }, function () { ST.busy = false; toast('중계 서버에 닿지 못했습니다', 3000); });
+    probeRelay().then(function (cap) {
+      if (!cap || !cap.dir) { ST.busy = false; toast('중계 서버에 닿지 못했습니다', 3000); return; }
+      if (cap.dir !== DIR) {
+        ST.busy = false;
+        toast('중계 서버가 아직 7포커 폴더를 모릅니다 — relay/Code.gs 를 새 버전으로 한 번 배포해 주세요', 5200);
+        return;
+      }
+      fetch(ST.relay, {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          dir: DIR, game: 'poker7',
+          packId: p.id, name: p.name, author: p.author || (P7.nick && P7.nick()) || '익명',
+          desc: '한판 7포커 목소리', consent: true, created: p.created || Date.now(), clips: p.clips
+        })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        ST.busy = false;
+        if (j && j.ok) {
+          var id = String(j.id || p.id);
+          ST.pubJust = mergeEnt({ id: id, name: p.name, author: p.author || (P7.nick && P7.nick()) || '익명',
+            n: count(p), url: String(j.url || '') }, { id: id, name: p.name, n: count(p), created: p.created || Date.now() });
+          /* 올린 그 팩을 내 목소리로 바로 — 스튜디오를 닫고 시작하면 그 소리로 나간다 */
+          ST.cur = p.id;
+          writeLS(); applyAudio(); render();
+          toast('공용 목소리에 올렸습니다 · 지금 이 팩으로 바뀌었어요', 3600);
+          loadPublic(true);
+        } else toast((j && j.error) || '올리지 못했습니다', 3200);
+      }, function () { ST.busy = false; toast('중계 서버에 닿지 못했습니다', 3000); });
+    });
+  }
+
+  /* v27 — 중계가 7포커 폴더(poker7/voices)를 아는지 먼저 묻는다(GET ?dir=).
+     모르는(옛) 중계로 올리면 맞고 폴더에 7포커 팩이 섮이므로, 그때는 올리지 않고 안내만 한다. */
+  function probeRelay() {
+    if (ST.cap && Date.now() - ST.capAt < 120000) return Promise.resolve(ST.cap);
+    var u = bust(ST.relay + (ST.relay.indexOf('?') >= 0 ? '&' : '?') + 'dir=' + encodeURIComponent(DIR));
+    return fetch(u, { cache: 'no-store' }).then(function (r) {
+      return r.json().then(function (j) { return j; }, function () { return null; });
+    }, function () { return null; }).then(function (j) {
+      ST.cap = { dir: (j && j.ok) ? String(j.dir || '') : '', index: (j && j.index) || null };
+      ST.capAt = Date.now();
+      return ST.cap;
+    });
   }
 
   /* ── 열기 ───────────────────────────────────────────────── */
   VS.total = LINES.length;
+  /* v27 — 게임을 열 때마다 목소리 팩을 먼저 읽어 둔다. 스튜디오를 한 번도 열지 않아도
+     (새로고침 직후에도) 저장해 둔 내 목소리·상대 목소리가 그대로 게임에 적용된다. */
+  var loading = null;
+  function ensureLoaded() {
+    if (!loading) {
+      ST.inited = true;
+      loading = load().then(function (rows) { render(); return rows; }, function () { render(); return []; });
+    }
+    return loading;
+  }
   VS.open = function () {
-    if (!ST.inited) { ST.inited = true; load().then(render); }
-    else render();
+    ensureLoaded().then(render);
     P7.ui.showScreen('voice');
-    loadPublic(false);
+    loadPublic(true);              /* 열 때마다 최신 — 다른 사람이 방금 올린 팩도 바로 */
   };
   VS.init = function () {
     var back = $('#btnVoiceBack');
@@ -3193,11 +3311,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     if (sh) sh.addEventListener('click', share);
     var test = $('#vsTestAll');
     if (test) test.addEventListener('click', function () { P7.ui.showScreen('home'); toast('게임에서 바로 들을 수 있습니다'); });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden && ST.inited && $('#scrVoice').classList.contains('on')) loadPublic(false); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && ST.inited && $('#scrVoice').classList.contains('on')) loadPublic(true); });
+    ensureLoaded();                 /* v27 — 열자마자 저장해 둔 목소리 팩을 읽어 적용 */
   };
 
   /* 테스트용 */
-  VS.__t = { LINES: LINES, ST: ST, save: save, applyAudio: applyAudio, newPack: newPack, render: render };
+  VS.__t = { LINES: LINES, ST: ST, save: save, applyAudio: applyAudio, newPack: newPack, render: render,
+    loadPublic: loadPublic, share: share, probeRelay: probeRelay, downloadPublic: downloadPublic,
+    apiIndex: apiIndex, apiURL: apiURL, bust: bust, setPub: setPub, paintPublic: paintPublic, DIR: DIR,
+    ensureLoaded: ensureLoaded };
 })();
 
 /* ===== 50_ui.js ===== */
