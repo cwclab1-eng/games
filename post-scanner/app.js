@@ -998,7 +998,11 @@
     setStatus('준비됨 — 카메라를 켜거나 아래 샘플 봉투를 눌러 보세요');
     if (settings.autoCam !== false) setTimeout(() => { if (source.type === 'none' && !cam.on) startCamera(); }, 600);
     if (location.protocol === 'file:') {
-      setStatus('파일로 직접 열면 인식 엔진을 읽지 못합니다. 배포 주소(GitHub Pages)로 열어 주세요.', 'err');
+      setStatus('파일로 직접 열면 인식 엔진을 읽지 못합니다. 배포 주소로 열어 주세요.', 'err');
+      const bar = document.createElement('div');
+      bar.style.cssText = 'margin:10px 12px 0;padding:11px 13px;border-radius:11px;background:#fdeceb;border:1px solid #f0b6b2;color:#8d1f26;font-size:12.5px;font-weight:700;line-height:1.5';
+      bar.innerHTML = '📌 이 파일은 앱 폴더(vendor·data)와 함께 있어야 동작합니다.<br>휴대폰에서는 <b>https://cwclab1-eng.github.io/games/post-scanner/</b> 로 접속해 주세요.';
+      document.body.insertBefore(bar, document.body.children[1] || null);
     }
   }
 
