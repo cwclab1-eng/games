@@ -9,11 +9,27 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const NS = 'ps.v1';
   const K_SET = NS + '.settings', K_DATA = NS + '.data', K_TEAM = NS + '.team';
+  const K_DRAFT = NS + '.draft', K_SHARED = NS + '.shared', K_ADMIN = NS + '.admin';
+
+  // ── 관리자 잠금 · 공용 배분표 ─────────────────────────────
+  //  · 관리 페이지는 관리자 비밀번호로만 열린다(판독기·매뉴얼은 그대로).
+  //  · 배분표 수정분(overrides)만 중계 서버를 거쳐 모든 사용자에게 공유된다.
+  //    사진·주소·인식 글자는 여전히 기기 밖으로 나가지 않는다.
+  const ADMIN_PW = 'koreapost160';
+  const RELAY_URL = 'https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE53byUYXESMwtqAAw0CtKDBBHM0YCQ5sZmu5FXnX46-ZlghfE/exec';
+  const OV_DIR = 'post-scanner/data';
+  const OV_LOCAL = 'data/overrides.json';
+  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'place', 'team', 'gu', 'course', 'name', 'seq'];
+  const OV_NUM_FIELDS = { odd: 1, no_from: 1, no_to: 1, seq: 1 };
+
+  let shared = { format: 'guro-post-scanner-overrides', version: 1, updated: '', keys: {}, added: [], deleted: [] };
+  let draft = { keys: {}, added: [], deleted: [] };
+  let sharedMeta = { state: 'none', updated: '', error: '', at: '' };
 
   // ── 설정 ────────────────────────────────────────────────
   const DEF_SET = {
     mode: 'team', rate: 1, voice: true, beep: true, dedup: true,
-    interval: 4000, lang: 'kor', autoCam: true
+    interval: 4000, lang: 'kor', autoCam: true, autoScan: true
   };
   let settings = Object.assign({}, DEF_SET);
   try { Object.assign(settings, JSON.parse(localStorage.getItem(K_SET) || '{}')); } catch (e) {}
@@ -135,50 +151,222 @@
         place: String(r.place || '').trim() || (r.dong || '')
       });
     });
-    idx.roads = Array.from(new Set(out.map((r) => r.road))).sort((x, y) => y.length - x.length);
-    idx.dongs = Array.from(new Set(out.map((r) => r.dong).filter(Boolean))).sort((x, y) => y.length - x.length);
-    idx.zips = new Set(out.map((r) => r.zip).filter(Boolean));
     return out;
   }
 
-  function loadData() {
-    let loaded = null;
-    try { loaded = JSON.parse(localStorage.getItem(K_DATA) || 'null'); } catch (e) {}
-    if (loaded && loaded.data && Array.isArray(loaded.data.rows) && loaded.data.rows.length) {
-      rows = normalizeRows(expandCompact(loaded.data));          // 콤팩트 저장 형식
-      dataInfo = { source: 'user', savedAt: loaded.savedAt || null, fileName: loaded.fileName || '' };
-    } else if (loaded && Array.isArray(loaded.rows) && loaded.rows.length) {
-      rows = normalizeRows(loaded.rows);                          // 예전 저장 형식
-      dataInfo = { source: 'user', savedAt: loaded.savedAt || null, fileName: loaded.fileName || '' };
-    } else {
-      rows = normalizeRows(builtinRows());
-      dataInfo = { source: 'sample', savedAt: null, fileName: null };
+  function rebuildIndex(list) {
+    idx.roads = Array.from(new Set(list.map((r) => r.road))).sort((x, y) => y.length - x.length);
+    idx.dongs = Array.from(new Set(list.map((r) => r.dong).filter(Boolean))).sort((x, y) => y.length - x.length);
+    idx.zips = new Set(list.map((r) => r.zip).filter(Boolean));
+  }
+
+  // ── 배분표 3단 구조 ─────────────────────────────────────
+  //   ① 내장 우편번호 DB  →  ② 공용 수정분(overrides, 모든 사용자)  →  ③ 내 미반영 수정분(draft)
+  //   행을 구분하는 열쇠: 도로명 + 시작·끝번호 + 홀짝
+  let BASE = [];
+  function baseRows() {
+    if (!BASE.length) BASE = normalizeRows(builtinRows());
+    return BASE;
+  }
+  function rowKey(r) {
+    return `${r.road}|${r.no_from}|${r.no_to}|${r.odd || 0}`;
+  }
+  function emptyPatch() { return { keys: {}, added: [], deleted: [] }; }
+
+  function normPatch(p) {
+    const out = emptyPatch();
+    if (!p || typeof p !== 'object') return out;
+    if (p.keys && typeof p.keys === 'object') {
+      Object.keys(p.keys).forEach((k) => {
+        const v = p.keys[k];
+        if (!v || typeof v !== 'object') return;
+        const clean = {};
+        OV_FIELDS.forEach((f) => {
+          if (v[f] === undefined || v[f] === null) return;
+          const s = String(v[f]);
+          if (s.length > 60) return;
+          clean[f] = OV_NUM_FIELDS[f] ? (parseInt(s, 10) || 0) : s.trim();
+        });
+        const key = String(k).slice(0, 90);
+        if (Object.keys(clean).length && key) out.keys[key] = clean;
+      });
     }
+    if (Array.isArray(p.added)) {
+      p.added.slice(0, 3000).forEach((r) => {
+        if (!r || typeof r !== 'object') return;
+        const one = normalizeRows([r])[0];
+        if (one) out.added.push(one);
+      });
+    }
+    if (Array.isArray(p.deleted)) {
+      const seen = new Set();
+      p.deleted.slice(0, 8000).forEach((k) => {
+        const s = String(k || '').slice(0, 90);
+        if (s && !seen.has(s)) { seen.add(s); out.deleted.push(s); }
+      });
+    }
+    return out;
+  }
+
+  function applyPatch(baseList, patch) {
+    const p = normPatch(patch);
+    const dead = new Set(p.deleted);
+    const out = [];
+    baseList.forEach((r) => {
+      const k = rowKey(r);
+      if (dead.has(k)) return;
+      const c = Object.assign({}, r);
+      if (p.keys[k]) Object.assign(c, p.keys[k]);
+      out.push(c);
+    });
+    p.added.forEach((r) => out.push(Object.assign({}, r)));
+    return out;
+  }
+
+  function computePatch(baseList, curList) {
+    const baseMap = new Map();
+    baseList.forEach((r) => baseMap.set(rowKey(r), r));
+    const curMap = new Map();
+    curList.forEach((r) => curMap.set(rowKey(r), r));
+    const p = emptyPatch();
+    baseMap.forEach((r, k) => { if (!curMap.has(k)) p.deleted.push(k); });
+    curMap.forEach((r, k) => {
+      const b = baseMap.get(k);
+      if (!b) { p.added.push(Object.assign({}, r)); return; }
+      const d = {};
+      OV_FIELDS.forEach((f) => {
+        if (String(r[f] == null ? '' : r[f]) !== String(b[f] == null ? '' : b[f])) d[f] = r[f];
+      });
+      if (Object.keys(d).length) p.keys[k] = d;
+    });
+    return p;
+  }
+
+  function mergePatches(a, b) {
+    const A = normPatch(a), B = normPatch(b);
+    const out = emptyPatch();
+    Object.assign(out.keys, A.keys);
+    Object.keys(B.keys).forEach((k) => { out.keys[k] = Object.assign({}, out.keys[k] || {}, B.keys[k]); });
+    const dead = new Set(A.deleted.concat(B.deleted));
+    Object.keys(B.keys).forEach((k) => dead.delete(k));
+    const added = [];
+    const seen = new Set();
+    A.added.concat(B.added).forEach((r) => {
+      const k = rowKey(r);
+      if (dead.has(k) || seen.has(k)) return;
+      seen.add(k); added.push(r); dead.delete(k);
+    });
+    out.added = added;
+    out.deleted = Array.from(dead);
+    return out;
+  }
+
+  function patchSize(p) {
+    const x = normPatch(p);
+    return Object.keys(x.keys).length + x.added.length + x.deleted.length;
+  }
+
+  function mergedBase() { return applyPatch(baseRows(), shared); }
+  function hasDraft() { return patchSize(draft) > 0; }
+
+  function readStoredShared() {
+    try {
+      const j = JSON.parse(localStorage.getItem(K_SHARED) || 'null');
+      if (j && j.overrides) {
+        sharedMeta = { state: 'cached', updated: j.updated || '', error: '', at: j.at || '' };
+        return normPatch(j.overrides);
+      }
+    } catch (e) {}
+    return emptyPatch();
+  }
+  function readStoredDraft() {
+    try {
+      const j = JSON.parse(localStorage.getItem(K_DRAFT) || 'null');
+      if (j) return normPatch(j.patch || j);
+    } catch (e) {}
+    return emptyPatch();
+  }
+  function persistShared() {
+    try {
+      localStorage.setItem(K_SHARED, JSON.stringify({ overrides: shared, updated: sharedMeta.updated || '', at: sharedMeta.at || '' }));
+    } catch (e) {}
+  }
+  function persistDraft() {
+    try {
+      if (patchSize(draft)) localStorage.setItem(K_DRAFT, JSON.stringify({ patch: draft }));
+      else localStorage.removeItem(K_DRAFT);
+    } catch (e) { setStatus('저장 공간이 부족해 이번 실행에만 적용합니다', 'err'); }
+  }
+
+  function loadData() {
+    baseRows();
+    shared = readStoredShared();
+    draft = readStoredDraft();
+    // 예전 버전(기기 전체 주소표 저장)이 남아 있으면 내 수정분(draft)만 뽑아 옮긴다
+    try {
+      const old = JSON.parse(localStorage.getItem(K_DATA) || 'null');
+      if (!patchSize(draft) && old) {
+        let list = null;
+        if (old && old.data && Array.isArray(old.data.rows)) list = expandCompact(old.data);
+        else if (old && Array.isArray(old.rows)) list = old.rows;
+        if (list && list.length) { draft = computePatch(mergedBase(), normalizeRows(list)); persistDraft(); }
+        localStorage.removeItem(K_DATA);
+      }
+    } catch (e) {}
+    rebuildRows();
+    dataInfo = { source: 'base', savedAt: null, fileName: '' };
     renderDataMeta();
     buildTeamSelect();
   }
 
+  function rebuildRows() {
+    rows = applyPatch(mergedBase(), draft);
+    rebuildIndex(rows);
+  }
+
+  // 행 전체를 새로 받았을 때(CSV·JSON 불러오기) — 내 수정분(draft)만 다시 계산해 둔다
   function saveUserData(list, fileName) {
-    const savedAt = new Date().toISOString();
-    try {
-      localStorage.setItem(K_DATA, JSON.stringify({ v: 2, data: packRows(list), savedAt, fileName: fileName || dataInfo.fileName || '' }));
-    } catch (e) {
-      setStatus('저장 공간이 부족해 이번 실행에만 적용합니다', 'err');
-    }
-    rows = normalizeRows(list);
-    dataInfo = { source: 'user', savedAt, fileName: fileName || dataInfo.fileName || '' };
-    renderDataMeta(); buildTeamSelect();
+    const clean = normalizeRows(list);
+    rows = clean;
+    rebuildIndex(rows);
+    draft = computePatch(mergedBase(), rows);
+    persistDraft();
+    dataInfo = { source: 'user', savedAt: new Date().toISOString(), fileName: fileName || dataInfo.fileName || '' };
+    renderDataMeta(); buildTeamSelect(); renderAdminStatus();
+  }
+
+  function fmtStamp(iso) {
+    const t = iso ? new Date(iso) : null;
+    if (!t || isNaN(t.getTime())) return '';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`;
   }
 
   function renderDataMeta() {
-    const el = $('#dataMeta');
-    if (!el) return;
-    const t = dataInfo.savedAt ? new Date(dataInfo.savedAt) : null;
-    const stamp = t ? `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '';
+    const el2 = $('#dataMeta');
+    if (!el2) return;
     const ver = (BUILTIN.meta && BUILTIN.meta.version) ? BUILTIN.meta.version : '';
-    el.innerHTML = dataInfo.source === 'user'
-      ? `✏️ <b>내 주소표 ${rows.length.toLocaleString()}건</b>${dataInfo.fileName ? ' · ' + escapeHtml(dataInfo.fileName) : ''}<br>저장 ${stamp} · 이 기기에만 보관 · [⚙️ 주소·코스 관리]에서 수정`
-      : `🏣 <b>우편번호 ${rows.length.toLocaleString()}건</b> · 구로구·금천구 ${idx.roads.length.toLocaleString()}개 도로명<br>우정사업본부 우편번호 DB ${ver} 고시 · 팀·코스는 시연 초기값`;
+    const ds = patchSize(draft), ss = patchSize(shared);
+    const lines = [`🏣 <b>우편번호 ${rows.length.toLocaleString()}건</b> · 구로구·금천구 ${idx.roads.length.toLocaleString()}개 도로명 · 우정사업본부 DB ${ver} 고시`];
+    if (ss) lines.unshift(`☁️ <b>공용 배분표 ${ss.toLocaleString()}건 반영</b>${sharedMeta.updated ? ' · ' + fmtStamp(sharedMeta.updated) + ' 업데이트' : ''}`);
+    if (ds) lines.unshift(`✏️ <b>내 수정 ${ds.toLocaleString()}건</b> — 이 기기에만 적용 중 · [⚙️ 주소·코스 관리] → [☁️ 전체 사용자에게 반영]을 누르면 모두에게 적용됩니다`);
+    if (!ss && !ds) lines.push('팀·코스·담당자는 <b>시연 초기값</b>입니다. 관리자 수정은 모든 사용자에게 함께 적용됩니다');
+    el2.innerHTML = lines.join('<br>');
+  }
+
+  function renderAdminStatus() {
+    const box = $('#admStatus'), txt = $('#admStatusText');
+    if (!box || !txt) return;
+    const ds = patchSize(draft), ss = patchSize(shared);
+    const parts = [];
+    if (sharedMeta.state === 'live') parts.push(`☁️ 공용 배분표 최신 (${fmtStamp(sharedMeta.updated) || '업데이트 시각 없음'}) · 반영 ${ss.toLocaleString()}건`);
+    else if (sharedMeta.state === 'cached') parts.push(`☁️공용 배분표 ${ss.toLocaleString()}건 (기기에 저장된 사본${sharedMeta.at ? ' · ' + fmtStamp(sharedMeta.at) : ''})`);
+    else if (sharedMeta.state === 'error') parts.push(`⚠ 공용 배분표를 불러오지 못했습니다 — 지금은 기기 사본으로 안내합니다`);
+    else if (sharedMeta.state === 'saved') parts.push(`✅ 저장됨 — ${fmtStamp(sharedMeta.updated)} · 모든 사용자에게 반영 ${ss.toLocaleString()}건`);
+    else parts.push('공용 배분표 없음 — 지금은 내장 기본값입니다');
+    if (ds) parts.push(`✏️ 내 수정 ${ds.toLocaleString()}건 (아직 전체 반영 전)`);
+    txt.textContent = parts.join(' · ');
+    box.className = 'adm-status' + (sharedMeta.state === 'error' ? ' err' : ds ? ' warn' : ' on');
   }
 
   function escapeHtml(s) {
@@ -696,10 +884,17 @@
     while (el.log.children.length > 12) el.log.lastElementChild.remove();
 
     if (!extra.noBeep) beep('ok');
-    const spoke = speak(text, { force: !!extra.forceVoice });
+    // 새 편지(다른 주소)는 쿨다운과 상관없이 바로 안내하고,
+    // 같은 편지를 들고 있는 동안은 같은 주소를 다시 읽지 않는다.
+    const rk = rowKey(row);
+    const repeat = (rk === lastAnnouncedRowKey) && !extra.forceVoice;
+    if (!repeat) { lastAnnouncedRowKey = rk; lastAnnouncedAt = Date.now(); }
+    const spoke = repeat ? false : speak(text, { force: true });
     if (!spoke && !settings.voice) setStatus('음성 안내가 꺼져 있습니다');
     return text;
   }
+
+  let lastAnnouncedRowKey = '', lastAnnouncedAt = 0;
 
   function escapeHtmlSafe(s) { return escapeHtml(s); }
 
@@ -722,6 +917,25 @@
   // ── 이미지 캡처·전처리 ───────────────────────────────────
   const cam = { wrap: $('#camwrap'), video: $('#video'), still: $('#still'), guide: $('#guide'), stream: null, on: false };
   let source = { type: 'none', el: null, name: '' };
+  let testFrame = null;                 // 검증용 가짜 카메라 프레임(테스트에서만 씀)
+
+  // 미리보기 위 상태 배지 — 작업자가 한 눈에 현재 상태를 본다
+  const CAM_STATE = {
+    off: ['카메라 꺼짐 — [📷 카메라 켜기]를 누르세요', 'off'],
+    ready: ['🟢 카메라 대기 중 — 편지를 비춰 주세요', 'ready'],
+    move: ['👀 새 편지 감지 — 잠시 그대로…', 'move'],
+    scan: ['🔍 판독 중…', 'scan'],
+    done: ['✅ 안내 완료 — 다음 편지를 비춰 주세요', 'done'],
+    miss: ['❓ 주소를 찾지 못했어요 — 다시 비춰 주세요', 'miss'],
+    paused: ['⏸ 자동 판독 멈춤 — [🔁 자동 판독]으로 다시 시작', 'off']
+  };
+  function camState(kind) {
+    const v = CAM_STATE[kind] || CAM_STATE.off;
+    const box = $('#camState'), t = $('#camStateText');
+    if (!box) return;
+    box.dataset.k = v[1];
+    if (t) t.textContent = v[0];
+  }
 
   let camToken = 0;
   async function startCamera() {
@@ -747,10 +961,14 @@
       await cam.video.play().catch(() => {});
       cam.on = true;
       source = { type: 'camera', el: cam.video, name: '카메라' };
-      setStatus('주소 부분을 안내선 안에 맞추고 <b>지금 바로 판독</b>을 누르세요');
+      camState('ready');
+      setStatus('카메라를 켰습니다 — 편지를 비추면 바로 안내합니다');
+      // 카메라를 열면 자동 연속 판독을 기본으로 켠다(사용자가 끈 경우만 제외)
+      if (settings.autoScan !== false) setAutoScan(true);
       return true;
     } catch (e) {
       cam.on = false;
+      camState('off');
       setStatus('카메라를 열 수 없습니다 (' + (e && e.name ? e.name : '오류') + ') — 사진 파일이나 샘플 봉투로 시험해 보세요.', 'err');
       return false;
     }
@@ -758,17 +976,19 @@
 
   function stopCamera() {
     camToken++;
+    setAutoScan(false, { keepPref: true });
     hideRecBox();
     if (cam.stream) { cam.stream.getTracks().forEach((t) => t.stop()); cam.stream = null; }
     cam.on = false;
     cam.video.hidden = true;
+    camState('off');
     if (source.type === 'camera') source = { type: 'none', el: null, name: '' };
   }
 
   function showImage(src, name) {
     stopCamera();
     hideRecBox();
-    setAutoScan(false);
+    setAutoScan(false, { keepPref: true });
     cam.still.src = src;
     cam.still.hidden = false;
     cam.wrap.classList.add('ready', 'showstill');
@@ -841,6 +1061,13 @@
 
   // 카메라·사진의 '전체 화면'을 그대로 넘긴다 — 받는 사람 주소 영역은 OCR 뒤에 스스로 찾는다
   function grab() {
+    if (testFrame && testFrame.naturalWidth) {
+      const im = testFrame, sw = im.naturalWidth, sh = im.naturalHeight;
+      return {
+        canvas: makeCanvas(im, 0, 0, sw, sh, 1400), source: '카메라(테스트 프레임)',
+        kind: 'image', el: im, sx: 0, sy: 0, sw, sh
+      };
+    }
     if (source.type === 'camera' && cam.video.videoWidth) {
       const v = cam.video, sw = v.videoWidth, sh = v.videoHeight;
       return {
@@ -929,7 +1156,10 @@
     ocrBusy = true;
     const myToken = ++scanToken;
     const t0 = performance.now();
+    watch.lastScanAt = Date.now();
+    if (window.__ps) window.__ps.lastScanStartAt = watch.lastScanAt;
     $('#btnScan').classList.add('busy');
+    if (cam.on || testFrame) camState('scan');
     try {
       setStatus('판독 중… 0%', 'busy');
       const data = await recognize(shot.canvas);
@@ -967,17 +1197,20 @@
       el.raw.textContent = raw || '—';
       if (!match) {
         renderFail('주소를 찾지 못했습니다', raw);
+        if (cam.on || testFrame) camState('miss');
         setStatus('주소를 찾지 못했어요 — 봉투 전체가 보이게, 밝게 비춰 주세요', 'err');
         return;
       }
       const conf = Math.round(usedData.confidence || 0);
       const scoreText = `${match.type === 'road' ? '도로명+번호' : match.type === 'jibun' ? '동+번지' : match.type === 'road-near' ? '도로명(범위 밖 근사)' : '동/도로명만'} · 확신 ${Math.round(Math.min(100, match.score))}점 · OCR 신뢰 ${conf}% · ${ms}ms${refined ? ' · 수취인 영역 2차 판독' : ''}`;
       const text = renderResult(match, { address: match.label, scoreText, raw });
+      if (cam.on || testFrame) camState('done');
       setStatus(`판독 완료 (${ms}ms) — ${escapeHtml(text)}`);
     } catch (e) {
       console.error(e);
       const msg = (e && e.message) ? e.message : String(e);
       hideRecBox();
+      if (cam.on || testFrame) camState('miss');
       renderFail('판독 중 문제가 생겼습니다', msg);
       setStatus('판독 실패: ' + escapeHtml(msg.slice(0, 90)), 'err');
     } finally {
@@ -1000,26 +1233,112 @@
     } catch (e) { /* 미지원·거부 시 무시 */ }
   }
 
-  // ── 자동 스캔 ───────────────────────────────────────────
+  // ── 자동 연속 판독 (프레임 변화·안정화 감지) ────────────────
+  //  카메라는 계속 켜 두고, 0.32초마다 작은 화면(48×36)으로 밝기를 비교한다.
+  //  · 화면이 바뀌면(새 편지가 들어와 움직임) → 움직임 멈추는 순간 바로 판독 → 즉시 음성 안내
+  //  · 변화가 없으면 [지금 바로 판독] / 설정의 자동 간격(기본 4초)을 보조로 둔다
+  const watch = {
+    timer: null, cv: null, ctx: null, prev: null, moving: false, stable: 0,
+    lastScanAt: 0, ticks: 0, moves: 0, interval: 320
+  };
+  const MOV_DIFF = 4.5;     // 이만큼 밝기가 바뀌면 '새 편지가 들어옴'
+  const STILL_DIFF = 2.0;   // 이 아래로 조용해지면 '자리 잡았다'
+
+  function watchEl() {
+    if (testFrame && testFrame.naturalWidth) return testFrame;
+    if (source.type === 'camera' && cam.on && cam.video.videoWidth) return cam.video;
+    if (source.type === 'image' && cam.still.naturalWidth) return cam.still;
+    return null;
+  }
+
+  function frameDiff() {
+    const el2 = watchEl();
+    if (!el2) return null;
+    if (!watch.cv) {
+      watch.cv = document.createElement('canvas');
+      watch.cv.width = 48; watch.cv.height = 36;
+      watch.ctx = watch.cv.getContext('2d', { willReadFrequently: true });
+    }
+    try { watch.ctx.drawImage(el2, 0, 0, watch.cv.width, watch.cv.height); } catch (e) { return null; }
+    let d;
+    try { d = watch.ctx.getImageData(0, 0, watch.cv.width, watch.cv.height).data; } catch (e) { return null; }
+    const n = watch.cv.width * watch.cv.height;
+    const g = new Uint8ClampedArray(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = (d[p] * 3 + d[p + 1] * 4 + d[p + 2]) >> 3;
+    let diff = 0;
+    if (watch.prev && watch.prev.length === n) {
+      let s = 0;
+      for (let i = 0; i < n; i++) s += Math.abs(g[i] - watch.prev[i]);
+      diff = s / n;
+    }
+    watch.prev = g;
+    return diff;
+  }
+
+  function watchTick() {
+    if (!autoTimer) return;
+    watch.ticks++;
+    if (ocrBusy) return;                        // 판독 중에는 화면만 비교하고 쉰다
+    const diff = frameDiff();
+    if (diff == null) return;
+    if (diff >= MOV_DIFF) {
+      if (!watch.moving) {
+        watch.moves++;
+        lastAnnouncedRowKey = '';            // 새 장면 — 같은 주소라도 다시 안내한다
+        camState('move');
+        setStatus('새 편지를 감지했습니다 — 잠시 그대로…', 'busy');
+      }
+      watch.moving = true;
+      watch.stable = 0;
+      return;
+    }
+    if (watch.moving) {
+      if (diff <= STILL_DIFF) {
+        watch.stable++;
+        if (watch.stable >= 1) { watch.moving = false; watch.stable = 0; kickScan('변화 감지'); }
+      } else {
+        watch.stable = 0;
+      }
+      return;
+    }
+    // 변화가 없어도 오래 막혀 있으면 한 번씩 다시 시도(편지가 처음부터 놓여 있는 경우)
+    const gap = Date.now() - (watch.lastScanAt || 0);
+    if (gap > Math.max(2500, (Number(settings.interval) || 4000))) kickScan('정기');
+  }
+
+  function kickScan(why) {
+    if (ocrBusy || !autoTimer) return false;
+    doScan('watch' + (why ? ':' + why : ''));
+    return true;
+  }
+
   let autoTimer = null;
-  function setAutoScan(on) {
+  function autoOn() { return !!autoTimer; }
+  function setAutoScan(on, opts) {
+    opts = opts || {};
+    const persist = !opts.keepPref;
     if (on) {
       if (!source.type || source.type === 'none') {
         setStatus('먼저 카메라를 켜거나 샘플 봉투를 골라 주세요', 'err');
         return;
       }
+      if (persist) { settings.autoScan = true; saveSettings(); }
       if (autoTimer) return;
-      autoTimer = setInterval(() => { if (!ocrBusy) doScan('auto'); }, Number(settings.interval) || 4000);
-      $('#btnAuto').textContent = '⏸ 자동 스캔 켜짐';
+      watch.prev = null; watch.moving = false; watch.stable = 0;
+      autoTimer = setInterval(watchTick, watch.interval);
+      $('#btnAuto').textContent = '⏸ 자동 판독 켜짐';
       $('#btnAuto').classList.add('on');
       keepAwake(true);
+      if (!cam.on) camState('ready');
       doScan('auto');
     } else {
+      if (persist) { settings.autoScan = false; saveSettings(); }
       if (autoTimer) clearInterval(autoTimer);
       autoTimer = null;
       keepAwake(false);
-      $('#btnAuto').textContent = '🔁 자동 스캔 끔';
+      $('#btnAuto').textContent = '🔁 자동 판독 끔';
       $('#btnAuto').classList.remove('on');
+      if (cam.on) camState(opts.keepPref ? 'off' : 'paused');
     }
   }
 
@@ -1282,9 +1601,13 @@
       setStatus('샘플 CSV 양식을 내려받았습니다');
     });
     $('#btnReset').addEventListener('click', () => {
-      try { localStorage.removeItem(K_DATA); } catch (e) {}
-      loadData();
-      setStatus('샘플 배분표로 되돌렸습니다');
+      draft = emptyPatch();
+      persistDraft();
+      rebuildRows();
+      buildTeamSelect();
+      renderDataMeta();
+      renderAdminStatus();
+      setStatus('내 수정분을 지우고 공용 배분표(없으면 기본 우편번호 DB)로 돌렸습니다');
     });
     $('#btnManual').addEventListener('click', runManual);
     $('#manualAddr').addEventListener('keydown', (e) => { if (e.key === 'Enter') runManual(); });
@@ -1310,8 +1633,54 @@
   // ── 주소·코스 관리 페이지 ────────────────────────────────
   const adm = {
     open: false, view: [], rowH: 46, editIndex: -1, editRow: null,
-    filter: { q: '', team: '', gu: '', course: '', name: '', zip: '' }
+    filter: { q: '', dong: '', team: '', gu: '', course: '', name: '', zip: '' }
   };
+
+  // ── 관리자 잠금 (비밀번호) ────────────────────
+  function isAdminAuthed() {
+    try { return sessionStorage.getItem(K_ADMIN) === 'ok'; } catch (e) { return false; }
+  }
+  function setAdminAuthed(v) {
+    try { v ? sessionStorage.setItem(K_ADMIN, 'ok') : sessionStorage.removeItem(K_ADMIN); } catch (e) {}
+  }
+  function openPwModal() {
+    const m = $('#pwModal');
+    if (!m) return;
+    $('#pwInput').value = '';
+    $('#pwNote').innerHTML = '주소·코스 관리 페이지는 관리자만 열 수 있습니다.<br>판독기(4모드)와 📖 집배원 매뉴얼은 비밀번호 없이 그대로 쓰실 수 있습니다.';
+    $('#pwNote').className = 'mnote';
+    m.hidden = false;
+    setTimeout(() => { const i = $('#pwInput'); if (i) i.focus(); }, 60);
+  }
+  function closePwModal() { const m = $('#pwModal'); if (m) m.hidden = true; }
+  function tryAdminPw() {
+    const v = ($('#pwInput') || {}).value || '';
+    if (v === ADMIN_PW) {
+      setAdminAuthed(true);
+      closePwModal();
+      openAdmin();
+      return true;
+    }
+    const n = $('#pwNote');
+    if (n) {
+      n.innerHTML = v ? '❌ 비밀번호가 맞지 않습니다. 다시 입력해 주세요.' : '비밀번호를 입력해 주세요.';
+      n.className = 'mnote';
+      n.style.background = '#fdeceb';
+      n.style.borderColor = '#f0b6b2';
+    }
+    const i = $('#pwInput');
+    if (i) { i.value = ''; i.focus(); }
+    return false;
+  }
+  function requestAdmin() {
+    if (isAdminAuthed()) openAdmin();
+    else openPwModal();
+  }
+  function lockAdmin() {
+    setAdminAuthed(false);
+    if (adm.open) closeAdmin();
+    setStatus('🔒 관리 페이지를 잠정습니다 — 다시 열려면 비밀번호가 필요합니다');
+  }
 
   function admOpts(sel, values, allLabel) {
     if (!sel) return;
@@ -1324,10 +1693,11 @@
   function buildAdminSelects() {
     const uniq = (fn) => Array.from(new Set(rows.map(fn).filter(Boolean)));
     const teams = uniq((r) => r.team);
-    admOpts($('#admTeam'), teams, '팀 전체');
-    admOpts($('#admGu'), uniq((r) => r.gu).sort(), '집배구');
-    admOpts($('#admCourse'), uniq((r) => r.course).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)), '코스');
-    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '담당자');
+    admOpts($('#admDong'), uniq((r) => r.dong).sort((a, b) => a.localeCompare(b, 'ko')), '① 동 전체');
+    admOpts($('#admTeam'), teams, '② 팀 전체');
+    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '③ 담당자 전체');
+    admOpts($('#admGu'), uniq((r) => r.gu).sort(), '집배구 전체');
+    admOpts($('#admCourse'), uniq((r) => r.course).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)), '코스 전체');
     const dl = $('#teamList');
     if (dl) dl.innerHTML = teams.map((t) => `<option value="${escapeHtml(t)}"></option>`).join('');
   }
@@ -1337,6 +1707,7 @@
     const q = f.q.replace(/\s+/g, '');
     const out = [];
     rows.forEach((r, i) => {
+      if (f.dong && r.dong !== f.dong) return;
       if (f.team && r.team !== f.team) return;
       if (f.gu && r.gu !== f.gu) return;
       if (f.course && r.course !== f.course) return;
@@ -1385,14 +1756,140 @@
     document.body.classList.add('admin-open');
     buildAdminSelects();
     applyFilter();
+    renderAdminStatus();
     window.scrollTo(0, 0);
+    syncShared(false);
   }
   function closeAdmin() {
     adm.open = false;
     $('#adminView').hidden = true;
     document.body.classList.remove('admin-open');
     window.scrollTo(0, 0);
-    setStatus('판독기로 돌아왔습니다' + (dataInfo.source === 'user' ? ' — 고친 주소표로 안내합니다' : ''));
+    setStatus('판독기로 돌아왔습니다' + (hasDraft() ? ' — 내 수정분으로 안내합니다' : ' — 공용 배분표로 안내합니다'));
+  }
+
+  // ── 공용 배분표 동기화 (overrides.json) ────────────────────
+  //   읽기: 중계 서버(GitHub Contents API) → 없으면 같은 사이트의 data/overrides.json
+  //   쓰기: 관리자 비밀번호를 보내면 중계 서버가 저장소에 커밋 → Pages가 곧 같은 파일을 내려준다
+  function ovEqual(a, b) { return JSON.stringify(normPatch(a)) === JSON.stringify(normPatch(b)); }
+
+  function normOverrides(j) {
+    if (!j || typeof j !== 'object') return null;
+    const src = (j.overrides && typeof j.overrides === 'object') ? j.overrides : j;
+    if (!src.keys && !src.added && !src.deleted) return null;
+    return {
+      patch: normPatch(src),
+      updated: String(src.updated || j.updated || '')
+    };
+  }
+
+  async function fetchShared() {
+    if (window.__PS_NO_SYNC__) return { ok: false, skipped: true };
+    const urls = [
+      RELAY_URL + '?dir=' + encodeURIComponent(OV_DIR) + '&t=' + Date.now(),
+      OV_LOCAL + '?t=' + Date.now()
+    ];
+    let err = null;
+    for (const u of urls) {
+      try {
+        const r = await fetch(u, { cache: 'no-store', credentials: 'omit' });
+        if (!r.ok) { err = 'HTTP ' + r.status; continue; }
+        const j = await r.json();
+        if (j && j.ok === false) { err = String(j.error || '서버 응답 오류'); continue; }
+        if (j && j.ok === true && j.overrides === null) return { ok: true, patch: emptyPatch(), updated: '', empty: true, from: u };
+        const n = normOverrides(j);
+        if (n) return { ok: true, patch: n.patch, updated: n.updated, from: u };
+        err = '배분표 형식이 아닙니다';
+      } catch (e) { err = String((e && e.message) || e); }
+    }
+    return { ok: false, error: err || '연결하지 못했습니다' };
+  }
+
+  async function syncShared(manual) {
+    if (manual) admNote('최신 배분표를 불러오는 중…');
+    const r = await fetchShared();
+    if (!r.ok) {
+      if (r.skipped) return false;
+      sharedMeta = Object.assign({}, sharedMeta, { state: sharedMeta.state === 'cached' ? 'cached' : 'error', error: r.error });
+      renderAdminStatus();
+      if (manual) admNote('공용 배분표를 불러오지 못했습니다: ' + escapeHtml(r.error || ''));
+      return false;
+    }
+    const changed = !ovEqual(shared, r.patch);
+    shared = r.patch;
+    sharedMeta = { state: 'live', updated: r.updated || '', error: '', at: new Date().toISOString() };
+    persistShared();
+    rebuildRows();
+    buildTeamSelect();
+    buildAdminSelects();
+    applyFilter();
+    renderDataMeta();
+    renderAdminStatus();
+    refreshReaderAfterEdit();
+    if (manual) admNote(changed
+      ? `🔄 최신 공용 배분표 ${patchSize(shared).toLocaleString()}건을 받았습니다`
+      : '🔄 이미 최신입니다 — 바뀐 내용이 없습니다');
+    return changed;
+  }
+
+  async function pushShared() {
+    const merged = mergePatches(shared, draft);
+    if (!patchSize(merged) && !patchSize(shared)) {
+      admNote('반영할 수정 내용이 없습니다 — 먼저 행을 고쳐 주세요');
+      return false;
+    }
+    if (window.__PS_NO_SYNC__) { admNote('검증 모드라 서버에 보내지 않았습니다'); return false; }
+    admNote('☁️ 전체 사용자에게 반영하는 중…');
+    try {
+      const body = JSON.stringify({
+        dir: OV_DIR, action: 'overrides', token: ADMIN_PW,
+        overrides: Object.assign({}, merged, {
+          format: 'guro-post-scanner-overrides', version: 1,
+          updated: new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+        })
+      });
+      const r = await fetch(RELAY_URL, {
+        method: 'POST', cache: 'no-store', credentials: 'omit',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body
+      });
+      const j = await r.json();
+      if (!j || j.ok !== true) {
+        admNote('반영하지 못했습니다: ' + escapeHtml(String((j && j.error) || '서버 응답 오류')));
+        return false;
+      }
+      shared = normPatch(merged);
+      draft = emptyPatch();
+      persistDraft();
+      sharedMeta = { state: 'saved', updated: String(j.updated || merged.updated || ''), error: '', at: new Date().toISOString() };
+      persistShared();
+      rebuildRows();
+      buildTeamSelect();
+      buildAdminSelects();
+      applyFilter();
+      renderDataMeta();
+      renderAdminStatus();
+      refreshReaderAfterEdit();
+      admNote(`✅ 전체 사용자에게 반영했습니다 — ${patchSize(shared).toLocaleString()}건 저장`);
+      return true;
+    } catch (e) {
+      admNote('반영하지 못했습니다: ' + escapeHtml(String((e && e.message) || e)));
+      return false;
+    }
+  }
+
+  function discardDraft() {
+    if (!hasDraft()) { admNote('되돌릴 내 수정이 없습니다'); return; }
+    const n = patchSize(draft);
+    draft = emptyPatch();
+    persistDraft();
+    rebuildRows();
+    buildTeamSelect();
+    buildAdminSelects();
+    applyFilter();
+    renderDataMeta();
+    renderAdminStatus();
+    refreshReaderAfterEdit();
+    admNote(`↺ 내 수정 ${n.toLocaleString()}건을 되돌렸습니다 (공용 배분표대로)`);
   }
 
   function fillEditor(r) {
@@ -1487,14 +1984,21 @@
     saveUserData(list, dataInfo.fileName || '');
     buildAdminSelects();
     applyFilter();
-    admNote(note || '저장했습니다');
+    renderAdminStatus();
+    admNote((note || '저장했습니다') + ' · [☁️ 전체 사용자에게 반영(저장)]을 누르면 모든 사용자에게 적용됩니다');
     refreshReaderAfterEdit();
   }
 
   function admNote(msg) {
-    const el2 = $('#admSaved');
-    if (el2) el2.textContent = msg;
     setStatus(msg);
+    const st = $('#admStatusText');
+    if (st) {
+      st.textContent = msg;
+      const box = $('#admStatus');
+      if (box) box.className = 'adm-status warn';
+      clearTimeout(admNote._t);
+      admNote._t = setTimeout(() => { if (adm.open) renderAdminStatus(); }, 6000);
+    }
   }
 
   // 고친 주소표를 판독기에 바로 반영 — 마지막 판독 주소를 다시 대조해 안내를 갱신한다
@@ -1510,8 +2014,17 @@
   }
 
   function bindAdmin() {
-    $('#btnAdmin').addEventListener('click', openAdmin);
+    $('#btnAdmin').addEventListener('click', requestAdmin);
     $('#admBack').addEventListener('click', closeAdmin);
+    $('#admLock').addEventListener('click', lockAdmin);
+    $('#pwOk').addEventListener('click', tryAdminPw);
+    $('#pwCancel').addEventListener('click', closePwModal);
+    $('#pwClose').addEventListener('click', closePwModal);
+    $('#pwInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryAdminPw(); });
+    $('#pwModal').addEventListener('click', (e) => { if (e.target.id === 'pwModal') closePwModal(); });
+    $('#admSync').addEventListener('click', () => syncShared(true));
+    $('#admPush').addEventListener('click', () => pushShared());
+    $('#admDiscard').addEventListener('click', discardDraft);
     $('#admWrap').addEventListener('scroll', () => {
       if (admTick) return;
       admTick = requestAnimationFrame(() => { admTick = null; renderAdmin(); });
@@ -1532,13 +2045,13 @@
       e.target.value = v;
       adm.filter.zip = v; applyFilter();
     });
-    [['#admTeam', 'team'], ['#admGu', 'gu'], ['#admCourse', 'course'], ['#admName', 'name']].forEach((p) => {
+    [['#admDong', 'dong'], ['#admTeam', 'team'], ['#admGu', 'gu'], ['#admCourse', 'course'], ['#admName', 'name']].forEach((p) => {
       $(p[0]).addEventListener('change', (e) => { adm.filter[p[1]] = e.target.value; applyFilter(); });
     });
     $('#admResetFilter').addEventListener('click', () => {
-      adm.filter = { q: '', team: '', gu: '', course: '', name: '', zip: '' };
+      adm.filter = { q: '', dong: '', team: '', gu: '', course: '', name: '', zip: '' };
       $('#admQ').value = ''; $('#admZip').value = '';
-      ['#admTeam', '#admGu', '#admCourse', '#admName'].forEach((s) => { $(s).value = ''; });
+      ['#admDong', '#admTeam', '#admGu', '#admCourse', '#admName'].forEach((s) => { $(s).value = ''; });
       applyFilter();
     });
 
@@ -1589,15 +2102,19 @@
       e.target.value = '';
     });
     $('#admRestore').addEventListener('click', () => {
-      try { localStorage.removeItem(K_DATA); } catch (e) {}
-      loadData();
+      // 내가 기기에서 고친 수정분(draft)만 지운다. 이미 모두에게 반영된 공용 배분표는 그대로 둔다.
+      draft = emptyPatch();
+      persistDraft();
+      rebuildRows();
       buildAdminSelects();
-      adm.filter = { q: '', team: '', gu: '', course: '', name: '', zip: '' };
+      adm.filter = { q: '', dong: '', team: '', gu: '', course: '', name: '', zip: '' };
       ['#admQ', '#admZip'].forEach((s) => { $(s).value = ''; });
-      ['#admTeam', '#admGu', '#admCourse', '#admName'].forEach((s) => { $(s).value = ''; });
+      ['#admDong', '#admTeam', '#admGu', '#admCourse', '#admName'].forEach((s) => { $(s).value = ''; });
       applyFilter();
+      renderDataMeta();
+      renderAdminStatus();
       refreshReaderAfterEdit();
-      admNote('기본 주소표(우정사업본부 우편번호 DB)로 되돌렸습니다');
+      admNote('내 수정분을 지우고 공용 배분표(없으면 기본 우편번호 DB)로 되돌렸습니다');
     });
   }
 
@@ -1611,7 +2128,7 @@
     Object.keys(map).forEach((k) => { const el2 = $(map[k]); if (el2) el2.hidden = (k !== inputMode); });
     if (inputMode !== 'image') {
       stopVoice();
-      setAutoScan(false);
+      setAutoScan(false, { keepPref: true });
       stopCamera();
     }
     if (inputMode === 'image') {
@@ -1899,6 +2416,8 @@
     clearResult();
     el.log.innerHTML = '<li data-placeholder="1"><span class="t">—</span><span>아직 기록이 없습니다</span></li>';
     setStatus('준비됨 — 카메라를 켜거나 아래 샘플 봉투를 눌러 보세요');
+    // 앱을 열 때 공용 배분표(관리자가 고친 배분)를 받아 온다
+    setTimeout(() => { syncShared(false); }, 80);
     if (settings.autoCam !== false) setTimeout(() => { if (source.type === 'none' && !cam.on) startCamera(); }, 600);
     if (location.protocol === 'file:') {
       setStatus('파일로 직접 열면 인식 엔진을 읽지 못합니다. 배포 주소로 열어 주세요.', 'err');
@@ -1921,6 +2440,32 @@
       return best;
     },
     openAdmin, closeAdmin, applyFilter,
+    requestAdmin, openPwModal, tryAdminPw, lockAdmin, isAdminAuthed: () => isAdminAuthed(),
+    setAdminPw: (v) => { const i = $('#pwInput'); if (i) i.value = v; return tryAdminPw(); },
+    syncShared, pushShared, discardDraft,
+    shared: () => normPatch(shared),
+    draft: () => normPatch(draft),
+    sharedMeta: () => Object.assign({}, sharedMeta),
+    patchSize,
+    async waitSync() { await syncShared(false); return patchSize(shared); },
+    // 카메라 연속 판독 검증용
+    camInfo: () => ({
+      on: cam.on, hidden: cam.video.hidden,
+      live: !!(cam.stream && cam.stream.getVideoTracks().some((t) => t.readyState === 'live')),
+      auto: !!autoTimer, state: ($('#camState') || {}).dataset ? $('#camState').dataset.k : '',
+      stateText: $('#camStateText') ? $('#camStateText').textContent : ''
+    }),
+    watchInfo: () => ({ ticks: watch.ticks, moves: watch.moves, moving: watch.moving, interval: watch.interval }),
+    setTestFrame(src) {
+      return new Promise((res) => {
+        const im = new Image();
+        im.onload = () => { testFrame = im; res({ ok: true, w: im.naturalWidth, h: im.naturalHeight }); };
+        im.onerror = () => res({ ok: false });
+        im.src = src;
+      });
+    },
+    clearTestFrame() { testFrame = null; watch.prev = null; },
+    camState,
     setInputMode, inputMode: () => inputMode,
     runTextInput, normalizeSpoken,
     openManual, closeManual, selectManTab, applyManSearch, manTab: () => manTab,

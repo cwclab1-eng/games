@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d3b66">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://raw.githubusercontent.com;">
 <title>서울구로우체국 우편물 주소 판독기</title>
 <style>
 :root{
@@ -82,6 +82,16 @@ h1,h2,h3,p{margin:0}
   font-size:12.5px;padding:7px 10px;border-radius:9px;text-align:center;backdrop-filter:blur(2px)}
 .camstatus.busy{background:rgba(13,59,102,.9)}
 .camstatus.err{background:rgba(140,30,40,.9)}
+/* 미리보기 위 현재 상태 배지 */
+.camstate{position:absolute;left:8px;right:8px;top:8px;background:rgba(10,22,34,.8);color:#eaf4ff;
+  font-size:12.5px;font-weight:800;padding:7px 10px;border-radius:10px;text-align:center;
+  letter-spacing:-.2px;border:1.5px solid rgba(255,255,255,.2);backdrop-filter:blur(2px);transition:.15s;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.camstate[data-k="ready"]{background:rgba(14,92,58,.9);border-color:#5ee2a0}
+.camstate[data-k="move"]{background:rgba(122,78,8,.92);border-color:#ffca6a;color:#fff6e3}
+.camstate[data-k="scan"]{background:rgba(13,59,102,.94);border-color:#7fb4e6}
+.camstate[data-k="done"]{background:rgba(14,92,58,.95);border-color:#5ee2a0;color:#eafff4}
+.camstate[data-k="miss"]{background:rgba(140,30,40,.92);border-color:#f09a9a}
 
 /* big result */
 .bigcard{margin:9px 12px 0;background:var(--card);border-radius:var(--r);border:1.5px solid var(--line);
@@ -328,6 +338,13 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   .vbox{margin:10px 14px 0}
 }
 .btn.danger{color:#a3232c;border-color:#f0c2c5;background:#fff5f5}
+.adm-flabel{font-size:11.5px;font-weight:800;color:var(--navy);letter-spacing:-.2px}
+.adm-status{padding:7px 10px;border-radius:9px;background:#f3f7fc;border:1px solid #dde8f4;font-size:11.5px;line-height:1.5;color:var(--ink2);font-weight:600}
+.adm-status b{color:var(--navy)}
+.adm-status.on{background:var(--green-soft);border-color:#b9e2cd;color:#0f5f3c}
+.adm-status.warn{background:var(--orange-soft);border-color:#f0cfae;color:#8d4a08}
+.adm-status.err{background:var(--red-soft);border-color:#f0b6b2;color:#8d1f26}
+.adm-tools .btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;flex:1 1 100%}
 .adm-listwrap{position:relative;overflow-y:auto;height:calc(100vh - 330px);min-height:280px;background:#fff;
   -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .adm-spacer{position:relative;width:100%}
@@ -379,7 +396,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
       <p>서울구로우체국 집배실 · 음성 안내 시제품</p>
     </div>
   </div>
-  <div class="lock"><span class="dot"></span>외부 전송 0 · 기기 안에서만 자체 판독</div>
+  <div class="lock"><span class="dot"></span>사진·주소 외부 전송 0 · 기기 안 판독 (배분표만 공유)</div>
   <div class="hdbtns">
     <button class="adminbtn" id="btnMan">📖 집배원 매뉴얼</button>
     <button class="adminbtn" id="btnAdmin">⚙️ 주소·코스 관리</button>
@@ -438,6 +455,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     </div>
     <div class="guide" id="guide"><span>봉투 전체 — 받는 사람 주소 자동 판별</span></div>
     <div class="recbox" id="recBox" hidden><span>수취인 영역</span></div>
+    <div class="camstate" id="camState" data-k="off"><span id="camStateText">카메라 꺼짐 — [📷 카메라 켜기]를 누르세요</span></div>
     <div class="camstatus" id="camStatus">준비됨 — 아래 <b>지금 바로 판독</b>을 누르세요</div>
   </div>
 </div>
@@ -464,9 +482,14 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <div class="btns">
   <button class="btn primary" id="btnScan">🔍 지금 바로 판독 <span class="k">1장</span></button>
 </div>
+<div class="againrow" style="margin-top:6px">
+  <div class="hint" style="padding:0 2px;text-align:center">
+    카메라를 켜면 <b>자동 연속 판독</b>이 저절로 켜집니다 — 편지를 바꿔 비추면 바로 읽어 안내합니다.
+  </div>
+</div>
 <div class="btns two">
   <button class="btn" id="btnCamera">📷 카메라 켜기</button>
-  <button class="btn" id="btnAuto">🔁 자동 스캔 끔</button>
+  <button class="btn" id="btnAuto">🔁 자동 판독 끔</button>
 </div>
 <div class="btns two">
   <button class="btn" id="btnFile">🖼 사진 파일로 판독</button>
@@ -574,7 +597,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
       필수: <b>팀</b>, <b>도로명</b>(또는 도로명 주소 전체)<br>
       선택: 시작번호·끝번호·홀짝, 동, <b>우편번호</b>, 집배구, 코스, 담당자, 순로, 배달지<br>
       · <b>주소</b> 열에 "서울특별시 구로구 개봉로 45"처럼 전체 주소를 넣어도 도로명·번호를 자동으로 나눕니다.<br>
-      · 불러온 주소표는 <b>이 기기 브라우저에만</b> 저장되며 서버로 보내지 않습니다.
+      · 불러온 주소표는 <b>내 수정분</b>으로 잡히고, 관리 페이지의 <b>[☁️ 전체 사용자에게 반영(저장)]</b>을 눌러야 모든 사용자에게 적용됩니다.
     </div>
   </div>
 </details>
@@ -592,8 +615,9 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 </details>
 
 <div class="foot">
-  🔒 우편물 사진과 주소는 <b>외부 서버·AI API로 전송되지 않습니다.</b> 판독은 이 브라우저 안(WebAssembly)에서만 실행됩니다.<br>
-  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·코스·담당자는 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>에서 고쳐 주세요.
+  🔒 우편물 사진·주소·인식 글자는 <b>외부 서버·AI API로 전송되지 않습니다.</b> 판독은 이 브라우저 안(WebAssembly)에서만 실행됩니다.<br>
+  ☁️ 관리자가 수정한 <b>배분표(도로명·구간→팀·코스·담당자·순로, 개인정보 없음)</b>만 모두에게 같이 적용됩니다.<br>
+  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·코스·담당자는 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호)에서 고쳐 주세요.
 </div>
 
 </div><!-- /readerView -->
@@ -618,22 +642,30 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <div class="adm-head">
     <button class="btn small" id="admBack">← 판독기로</button>
     <b class="adm-title">⚙️ 주소·코스 관리</b>
-    <span class="adm-count" id="admCount"></span>
+    <button class="btn small" id="admLock" title="관리 페이지 잠그기">🔒 잠금</button>
   </div>
   <div class="adm-filters">
+    <div class="adm-flabel">① 동별 · ② 팀별 · ③ 개인(담당자)별 — 골라서 바로 불러옵니다</div>
+    <div class="adm-frow">
+      <select id="admDong"><option value="">① 동 전체</option></select>
+      <select id="admTeam"><option value="">② 팀 전체</option></select>
+      <select id="admName"><option value="">③ 담당자 전체</option></select>
+    </div>
+    <div class="adm-frow">
+      <select id="admGu"><option value="">집배구 전체</option></select>
+      <select id="admCourse"><option value="">코스 전체</option></select>
+      <input id="admZip" inputmode="numeric" maxlength="5" placeholder="우편번호 5자리">
+    </div>
     <input id="admQ" type="search" placeholder="도로명 · 동 · 배달지 · 담당자 검색">
     <div class="adm-frow">
-      <select id="admTeam"><option value="">팀 전체</option></select>
-      <select id="admGu"><option value="">집배구</option></select>
-      <select id="admCourse"><option value="">코스</option></select>
-      <select id="admName"><option value="">담당자</option></select>
-    </div>
-    <div class="adm-frow">
-      <input id="admZip" inputmode="numeric" maxlength="5" placeholder="우편번호 5자리">
       <button class="btn small" id="admResetFilter">필터 지우기</button>
+      <button class="btn small" id="admSync">🔄 최신 배분표 동기화</button>
     </div>
+    <div class="adm-status" id="admStatus"><span id="admStatusText">공용 배분표 불러오는 중…</span> · <b id="admCount"></b></div>
   </div>
   <div class="adm-tools">
+    <button class="btn small primary" id="admPush">☁️ 전체 사용자에게 반영(저장)</button>
+    <button class="btn small" id="admDiscard">↺ 내 수정 취소</button>
     <button class="btn small" id="admAdd">➕ 새 행 추가</button>
     <button class="btn small" id="admBulk">✏️ 필터된 행 일괄 변경</button>
     <button class="btn small" id="admExportCsv">⬇ CSV</button>
@@ -646,8 +678,23 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     <div class="adm-spacer" id="admSpacer"></div>
     <div class="adm-rows" id="admRows"></div>
   </div>
-  <div class="adm-hint">행을 누르면 수정 창이 열립니다. 고친 내용은 <b>이 기기에만</b> 저장되고 판독기에 <b>바로</b> 반영됩니다.</div>
+  <div class="adm-hint" id="admHint">행을 누르면 수정 창이 열립니다. 고친 내용은 이 기기에 <b>바로</b> 반영되고, <b>[☁️ 전체 사용자에게 반영(저장)]</b>을 누르면 모든 사용자에게 함께 적용됩니다.</div>
 </section>
+
+<!-- 관리자 비밀번호 창 -->
+<div class="modal" id="pwModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><b>🔐 관리자 확인</b><button class="x" id="pwClose">✕</button></div>
+    <div class="modal-body">
+      <label>비밀번호<input id="pwInput" type="password" autocomplete="off" inputmode="text" placeholder="관리자 비밀번호"></label>
+      <div class="mnote" id="pwNote">주소·코스 관리 페이지는 관리자만 열 수 있습니다.<br>판독기(4모드)와 📖 집배원 매뉴얼은 비밀번호 없이 그대로 쓰실 수 있습니다.</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn small" id="pwCancel">취소</button>
+      <button class="btn small primary" id="pwOk">열기</button>
+    </div>
+  </div>
+</div>
 
 <!-- 행 수정 창 -->
 <div class="modal" id="admModal" hidden>

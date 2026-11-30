@@ -1,22 +1,31 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Code.gs 전체 복사</title>
+<title>중계 서버 Code.gs 전체 복사</title>
 <style>
 body{font-family:system-ui,-apple-system,sans-serif;max-width:720px;margin:20px auto;padding:0 16px;background:#111;color:#eee}
 button{width:100%;padding:16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#f5b700;color:#111;cursor:pointer;margin-bottom:12px}
 .ok{background:#2ecc71;color:#111}
 pre{background:#1e1e1e;padding:12px;border-radius:10px;overflow:auto;font-size:12px;line-height:1.45;max-height:60vh;white-space:pre-wrap;word-break:break-all}
 </style></head><body>
-<h2>한판 맞고 중계 서버 (Code.gs)</h2>
+<h2>한판 중계 서버 (Code.gs · v28)</h2>
 <button id="btn" onclick="copyCode()">📋 Code.gs 전체 내용 복사하기</button>
-<p id="msg" style="color:#aaa;font-size:14px">버튼을 누르면 전체 코드가 복사됩니다. Apps Script의 Code.gs에 그대로 붙여넣어 주세요.</p>
+<p id="msg" style="color:#aaa;font-size:14px">버튼을 누르면 전체 코드가 복사됩니다. Apps Script의 Code.gs에 그대로 붙여넣어 주세요.<br>
+v28 — 우편물 판독기 배분표(post-scanner/data/overrides.json) 공유 + v27 맞고·7포커 목소리</p>
 <pre id="code">/**
- * 한판 맞고 — 🎙️ 목소리 공유 중계 서버 (Google Apps Script)
+ * 한 판 중계 서버 — 우편물 판독기 배분표 공유 + 한판 맞고·7포커 목소리 공유 (Google Apps Script)
  * =============================================================================
- * 정석호 님의 구글 계정(cwclab1@gmail.com)에서 무료로 돌리는 원클릭 업로드 중계.
- * 게임의 [🌐 GitHub에 공유하기] 버튼이 이 주소로 팩 JSON 을 POST 하면,
- * GitHub Contents API 로 `cwclab1-eng/games/matgo/voices/&lt;id&gt;.json` 을 저장하고
- * `matgo/voices/index.json` 목록에 항목을 더한다.
+ * 정석호 님의 구글 계정(cwclab1@gmail.com)에서 무료로 돌리는 원클릭 중계.
+ *
+ * 1) 목소리 공유 (v25~v27)
+ *    게임의 [🌐 GitHub에 공유하기] 버튼이 이 주소로 팩 JSON 을 POST 하면,
+ *    GitHub Contents API 로 `matgo/voices/&lt;id&gt;.json` · `poker7/voices/&lt;id&gt;.json` 을 저장하고
+ *    각 폴더의 `index.json` 목록에 항목을 더한다.
+ *
+ * 2) 우편물 판독기 배분표 공유 (v28)
+ *    판독기 관리 페이지의 [☁️ 전체 사용자에게 반영(저장)] 이 관리자 비밀번호와 함께
+ *    배분표 수정분(overrides)을 POST 하면 `post-scanner/data/overrides.json` 에 저장한다.
+ *    모든 사용자의 판독기는 앱을 열 때(또는 [🔄 최신 배분표 동기화]) GET 으로 이 파일을 받아
+ *    기본 9,940행 위에 덮어쓴다. 사진·주소·인식 글자는 이 서버로 오지 않는다.
  *
  * 배포 (5분)
  *   1) https://script.google.com  →  새 프로젝트  →  이 파일 내용을 모두 붙여넣기
@@ -26,6 +35,7 @@ pre{background:#1e1e1e;padding:12px;border-radius:10px;overflow:auto;font-size:1
  *        GH_REPO   = cwclab1-eng/games        (기본값과 같으면 생략 가능)
  *        GH_DIR    = matgo/voices             (기본값과 같으면 생략 가능)
  *        ALLOW_ORIGIN = *                     (특정 사이트만 허용하려면 주소를 적는다)
+ *        PS_ADMIN_TOKEN = koreapost160        (판독기 관리자 비밀번호 — 바꾸려면 여기만 고친다)
  *   3) 배포 → 새 배포 → 유형: 웹 앱
  *        실행 계정: 나  /  액세스: 모든 사용자
  *   4) 나온 웹 앱 URL(https://script.google.com/macros/s/…/exec)을
@@ -34,16 +44,34 @@ pre{background:#1e1e1e;padding:12px;border-radius:10px;overflow:auto;font-size:1
  *
  * ⚠️ 토큰은 절대 이 파일이나 저장소에 적지 않는다. Script Properties 에만 둔다.
  * ⚠️ Apps Script 는 응답 코드를 바꿀 수 없어 늘 200 을 돌려준다.
- *    그래서 실패는 본문의 {&quot;ok&quot;:false,&quot;error&quot;:&quot;…&quot;} 로 알린다 (게임이 이 값을 읽는다).
+ *    그래서 실패는 본문의 {&quot;ok&quot;:false,&quot;error&quot;:&quot;…&quot;} 로 알린다 (게임·판독기가 이 값을 읽는다).
  *
  * API (게임 → 중계)
  *   POST { packId, name, author, desc, consent:true, clips }  → 팩 저장 + index.json 갱신
  *   POST { action:&#x27;delete&#x27;, packId, author }                 → 내가 올린 팩 삭제 (v26)
+ *
+ * API (판독기 → 중계, v28)
+ *   GET  ?dir=post-scanner/data                              → {ok, overrides, updated}
+ *   POST { dir:&#x27;post-scanner/data&#x27;, action:&#x27;overrides&#x27;, token:&#x27;…&#x27;, overrides:{…} }
+ *        → post-scanner/data/overrides.json 저장
+ *
+ * v27 — 한 서버로 맞고·7포커 두 폴더를 쓴다.
+ *   POST { dir:&#x27;poker7/voices&#x27;, … } 또는 { game:&#x27;poker7&#x27;, … } / GET ?dir=poker7/voices
+ *   없으면 GH_DIR(기본 matgo/voices). 화이트리스트 밖은 기본 폴더로 되돌린다.
+ * v28 — post-scanner/data 폴더(배분표 overrides.json 하나)를 화이트리스트에 더한다.
  * =============================================================================
  */
 
 var DEFAULT_REPO = &#x27;cwclab1-eng/games&#x27;;
 var DEFAULT_DIR = &#x27;matgo/voices&#x27;;
+/* v27 — 한 중계로 맞고·7포커 두 폴더: 본문/쿼리에 dir:&#x27;poker7/voices&#x27; 또는 game:&#x27;poker7&#x27;.
+   없거나 화이트리스트 밖이면 기본 폴더(GH_DIR)로 — 남의 저장소 경로에 쓰지 않는다.
+   v28 — 우편물 판독기 배분표는 post-scanner/data/overrides.json 한 파일만 쓴다. */
+var KNOWN_DIRS = { matgo: &#x27;matgo/voices&#x27;, poker7: &#x27;poker7/voices&#x27;, &#x27;post-scanner&#x27;: &#x27;post-scanner/data&#x27;, &#x27;postscanner&#x27;: &#x27;post-scanner/data&#x27; };
+var PS_DIR = &#x27;post-scanner/data&#x27;;
+var PS_FILE = &#x27;overrides.json&#x27;;
+var PS_DEFAULT_TOKEN = &#x27;koreapost160&#x27;;
+var PS_MAX_BYTES = 600 * 1024;            // 배분표 수정분 상한 600KB
 var MAX_BYTES = 4 * 1024 * 1024;          // 팩 하나 상한 4MB
 var MAX_CLIPS = 60;
 var MAX_NAME = 24, MAX_AUTHOR = 20, MAX_DESC = 80;
@@ -52,11 +80,22 @@ var AUDIO_RE = /^data:audio\/(mpeg|mp3|wav|x-wav|webm|ogg|mp4|m4a|aac)(;[^,]*)?;
 function props_() { return PropertiesService.getScriptProperties(); }
 function repo_() { return props_().getProperty(&#x27;GH_REPO&#x27;) || DEFAULT_REPO; }
 function dir_() { return (props_().getProperty(&#x27;GH_DIR&#x27;) || DEFAULT_DIR).replace(/^\/+|\/+$/g, &#x27;&#x27;); }
+function pickDir_(want) {
+  var w = String(want == null ? &#x27;&#x27; : want).replace(/^\/+|\/+$/g, &#x27;&#x27;).toLowerCase().trim().slice(0, 40);
+  if (!w) return dir_();
+  if (KNOWN_DIRS[w]) return KNOWN_DIRS[w];
+  if (/^(matgo|poker7)\/voices$/.test(w)) return w;
+  if (w === PS_DIR) return PS_DIR;
+  return dir_();
+}
 function origin_() { return props_().getProperty(&#x27;ALLOW_ORIGIN&#x27;) || &#x27;*&#x27;; }
 function token_() {
   var t = props_().getProperty(&#x27;GH_TOKEN&#x27;) || props_().getProperty(&#x27;GITHUB_TOKEN&#x27;) || &#x27;&#x27;;
   if (!t) throw new Error(&#x27;GH_TOKEN(스크립트 속성)이 없습니다&#x27;);
   return t;
+}
+function psToken_() {
+  return props_().getProperty(&#x27;PS_ADMIN_TOKEN&#x27;) || PS_DEFAULT_TOKEN;
 }
 
 /* ---------------------------------------------------------------- 응답 */
@@ -71,8 +110,11 @@ function doOptions() { return out_({ ok: true }); }
 
 function doGet(e) {
   try {
-    var idx = ghGet_(dir_() + &#x27;/index.json&#x27;);
-    return out_({ ok: true, index: idx ? idx.json : null, repo: repo_(), dir: dir_() });
+    var p = (e &amp;&amp; e.parameter) || {};
+    var d = pickDir_(p.dir || p.game);
+    if (d === PS_DIR) return out_(readOverrides_());
+    var idx = ghGet_(d + &#x27;/index.json&#x27;);
+    return out_({ ok: true, index: idx ? idx.json : null, repo: repo_(), dir: d, dirs: KNOWN_DIRS });
   } catch (err) {
     return out_({ ok: false, error: String(err &amp;&amp; err.message || err) });
   }
@@ -83,16 +125,112 @@ function doPost(e) {
     if (!e || !e.postData || !e.postData.contents) return out_({ ok: false, error: &#x27;빈 요청입니다&#x27; });
     var body;
     try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: &#x27;JSON 형식이 아닙니다&#x27; }); }
+    if (!body || typeof body !== &#x27;object&#x27;) return out_({ ok: false, error: &#x27;JSON 형식이 아닙니다&#x27; });
+    var action = String(body.action || &#x27;&#x27;).toLowerCase();
+    var d = pickDir_(body.dir || body.game);
+    /* v28 — 우편물 판독기 배분표 저장 (관리자 비밀번호 필요) */
+    if (action === &#x27;overrides&#x27; || body.overrides) return out_(saveOverrides_(body));
     /* v26 — 공용 목록에서 본인이 올린 목소리 지우기. 올리기와 같은 주소이고 action 만 다르다. */
-    if (body &amp;&amp; typeof body === &#x27;object&#x27; &amp;&amp; String(body.action || &#x27;&#x27;).toLowerCase() === &#x27;delete&#x27;) {
-      return out_(del_(body));
+    if (action === &#x27;delete&#x27;) {
+      return out_(del_(body, d));
     }
     var v = validate_(body);
     if (!v.ok) return out_(v);
-    return out_(save_(v.pack));
+    return out_(save_(v.pack, d));
   } catch (err) {
     return out_({ ok: false, error: String(err &amp;&amp; err.message || err) });
   }
+}
+
+/* ---------------------------------------------------------------- 배분표 (v28)
+ * 판독기 관리 페이지가 보낸 수정분만 저장한다.
+ *   { format, version, updated, keys:{ &quot;도로명|시작|끝|홀짝&quot;: {team,gu,course,name,seq,place,…} },
+ *     added:[행…], deleted:[&quot;도로명|시작|끝|홀짝&quot;…] }
+ * 개인정보(사진·주소 원문·인식 글자)는 애초에 오지 않는다 — 도로명·구간과 배분값뿐이다.
+ * ------------------------------------------------------------------------ */
+var PS_FIELDS = [&#x27;road&#x27;, &#x27;dong&#x27;, &#x27;zip&#x27;, &#x27;odd&#x27;, &#x27;no_from&#x27;, &#x27;no_to&#x27;, &#x27;place&#x27;, &#x27;team&#x27;, &#x27;gu&#x27;, &#x27;course&#x27;, &#x27;name&#x27;, &#x27;seq&#x27;];
+
+function psClean_(v, n) {
+  return String(v == null ? &#x27;&#x27; : v).replace(/[\u0000-\u001f&lt;&gt;]/g, &#x27; &#x27;).trim().slice(0, n);
+}
+function psCleanRow_(r) {
+  if (!r || typeof r !== &#x27;object&#x27;) return null;
+  var o = {};
+  for (var i = 0; i &lt; PS_FIELDS.length; i++) {
+    var f = PS_FIELDS[i];
+    if (r[f] === undefined || r[f] === null) continue;
+    o[f] = (f === &#x27;odd&#x27; || f === &#x27;no_from&#x27; || f === &#x27;no_to&#x27; || f === &#x27;seq&#x27;)
+      ? (parseInt(String(r[f]).replace(/[^0-9-]/g, &#x27;&#x27;), 10) || 0)
+      : psClean_(r[f], 40);
+  }
+  if (!o.road || !o.team) return null;
+  return o;
+}
+function psValidate_(ov) {
+  if (!ov || typeof ov !== &#x27;object&#x27;) return { ok: false, error: &#x27;배분표 데이터가 없습니다&#x27; };
+  var clean = { format: &#x27;guro-post-scanner-overrides&#x27;, version: 1, updated: &#x27;&#x27;, keys: {}, added: [], deleted: [] };
+  if (ov.keys &amp;&amp; typeof ov.keys === &#x27;object&#x27;) {
+    var ks = Object.keys(ov.keys);
+    if (ks.length &gt; 20000) return { ok: false, error: &#x27;수정 항목이 너무 많습니다 (최대 2만)&#x27; };
+    for (var i = 0; i &lt; ks.length; i++) {
+      var k = psClean_(ks[i], 90);
+      var val = ov.keys[ks[i]];
+      if (!k || !val || typeof val !== &#x27;object&#x27;) continue;
+      var patch = {};
+      for (var j = 0; j &lt; PS_FIELDS.length; j++) {
+        var f = PS_FIELDS[j];
+        if (val[f] === undefined || val[f] === null) continue;
+        patch[f] = (f === &#x27;odd&#x27; || f === &#x27;no_from&#x27; || f === &#x27;no_to&#x27; || f === &#x27;seq&#x27;)
+          ? (parseInt(String(val[f]).replace(/[^0-9-]/g, &#x27;&#x27;), 10) || 0)
+          : psClean_(val[f], 40);
+      }
+      if (Object.keys(patch).length) clean.keys[k] = patch;
+    }
+  }
+  if (ov.added &amp;&amp; ov.added.length) {
+    if (ov.added.length &gt; 3000) return { ok: false, error: &#x27;추가 행이 너무 많습니다 (최대 3천)&#x27; };
+    for (var a = 0; a &lt; ov.added.length; a++) {
+      var rowA = psCleanRow_(ov.added[a]);
+      if (rowA) clean.added.push(rowA);
+    }
+  }
+  if (ov.deleted &amp;&amp; ov.deleted.length) {
+    if (ov.deleted.length &gt; 8000) return { ok: false, error: &#x27;삭제 항목이 너무 많습니다 (최대 8천)&#x27; };
+    var seen = {};
+    for (var x = 0; x &lt; ov.deleted.length; x++) {
+      var kx = psClean_(ov.deleted[x], 90);
+      if (kx &amp;&amp; !seen[kx]) { seen[kx] = 1; clean.deleted.push(kx); }
+    }
+  }
+  var txt = JSON.stringify(clean);
+  if (txt.length &gt; PS_MAX_BYTES) return { ok: false, error: &#x27;배분표가 너무 큽니다 (600KB 이하)&#x27; };
+  return { ok: true, overrides: clean };
+}
+
+function readOverrides_() {
+  var cur = ghGet_(PS_DIR + &#x27;/&#x27; + PS_FILE);
+  if (!cur) return { ok: true, overrides: null, updated: &#x27;&#x27;, note: &#x27;아직 공용 배분표가 없습니다&#x27; };
+  var j = cur.json &amp;&amp; typeof cur.json === &#x27;object&#x27; ? cur.json : null;
+  return { ok: true, overrides: j, updated: (j &amp;&amp; j.updated) || &#x27;&#x27;, file: PS_DIR + &#x27;/&#x27; + PS_FILE };
+}
+
+function saveOverrides_(body) {
+  var sent = psClean_(body.token, 60);
+  if (!sent || sent !== psToken_()) {
+    return { ok: false, error: &#x27;관리자 비밀번호가 맞지 않습니다&#x27; };
+  }
+  var v = psValidate_(body.overrides);
+  if (!v.ok) return v;
+  var ov = v.overrides;
+  ov.updated = new Date().toISOString().replace(/\.\d+Z$/, &#x27;Z&#x27;);
+  ov.app = &#x27;서울구로우체국 우편물 주소 판독기&#x27;;
+  ghPut_(PS_DIR + &#x27;/&#x27; + PS_FILE, ov, &#x27;판독기 배분표 반영: 수정 &#x27; + Object.keys(ov.keys).length +
+    &#x27; · 추가 &#x27; + ov.added.length + &#x27; · 삭제 &#x27; + ov.deleted.length + &#x27; (&#x27; + ov.updated + &#x27;)&#x27;);
+  return {
+    ok: true, updated: ov.updated, dir: PS_DIR,
+    n: { keys: Object.keys(ov.keys).length, added: ov.added.length, deleted: ov.deleted.length },
+    url: &#x27;https://cwclab1-eng.github.io/games/&#x27; + PS_DIR + &#x27;/&#x27; + PS_FILE
+  };
 }
 
 /* ---------------------------------------------------------------- 검사 */
@@ -142,14 +280,15 @@ function validate_(body) {
  *   3) index.json 에서 그 항목을 빼고 다시 올린다
  * 기본 목소리(jungseogho)는 내장이라 지울 수 없다 — ALLOW_BUILTIN_OVERWRITE 를 켠 경우에만 허용.
  * ------------------------------------------------------------------------ */
-function del_(body) {
+function del_(body, dir) {
+  dir = dir || dir_();
   var id = str_(body.packId || body.id || &#x27;&#x27;, 40).toLowerCase().replace(/[^a-z0-9_-]/g, &#x27;&#x27;);
   if (!id || id === &#x27;index&#x27;) return { ok: false, error: &#x27;삭제할 목소리를 찾지 못했습니다&#x27; };
   if (id === &#x27;jungseogho&#x27; &amp;&amp; !props_().getProperty(&#x27;ALLOW_BUILTIN_OVERWRITE&#x27;)) {
     return { ok: false, error: &#x27;기본 목소리(jungseogho)는 삭제할 수 없습니다&#x27; };
   }
   var author = str_(body.author, MAX_AUTHOR);
-  var idxPath = dir_() + &#x27;/index.json&#x27;;
+  var idxPath = dir + &#x27;/index.json&#x27;;
   var cur = ghGet_(idxPath);
   var idx = cur &amp;&amp; cur.json &amp;&amp; typeof cur.json === &#x27;object&#x27; ? cur.json : null;
   if (!idx || !(idx.packs instanceof Array)) {
@@ -165,7 +304,7 @@ function del_(body) {
     return { ok: false, error: &#x27;본인이 올린 목소리만 삭제할 수 있습니다&#x27; };
   }
   var name = str_(idx.packs[at].name, MAX_NAME);
-  ghDel_(dir_() + &#x27;/&#x27; + id + &#x27;.json&#x27;, &#x27;목소리 삭제: &#x27; + name + &#x27; (&#x27; + id + &#x27;)&#x27;);
+  ghDel_(dir + &#x27;/&#x27; + id + &#x27;.json&#x27;, &#x27;목소리 삭제: &#x27; + name + &#x27; (&#x27; + id + &#x27;)&#x27;);
   idx.packs.splice(at, 1);
   idx.updated = new Date().toISOString().replace(/\.\d+Z$/, &#x27;Z&#x27;);
   ghPut_(idxPath, idx, &#x27;목소리 목록 갱신(삭제): &#x27; + name + &#x27; (&#x27; + id + &#x27;)&#x27;);
@@ -222,12 +361,13 @@ function ghDel_(path, message) {
   return true;
 }
 
-function pageURL_(id) {
-  return &#x27;https://cwclab1-eng.github.io/games/&#x27; + dir_() + &#x27;/&#x27; + id + &#x27;.json&#x27;;
+function pageURL_(id, dir) {
+  return &#x27;https://cwclab1-eng.github.io/games/&#x27; + (dir || dir_()) + &#x27;/&#x27; + id + &#x27;.json&#x27;;
 }
 
-function save_(pack) {
-  var packPath = dir_() + &#x27;/&#x27; + pack.id + &#x27;.json&#x27;;
+function save_(pack, dir) {
+  dir = dir || dir_();
+  var packPath = dir + &#x27;/&#x27; + pack.id + &#x27;.json&#x27;;
   var packBody = {
     format: &#x27;hanpan-voice-pack&#x27;, version: 1, id: pack.id,
     name: pack.name, author: pack.author, desc: pack.desc,
@@ -235,11 +375,11 @@ function save_(pack) {
   };
   ghPut_(packPath, packBody, &#x27;목소리 공유: &#x27; + pack.name + &#x27; (&#x27; + pack.id + &#x27;)&#x27;);
 
-  var idxPath = dir_() + &#x27;/index.json&#x27;;
+  var idxPath = dir + &#x27;/index.json&#x27;;
   var cur = ghGet_(idxPath);
   var idx = cur &amp;&amp; cur.json &amp;&amp; typeof cur.json === &#x27;object&#x27; ? cur.json : {};
   if (idx.format !== &#x27;hanpan-voice-index&#x27;) {
-    idx = { format: &#x27;hanpan-voice-index&#x27;, version: 1, updated: &#x27;&#x27;, base: pageURL_(&#x27;&#x27;), packs: [] };
+    idx = { format: &#x27;hanpan-voice-index&#x27;, version: 1, updated: &#x27;&#x27;, base: pageURL_(&#x27;&#x27;, dir), packs: [] };
     idx.base = idx.base.replace(/\/$/, &#x27;/&#x27;);
   }
   if (!idx.packs || !(idx.packs instanceof Array)) idx.packs = [];
@@ -253,8 +393,8 @@ function save_(pack) {
   if (!replaced) idx.packs.unshift(entry);
   idx.updated = new Date().toISOString().replace(/\.\d+Z$/, &#x27;Z&#x27;);
   ghPut_(idxPath, idx, &#x27;목소리 목록 갱신: &#x27; + pack.name);
-  return { ok: true, id: pack.id, url: pageURL_(pack.id), indexUrl: pageURL_(&#x27;index.json&#x27;),
-    n: entry.n, bytes: pack.bytes, updated: idx.updated };
+  return { ok: true, id: pack.id, url: pageURL_(pack.id, dir), indexUrl: pageURL_(&#x27;index.json&#x27;, dir),
+    n: entry.n, bytes: pack.bytes, updated: idx.updated, dir: dir };
 }
 </pre>
 <script>
