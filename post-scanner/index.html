@@ -70,13 +70,13 @@ h1,h2,h3,p{margin:0}
 .guide span{left:50%;transform:translateX(-50%)}
 .recbox{position:absolute;border:3px solid #5ee2a0;border-radius:10px;pointer-events:none;
   box-shadow:0 0 0 2px rgba(94,226,160,.3),inset 0 0 24px rgba(94,226,160,.16);transition:left .15s,top .15s,width .15s,height .15s}
-.recbox span{position:absolute;left:-3px;top:-21px;background:#c8303c;color:#fff;font-size:10.5px;font-weight:800;
+.recbox span{position:absolute;left:0;top:-21px;max-width:96%;overflow:hidden;text-overflow:ellipsis;background:#c8303c;color:#fff;font-size:10.5px;font-weight:800;
   padding:2px 9px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 .guide:before,.guide:after{content:"";position:absolute;width:22px;height:22px;border:3px solid #5ee2a0;border-radius:3px}
 .guide:before{left:-2px;top:-2px;border-right:0;border-bottom:0}
 .guide:after{right:-2px;bottom:-2px;border-left:0;border-top:0}
 .camwrap.showstill .guide{display:none}
-.guide span{position:absolute;left:10px;top:-13px;white-space:nowrap;
+.guide span{position:absolute;left:10px;bottom:6px;white-space:nowrap;
   font-size:10.5px;color:#eaf4ff;background:rgba(10,30,50,.72);padding:3px 9px;border-radius:999px;letter-spacing:.2px}
 .camstatus{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,22,34,.72);color:#eaf4ff;
   font-size:12.5px;padding:7px 10px;border-radius:9px;text-align:center;backdrop-filter:blur(2px)}
