@@ -61,7 +61,49 @@
   // ── 주소표 데이터 ────────────────────────────────────────
   let rows = [];
   let dataInfo = { source: 'sample', savedAt: null, fileName: null };
-  let idx = { roads: [], dongs: [] };
+  let idx = { roads: [], dongs: [], zips: new Set() };
+  const BUILTIN = window.__SAMPLE_DATA__ || {};
+
+  function zip5(v) {
+    const s = String(v == null ? '' : v).replace(/\D/g, '');
+    return s ? s.padStart(5, '0').slice(-5) : '';
+  }
+
+  // 앱에 내장된 기본 주소표(우정사업본부 우편번호 DB 요약)를 행 객체로 편다
+  function builtinRows() {
+    if (Array.isArray(BUILTIN)) return BUILTIN;                  // 예전 형식(객체 배열)
+    if (BUILTIN && Array.isArray(BUILTIN.rows)) return expandCompact(BUILTIN);
+    return [];
+  }
+  function expandCompact(d) {
+    const roads = d.roads || [], dongs = d.dongs || [], places = d.places || [], teams = d.teams || [];
+    const gus = d.gus || [], courses = d.courses || [], names = d.names || [], raw = d.rows || [];
+    return raw.map((a) => ({
+      road: roads[a[0]] || '', dong: dongs[a[1]] || '', zip: zip5(a[2]), odd: a[3] || 0,
+      no_from: a[4], no_to: a[5], place: places[a[6]] || '',
+      team: teams[a[7]] || '', gu: gus[a[8]] || '', course: courses[a[9]] || '',
+      name: names[a[10]] || '', seq: a[11] || 0
+    }));
+  }
+
+  // 행 배열을 다시 콤팩트 형식으로(기기 저장·내보내기용)
+  function packRows(list) {
+    const dict = { roads: [], dongs: [], places: [], teams: [], gus: [], courses: [], names: [] };
+    const maps = {};
+    const ix = (key, v) => {
+      if (!maps[key]) maps[key] = new Map();
+      const m = maps[key];
+      if (!m.has(v)) { m.set(v, dict[key].length); dict[key].push(v); }
+      return m.get(v);
+    };
+    const out = list.map((r) => [
+      ix('roads', r.road || ''), ix('dongs', r.dong || ''), parseInt(r.zip || 0, 10) || 0,
+      r.odd || 0, r.no_from || 0, r.no_to || 0, ix('places', r.place || ''),
+      ix('teams', r.team || ''), ix('gus', r.gu || ''), ix('courses', r.course || ''),
+      ix('names', r.name || ''), r.seq || 0
+    ]);
+    return Object.assign({ meta: BUILTIN.meta || {} }, dict, { rows: out });
+  }
 
   function normalizeRows(list) {
     const out = [];
@@ -77,13 +119,16 @@
         return isNaN(n) ? d : n;
       };
       const a = numOr(r.no_from, null), b = numOr(r.no_to, a);
+      const oddRaw = numOr(r.odd, 0);
       out.push({
         road,
         no_from: a == null ? 0 : Math.min(a, b == null ? a : b),
         no_to: a == null ? 0 : Math.max(a, b == null ? a : b),
         dong: String(r.dong || '').replace(/\s+/g, ''),
-        jibun_from: numOr(r.jibun_from, numOr(r.no_from, 0)),
-        jibun_to: numOr(r.jibun_to, numOr(r.no_to, numOr(r.no_from, 0))),
+        jibun_from: numOr(r.jibun_from, 0),
+        jibun_to: numOr(r.jibun_to, 0),
+        zip: zip5(r.zip),
+        odd: (oddRaw === 1 || oddRaw === 2) ? oddRaw : 0,
         team, gu: String(r.gu || '').trim(), course: String(r.course || '').trim(),
         name: String(r.name || '').trim(),
         seq: numOr(r.seq, 0),
@@ -92,17 +137,21 @@
     });
     idx.roads = Array.from(new Set(out.map((r) => r.road))).sort((x, y) => y.length - x.length);
     idx.dongs = Array.from(new Set(out.map((r) => r.dong).filter(Boolean))).sort((x, y) => y.length - x.length);
+    idx.zips = new Set(out.map((r) => r.zip).filter(Boolean));
     return out;
   }
 
   function loadData() {
     let loaded = null;
     try { loaded = JSON.parse(localStorage.getItem(K_DATA) || 'null'); } catch (e) {}
-    if (loaded && Array.isArray(loaded.rows) && loaded.rows.length) {
-      rows = normalizeRows(loaded.rows);
+    if (loaded && loaded.data && Array.isArray(loaded.data.rows) && loaded.data.rows.length) {
+      rows = normalizeRows(expandCompact(loaded.data));          // 콤팩트 저장 형식
+      dataInfo = { source: 'user', savedAt: loaded.savedAt || null, fileName: loaded.fileName || '' };
+    } else if (loaded && Array.isArray(loaded.rows) && loaded.rows.length) {
+      rows = normalizeRows(loaded.rows);                          // 예전 저장 형식
       dataInfo = { source: 'user', savedAt: loaded.savedAt || null, fileName: loaded.fileName || '' };
     } else {
-      rows = normalizeRows(window.__SAMPLE_DATA__ || []);
+      rows = normalizeRows(builtinRows());
       dataInfo = { source: 'sample', savedAt: null, fileName: null };
     }
     renderDataMeta();
@@ -112,12 +161,12 @@
   function saveUserData(list, fileName) {
     const savedAt = new Date().toISOString();
     try {
-      localStorage.setItem(K_DATA, JSON.stringify({ rows: list, savedAt, fileName }));
+      localStorage.setItem(K_DATA, JSON.stringify({ v: 2, data: packRows(list), savedAt, fileName: fileName || dataInfo.fileName || '' }));
     } catch (e) {
       setStatus('저장 공간이 부족해 이번 실행에만 적용합니다', 'err');
     }
     rows = normalizeRows(list);
-    dataInfo = { source: 'user', savedAt, fileName };
+    dataInfo = { source: 'user', savedAt, fileName: fileName || dataInfo.fileName || '' };
     renderDataMeta(); buildTeamSelect();
   }
 
@@ -126,9 +175,10 @@
     if (!el) return;
     const t = dataInfo.savedAt ? new Date(dataInfo.savedAt) : null;
     const stamp = t ? `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '';
+    const ver = (BUILTIN.meta && BUILTIN.meta.version) ? BUILTIN.meta.version : '';
     el.innerHTML = dataInfo.source === 'user'
-      ? `📥 <b>내 주소표 ${rows.length.toLocaleString()}건</b>${dataInfo.fileName ? ' · ' + escapeHtml(dataInfo.fileName) : ''}<br>저장 ${stamp} · 이 기기에만 보관`
-      : `🧪 <b>샘플 배분표 ${rows.length.toLocaleString()}건</b> · 10개 팀(가상 데이터)<br>실제 배분표는 아래에서 CSV로 불러오세요`;
+      ? `✏️ <b>내 주소표 ${rows.length.toLocaleString()}건</b>${dataInfo.fileName ? ' · ' + escapeHtml(dataInfo.fileName) : ''}<br>저장 ${stamp} · 이 기기에만 보관 · [⚙️ 주소·코스 관리]에서 수정`
+      : `🏣 <b>우편번호 ${rows.length.toLocaleString()}건</b> · 구로구·금천구 ${idx.roads.length.toLocaleString()}개 도로명<br>우정사업본부 우편번호 DB ${ver} 고시 · 팀·코스는 시연 초기값`;
   }
 
   function escapeHtml(s) {
@@ -205,55 +255,222 @@
     return out;
   }
 
-  function scoreCandidate(cand) {
+  function parityOk(r, n) {
+    if (!r.odd) return true;                     // 0 = 홀짝 구분 없음
+    return r.odd === 1 ? (n % 2 === 1) : (n % 2 === 0);
+  }
+
+  function scoreCandidate(cand, zips) {
+    const zipHit = (r) => !!(zips && r.zip && zips.has(r.zip));
     if (cand.kind === 'road') {
       const same = rows.filter((r) => r.road === cand.name);
       if (!same.length) return null;
       if (cand.num) {
-        const inRange = same.filter((r) => cand.num.main >= r.no_from && cand.num.main <= r.no_to);
+        const inRange = same.filter((r) => cand.num.main >= r.no_from && cand.num.main <= r.no_to && parityOk(r, cand.num.main));
         if (inRange.length) {
-          const best = inRange[0];
-          return { row: best, type: 'road', score: 100 - cand.dist * 8, label: `${cand.name} ${cand.num.main}` };
+          // 같은 번지가 여러 구간에 걸리면 홀짝을 맞춘 행을 고른다
+          const best = inRange.find((r) => r.odd) || inRange[0];
+          return {
+            row: best, type: 'road',
+            score: 100 - cand.dist * 8 + (zipHit(best) ? 15 : 0),
+            label: `${cand.name} ${cand.num.main}`
+          };
         }
         // 같은 도로의 가장 가까운 구간으로 (범위 밖)
         let best = null, gapMin = 1e9;
         same.forEach((r) => {
+          if (!parityOk(r, cand.num.main)) return;
           const gap = Math.min(Math.abs(cand.num.main - r.no_from), Math.abs(cand.num.main - r.no_to));
           if (gap < gapMin) { gapMin = gap; best = r; }
         });
-        if (best) return { row: best, type: 'road-near', score: 52 - Math.min(20, gapMin) - cand.dist * 5, label: `${cand.name} ${cand.num.main}` };
+        if (best) {
+          return {
+            row: best, type: 'road-near',
+            score: 52 - Math.min(20, gapMin) - cand.dist * 5 + (zipHit(best) ? 12 : 0),
+            label: `${cand.name} ${cand.num.main}`
+          };
+        }
       }
-      return { row: same[0], type: 'road-only', score: 40 - cand.dist * 5, label: cand.name };
+      const pick = same.find(zipHit) || same[0];
+      return { row: pick, type: 'road-only', score: 40 - cand.dist * 5 + (zipHit(pick) ? 15 : 0), label: cand.name };
     }
     // 동 + 번지
     const same = rows.filter((r) => r.dong === cand.name);
     if (!same.length) return null;
     if (cand.num) {
-      const inRange = same.filter((r) => cand.num.main >= r.jibun_from && cand.num.main <= r.jibun_to);
-      if (inRange.length) return { row: inRange[0], type: 'jibun', score: 72 - cand.dist * 6, label: `${cand.name} ${cand.num.main}` };
+      const inRange = same.filter((r) => cand.num.main >= r.jibun_from && cand.num.main <= r.jibun_to && r.jibun_to > 0);
+      if (inRange.length) {
+        const best = inRange.find(zipHit) || inRange[0];
+        return { row: best, type: 'jibun', score: 72 - cand.dist * 6 + (zipHit(best) ? 12 : 0), label: `${cand.name} ${cand.num.main}` };
+      }
     }
-    return { row: same[0], type: 'dong-only', score: 32 - cand.dist * 5, label: cand.name };
+    return { row: same.find(zipHit) || same[0], type: 'dong-only', score: 32 - cand.dist * 5, label: cand.name };
+  }
+
+  // 우편번호 5자리 — 주소표에 있는 번호만 판독 보조로 쓴다
+  function findZips(text) {
+    const out = new Set();
+    const hits = String(text || '').match(/\b\d{5}\b/g) || [];
+    hits.forEach((z) => { if (idx.zips.has(z)) out.add(z); });
+    return out;
   }
 
   function getLines(ocr) {
     const lines = [];
-    const pushLine = (text, conf, hgt, top) => {
+    const pushLine = (text, conf, box, words) => {
       if (!text || !text.trim()) return;
-      lines.push({ text, conf: conf || 0, h: hgt || 0, top: top || 0 });
+      const b = box && box.x1 != null ? { x0: box.x0, y0: box.y0, x1: box.x1, y1: box.y1 } : null;
+      // 한 줄에 떨어진 두 주소가 같이 읽히는 경우가 많아, 단어 사이 간격으로 잘게 나눈 덩어리도 만든다
+      const chunks = [];
+      if (Array.isArray(words) && words.length) {
+        let cur = null;
+        words.forEach((w) => {
+          if (!w || !w.bbox) return;
+          const wb = { x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 };
+          const h = Math.max(6, wb.y1 - wb.y0);
+          if (cur && wb.x0 - cur.box.x1 < h * 1.4) {
+            cur.text += (cur.text ? ' ' : '') + (w.text || '');
+            cur.box = {
+              x0: Math.min(cur.box.x0, wb.x0), y0: Math.min(cur.box.y0, wb.y0),
+              x1: Math.max(cur.box.x1, wb.x1), y1: Math.max(cur.box.y1, wb.y1)
+            };
+          } else {
+            cur = { text: (w.text || ''), box: wb };
+            chunks.push(cur);
+          }
+        });
+      }
+      lines.push({ text, conf: conf || 0, h: b ? Math.max(1, b.y1 - b.y0) : 0, top: b ? b.y0 : 0, box: b, chunks });
     };
     if (ocr && Array.isArray(ocr.lines) && ocr.lines.length) {
-      ocr.lines.forEach((l) => pushLine(l.text, l.confidence, l.bbox && l.bbox.y1 - l.bbox.y0, l.bbox && l.bbox.y0));
+      ocr.lines.forEach((l) => pushLine(l.text, l.confidence, l.bbox, l.words));
       return lines;
     }
     if (ocr && Array.isArray(ocr.blocks)) {
       ocr.blocks.forEach((b) => (b.paragraphs || []).forEach((p) => (p.lines || []).forEach((l) => {
-        pushLine(l.text, l.confidence, l.bbox && l.bbox.y1 - l.bbox.y0, l.bbox && l.bbox.y0);
-        (l.words || []).length;
+        pushLine(l.text, l.confidence, l.bbox, l.words);
       })));
       if (lines.length) return lines;
     }
-    String((ocr && ocr.text) || '').split(/\r?\n/).forEach((t) => pushLine(t, 0, 0, 0));
+    String((ocr && ocr.text) || '').split(/\r?\n/).forEach((t) => pushLine(t, 0, null, null));
     return lines;
+  }
+
+  // ── 수취인(받는 사람) 주소 영역 자동 판별 ──────────────────
+  //  봉투 전체가 화면에 들어와도 받는 사람 주소만 골라 낸다.
+  const RECIPIENT_RE = /(받는\s*사람|받는분|받으실\s*분|수취인|수신인|수신\s*[:：]|귀하|받는이)/;
+  const SENDER_MARK_RE = /(보내\s*는\s*사람|보낸\s*사람|보내는분|발신인?|송신인?|반송처|반송\s*주소|우편요금|요금별납|별납|성명\s*[:：]|인\s*[:：])/;
+  const NOISE_RE = /(우편번호\s*\d{5}|\d{4}\s*[.년]\s*\d{1,2}\s*[.월]|소인|우표)/;
+
+  function boxUnion(a, b) {
+    if (!a) return b; if (!b) return a;
+    return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+  }
+
+  function detectRecipientRegion(ocr, W, H) {
+    const lines = getLines(ocr).filter((l) => l.box);
+    if (lines.length < 1) return null;
+
+    let senderLabel = null, recipientLabel = null;
+    lines.forEach((ln) => {
+      if (!recipientLabel && RECIPIENT_RE.test(ln.text)) recipientLabel = ln;
+      if (!senderLabel && SENDER_MARK_RE.test(ln.text)) senderLabel = ln;
+    });
+
+    // 발신(보내는 사람) 쪽으로 보이는 줄은 크게 깎는다 — 완전히 버리지 않고 감점만 해서
+    // 받는 사람 글씨가 더 크면 이길 수 있게 둔다.
+    const senderPenalty = (ln) => {
+      if (SENDER_MARK_RE.test(ln.text)) return -260;
+      if (!senderLabel || ln === senderLabel) return 0;
+      const b = ln.box, s = senderLabel.box;
+      const nearLeft = Math.abs(b.x0 - s.x0) < W * 0.06;
+      const below = b.y0 > s.y0 - ln.h * 0.5 && b.y0 < s.y1 + senderLabel.h * 3.2;
+      const smaller = ln.h <= senderLabel.h * 1.6;      // 발신 주소는 보통 더 작은 글씨
+      return (nearLeft && below && smaller) ? -180 : 0;
+    };
+
+    // 후보 단위: 줄 안에서 간격으로 나뉜 덩어리(두 주소가 한 줄에 있을 때 유리)
+    const units = [];
+    lines.forEach((ln) => {
+      if (ln.chunks && ln.chunks.length > 1) {
+        ln.chunks.forEach((c) => units.push({
+          text: c.text, box: c.box, h: Math.max(6, c.box.y1 - c.box.y0), conf: ln.conf, line: ln
+        }));
+      } else if (ln.box) {
+        units.push({ text: ln.text, box: ln.box, h: ln.h, conf: ln.conf, line: ln });
+      }
+    });
+
+    const cands = [];
+    units.forEach((u) => {
+      const cs = findCandidates(u.text);
+      if (!cs.length) return;
+      const zips = findZips(u.text);
+      let sc = 0;
+      cs.forEach((c) => { const v = scoreCandidate(c, zips); if (v && v.score > sc) sc = v.score; });
+      if (!sc) return;
+      // 글자가 클수록, 확신이 높을수록, 받는 사람 표지 가까울수록 우선
+      let bonus = Math.min(60, u.h * 0.9) + Math.min(20, u.conf * 0.2);
+      if (recipientLabel) {
+        const dy = u.box.y0 - recipientLabel.box.y1;
+        if (dy > -recipientLabel.h && dy < recipientLabel.h * 6) bonus += 45;
+      }
+      if (zips.size) bonus += 8;
+      if (NOISE_RE.test(u.text)) bonus -= 30;
+      const total = sc + bonus + senderPenalty({ text: u.text, box: u.box, h: u.h, conf: u.conf });
+      if (total > 30) cands.push({ ln: u, score: total });
+    });
+    if (!cands.length) return null;
+
+    cands.sort((a, b) => a.ln.box.y0 - b.ln.box.y0);
+    const groups = [];
+    cands.forEach((c) => {
+      const g = groups.find((g2) => {
+        const last = g2.items[g2.items.length - 1].ln.box;
+        const lastH = Math.max(6, last.y1 - last.y0);
+        const gapY = c.ln.box.y0 - last.y1;
+        const gapX = Math.max(0, Math.max(c.ln.box.x0 - last.x1, last.x0 - c.ln.box.x1));
+        const nearX = gapX < Math.max(26, c.ln.h * 2.2);
+        return gapY < Math.max(lastH, c.ln.h) * 1.8 && gapY > -Math.max(lastH, c.ln.h) * 0.6 && nearX;
+      });
+      if (g) { g.items.push(c); g.box = boxUnion(g.box, c.ln.box); }
+      else groups.push({ items: [c], box: Object.assign({}, c.ln.box) });
+    });
+
+    let best = null;
+    groups.forEach((g) => {
+      const top = g.items.reduce((a, c) => Math.max(a, c.score), 0);
+      const tall = Math.max.apply(null, g.items.map((c) => c.ln.h));
+      const total = top + tall * 1.2 + g.items.length * 6;
+      if (!best || total > best.total) best = { box: g.box, total, items: g.items.length, score: top };
+    });
+    if (!best) return null;
+
+    const padX = Math.max(12, (best.box.x1 - best.box.x0) * 0.06);
+    const padY = Math.max(10, (best.box.y1 - best.box.y0) * 0.35);
+    const box = {
+      x0: Math.max(0, best.box.x0 - padX), y0: Math.max(0, best.box.y0 - padY),
+      x1: Math.min(W, best.box.x1 + padX), y1: Math.min(H, best.box.y1 + padY)
+    };
+    return { box, score: best.score, lines: best.items, sender: senderLabel ? senderLabel.text : '' };
+  }
+
+  // 잘라 낸 영역을 키워서 2차 판독
+  function cropCanvas(src, box, upTo) {
+    const w = box.x1 - box.x0, h = box.y1 - box.y0;
+    const targetW = Math.min(1600, Math.max(900, w));
+    const scale = Math.max(1, Math.min(upTo || 3, targetW / Math.max(1, w)));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (ctx.filter !== undefined) ctx.filter = 'contrast(1.12) brightness(1.03)';
+    ctx.drawImage(src, box.x0, box.y0, w, h, 0, 0, c.width, c.height);
+    if (ctx.filter !== undefined) ctx.filter = 'none';
+    preprocess(ctx, c.width, c.height);
+    return c;
   }
 
   const SENDER_RE = /(보내|보낸|발신|송신|성명\s*[:：]|인\s*[:：])/;
@@ -261,9 +478,10 @@
   function matchOcr(ocr) {
     const lines = getLines(ocr);
     let best = null;
+    const zips = findZips((ocr && ocr.text) || lines.map((l) => l.text).join('\n'));
     const consider = (cands, weight) => {
       cands.forEach((c) => {
-        const s = scoreCandidate(c);
+        const s = scoreCandidate(c, zips);
         if (!s) return;
         const total = s.score * 1000 + weight;
         if (!best || total > best.total) best = Object.assign({}, s, { total, weight });
@@ -281,6 +499,7 @@
       lines.forEach((ln, i) => consider(findCandidates(ln.text), i === 0 ? 10 : 2));
     }
     if (!best) consider(findCandidates((ocr && ocr.text) || ''), 1);
+    if (best && zips.size) best.zips = Array.from(zips);
     return best;
   }
 
@@ -383,7 +602,7 @@
   const el = {
     big: $('#bigCard'), main: $('#bigMain'), tag: $('#bigTag'), sub: $('#bigSub'),
     dAddr: $('#dAddr'), dTeam: $('#dTeam'), dCourse: $('#dCourse'), dSeq: $('#dSeq'),
-    dName: $('#dName'), dPlace: $('#dPlace'), dScore: $('#dScore'), raw: $('#rawText'),
+    dName: $('#dName'), dPlace: $('#dPlace'), dZip: $('#dZip'), dScore: $('#dScore'), raw: $('#rawText'),
     detail: $('#detailBox'), log: $('#logList'), status: $('#camStatus')
   };
 
@@ -462,6 +681,7 @@
     el.dTeam.textContent = row.team + (row.gu ? ` · ${row.gu}` : '');
     el.dCourse.textContent = `${row.course}${row.name ? ' (담당 ' + row.name + ')' : ''}`;
     el.dSeq.textContent = row.seq ? `${row.seq}번 순로` : '—';
+    if (el.dZip) el.dZip.textContent = row.zip ? row.zip + (row.odd === 1 ? ' · 홀수번지' : row.odd === 2 ? ' · 짝수번지' : '') : '—';
     el.dName.textContent = row.name || '—';
     el.dPlace.textContent = row.place || '—';
     el.dScore.textContent = extra.scoreText || '—';
@@ -494,6 +714,7 @@
     el.dAddr.textContent = '—'; el.dScore.textContent = '—';
     el.dTeam.textContent = '—'; el.dCourse.textContent = '—'; el.dSeq.textContent = '—';
     el.dName.textContent = '—'; el.dPlace.textContent = '—';
+    if (el.dZip) el.dZip.textContent = '—';
     if (raw != null) el.raw.textContent = raw || '—';
     beep('error');
   }
@@ -522,6 +743,7 @@
       cam.still.hidden = true;
       cam.wrap.classList.add('ready');
       cam.wrap.classList.remove('showstill');
+      hideRecBox();
       await cam.video.play().catch(() => {});
       cam.on = true;
       source = { type: 'camera', el: cam.video, name: '카메라' };
@@ -536,6 +758,7 @@
 
   function stopCamera() {
     camToken++;
+    hideRecBox();
     if (cam.stream) { cam.stream.getTracks().forEach((t) => t.stop()); cam.stream = null; }
     cam.on = false;
     cam.video.hidden = true;
@@ -544,6 +767,7 @@
 
   function showImage(src, name) {
     stopCamera();
+    hideRecBox();
     setAutoScan(false);
     cam.still.src = src;
     cam.still.hidden = false;
@@ -552,10 +776,10 @@
     setStatus(`${escapeHtml(name || '사진')} 불러옴 — <b>지금 바로 판독</b>을 누르세요`);
   }
 
-  function makeCanvas(img, sx, sy, sw, sh) {
-    const targetW = 1200;
+  function makeCanvas(img, sx, sy, sw, sh, targetW) {
+    targetW = targetW || 1400;
     let scale = targetW / Math.max(1, sw);
-    scale = Math.max(1, Math.min(3, scale));
+    scale = Math.max(0.35, Math.min(3, scale));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(sw * scale));
     c.height = Math.max(1, Math.round(sh * scale));
@@ -615,18 +839,45 @@
     return { sx, sy, sw, sh };
   }
 
+  // 카메라·사진의 '전체 화면'을 그대로 넘긴다 — 받는 사람 주소 영역은 OCR 뒤에 스스로 찾는다
   function grab() {
     if (source.type === 'camera' && cam.video.videoWidth) {
-      const c = cameraCrop();
-      if (!c) return null;
-      return { canvas: makeCanvas(cam.video, c.sx, c.sy, c.sw, c.sh), source: '카메라(안내선 영역)' };
+      const v = cam.video, sw = v.videoWidth, sh = v.videoHeight;
+      return {
+        canvas: makeCanvas(v, 0, 0, sw, sh, 1400), source: '카메라(전체 화면)',
+        kind: 'camera', el: v, sx: 0, sy: 0, sw, sh
+      };
     }
     if (source.type === 'image' && cam.still.naturalWidth) {
-      const im = cam.still;
-      return { canvas: makeCanvas(im, 0, 0, im.naturalWidth, im.naturalHeight), source: im.dataset.name || '사진' };
+      const im = cam.still, sw = im.naturalWidth, sh = im.naturalHeight;
+      return {
+        canvas: makeCanvas(im, 0, 0, sw, sh, 1400), source: im.dataset.name || '사진',
+        kind: 'image', el: im, sx: 0, sy: 0, sw, sh
+      };
     }
     return null;
   }
+
+  // 자동 판별한 수취인 영역을 화면 위에 표시
+  function showRecBox(box, cw, ch) {
+    const el2 = $('#recBox');
+    if (!el2) return;
+    if (!box || !cw || !ch) { el2.hidden = true; return; }
+    const wrap = cam.wrap, rw = wrap.clientWidth, rh = wrap.clientHeight;
+    let vw, vh, mode;
+    if (source.type === 'camera' && cam.video.videoWidth) { vw = cam.video.videoWidth; vh = cam.video.videoHeight; mode = 'cover'; }
+    else if (source.type === 'image' && cam.still.naturalWidth) { vw = cam.still.naturalWidth; vh = cam.still.naturalHeight; mode = 'contain'; }
+    else { el2.hidden = true; return; }
+    const scale = mode === 'cover' ? Math.max(rw / vw, rh / vh) : Math.min(rw / vw, rh / vh);
+    const ox = (rw - vw * scale) / 2, oy = (rh - vh * scale) / 2;
+    const k = vw / cw;
+    el2.style.left = Math.round(ox + box.x0 * k * scale) + 'px';
+    el2.style.top = Math.round(oy + box.y0 * k * scale) + 'px';
+    el2.style.width = Math.round((box.x1 - box.x0) * k * scale) + 'px';
+    el2.style.height = Math.round((box.y1 - box.y0) * k * scale) + 'px';
+    el2.hidden = false;
+  }
+  function hideRecBox() { const el2 = $('#recBox'); if (el2) el2.hidden = true; }
 
   // ── OCR ─────────────────────────────────────────────────
   let worker = null, workerLang = null, ocrBusy = false;
@@ -682,24 +933,51 @@
     try {
       setStatus('판독 중… 0%', 'busy');
       const data = await recognize(shot.canvas);
+      if (myToken !== scanToken) return;
+
+      // ① 전체 프레임에서 받는 사람 주소 영역을 스스로 찾는다
+      const region = detectRecipientRegion(data, shot.canvas.width, shot.canvas.height);
+      showRecBox(region && region.box, shot.canvas.width, shot.canvas.height);
+      let match = matchOcr(data), usedData = data, refined = false;
+
+      // ② 찾은 영역만 잘라 키워서 다시 판독(2차 정밀)
+      if (region && region.box) {
+        const bw = region.box.x1 - region.box.x0, bh = region.box.y1 - region.box.y0;
+        const areaRatio = (bw * bh) / (shot.canvas.width * shot.canvas.height);
+        if (areaRatio < 0.8 && bw > 30 && bh > 20) {
+          try {
+            setStatus('수취인 영역 확대 판독 중…', 'busy');
+            const k = shot.sw / shot.canvas.width;
+            const sx = Math.max(0, region.box.x0 * k), sy = Math.max(0, region.box.y0 * k);
+            const cw = Math.min(shot.sw - sx, bw * k), chh = Math.min(shot.sh - sy, bh * k);
+            const crop = makeCanvas(shot.el, sx, sy, cw, chh, Math.min(1600, Math.max(1100, Math.round(cw))));
+            if (myToken !== scanToken) return;
+            const data2 = await recognize(crop);
+            if (myToken !== scanToken) return;
+            const m2 = matchOcr(data2);
+            if (m2 && (!match || m2.score >= match.score - 6)) { match = m2; usedData = data2; refined = true; }
+          } catch (e) { /* 2차 판독 실패는 1차 결과로 진행 */ }
+        }
+      }
+
       const ms = Math.round(performance.now() - t0);
       window.__ps.scans = (window.__ps.scans || 0) + 1;
-      if (myToken !== scanToken) return;
-      const match = matchOcr(data);
-      const raw = (data.text || '').trim();
+      window.__ps.lastRegion = region ? region.box : null;
+      const raw = (usedData.text || '').trim();
       el.raw.textContent = raw || '—';
       if (!match) {
         renderFail('주소를 찾지 못했습니다', raw);
-        setStatus('주소를 찾지 못했어요 — 더 가까이, 밝게 비춰 주세요', 'err');
+        setStatus('주소를 찾지 못했어요 — 봉투 전체가 보이게, 밝게 비춰 주세요', 'err');
         return;
       }
-      const conf = Math.round(data.confidence || 0);
-      const scoreText = `${match.type === 'road' ? '도로명+번호' : match.type === 'jibun' ? '동+번지' : match.type === 'road-near' ? '도로명(범위 밖 근사)' : '동/도로명만'} · 확신 ${Math.round(Math.min(100, match.score))}점 · OCR 신뢰 ${conf}% · ${ms}ms`;
+      const conf = Math.round(usedData.confidence || 0);
+      const scoreText = `${match.type === 'road' ? '도로명+번호' : match.type === 'jibun' ? '동+번지' : match.type === 'road-near' ? '도로명(범위 밖 근사)' : '동/도로명만'} · 확신 ${Math.round(Math.min(100, match.score))}점 · OCR 신뢰 ${conf}% · ${ms}ms${refined ? ' · 수취인 영역 2차 판독' : ''}`;
       const text = renderResult(match, { address: match.label, scoreText, raw });
       setStatus(`판독 완료 (${ms}ms) — ${escapeHtml(text)}`);
     } catch (e) {
       console.error(e);
       const msg = (e && e.message) ? e.message : String(e);
+      hideRecBox();
       renderFail('판독 중 문제가 생겼습니다', msg);
       setStatus('판독 실패: ' + escapeHtml(msg.slice(0, 90)), 'err');
     } finally {
@@ -752,6 +1030,8 @@
     no_to: ['끝번호', '번호끝', '끝'],
     dong: ['동', '법정동', '동명'],
     jibun_from: ['번지시작'], jibun_to: ['번지끝'],
+    zip: ['우편번호', '새우편번호', '우편번호5', '우편번호(5자리)'],
+    odd: ['홀짝', '홀짝구분', '번지구분'],
     team: ['팀', '팀명', '집배팀', '담당팀'],
     gu: ['집배구', '구', '집배구역'],
     course: ['코스', '코스명', '집배코스'],
@@ -824,8 +1104,12 @@
       }
       const num = (v) => { const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10); return isNaN(n) ? null : n; };
       const a = num(no), b = num(noTo);
+      const oddTxt = get('odd');
+      const odd = oddTxt === '홀' || oddTxt === '1' ? 1 : oddTxt === '짝' || oddTxt === '2' ? 2 : 0;
       list.push({
         road, dong,
+        zip: zip5(get('zip')),
+        odd,
         no_from: a == null ? (jibun == null ? 0 : jibun) : a,
         no_to: b == null ? (a == null ? (jibun == null ? 0 : jibun) : a) : b,
         jibun_from: num(jf) == null ? (jibun == null ? 0 : jibun) : num(jf),
@@ -840,10 +1124,11 @@
   }
 
   function rowsToCsv(list) {
-    const head = ['도로명', '시작번호', '끝번호', '동', '번지시작', '번지끝', '팀', '집배구', '코스', '담당자', '순로', '배달지'];
+    const head = ['도로명', '시작번호', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당자', '순로', '배달지'];
     const esc = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [head.join(',')];
-    list.forEach((r) => lines.push([r.road, r.no_from, r.no_to, r.dong, r.jibun_from, r.jibun_to, r.team, r.gu, r.course, r.name, r.seq, r.place].map(esc).join(',')));
+    list.forEach((r) => lines.push([r.road, r.no_from, r.no_to, r.odd === 1 ? '홀' : r.odd === 2 ? '짝' : '',
+      r.dong, r.zip, r.team, r.gu, r.course, r.name, r.seq, r.place].map(esc).join(',')));
     return '\uFEFF' + lines.join('\r\n');
   }
 
@@ -872,6 +1157,7 @@
   }
 
   function bindUI() {
+    bindAdmin();
     $$('#modes .mode').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode); }));
     $('#sortTeam').addEventListener('change', (e) => {
       sortTeam = e.target.value;
@@ -904,6 +1190,42 @@
       if (!lastMatch) { setStatus('아직 안내할 판독 결과가 없습니다'); return; }
       const t = renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
       setStatus('다시 안내: ' + escapeHtml(t));
+    });
+
+    // 입력 방식 · 음성 · 텍스트
+    $$('#inputTabs .itab').forEach((b) => b.addEventListener('click', () => setInputMode(b.dataset.in)));
+    $('#btnMic').addEventListener('click', () => { if (listening) stopVoice(); else startVoice(); });
+    $('#voiceRun').addEventListener('click', () => runTextInput($('#voiceFallback').value, '음성대체 입력'));
+    $('#voiceFallback').addEventListener('keydown', (e) => { if (e.key === 'Enter') runTextInput(e.target.value, '음성대체 입력'); });
+    $('#textRun').addEventListener('click', () => runTextInput($('#textAddr').value, '텍스트'));
+    $('#textAddr').addEventListener('keydown', (e) => { if (e.key === 'Enter') runTextInput($('#textAddr').value, '텍스트'); });
+    $$('.texbtn').forEach((b) => b.addEventListener('click', () => {
+      $('#textAddr').value = b.dataset.addr;
+      runTextInput(b.dataset.addr, '텍스트');
+    }));
+    $('#btnAgain2').addEventListener('click', () => {
+      if (!lastMatch) { setStatus('아직 안내할 판독 결과가 없습니다'); return; }
+      const t = renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
+      setStatus('다시 안내: ' + escapeHtml(t));
+    });
+
+    // 📖 집배원 매뉴얼
+    $('#btnMan').addEventListener('click', openManual);
+    $('#manBack').addEventListener('click', closeManual);
+    $('#manTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.mtab');
+      if (b) selectManTab(b.dataset.mtab);
+    });
+    let manTmr = null;
+    $('#manQ').addEventListener('input', (e) => {
+      const v = e.target.value;
+      clearTimeout(manTmr);
+      manTmr = setTimeout(() => applyManSearch(v), 120);
+    });
+    $('#manClear').addEventListener('click', () => {
+      $('#manQ').value = '';
+      applyManSearch('');
+      selectManTab(manTab);
     });
 
     // 음성·설정
@@ -972,8 +1294,9 @@
     const v = $('#manualAddr').value.trim();
     if (!v) { setStatus('주소를 입력해 주세요'); return; }
     const cands = findCandidates(v);
+    const zips = findZips(v);
     let best = null;
-    cands.forEach((c) => { const s = scoreCandidate(c); if (s && (!best || s.score > best.score)) best = s; });
+    cands.forEach((c) => { const s = scoreCandidate(c, zips); if (s && (!best || s.score > best.score)) best = s; });
     if (!best) {
       renderFail('입력한 주소를 주소표에서 찾지 못했습니다', v);
       setStatus('주소표에 없는 주소입니다');
@@ -984,6 +1307,586 @@
     setStatus('수동 검색: ' + escapeHtml(best.label));
   }
 
+  // ── 주소·코스 관리 페이지 ────────────────────────────────
+  const adm = {
+    open: false, view: [], rowH: 46, editIndex: -1, editRow: null,
+    filter: { q: '', team: '', gu: '', course: '', name: '', zip: '' }
+  };
+
+  function admOpts(sel, values, allLabel) {
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${allLabel}</option>` +
+      values.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    sel.value = values.includes(cur) ? cur : '';
+  }
+
+  function buildAdminSelects() {
+    const uniq = (fn) => Array.from(new Set(rows.map(fn).filter(Boolean)));
+    const teams = uniq((r) => r.team);
+    admOpts($('#admTeam'), teams, '팀 전체');
+    admOpts($('#admGu'), uniq((r) => r.gu).sort(), '집배구');
+    admOpts($('#admCourse'), uniq((r) => r.course).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)), '코스');
+    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '담당자');
+    const dl = $('#teamList');
+    if (dl) dl.innerHTML = teams.map((t) => `<option value="${escapeHtml(t)}"></option>`).join('');
+  }
+
+  function applyFilter() {
+    const f = adm.filter;
+    const q = f.q.replace(/\s+/g, '');
+    const out = [];
+    rows.forEach((r, i) => {
+      if (f.team && r.team !== f.team) return;
+      if (f.gu && r.gu !== f.gu) return;
+      if (f.course && r.course !== f.course) return;
+      if (f.name && r.name !== f.name) return;
+      if (f.zip && !(r.zip || '').startsWith(f.zip)) return;
+      if (q) {
+        const hay = (r.road + ' ' + r.no_from + ' ' + r.no_to + ' ' + r.dong + ' ' + (r.place || '') + ' ' +
+          r.name + ' ' + r.zip + ' ' + r.course + ' ' + r.gu + ' ' + r.team).replace(/\s+/g, '');
+        if (hay.indexOf(q) < 0) return;
+      }
+      out.push({ r, i });
+    });
+    adm.view = out;
+    const wrap = $('#admWrap');
+    if (wrap) wrap.scrollTop = 0;
+    renderAdmin();
+  }
+
+  let admTick = null;
+  function renderAdmin() {
+    const wrap = $('#admWrap'), spacer = $('#admSpacer'), box = $('#admRows'), cnt = $('#admCount');
+    if (!wrap || !spacer || !box) return;
+    const n = adm.view.length;
+    spacer.style.height = (n * adm.rowH) + 'px';
+    const top = wrap.scrollTop, h = wrap.clientHeight || 420;
+    const start = Math.max(0, Math.floor(top / adm.rowH) - 4);
+    const end = Math.min(n, Math.ceil((top + h) / adm.rowH) + 4);
+    let html = '';
+    for (let k = start; k < end; k++) {
+      const r = adm.view[k].r;
+      const num = r.no_from === r.no_to ? r.no_from : `${r.no_from}-${r.no_to}`;
+      html += `<div class="adm-row" data-k="${k}">` +
+        `<div class="rd">${escapeHtml(r.road)} ${num}<small>${escapeHtml(r.dong)} · <span class="z">${escapeHtml(r.zip || '—')}</span>${r.odd === 1 ? ' · 홀' : r.odd === 2 ? ' · 짝' : ''}</small></div>` +
+        `<div class="tm">${escapeHtml(r.team)}</div>` +
+        `<div class="cs">${escapeHtml(r.gu)} ${escapeHtml(r.course)} · <b>${escapeHtml(r.name || '미지정')}</b></div>` +
+        `<div class="sq">${r.seq || ''}</div></div>`;
+    }
+    box.style.transform = `translateY(${start * adm.rowH}px)`;
+    box.innerHTML = html || '<div class="adm-empty">조건에 맞는 행이 없습니다</div>';
+    if (cnt) cnt.textContent = `${n.toLocaleString()} / ${rows.length.toLocaleString()}행`;
+  }
+
+  function openAdmin() {
+    adm.open = true;
+    $('#adminView').hidden = false;
+    document.body.classList.add('admin-open');
+    buildAdminSelects();
+    applyFilter();
+    window.scrollTo(0, 0);
+  }
+  function closeAdmin() {
+    adm.open = false;
+    $('#adminView').hidden = true;
+    document.body.classList.remove('admin-open');
+    window.scrollTo(0, 0);
+    setStatus('판독기로 돌아왔습니다' + (dataInfo.source === 'user' ? ' — 고친 주소표로 안내합니다' : ''));
+  }
+
+  function fillEditor(r) {
+    $('#fRoad').value = r.road || '';
+    $('#fFrom').value = r.no_from || '';
+    $('#fTo').value = r.no_to || '';
+    $('#fOdd').value = String(r.odd || 0);
+    $('#fZip').value = r.zip || '';
+    $('#fDong').value = r.dong || '';
+    $('#fPlace').value = r.place || '';
+    $('#fTeam').value = r.team || '';
+    $('#fGu').value = r.gu || '';
+    $('#fCourse').value = r.course || '';
+    $('#fName').value = r.name || '';
+    $('#fSeq').value = r.seq || '';
+  }
+
+  function openEditor(row, idx) {
+    adm.editIndex = (typeof idx === 'number') ? idx : -1;
+    adm.editRow = row ? Object.assign({}, row) : {
+      road: '', dong: '', zip: '', odd: 0, no_from: 0, no_to: 0,
+      team: '', gu: '', course: '', name: '', seq: 0, place: ''
+    };
+    $('#admModalTitle').textContent = row ? '행 수정' : '새 행 추가';
+    $('#admDelete').style.display = row ? '' : 'none';
+    $('#admModalNote').textContent = row
+      ? `${row.road} ${row.no_from} — 고치면 판독기에 바로 반영됩니다.`
+      : '도로명과 팀은 꼭 넣어 주세요. 나머지는 비워도 됩니다.';
+    fillEditor(adm.editRow);
+    $('#admModal').hidden = false;
+  }
+  function closeEditor() { $('#admModal').hidden = true; }
+
+  function editorValues() {
+    const num = (v) => { const n = parseInt(String(v).replace(/[^0-9]/g, ''), 10); return isNaN(n) ? 0 : n; };
+    return {
+      road: $('#fRoad').value.replace(/\s+/g, ''), dong: $('#fDong').value.replace(/\s+/g, ''),
+      zip: zip5($('#fZip').value), odd: Number($('#fOdd').value) || 0,
+      no_from: num($('#fFrom').value), no_to: num($('#fTo').value) || num($('#fFrom').value),
+      place: $('#fPlace').value.trim(), team: $('#fTeam').value.trim(),
+      gu: $('#fGu').value.trim(), course: $('#fCourse').value.trim(),
+      name: $('#fName').value.trim(), seq: num($('#fSeq').value)
+    };
+  }
+
+  function saveEditor() {
+    const v = editorValues();
+    if (!v.road) { $('#admModalNote').textContent = '도로명을 넣어 주세요.'; return; }
+    if (!v.team) { $('#admModalNote').textContent = '팀을 넣어 주세요. (예: 개봉동팀)'; return; }
+    if (v.no_to < v.no_from) { const t = v.no_from; v.no_from = v.no_to; v.no_to = t; }
+    const list = rows.map((r) => Object.assign({}, r));
+    if (adm.editIndex >= 0 && adm.editIndex < list.length) list[adm.editIndex] = v;
+    else list.push(v);
+    closeEditor();
+    commitRows(list, adm.editIndex >= 0 ? '수정했습니다' : '행을 추가했습니다');
+  }
+
+  function deleteRow() {
+    if (adm.editIndex < 0) { closeEditor(); return; }
+    const list = rows.map((r) => Object.assign({}, r));
+    const gone = list.splice(adm.editIndex, 1)[0];
+    closeEditor();
+    commitRows(list, `삭제했습니다 (${gone ? gone.road + ' ' + gone.no_from : ''})`);
+  }
+
+  function openBulk() {
+    $('#bulkNote').textContent = `지금 조건에 맞는 ${adm.view.length.toLocaleString()}행에 적용합니다. 비운 칸은 그대로 둡니다.`;
+    ['#bTeam', '#bGu', '#bCourse', '#bName'].forEach((s) => { $(s).value = ''; });
+    $('#bulkModal').hidden = false;
+  }
+  function applyBulk() {
+    const team = $('#bTeam').value.trim(), gu = $('#bGu').value.trim();
+    const course = $('#bCourse').value.trim(), name = $('#bName').value.trim();
+    if (!team && !gu && !course && !name) { closeBulk(); return; }
+    const pick = new Set(adm.view.map((v) => v.i));
+    const list = rows.map((r, i) => {
+      const c = Object.assign({}, r);
+      if (pick.has(i)) {
+        if (team) c.team = team;
+        if (gu) c.gu = gu;
+        if (course) c.course = course;
+        if (name) c.name = name;
+      }
+      return c;
+    });
+    closeBulk();
+    commitRows(list, `${pick.size.toLocaleString()}행을 일괄 변경했습니다`);
+  }
+  function closeBulk() { $('#bulkModal').hidden = true; }
+
+  function commitRows(list, note) {
+    saveUserData(list, dataInfo.fileName || '');
+    buildAdminSelects();
+    applyFilter();
+    admNote(note || '저장했습니다');
+    refreshReaderAfterEdit();
+  }
+
+  function admNote(msg) {
+    const el2 = $('#admSaved');
+    if (el2) el2.textContent = msg;
+    setStatus(msg);
+  }
+
+  // 고친 주소표를 판독기에 바로 반영 — 마지막 판독 주소를 다시 대조해 안내를 갱신한다
+  function refreshReaderAfterEdit() {
+    if (!lastMatch || !lastExtra) return;
+    const raw = lastExtra.raw;
+    if (!raw) return;
+    const cands = findCandidates(raw);
+    const zips = findZips(raw);
+    let best = null;
+    cands.forEach((c) => { const s = scoreCandidate(c, zips); if (s && (!best || s.score > best.score)) best = s; });
+    if (best) renderResult(best, Object.assign({}, lastExtra, { noBeep: true, forceVoice: false }));
+  }
+
+  function bindAdmin() {
+    $('#btnAdmin').addEventListener('click', openAdmin);
+    $('#admBack').addEventListener('click', closeAdmin);
+    $('#admWrap').addEventListener('scroll', () => {
+      if (admTick) return;
+      admTick = requestAnimationFrame(() => { admTick = null; renderAdmin(); });
+    }, { passive: true });
+    $('#admRows').addEventListener('click', (e) => {
+      const row = e.target.closest('.adm-row');
+      if (!row) return;
+      const k = Number(row.dataset.k);
+      const v = adm.view[k];
+      if (v) openEditor(v.r, v.i);
+    });
+
+    let tmr = null;
+    const onQ = () => { clearTimeout(tmr); tmr = setTimeout(() => { adm.filter.q = $('#admQ').value; applyFilter(); }, 140); };
+    $('#admQ').addEventListener('input', onQ);
+    $('#admZip').addEventListener('input', (e) => {
+      const v = String(e.target.value).replace(/\D/g, '').slice(0, 5);
+      e.target.value = v;
+      adm.filter.zip = v; applyFilter();
+    });
+    [['#admTeam', 'team'], ['#admGu', 'gu'], ['#admCourse', 'course'], ['#admName', 'name']].forEach((p) => {
+      $(p[0]).addEventListener('change', (e) => { adm.filter[p[1]] = e.target.value; applyFilter(); });
+    });
+    $('#admResetFilter').addEventListener('click', () => {
+      adm.filter = { q: '', team: '', gu: '', course: '', name: '', zip: '' };
+      $('#admQ').value = ''; $('#admZip').value = '';
+      ['#admTeam', '#admGu', '#admCourse', '#admName'].forEach((s) => { $(s).value = ''; });
+      applyFilter();
+    });
+
+    $('#admAdd').addEventListener('click', () => openEditor(null, -1));
+    $('#admModalClose').addEventListener('click', closeEditor);
+    $('#admCancel').addEventListener('click', closeEditor);
+    $('#admSave').addEventListener('click', saveEditor);
+    $('#admDelete').addEventListener('click', deleteRow);
+    $('#admModal').addEventListener('click', (e) => { if (e.target.id === 'admModal') closeEditor(); });
+
+    $('#admBulk').addEventListener('click', openBulk);
+    $('#bulkClose').addEventListener('click', closeBulk);
+    $('#bulkCancel').addEventListener('click', closeBulk);
+    $('#bulkApply').addEventListener('click', applyBulk);
+    $('#bulkModal').addEventListener('click', (e) => { if (e.target.id === 'bulkModal') closeBulk(); });
+
+    $('#admExportCsv').addEventListener('click', () => {
+      download(`구로우체국_주소표_${rows.length}건.csv`, rowsToCsv(rows));
+      admNote('CSV로 내려받았습니다');
+    });
+    $('#admExportJson').addEventListener('click', () => {
+      const json = JSON.stringify({ meta: BUILTIN.meta || {}, rows: rows.map((r) => Object.assign({}, r)) }, null, 0);
+      download(`구로우체국_주소표_${rows.length}건.json`, json, 'application/json');
+      admNote('JSON으로 내려받았습니다');
+    });
+    $('#admImport').addEventListener('click', () => $('#admFile').click());
+    $('#admFile').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        try {
+          const text = String(rd.result || '');
+          let list = null;
+          if (/\.json$/i.test(f.name)) {
+            const obj = JSON.parse(text);
+            list = Array.isArray(obj) ? obj : (obj.rows || (obj.data ? expandCompact(obj.data) : null));
+            if (!Array.isArray(list)) throw new Error('JSON에 rows 배열이 없습니다');
+          } else {
+            list = csvToRows(parseDelimited(text)).list;
+          }
+          commitRows(list, `${f.name} — ${list.length.toLocaleString()}건을 불러왔습니다`);
+        } catch (err) {
+          admNote('불러오지 못했습니다: ' + (err.message || err));
+        }
+      };
+      rd.readAsText(f, 'utf-8');
+      e.target.value = '';
+    });
+    $('#admRestore').addEventListener('click', () => {
+      try { localStorage.removeItem(K_DATA); } catch (e) {}
+      loadData();
+      buildAdminSelects();
+      adm.filter = { q: '', team: '', gu: '', course: '', name: '', zip: '' };
+      ['#admQ', '#admZip'].forEach((s) => { $(s).value = ''; });
+      ['#admTeam', '#admGu', '#admCourse', '#admName'].forEach((s) => { $(s).value = ''; });
+      applyFilter();
+      refreshReaderAfterEdit();
+      admNote('기본 주소표(우정사업본부 우편번호 DB)로 되돌렸습니다');
+    });
+  }
+
+  // ── 입력 방식 (이미지 · 음성 · 텍스트) ───────────────────
+  let inputMode = 'image';
+
+  function setInputMode(m, opts) {
+    inputMode = m || 'image';
+    $$('#inputTabs .itab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.in === inputMode)));
+    const map = { image: '#inImage', voice: '#inVoice', text: '#inText' };
+    Object.keys(map).forEach((k) => { const el2 = $(map[k]); if (el2) el2.hidden = (k !== inputMode); });
+    if (inputMode !== 'image') {
+      stopVoice();
+      setAutoScan(false);
+      stopCamera();
+    }
+    if (inputMode === 'image') {
+      setStatus('이미지로 판독합니다 — 카메라나 사진·샘플 봉투를 써 주세요');
+      if (settings.autoCam !== false && !cam.on && source.type === 'none' && !(opts && opts.noCam)) startCamera();
+    } else if (inputMode === 'voice') {
+      setVoiceStat('주소를 말하면 바로 판독합니다. 예) “개봉로 사십오”');
+      setStatus('음성 입력 — 🎤 말하기를 누르고 주소를 말해 주세요');
+    } else {
+      setStatus('텍스트 입력 — 주소나 우편번호를 넣고 판독을 누르세요');
+      setTimeout(() => { const t = $('#textAddr'); if (t && inputMode === 'text') t.focus(); }, 60);
+    }
+  }
+
+  // ── 한글 수사 → 숫자 ("사십오" → 45, "공팔삼사팔" → 08348) ──
+  const KNU = { '영': 0, '공': 0, '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7, '팔': 8, '구': 9 };
+  const KUNIT = { '십': 10, '백': 100, '천': 1000 };
+  const KRE = /[영공일이삼사오육칠팔구십백천]+/g;
+
+  function parseKoNum(run) {
+    if (/[십백천]/.test(run)) {
+      let total = 0, cur = 0;
+      for (const ch of run) {
+        if (KUNIT[ch]) { total += (cur || 1) * KUNIT[ch]; cur = 0; }
+        else cur = cur * 10 + (KNU[ch] || 0);
+      }
+      return String(total + cur);
+    }
+    return run.split('').map((c) => String(KNU[c] == null ? '' : KNU[c])).join('');
+  }
+
+  function normalizeSpoken(s, mode) {
+    const txt = String(s || '');
+    if (mode === 2) {
+      return txt.replace(/(^|[\s,.()])([영공일이삼사오육칠팔구십백천]+)(?=$|[\s,.()])/g,
+        (m, p, run) => p + parseKoNum(run));
+    }
+    return txt.replace(KRE, (run) => (run.length >= 2 ? parseKoNum(run) : run));
+  }
+
+  // 음성·텍스트 입력으로 바로 판독
+  let lastInput = { text: '', src: '' };
+  function runTextInput(text, src) {
+    const raw = String(text || '').trim();
+    if (!raw) {
+      setStatus('주소를 입력하거나 말해 주세요');
+      if (inputMode === 'voice') setVoiceStat('주소를 알아듣지 못했습니다. 다시 말해 주세요.', 'err');
+      return null;
+    }
+    lastInput = { text: raw, src: src || '텍스트' };
+    const tries = [normalizeSpoken(raw, 1), normalizeSpoken(raw, 2), raw].filter((v, i, a) => v && a.indexOf(v) === i);
+    let best = null, used = raw;
+    for (const v of tries) {
+      const zips = findZips(v);
+      let b = null;
+      findCandidates(v).forEach((c) => {
+        const s = scoreCandidate(c, zips);
+        if (s && (!b || s.score > b.score)) b = s;
+      });
+      if (b) { best = b; used = v; break; }
+    }
+    const heard = $('#voiceHeard');
+    if (!best) {
+      renderFail('입력한 주소를 주소표에서 찾지 못했습니다', raw);
+      setStatus(`${src} 입력 — 주소표에 없는 주소입니다`);
+      if (inputMode === 'voice') setVoiceStat('주소표에서 찾지 못했습니다. 도로명과 번지를 다시 말해 주세요.', 'err');
+      if (heard) { heard.textContent = '“' + raw + '”'; heard.className = 'vheard err'; }
+      return null;
+    }
+    const label = best.label || (best.row.road + ' ' + best.row.no_from);
+    renderResult(best, {
+      address: label,
+      scoreText: `${src} 입력 · ${best.type === 'road' ? '도로명+번호' : best.type === 'jibun' ? '동+번지' : best.type === 'road-near' ? '도로명(범위 밖 근사)' : '도로명만'} · 확신 ${Math.round(Math.min(100, best.score))}점`,
+      raw: used === raw ? raw : `${raw}\n→ ${used}`,
+      forceVoice: true
+    });
+    setStatus(`${src} 판독 — ${escapeHtml(label)}`);
+    if (inputMode === 'voice') {
+      setVoiceStat('판독했습니다 — 다른 주소를 말하면 계속 안내합니다');
+      if (heard) { heard.textContent = '“' + raw + '”'; heard.className = 'vheard'; }
+    }
+    return best;
+  }
+
+  // ── 음성 인식 (ko-KR) ─────────────────────────────────
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  let recog = null, listening = false;
+
+  function setVoiceStat(msg, cls) {
+    const el2 = $('#voiceStat');
+    if (!el2) return;
+    el2.textContent = msg;
+    el2.className = 'vstat' + (cls ? ' ' + cls : '');
+  }
+
+  function micUI(on) {
+    const b = $('#btnMic');
+    if (!b) return;
+    b.textContent = on ? '⏹ 듣는 중… (탭해서 멈춤)' : '🎤 말하기 (탭해서 시작)';
+    b.classList.toggle('on', !!on);
+  }
+
+  function stopVoice() {
+    listening = false;
+    micUI(false);
+    if (recog) { try { recog.stop(); } catch (e) {} }
+  }
+
+  function startVoice() {
+    if (!SR) {
+      setVoiceStat('이 브라우저는 음성 인식을 지원하지 않습니다 — 아래 칸에 주소를 직접 넣어 시험해 보세요.', 'err');
+      const f = $('#voiceFallback'); if (f) f.focus();
+      return false;
+    }
+    if (listening) { stopVoice(); return false; }
+    try {
+      recog = new SR();
+      recog.lang = 'ko-KR';
+      recog.interimResults = true;
+      recog.continuous = false;
+      recog.maxAlternatives = 3;
+      recog.onstart = () => { listening = true; micUI(true); setVoiceStat('듣고 있습니다 — 주소를 말해 주세요'); };
+      recog.onresult = (e) => {
+        let text = '', isFinal = false;
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          text += e.results[i][0].transcript;
+          if (e.results[i].isFinal) isFinal = true;
+        }
+        const heard = $('#voiceHeard');
+        if (heard) { heard.textContent = '“' + text + '”'; heard.className = 'vheard'; }
+        if (isFinal && text.trim()) {
+          const ok2 = runTextInput(text, '음성');
+          if (ok2) { try { recog.stop(); } catch (err) {} }
+        } else {
+          setVoiceStat('듣는 중… “' + text + '”');
+        }
+      };
+      recog.onerror = (e) => {
+        const code = (e && e.error) || 'error';
+        const msg = code === 'not-allowed' || code === 'service-not-allowed'
+          ? '마이크 권한이 막혀 있습니다 — 주소를 직접 입력해 시험해 보세요.'
+          : code === 'no-speech' ? '소리를 못 들었습니다. 다시 말해 주세요.'
+          : '음성 인식 오류(' + code + ') — 아래 칸에 직접 입력해도 됩니다.';
+        setVoiceStat(msg, 'err');
+        if (code === 'not-allowed' || code === 'service-not-allowed') { const f = $('#voiceFallback'); if (f) f.focus(); }
+      };
+      recog.onend = () => { listening = false; micUI(false); };
+      recog.start();
+      return true;
+    } catch (e) {
+      setVoiceStat('음성 인식을 시작하지 못했습니다 — 아래 칸에 직접 입력해 주세요.', 'err');
+      return false;
+    }
+  }
+
+  // ── 📖 집배원 매뉴얼 ──────────────────────────────────
+  const MAN = window.__MANUAL__ || { tabs: [] };
+  let manTab = (MAN.tabs[0] && MAN.tabs[0].key) || 'contract';
+  let manBuilt = false;
+
+  function buildManual() {
+    if (manBuilt) return;
+    const tabs = $('#manTabs'), body = $('#manBody');
+    if (!tabs || !body || !MAN.tabs.length) return;
+    tabs.innerHTML = MAN.tabs.map((t) =>
+      `<button class="mtab" data-mtab="${t.key}" aria-pressed="${t.key === manTab}">${escapeHtml(t.label)}<span class="mb" hidden></span></button>`).join('');
+    body.innerHTML = MAN.tabs.map((t) =>
+      `<section class="panel${t.key === manTab ? ' active' : ''}" id="man-p-${t.key}">${t.html}</section>`).join('');
+    manBuilt = true;
+  }
+
+  function selectManTab(key) {
+    manTab = key;
+    $$('#manTabs .mtab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mtab === key)));
+    $$('#manBody .panel').forEach((p) => p.classList.toggle('active', p.id === 'man-p-' + key));
+    const p = $('#man-p-' + key);
+    if (p) { const q = ($('#manQ') || {}).value || ''; if (q.trim()) filterManPanel(p, q); }
+    const b = document.querySelector(`.mtab[data-mtab="${key}"]`);
+    if (b && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function normTxt(s) { return String(s || '').replace(/\s+/g, '').toLowerCase(); }
+
+  function filterManPanel(panel, q) {
+    const nq = normTxt(q);
+    let count = 0;
+    panel.querySelectorAll('.card').forEach((card) => {
+      const items = card.querySelectorAll('.s-item');
+      let shown = 0;
+      if (!items.length) {
+        const hit = !nq || normTxt(card.textContent).indexOf(nq) >= 0;
+        card.hidden = !hit;
+        if (hit) count++;
+        return;
+      }
+      items.forEach((it) => {
+        const hit = !nq || normTxt(it.textContent).indexOf(nq) >= 0;
+        it.hidden = !hit;
+        if (hit) shown++;
+      });
+      if (nq && !shown) {
+        const head = card.querySelector('.card-h');
+        if (head && normTxt(head.textContent).indexOf(nq) >= 0) {
+          items.forEach((it) => { it.hidden = false; });
+          shown = items.length;
+        }
+      }
+      card.hidden = nq ? !shown : false;
+      count += shown;
+    });
+    panel.querySelectorAll(':scope > .kpi, :scope > .note, :scope > .lead, :scope > .tblwrap, :scope > .flow, :scope > .steps, :scope > .chk').forEach((el2) => {
+      const hit = !nq || normTxt(el2.textContent).indexOf(nq) >= 0;
+      el2.hidden = nq ? !hit : false;
+      if (hit) count++;
+    });
+    return count;
+  }
+
+  function applyManSearch(q) {
+    buildManual();
+    const counts = {};
+    MAN.tabs.forEach((t) => {
+      const p = $('#man-p-' + t.key);
+      if (!p) { counts[t.key] = 0; return; }
+      counts[t.key] = filterManPanel(p, q);
+    });
+    const searching = !!String(q || '').trim();
+    $$('#manTabs .mtab').forEach((b) => {
+      const badge = b.querySelector('.mb');
+      if (!badge) return;
+      badge.hidden = !searching;
+      badge.textContent = counts[b.dataset.mtab] || 0;
+    });
+    const total = Object.keys(counts).reduce((a, k) => a + counts[k], 0);
+    const cnt = $('#manCount');
+    if (cnt) cnt.textContent = searching ? `${total.toLocaleString()}건` : `6탭 · ${MAN.v || ''}`;
+    if (searching && !counts[manTab]) {
+      const first = MAN.tabs.find((t) => counts[t.key] > 0);
+      if (first) selectManTab(first.key);
+    }
+    if (searching && !total) {
+      const p = $('#man-p-' + manTab);
+      if (p) {
+        let hint = document.getElementById('manEmpty');
+        if (!hint) {
+          hint = document.createElement('div');
+          hint.id = 'manEmpty'; hint.className = 'man-empty';
+          p.prepend(hint);
+        }
+        hint.textContent = '“' + q + '” 에 맞는 내용이 없습니다. 다른 낱말로 찾아보세요.';
+      }
+    } else {
+      const hint = document.getElementById('manEmpty');
+      if (hint) hint.remove();
+    }
+    return counts;
+  }
+
+  function openManual() {
+    $('#manualView').hidden = false;
+    document.body.classList.add('manual-open');
+    const b = $('#adminView'); if (b) b.hidden = true;
+    document.body.classList.remove('admin-open');
+    window.scrollTo(0, 0);
+    buildManual();
+    selectManTab(manTab);
+    setStatus('집배원 매뉴얼 — 6개 탭, 검색어로 바로 찾을 수 있습니다');
+  }
+  function closeManual() {
+    $('#manualView').hidden = true;
+    document.body.classList.remove('manual-open');
+    window.scrollTo(0, 0);
+    setStatus('판독기로 돌아왔습니다');
+  }
+
   // ── 시작 ────────────────────────────────────────────────
   function init() {
     loadData();
@@ -991,6 +1894,8 @@
     $$('#segRate button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.rate) === Number(settings.rate))));
     setMode(settings.mode || 'team');
     if (settings.mode === 'person') $('#teamBox').classList.add('on');
+    $$('#inputTabs .itab').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.in === 'image')));
+    buildManual();
     clearResult();
     el.log.innerHTML = '<li data-placeholder="1"><span class="t">—</span><span>아직 기록이 없습니다</span></li>';
     setStatus('준비됨 — 카메라를 켜거나 아래 샘플 봉투를 눌러 보세요');
@@ -1010,10 +1915,17 @@
     setMode, doScan, startCamera, showImage, speak,
     matchText(text) {
       const cands = findCandidates(text);
+      const zips = findZips(text);
       let best = null;
-      cands.forEach((c) => { const s = scoreCandidate(c); if (s && (!best || s.score > best.score)) best = s; });
+      cands.forEach((c) => { const s = scoreCandidate(c, zips); if (s && (!best || s.score > best.score)) best = s; });
       return best;
     },
+    openAdmin, closeAdmin, applyFilter,
+    setInputMode, inputMode: () => inputMode,
+    runTextInput, normalizeSpoken,
+    openManual, closeManual, selectManTab, applyManSearch, manTab: () => manTab,
+    adminView: () => adm.view,
+    adminFilter: (f) => { Object.assign(adm.filter, f || {}); applyFilter(); },
     rows: () => rows,
     dataInfo: () => dataInfo,
     get sortTeam() { return sortTeam; },
@@ -1031,6 +1943,7 @@
     scans: 0,
     announcementFor,
     matchOcr,
+    detectRecipientRegion, getLines,
     recognizeCanvas: async (canvas) => recognize(canvas),
     grab,
     net: netLog,
