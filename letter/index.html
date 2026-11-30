@@ -1239,6 +1239,7 @@ const DSN_SUB = {
 function buildGallery(){
   const host = $('dsnList');
   if(!host) return;
+  galVoiceStop();                      // 탭을 바꾸거나 목록을 다시 그리면 듣던 마이크는 끈다
   host.innerHTML = '';
   const cats = dsnCat === 'all' ? DSN_ORDER : [dsnCat];
   cats.forEach(cat => {
