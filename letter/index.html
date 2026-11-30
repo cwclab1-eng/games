@@ -217,11 +217,28 @@
   .dthumb .wait{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;opacity:.4}
   .dinfo{flex:1;min-width:0;display:flex;flex-direction:column}
   .dnm{font-size:13px;font-weight:800;color:#3f2e24;letter-spacing:-.01em;line-height:1.35}
-  .dds{font-size:11.2px;color:#8a7462;line-height:1.5;margin-top:3px;flex:0 0 auto}
+  .dds{font-size:11.2px;color:#8a7462;line-height:1.5;margin-top:3px;flex:0 0 auto;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .dapply{align-self:flex-start;margin-top:auto;font-size:12px;font-weight:800;color:#fff;
     background:linear-gradient(140deg,#c2683f,#a8512f);padding:8px 13px;border-radius:10px;
     box-shadow:0 4px 12px rgba(160,80,50,.25)}
   .dapply:active{transform:scale(.98)}
+  /* 카드 오른쪽 남는 자리 — 미리 적어 두는 제목·내용(공용 임시값) */
+  .dform{display:flex;flex-direction:column;gap:4px;margin-top:7px}
+  .dfl{width:100%;box-sizing:border-box;display:block;font-family:inherit;font-size:12.5px;line-height:1.4;
+    color:#4a382c;background:#fffdf9;border:1px solid rgba(160,120,90,.34);border-radius:9px;padding:0 8px;
+    -webkit-appearance:none;appearance:none;outline:none;box-shadow:inset 0 1px 2px rgba(140,100,70,.06)}
+  input.dfl{height:27px}
+  textarea.dfl{height:44px;padding:5px 8px;resize:none;overflow-y:auto}
+  .dfl::placeholder{color:#c2ad9a;font-weight:500}
+  .dfl:focus{border-color:#c2683f;background:#fff;box-shadow:0 0 0 2px rgba(194,104,63,.14)}
+  .dcard.drafted .dfl{background:#fffaf2;border-color:rgba(194,104,63,.46)}
+  .drow{display:flex;align-items:center;gap:7px;margin-top:auto;padding-top:7px}
+  .drow .dapply{margin-top:0}
+  .dclear{display:none;flex:0 0 auto;font-size:11.5px;font-weight:800;color:#8a7462;background:#f4eade;
+    border:1px solid rgba(150,110,80,.28);border-radius:10px;padding:7px 10px;white-space:nowrap}
+  .dcard.drafted .dclear{display:block}
+  .dclear:active{transform:scale(.97)}
   .dsnbar{display:flex;align-items:center;gap:10px;margin:12px 0 2px;padding:12px 13px;border-radius:16px;
     background:linear-gradient(135deg,#fff5f8,#f6e9dd 55%,#eef4f1);border:1px solid rgba(180,120,80,.3);
     box-shadow:0 6px 18px rgba(150,100,60,.12);width:100%;text-align:left}
@@ -910,6 +927,93 @@ function bodyTexts(){
 }
 const isLongText = t => (t.length >= 22 || t.indexOf('\n') >= 0);
 
+/* ---------- 카드에서 미리 적는 제목·내용(공용 임시값) ---------- */
+/* 한 카드에 적어 두면 다른 디자인 카드에도 같이 보여, 같은 글을 여러 번 다시 쓰지 않아도 된다.
+   디자인을 골라도 지워지지 않고(비교용), '지우기'로 비우거나 탭을 닫으면 사라진다(sessionStorage). */
+const GAL_DRAFT_KEY = 'hanpan.letter.galdraft.v1';
+const DRAFT = {title:'', content:''};
+function loadGalDraft(){
+  try{
+    const raw = sessionStorage.getItem(GAL_DRAFT_KEY);
+    if(!raw) return;
+    const o = JSON.parse(raw) || {};
+    DRAFT.title = String(o.title || '').slice(0, 40);
+    DRAFT.content = String(o.content || '').slice(0, 400);
+  }catch(e){}
+}
+function saveGalDraft(){
+  try{
+    if(DRAFT.title || DRAFT.content) sessionStorage.setItem(GAL_DRAFT_KEY, JSON.stringify(DRAFT));
+    else sessionStorage.removeItem(GAL_DRAFT_KEY);
+  }catch(e){}
+}
+const hasGalDraft = () => !!(DRAFT.title.trim() || DRAFT.content.trim());
+
+function syncGalFields(src){
+  document.querySelectorAll('#dsnList [data-gal]').forEach(el => {
+    if(el === src) return;                      // 지금 쓰고 있는 칸은 건드리지 않는다(커서·스크롤 유지)
+    const v = DRAFT[el.dataset.gal] || '';
+    if(el.value !== v) el.value = v;
+  });
+  const on = hasGalDraft();
+  document.querySelectorAll('#dsnList .dcard').forEach(c => c.classList.toggle('drafted', on));
+}
+
+function clearGalDraft(){
+  DRAFT.title = ''; DRAFT.content = '';
+  saveGalDraft();
+  const ae = document.activeElement;
+  if(ae && ae.dataset && ae.dataset.gal){ try{ ae.blur(); }catch(e){} }
+  document.querySelectorAll('#dsnList [data-gal]').forEach(el => { el.value = ''; });
+  document.querySelectorAll('#dsnList .dcard').forEach(c => c.classList.remove('drafted'));
+  toast('적어 두신 제목·내용을 지웠어요. 이제 디자인마다 예제 문구로 열립니다.', 3000);
+}
+
+function bindGalFields(host){
+  host.querySelectorAll('[data-gal]').forEach(el => {
+    const key = el.dataset.gal;
+    el.value = DRAFT[key] || '';
+    el.addEventListener('input', e => {
+      e.stopPropagation();
+      DRAFT[key] = el.value;
+      saveGalDraft();
+      syncGalFields(el);
+    });
+    /* 입력칸을 누르거나 글자를 칠 때 카드의 '디자인 적용'이 같이 눌리지 않게 막는다 */
+    ['click','pointerdown','mousedown','touchstart'].forEach(ev =>
+      el.addEventListener(ev, e => e.stopPropagation(), {passive:true}));
+    el.addEventListener('keydown', e => {
+      e.stopPropagation();
+      /* 제목칸에서 Enter → 내용칸으로 (폰 키보드의 '다음') */
+      if(key === 'title' && e.key === 'Enter'){
+        e.preventDefault();
+        const cc = el.closest('.dform') && el.closest('.dform').querySelector('[data-gal="content"]');
+        if(cc) setTimeout(() => { try{ cc.focus(); }catch(err){} }, 0);
+      }
+    });
+  });
+  host.querySelectorAll('.dclear').forEach(b => {
+    b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); clearGalDraft(); });
+  });
+  syncGalFields(null);
+}
+
+/* 적어 둔 글이 있으면 그 글자만 바꿔 넣는다 — 서체·크기·색·효과·글상자 위치는 디자인 것을 그대로 */
+function galTitleBox(st){
+  const by = r => st.boxes.filter(b => b.role === r)[0];
+  return by('title') || by('titleLetter') || by('sub') || null;
+}
+function applyGalDraft(st){
+  const t = DRAFT.title.trim(), c = DRAFT.content.trim();
+  if(!t && !c) return false;
+  const tb = galTitleBox(st);
+  const bb = st.boxes.filter(b => b.role === 'body')[0] || null;
+  if(t && tb) tb.text = t;
+  if(c && bb) bb.text = c;
+  if(t && !tb && bb) bb.text = c ? (t + '\n' + c) : t;   // 제목 글상자가 없는 디자인은 본문 첫 줄로
+  return true;
+}
+
 function applyDesign(d, keepText){
   stateGen++;
   const st = designState(d);
@@ -933,6 +1037,7 @@ function applyDesign(d, keepText){
       }
     }
   }
+  const wrote = applyGalDraft(st);      // 카드에 적어 둔 제목·내용이 있으면 그것으로
   S.themeId = st.themeId;
   S.photo = null;
   S.frame = st.frame;
@@ -944,8 +1049,12 @@ function applyDesign(d, keepText){
   activeId = null;
   openEditor();
   const r = fitAll();
-  if(r.over) toast('예제 글이 편지지보다 길어요. 글씨 크기를 조금 줄여 주세요.', 3200);
-  toast('‘' + d.name + '’ 디자인을 적용했어요. 글자만 눌러 고쳐 쓰세요!', 3600);
+  if(r.over){
+    toast(wrote ? '적어 두신 내용이 편지지보다 길어요. 글씨 크기를 조금 줄여 주세요.'
+                : '예제 글이 편지지보다 길어요. 글씨 크기를 조금 줄여 주세요.', 3200);
+  }
+  toast(wrote ? '‘' + d.name + '’ 디자인에 적어 두신 글로 열었어요. 글자만 눌러 고쳐 쓰세요!'
+              : '‘' + d.name + '’ 디자인을 적용했어요. 글자만 눌러 고쳐 쓰세요!', 3600);
 }
 
 function askDialog(question, sub, opts){
@@ -969,7 +1078,8 @@ function askDialog(question, sub, opts){
 function openDesign(id){
   const d = DESIGNS.filter(x => x.id === id)[0];
   if(!d) return;
-  if(hasUserWriting()){
+  /* 카드에 제목·내용을 적어 두었으면 그 글이 방금 쓴 글이다 — 묻지 않고 바로 그 글로 연다 */
+  if(!hasGalDraft() && hasUserWriting()){
     askDialog('이미 쓴 글이 있어요', '디자인은 그대로 적용하고, 글자는 어떻게 할까요?', [
       {label:'🖊 내가 쓴 글 유지하고 적용', cls:'pri', on:() => applyDesign(d, true)},
       {label:'✍️ 예제 문구로 채우기', on:() => applyDesign(d, false)},
@@ -1020,7 +1130,14 @@ function buildGallery(){
       row.innerHTML = '<button class="dthumb" data-thumb="' + d.id + '" data-design="' + d.id + '" aria-label="' + esc(d.name) + ' 디자인으로 쓰기"><span class="wait">' + d.emoji + '</span></button>' +
         '<div class="dinfo"><div class="dnm">' + d.emoji + ' ' + esc(d.name) + '</div>' +
         '<div class="dds">' + esc(d.note) + '</div>' +
-        '<button class="dapply" data-design="' + d.id + '">이 디자인 적용하기</button></div>';
+        '<div class="dform">' +
+          '<input class="dfl" data-gal="title" type="text" maxlength="40" autocomplete="off"' +
+            ' enterkeyhint="next" placeholder="제목 (안 써도 돼요)" aria-label="이 디자인에 쓸 제목">' +
+          '<textarea class="dfl" data-gal="content" rows="2" maxlength="400" autocomplete="off"' +
+            ' placeholder="내용 (안 써도 돼요)" aria-label="이 디자인에 쓸 내용"></textarea>' +
+        '</div>' +
+        '<div class="drow"><button class="dapply" data-design="' + d.id + '">이 디자인 적용하기</button>' +
+          '<button class="dclear" type="button">지우기</button></div></div>';
       row.dataset.did = d.id;
       host.appendChild(row);
     });
@@ -1028,6 +1145,7 @@ function buildGallery(){
   host.querySelectorAll('[data-design]').forEach(btn => {
     btn.addEventListener('click', e => { e.preventDefault(); openDesign(btn.dataset.design); });
   });
+  bindGalFields(host);
   const cnt = $('dsnCount');
   if(cnt) cnt.textContent = '디자인 ' + DESIGNS.length + '종';
   const intro = $('dsnIntro');
@@ -3370,6 +3488,7 @@ function bindVoice(){
 function init(){
   purgeLegacyContacts();
   buildToolbar();
+  loadGalDraft();
   const hasDraft = loadDraft();
   refreshResume();
   buildDsnTabs();
@@ -3438,6 +3557,8 @@ window.__LETTER_TEST__ = {
   render: renderLetter, link: letterLink, state: S, select: selectBox, fonts: FONTS,
   layout: layoutOf, textRect: textRect, fitAll: fitAll, split: splitPhrase,
   designs: DESIGNS, themes: THEMES, applyDesign: applyDesign,
+  galDraft: () => ({title: DRAFT.title, content: DRAFT.content}),
+  setGalDraft: (t, c) => { DRAFT.title = t || ''; DRAFT.content = c || ''; saveGalDraft(); syncGalFields(null); },
   stickers: STICKERS, stickerOrder: STICKER_ORDER,
   redraw: function(){ paintBackground(); buildBoxLayer(); layoutPaper(); },
   ensureAllFonts: ensureAllFonts,
