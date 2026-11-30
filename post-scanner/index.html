@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d3b66">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self';">
+<title>서울구로우체국 우편물 주소 판독기</title>
+<style>
+:root{
+  --navy:#0d3b66; --navy2:#124b80; --navy-soft:#e8f0f8;
+  --red:#c8303c; --red-soft:#fdeceb;
+  --green:#147a4b; --green-soft:#e6f5ee;
+  --orange:#b8560b; --orange-soft:#fdf0e2;
+  --ink:#15202b; --ink2:#48586a; --ink3:#7b8a9b;
+  --line:#dfe6ee; --bg:#f4f7fb; --card:#ffffff;
+  --shadow:0 2px 10px rgba(16,42,67,.08);
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+body{padding-bottom:28px}
+button,select,input{font-family:inherit;font-size:16px}
+h1,h2,h3,p{margin:0}
+
+/* header */
+.hdr{background:linear-gradient(160deg,var(--navy) 0%,#0a3257 100%);color:#fff;padding:11px 14px 10px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .ico{font-size:26px;line-height:1}
+.brand h1{font-size:18px;font-weight:800;letter-spacing:-.3px}
+.brand p{font-size:12px;color:#bcd4ea;margin-top:2px}
+.lock{margin-top:7px;display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.28);color:#eaf4ff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700}
+.lock .dot{width:7px;height:7px;border-radius:50%;background:#5ee2a0;box-shadow:0 0 0 3px rgba(94,226,160,.22)}
+
+/* mode picker */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px 12px 2px}
+.mode{position:relative;text-align:left;border:1.5px solid var(--line);background:var(--card);
+  border-radius:11px;padding:8px 10px 9px;color:var(--ink2);cursor:pointer;transition:.15s;min-height:50px}
+.mode .mnum{position:absolute;right:8px;top:7px;font-size:9.5px;font-weight:800;color:var(--ink3);letter-spacing:.3px}
+.mode .mtitle{display:block;font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.4px;line-height:1.25}
+.mode .mdesc{display:block;font-size:11px;color:var(--ink3);margin-top:2px;letter-spacing:-.3px;line-height:1.3}
+.mode[aria-pressed="true"]{border-color:var(--navy);background:var(--navy-soft);box-shadow:inset 0 0 0 1px var(--navy)}
+.mode[aria-pressed="true"] .mtitle{color:var(--navy)}
+.mode[aria-pressed="true"] .mnum{color:var(--navy2)}
+
+/* my course selector (mode 4) */
+.mine{display:none;margin:8px 12px 0;background:#fff;border:1.5px solid #caddf0;border-radius:12px;padding:10px 12px}
+.mine.on{display:block}
+.mine label{display:block;font-size:12px;font-weight:800;color:var(--navy);margin-bottom:6px}
+.mine select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;font-weight:700;color:var(--ink)}
+
+[hidden]{display:none!important}
+/* camera */
+.cam{margin:10px 14px 0}
+.camwrap{position:relative;width:100%;height:298px;background:#101820;border-radius:var(--r);overflow:hidden;
+  box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
+.camwrap video,.camwrap img{width:100%;height:100%;object-fit:cover;display:block}
+.camwrap img{object-fit:contain;background:#0b1218}
+.camwrap .ghost{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;color:#9fb4c7;font-size:13px;text-align:center;padding:24px}
+.camwrap .ghost .big{font-size:34px}
+.camwrap.ready .ghost{display:none}
+.guide{position:absolute;left:6%;right:6%;top:26%;height:34%;border:2px solid rgba(255,255,255,.85);
+  border-radius:12px;box-shadow:0 0 0 2000px rgba(8,14,20,.32);pointer-events:none}
+.guide:before,.guide:after{content:"";position:absolute;width:22px;height:22px;border:3px solid #5ee2a0;border-radius:3px}
+.guide:before{left:-2px;top:-2px;border-right:0;border-bottom:0}
+.guide:after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.camwrap.showstill .guide{display:none}
+.guide span{position:absolute;left:10px;top:-13px;white-space:nowrap;
+  font-size:10.5px;color:#eaf4ff;background:rgba(10,30,50,.72);padding:3px 9px;border-radius:999px;letter-spacing:.2px}
+.camstatus{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(10,22,34,.72);color:#eaf4ff;
+  font-size:12.5px;padding:7px 10px;border-radius:9px;text-align:center;backdrop-filter:blur(2px)}
+.camstatus.busy{background:rgba(13,59,102,.9)}
+.camstatus.err{background:rgba(140,30,40,.9)}
+
+/* big result */
+.bigcard{margin:9px 12px 0;background:var(--card);border-radius:var(--r);border:1.5px solid var(--line);
+  padding:11px 14px;box-shadow:var(--shadow);min-height:84px;display:flex;flex-direction:column;justify-content:center}
+.bigcard.empty{background:#fbfcfe;border-style:dashed;align-items:center;text-align:center}
+.bigcard.empty .bigmain{font-size:14px;font-weight:600;color:var(--ink3)}
+.bigcard.mine-ok{border-color:#9fd6bb;background:var(--green-soft)}
+.bigcard.mine-no{border-color:#f0c79b;background:var(--orange-soft)}
+.bigtag{font-size:12.5px;font-weight:800;color:var(--navy2);letter-spacing:-.2px}
+.bigcard.mine-no .bigtag{color:var(--orange)}
+.bigmain{font-size:26px;font-weight:900;letter-spacing:-.8px;color:var(--ink);line-height:1.22;margin-top:3px;
+  word-break:keep-all}
+.bigcard.mine-no .bigmain{color:#8d3f04}
+.bigsub{font-size:13px;color:var(--ink2);margin-top:5px}
+.detail{margin:8px 12px 0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none}
+.detail.show{display:block}
+.detail .row{display:flex;gap:8px;padding:9px 13px;border-bottom:1px solid #eef2f7;font-size:13.5px}
+.detail .row:last-child{border-bottom:0}
+.detail .k{width:74px;flex:0 0 74px;color:var(--ink3);font-weight:700}
+.detail .v{flex:1;color:var(--ink);font-weight:600;word-break:break-all}
+.detail .v.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:800;background:var(--navy-soft);color:var(--navy)}
+.pill.g{background:var(--green-soft);color:var(--green)}
+.pill.o{background:var(--orange-soft);color:var(--orange)}
+
+/* buttons */
+.btns{display:grid;grid-template-columns:1fr;gap:7px;margin:9px 12px 0}
+.btns.two{grid-template-columns:1fr 1fr}
+.btn{border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:11px 12px;
+  font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;
+  transition:.12s;letter-spacing:-.2px}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;font-size:16.5px;padding:13px}
+.btn.primary.busy{background:var(--navy2);opacity:.85}
+.btn[disabled]{opacity:.5}
+.btn.small{padding:10px 8px;font-size:13.5px}
+.btn .k{font-weight:600;font-size:12px;color:var(--ink3)}
+.btn.primary .k{color:#bcd4ea}
+
+/* samples */
+.samples{margin:9px 12px 0}
+.samples .lbl{font-size:12px;font-weight:800;color:var(--ink3);margin-bottom:6px}
+.sampleRow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.sample{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px;cursor:pointer;text-align:center}
+.sample img{width:100%;border-radius:6px;display:block}
+.sample b{display:block;font-size:11.5px;margin-top:4px;color:var(--ink2);font-weight:700}
+.sample:active{border-color:var(--navy)}
+
+/* toggle switch */
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;
+  border-bottom:1px solid #eef2f7;font-size:14px;font-weight:700;color:var(--ink)}
+.sw:last-child{border-bottom:0}
+.sw small{display:block;font-weight:500;color:var(--ink3);font-size:11.5px;margin-top:1px}
+.switch{position:relative;width:50px;height:29px;flex:0 0 50px;border-radius:999px;background:#ccd6e2;border:0;cursor:pointer;transition:.18s}
+.switch:after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch[aria-checked="true"]{background:#1f8f5f}
+.switch[aria-checked="true"]:after{left:24px}
+
+/* sections */
+details.sec{margin:12px 14px 0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+details.sec>summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:800;font-size:14.5px;color:var(--navy);
+  display:flex;align-items:center;justify-content:space-between}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary:after{content:"▾";color:var(--ink3);font-size:13px}
+details.sec[open]>summary:after{content:"▴"}
+.secbody{padding:0 0 6px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid #eef2f7;font-size:14px;font-weight:700;flex-wrap:wrap}
+.field small{display:block;font-size:11.5px;font-weight:500;color:var(--ink3)}
+.field select{flex:0 0 132px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fbfdff;font-weight:700}
+.seg{display:flex;gap:5px;width:100%}
+.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 4px;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.hint{padding:8px 14px 12px; font-size:12px; color:var(--ink3); line-height:1.5}
+.hint b{color:var(--ink2)}
+.searchbox{display:flex;gap:7px;padding:10px 14px}
+.searchbox input{flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;font-size:14px}
+.searchbox button{flex:0 0 auto;padding:0 16px;border-radius:9px;border:0;background:var(--navy);color:#fff;font-weight:800;cursor:pointer}
+.datarow{display:flex;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.datarow .btn{flex:1 1 46%;padding:11px 8px;font-size:13.5px}
+.meta{padding:2px 14px 10px;font-size:12px;color:var(--ink3)}
+pre#rawText{margin:0;padding:10px 14px 14px;font-size:12px;line-height:1.5;color:var(--ink2);white-space:pre-wrap;
+  max-height:190px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace;background:#fafcfe}
+.log{list-style:none;margin:0;padding:2px 14px 12px}
+.log li{font-size:12.5px;color:var(--ink2);padding:6px 0;border-bottom:1px dashed #eef2f7;display:flex;gap:8px}
+.log li:last-child{border-bottom:0}
+.log .t{color:var(--ink3);flex:0 0 42px;font-variant-numeric:tabular-nums}
+.foot{margin:16px 16px 0;font-size:11.5px;color:var(--ink3);line-height:1.6;text-align:center}
+.foot b{color:var(--ink2)}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="brand">
+    <span class="ico">📮</span>
+    <div>
+      <h1>우편물 주소 판독기</h1>
+      <p>서울구로우체국 집배실 · 음성 안내 시제품</p>
+    </div>
+  </div>
+  <div class="lock"><span class="dot"></span>외부 전송 0 · 기기 안에서만 자체 판독</div>
+</header>
+
+<!-- 4가지 안내 모드 -->
+<div class="modes" id="modes" role="group" aria-label="음성 안내 모드">
+  <button class="mode" data-mode="team" aria-pressed="true">
+    <span class="mnum">MODE 1</span>
+    <span class="mtitle">팀 구분용</span>
+    <span class="mdesc">"개봉동팀" — 팀만 빠르게</span>
+  </button>
+  <button class="mode" data-mode="course" aria-pressed="false">
+    <span class="mnum">MODE 2</span>
+    <span class="mtitle">코스 투입용</span>
+    <span class="mdesc">팀 · 집배구 · 코스 · 담당자</span>
+  </button>
+  <button class="mode" data-mode="seq" aria-pressed="false">
+    <span class="mnum">MODE 3</span>
+    <span class="mtitle">순로 구분용</span>
+    <span class="mdesc">집배구 · 코스 · 순로 번호</span>
+  </button>
+  <button class="mode" data-mode="mine" aria-pressed="false">
+    <span class="mnum">MODE 4</span>
+    <span class="mtitle">집배원 개별구분용</span>
+    <span class="mdesc">내 코스 순로·배달지 / 타 구역</span>
+  </button>
+</div>
+
+<div class="mine" id="mineBox">
+  <label for="myCourse">내 담당 코스 선택 (집배원 개별구분용)</label>
+  <select id="myCourse"></select>
+</div>
+
+<!-- 카메라 -->
+<div class="cam">
+  <div class="camwrap" id="camwrap">
+    <video id="video" playsinline muted autoplay hidden></video>
+    <img id="still" alt="판독할 우편물 사진" hidden>
+    <div class="ghost" id="ghost">
+      <span class="big">📷</span>
+      <span>카메라를 켜면 주소 부분을<br>안내선 안에 맞춰 주세요</span>
+    </div>
+    <div class="guide" id="guide"><span>주소 영역</span></div>
+    <div class="camstatus" id="camStatus">준비됨 — 아래 <b>지금 바로 판독</b>을 누르세요</div>
+  </div>
+</div>
+
+<div class="bigcard empty" id="bigCard" data-mode="team">
+  <div class="bigtag" id="bigTag"></div>
+  <div class="bigmain" id="bigMain">아직 판독한 주소가 없습니다</div>
+  <div class="bigsub" id="bigSub"></div>
+</div>
+
+<div class="detail" id="detailBox">
+  <div class="row"><div class="k">판독 주소</div><div class="v" id="dAddr">—</div></div>
+  <div class="row"><div class="k">팀</div><div class="v" id="dTeam">—</div></div>
+  <div class="row"><div class="k">집배구·코스</div><div class="v" id="dCourse">—</div></div>
+  <div class="row"><div class="k">순로</div><div class="v" id="dSeq">—</div></div>
+  <div class="row"><div class="k">담당자</div><div class="v" id="dName">—</div></div>
+  <div class="row"><div class="k">배달지</div><div class="v" id="dPlace">—</div></div>
+  <div class="row"><div class="k">인식</div><div class="v" id="dScore">—</div></div>
+</div>
+
+<div class="btns">
+  <button class="btn primary" id="btnScan">🔍 지금 바로 판독 <span class="k">1장</span></button>
+</div>
+<div class="btns two">
+  <button class="btn" id="btnCamera">📷 카메라 켜기</button>
+  <button class="btn" id="btnAuto">🔁 자동 스캔 끔</button>
+</div>
+<div class="btns two">
+  <button class="btn" id="btnFile">🖼 사진 파일로 판독</button>
+  <button class="btn" id="btnAgain">🔊 다시 듣기</button>
+</div>
+<input type="file" id="fileInput" accept="image/*" capture="environment" hidden>
+
+<div class="samples">
+  <div class="lbl">샘플 봉투로 체험 (카메라 권한 없이도 동작)</div>
+  <div class="sampleRow">
+    <button class="sample" data-sample="1"><img src="data/sample-1.png" alt="개봉동 샘플 봉투"><b>개봉로 45</b></button>
+    <button class="sample" data-sample="2"><img src="data/sample-2.png" alt="시흥동 샘플 봉투"><b>시흥대로 812</b></button>
+    <button class="sample" data-sample="3"><img src="data/sample-3.png" alt="구로동 샘플 봉투"><b>디지털로 152</b></button>
+  </div>
+</div>
+
+<!-- 음성 설정 -->
+<details class="sec" id="secVoice">
+  <summary>⚙️ 설정 (음성·카메라)</summary>
+  <div class="secbody">
+    <div class="field"><span>음성 속도<small>빠르게 하면 연속 판독이 편해요</small></span>
+      <div class="seg" id="segRate">
+        <button data-rate="1" aria-pressed="true">보통</button>
+        <button data-rate="1.35" aria-pressed="false">빠르게</button>
+        <button data-rate="1.6" aria-pressed="false">아주 빠르게</button>
+      </div>
+    </div>
+    <div class="sw"><span>음성 안내<small>끄면 화면 표시만 합니다</small></span>
+      <button class="switch" id="swVoice" role="switch" aria-checked="true" aria-label="음성 안내"></button></div>
+    <div class="sw"><span>판독 성공 비프음</span>
+      <button class="switch" id="swBeep" role="switch" aria-checked="true" aria-label="비프음"></button></div>
+    <div class="sw"><span>중복 낭독 방지<small>같은 주소는 3초 안에 다시 읽지 않음</small></span>
+      <button class="switch" id="swDedup" role="switch" aria-checked="true" aria-label="중복 낭독 방지"></button></div>
+    <div class="field"><span>자동 스캔 간격</span>
+      <select id="selInterval">
+        <option value="3000">3초</option>
+        <option value="4000" selected>4초</option>
+        <option value="6000">6초</option>
+        <option value="8000">8초</option>
+      </select>
+    </div>
+    <div class="sw"><span>앱을 열면 카메라 자동 시작<small>거치대에 세워 두고 쓰기 편해요</small></span>
+      <button class="switch" id="swAutoCam" role="switch" aria-checked="true" aria-label="카메라 자동 시작"></button></div>
+    <div class="field"><span>인식 언어<small>영문 병행은 느려질 수 있어요</small></span>
+      <select id="selLang">
+        <option value="kor" selected>한국어</option>
+        <option value="kor+eng">한국어+영어</option>
+      </select>
+    </div>
+    <div class="hint">음성은 휴대폰에 설치된 한국어 음성 엔진(ko-KR)을 사용합니다. 소리가 안 나면 휴대폰 <b>설정 → 언어 및 입력 → TTS 출력</b>에서 한국어 음성을 확인해 주세요.</div>
+  </div>
+</details>
+
+<!-- 주소표 데이터 -->
+<details class="sec" id="secData">
+  <summary>🗂 주소표(배분표) 데이터</summary>
+  <div class="secbody">
+    <div class="meta" id="dataMeta">샘플 데이터 불러오는 중…</div>
+    <div class="datarow">
+      <button class="btn small" id="btnCsv">📥 주소표 CSV 불러오기</button>
+      <button class="btn small" id="btnCsvSample">⬇ 샘플 CSV 양식</button>
+    </div>
+    <div class="datarow">
+      <button class="btn small" id="btnReset">↺ 샘플 데이터로 되돌리기</button>
+    </div>
+    <input type="file" id="csvInput" accept=".csv,.txt,.tsv,text/csv" hidden>
+    <div class="searchbox">
+      <input id="manualAddr" type="text" placeholder="예) 개봉로 45  (수동 검색 테스트)">
+      <button id="btnManual">검색</button>
+    </div>
+    <div class="hint">
+      <b>CSV 형식</b> — 첫 줄은 머리글이어야 합니다.<br>
+      필수: <b>팀</b>, <b>도로명</b>(또는 도로명 주소 전체)<br>
+      선택: 시작번호·끝번호, 동, 번지시작·번지끝, 집배구, 코스, 담당자, 순로, 배달지<br>
+      · <b>주소</b> 열에 "서울특별시 구로구 개봉로 45"처럼 전체 주소를 넣어도 도로명·번호를 자동으로 나눕니다.<br>
+      · 불러온 주소표는 <b>이 기기 브라우저에만</b> 저장되며 서버로 보내지 않습니다.
+    </div>
+  </div>
+</details>
+
+<!-- 판독 로그 -->
+<details class="sec" id="secLog">
+  <summary>📋 판독 기록·인식 글자</summary>
+  <div class="secbody">
+    <ul class="log" id="logList"><li><span class="t">—</span><span>아직 기록이 없습니다</span></li></ul>
+    <details style="border-top:1px solid #eef2f7">
+      <summary style="list-style:none;cursor:pointer;padding:10px 14px;font-size:12.5px;font-weight:700;color:var(--ink2)">인식된 글자 보기</summary>
+      <pre id="rawText">—</pre>
+    </details>
+  </div>
+</details>
+
+<div class="foot">
+  🔒 우편물 사진과 주소는 <b>외부 서버·AI API로 전송되지 않습니다.</b> 판독은 이 브라우저 안(WebAssembly)에서만 실행됩니다.<br>
+  현재 주소표는 <b>시연용 샘플(가상 배분)</b>입니다. 실제 배분표는 위 <b>주소표 CSV 불러오기</b>로 넣어 주세요.
+</div>
+
+<script src="vendor/tesseract.min.js"></script>
+<script src="data/sample-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
