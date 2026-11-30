@@ -947,6 +947,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 <div id="peek" class="peek hidden" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status"></div>
 <script>window.P7 = window.P7 || {};
+window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE53byUYXESMwtqAAw0CtKDBBHM0YCQ5sZmu5FXnX46-ZlghfE/exec";
 /* ===== 10_core.js ===== */
 /* ===== 한판 7포커 · 10_core.js — 공통 유틸 · 저장 · 설정 · 지갑 =====
    모든 모듈은 window.P7 하나에 담는다. 외부 라이브러리 없음. */
@@ -2817,7 +2818,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   var KEY = LINES.map(function (x) { return x.k; });
   var DB = 'poker7_voice_v1', STORE = 'packs', LS = 'poker7.voice.v1', LS_RELAY = 'poker7.vrelay';
   var MAX_MS = 4000, MAX_BYTES = 220 * 1024;
-  var RELAY_DEFAULT = '';           /* 7포커 전용 중계 주소가 생기면 여기에 */
+  var RELAY_DEFAULT = (typeof window !== 'undefined' && window.P7_VRELAY) || '';   /* 빌드가 심는다(work/matgo/relay/url.txt) */
   var DIR = 'poker7/voices';        /* 중계 서버가 GitHub 에 쓰는 폴더 — relay/Code.gs 의 화이트리스트 */
 
   var VS = P7.voiceStudio = {};
@@ -7490,7 +7491,6 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   else boot();
 })();
 </script>
-<script>window.GZ_CFG = { game: 'poker7' };</script>
-<script src="../portal_presence.js"></script>
+
 </body>
 </html>
