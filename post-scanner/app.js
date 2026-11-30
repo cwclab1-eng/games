@@ -116,6 +116,13 @@
     const t = guTeam(s), n = guNum(s);
     return `${s} (${t ? t + ' ' : ''}${n}구)`;
   }
+  // 드롭다운에 쓰는 짧은 이름표 — 좁은 화면에서 잘리지 않게 괄호 없이
+  function guShortLabel(code) {
+    const s = String(code || '');
+    if (!isGuCode(s)) return s;
+    const t = guTeam(s), n = guNum(s);
+    return [`${s}`, t, n ? `${n}구` : ''].filter(Boolean).join(' ');
+  }
   // 음성 안내용 — 5자리 코드는 숫자를 하나씩 읽게 한다("11001"을 만천일로 읽는 것을 막음)
   function guSpoken(code) {
     const s = String(code || '');
@@ -1171,10 +1178,10 @@
     if (!sel) return;
     const pairs = guPairs();
     sel.innerHTML = '<option value="">전체 (미지정)</option>' +
-      pairs.map((p) => `<option value="${escapeHtml(p.gu)}">${escapeHtml(guLabel(p.gu))}</option>`).join('');
+      pairs.map((p) => `<option value="${escapeHtml(p.gu)}">${escapeHtml(guShortLabel(p.gu))}</option>`).join('');
     if (myGu.code && !pairs.some((p) => p.gu === myGu.code)) {
       sel.insertAdjacentHTML('beforeend',
-        `<option value="${escapeHtml(myGu.code)}">${escapeHtml(guLabel(myGu.code))} · 주소표에 없음</option>`);
+        `<option value="${escapeHtml(myGu.code)}">${escapeHtml(guShortLabel(myGu.code))} · 주소표에 없음</option>`);
     }
     sel.value = myGu.code || '';
     if (inp) inp.value = myGu.code || '';
@@ -1206,7 +1213,7 @@
     if (sel) {
       if (myGu.code && !Array.from(sel.options).some((o) => o.value === myGu.code)) {
         sel.insertAdjacentHTML('beforeend',
-          `<option value="${escapeHtml(myGu.code)}">${escapeHtml(guLabel(myGu.code))} · 주소표에 없음</option>`);
+          `<option value="${escapeHtml(myGu.code)}">${escapeHtml(guShortLabel(myGu.code))} · 주소표에 없음</option>`);
       }
       sel.value = myGu.code || '';
     }
