@@ -53,6 +53,8 @@ h1,h2,h3,p{margin:0}
 .picker select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;font-weight:700;color:var(--ink)}
 .picker .now{font-size:12px;font-weight:700;color:var(--ink2);margin-top:7px;line-height:1.45}
 .picker .now b{color:var(--navy)}
+.picker .gurow{display:grid;grid-template-columns:1.4fr 1fr;gap:7px}
+.picker .gurow select{min-width:0}
 
 [hidden]{display:none!important}
 /* camera */
@@ -112,6 +114,8 @@ h1,h2,h3,p{margin:0}
 .bigcard.person-no .bigmain{color:#8d3f04}
 .bigcard[data-mode="person"] .bigmain{font-size:34px;letter-spacing:-1.2px}
 .bigcard[data-mode="person"].person-no .bigmain{font-size:27px;letter-spacing:-.8px}
+.bigcard[data-gu-state="mine"] .bigmain{font-size:32px;letter-spacing:-1px}
+.bigcard[data-gu-state="other"] .bigmain{font-size:31px;letter-spacing:-1px}
 .bigsub{font-size:13px;color:var(--ink2);margin-top:5px}
 .detail{margin:8px 12px 0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;display:none}
 .detail.show{display:block}
@@ -415,22 +419,22 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <button class="mode" data-mode="team" aria-pressed="true">
     <span class="mnum">MODE 1</span>
     <span class="mtitle">팀 구분용</span>
-    <span class="mdesc">"개봉동팀" — 팀만 빠르게</span>
+    <span class="mdesc">팀명만 — "개봉동팀"</span>
   </button>
   <button class="mode" data-mode="person" aria-pressed="false">
     <span class="mnum">MODE 2</span>
     <span class="mtitle">집배원별 구분</span>
-    <span class="mdesc">팀 구분 후 담당자별 분류</span>
+    <span class="mdesc">집배원 이름만 — "조승환"</span>
   </button>
   <button class="mode" data-mode="course" aria-pressed="false">
     <span class="mnum">MODE 3</span>
     <span class="mtitle">코스 투입용</span>
-    <span class="mdesc">팀 · 집배구 · 코스 · 담당자</span>
+    <span class="mdesc">내 집배구 코스만 — "1코스"</span>
   </button>
   <button class="mode" data-mode="seq" aria-pressed="false">
     <span class="mnum">MODE 4</span>
     <span class="mtitle">순로 구분용</span>
-    <span class="mdesc">집배구 · 코스 · 순로 번호</span>
+    <span class="mdesc">코스·순로만 — "1코스 4번"</span>
   </button>
 </div>
 
@@ -438,6 +442,16 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <label for="sortTeam">구분할 팀 선택 (팀 구분이 끝난 우편물을 담당자별로 나누는 단계)</label>
   <select id="sortTeam"></select>
   <div class="now" id="teamNow"></div>
+</div>
+
+<div class="picker" id="guBox">
+  <label for="myGuSel">내 집배구 지정 — 5자리 번호 (코스 투입용 · 순로 구분용)</label>
+  <div class="gurow">
+    <select id="myGuSel" aria-label="내 집배구 5자리 번호"></select>
+    <input id="myGuInput" type="text" inputmode="numeric" maxlength="5" placeholder="11001"
+           aria-label="내 집배구 번호 직접 입력">
+  </div>
+  <div class="now" id="guNow"></div>
 </div>
 
 <!-- 입력 방식 선택 -->
@@ -723,7 +737,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
       <label>팀<input id="fTeam" list="teamList"></label>
       <datalist id="teamList"></datalist>
       <div class="mrow2">
-        <label>집배구<input id="fGu" placeholder="1구"></label>
+        <label>집배구<input id="fGu" placeholder="11001"></label>
         <label>코스<input id="fCourse" placeholder="1코스"></label>
       </div>
       <div class="mrow2">
@@ -748,7 +762,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
       <div class="mnote" id="bulkNote"></div>
       <label>팀<input id="bTeam" list="teamList" placeholder="비우면 그대로"></label>
       <div class="mrow2">
-        <label>집배구<input id="bGu" placeholder="비우면 그대로"></label>
+        <label>집배구<input id="bGu" inputmode="numeric" placeholder="11001 (비우면 그대로)"></label>
         <label>코스<input id="bCourse" placeholder="비우면 그대로"></label>
       </div>
       <label>담당자<input id="bName" placeholder="비우면 그대로"></label>
@@ -763,6 +777,6 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <script src="vendor/tesseract.min.js"></script>
 <script src="data/sample-data.js"></script>
 <script src="data/manual.js"></script>
-<script src="app.js?v=20261201"></script>
+<script src="app.js?v=20261201b"></script>
 </body>
 </html>
