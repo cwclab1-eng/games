@@ -2623,7 +2623,10 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       var name = fileName(id);
       var file = null;
       try { file = new File([blob], name, { type: 'image/jpeg' }); } catch (e) { file = null; }
-      var canShare = preferShare && file && navigator.canShare && navigator.canShare({ files: [file] });
+      var canShare = false;
+      try {
+        canShare = !!(preferShare && file && navigator.canShare && navigator.canShare({ files: [file] }));
+      } catch (e) { canShare = false; }   /* 일부 브라우저는 canShare({files}) 를 던진다 — 파일 저장으로 넘어간다 */
       if (canShare) {
         return navigator.share({ files: [file], title: '7포커 배경 — ' + nameOf(id) })
           .then(function () { P7.toast('공유 창에서 사진을 저장하거나 배경화면으로 고르세요', 2600); })
