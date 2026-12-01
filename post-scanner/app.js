@@ -20,7 +20,9 @@
   const RELAY_URL = 'https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE53byUYXESMwtqAAw0CtKDBBHM0YCQ5sZmu5FXnX46-ZlghfE/exec';
   const OV_DIR = 'post-scanner/data';
   const OV_LOCAL = 'data/overrides.json';
-  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'place', 'team', 'gu', 'course', 'name', 'seq'];
+  // v1.0.5 — 배분표에는 담당(name)을 담지 않는다. 담당은 그 행 집배구 코드의 뒤 3자리에서 나오므로
+  //   옛 배분표에 실명이 남아 있어도 읽을 때 버려지고, 새로 저장할 때도 실리지 않는다.
+  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'place', 'team', 'gu', 'course', 'seq'];
   const OV_NUM_FIELDS = { odd: 1, no_from: 1, no_to: 1, seq: 1 };
 
   let shared = { format: 'guro-post-scanner-overrides', version: 1, updated: '', keys: {}, added: [], deleted: [] };
@@ -372,6 +374,24 @@
     } catch (e) { setStatus('저장 공간이 부족해 이번 실행에만 적용합니다', 'err'); }
   }
 
+  // 예전 배분표(공용·내 수정분)에 실명(name)이 남아 있으면 한 번 지워 다시 저장한다
+  function scrubStoredNames() {
+    const hasName = (p) => !!(p && p.keys && Object.keys(p.keys).some(
+      (k) => p.keys[k] && Object.prototype.hasOwnProperty.call(p.keys[k], 'name')));
+    let dirtyShared = false, dirtyDraft = false;
+    try {
+      const j = JSON.parse(localStorage.getItem(K_SHARED) || 'null');
+      if (j && hasName(j.overrides)) dirtyShared = true;
+    } catch (e) {}
+    try {
+      const j = JSON.parse(localStorage.getItem(K_DRAFT) || 'null');
+      if (j && hasName(j.patch || j)) dirtyDraft = true;
+    } catch (e) {}
+    if (dirtyShared) persistShared();
+    if (dirtyDraft) persistDraft();
+    return { shared: dirtyShared, draft: dirtyDraft };
+  }
+
   function loadData() {
     baseRows();
     shared = readStoredShared();
@@ -387,6 +407,7 @@
         localStorage.removeItem(K_DATA);
       }
     } catch (e) {}
+    scrubStoredNames();
     rebuildRows();
     dataInfo = { source: 'base', savedAt: null, fileName: '' };
     renderDataMeta();
