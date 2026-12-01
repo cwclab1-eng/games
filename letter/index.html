@@ -265,9 +265,56 @@
   .dtab.on b{color:#ffe6cf}
   .dsec{margin:12px 2px 6px;font-size:12px;font-weight:800;color:#6d5a4c;letter-spacing:-.01em;line-height:1.45}
   .dsec:first-child{margin-top:2px}
+  /* 카드에 붙는 사용 횟수 배지(🔥 12회) — 이름 줄 오른쪽에 작게, 0회면 안 보인다 */
+  .duse{display:none;float:right;margin:2px 0 0 6px;font-size:10.2px;font-weight:800;color:#a2523a;line-height:1.35;
+    background:rgba(200,120,90,.13);border:1px solid rgba(200,120,90,.3);border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .duse.on{display:inline-block}
+  .duse b{font-weight:800;color:#8f3f22}
+  /* 인기 탭이 비었을 때 */
+  .uempty{margin:16px 2px;padding:18px 14px;border-radius:15px;background:#fff;border:1px dashed rgba(160,120,90,.4);
+    font-size:12px;line-height:1.7;color:#8a7462;text-align:center}
+  .uempty b{color:#a2523a}
+
+  /* ============ 내 기록 패널(디자인별 사용 횟수) ============ */
+  #useWrap{position:fixed;inset:0;background:rgba(40,28,20,.42);display:none;place-items:center;z-index:124;padding:16px}
+  #useWrap.on{display:grid}
+  .usebox{background:#fffaf2;border-radius:18px;padding:15px 14px 12px;width:100%;max-width:340px;max-height:84vh;
+    display:flex;flex-direction:column;box-shadow:0 18px 44px rgba(50,30,20,.32)}
+  .usebox .uh{display:flex;align-items:center;gap:8px}
+  .usebox .uh h2{margin:0;font-size:14.5px;font-weight:800;color:#3f2e24}
+  .usebox .ux{margin-left:auto;font-size:15px;line-height:1;color:#8a7462;background:none;border:0;padding:6px 4px}
+  .usum{margin-top:9px;padding:10px 12px;border-radius:13px;background:linear-gradient(135deg,#fff5f8,#f6e9dd 55%,#eef4f1);
+    border:1px solid rgba(180,120,80,.28)}
+  .usum .n1{font-size:13px;font-weight:800;color:#3f2e24;line-height:1.45}
+  .usum .n1 b{color:#a2523a;font-size:14px}
+  .usum .n2{font-size:11px;color:#8a7462;margin-top:4px;line-height:1.55}
+  .ulist{margin-top:8px;flex:1;min-height:52px;max-height:38vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .urow{display:flex;align-items:center;gap:7px;padding:7px 2px;border-bottom:1px solid rgba(150,110,80,.13)}
+  .urow:last-child{border-bottom:0}
+  .urow .un{flex:1;min-width:0;font-size:12.2px;font-weight:700;color:#4a382c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .urow .ub{flex:0 0 auto;width:62px;height:6px;border-radius:4px;background:#f1e4d6;overflow:hidden}
+  .urow .ub i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#e8b27b,#c2683f)}
+  .urow .uc{flex:0 0 auto;min-width:44px;text-align:right;font-size:11px;font-weight:800;color:#a2523a;white-space:nowrap}
+  .ulist .uempty{margin:10px 0;padding:14px 10px}
+  .ufoot{display:flex;gap:7px;margin-top:10px}
+  .ufoot button{flex:1;font-size:12px;font-weight:800;padding:10px;border-radius:11px;background:#f3e6d8;color:#5a4436}
+  .ufoot button.ureset{flex:0 0 auto;color:#8a7462;background:#f4eade;border:1px solid rgba(150,110,80,.3);padding:10px 12px}
+  .ufoot button.pri{background:linear-gradient(140deg,#c2683f,#a8512f);color:#fff}
+  .ucloud{margin-top:9px;border-top:1px dashed rgba(150,110,80,.32);padding-top:7px}
+  .ucloud summary{font-size:11.2px;font-weight:800;color:#8a7462;cursor:pointer;list-style:none;padding:3px 0}
+  .ucloud summary::-webkit-details-marker{display:none}
+  .ucloud summary::before{content:'▸ ';font-size:10px}
+  .ucloud[open] summary::before{content:'▾ '}
+  .ucloud .ubody{margin-top:6px}
+  .ucloud input{width:100%;box-sizing:border-box;font-family:inherit;font-size:12px;padding:9px 10px;border-radius:10px;
+    border:1px solid rgba(150,110,80,.35);background:#fff;color:#3f2e24;-webkit-appearance:none;appearance:none}
+  .ucloud .ubtns{display:flex;gap:6px;margin-top:6px}
+  .ucloud .ubtns button{flex:1;font-size:11.5px;font-weight:800;padding:9px;border-radius:10px;background:#f3e6d8;color:#5a4436}
+  .ucloud .ubtns button.pri{background:linear-gradient(140deg,#c2683f,#a8512f);color:#fff}
+  .ucloud .unote{margin:6px 0 0;font-size:10.6px;line-height:1.6;color:#8a7462}
 
   /* ============ 선택 대화상자 ============ */
-  #askWrap{position:fixed;inset:0;background:rgba(40,28,20,.42);display:none;place-items:center;z-index:120;padding:24px}
+  #askWrap{position:fixed;inset:0;background:rgba(40,28,20,.42);display:none;place-items:center;z-index:140;padding:24px}
   #askWrap.on{display:grid}
   .askbox{background:#fffaf2;border-radius:18px;padding:18px 16px 14px;max-width:320px;width:100%;
     box-shadow:0 18px 44px rgba(50,30,20,.3)}
@@ -335,6 +382,7 @@
       <div class="qrow">
         <button id="btnRandom">🎲 오늘의 디자인</button>
         <button id="btnPhoto">📷 내 사진으로</button>
+        <button id="btnUses" aria-label="내가 쓴 디자인 횟수 보기">🔥 내 기록</button>
       </div>
       <div id="resumeCard" class="resume hidden">
         <div class="ico">📝</div>
@@ -440,6 +488,23 @@
   </section>
 
 </div>
+<div id="useWrap"><div class="usebox" role="dialog" aria-modal="true" aria-labelledby="useTitle">
+  <div class="uh"><h2 id="useTitle">🔥 내 편지지 기록</h2><button class="ux" id="useClose" aria-label="내 기록 닫기">✕</button></div>
+  <div class="usum">
+    <div class="n1">내가 <b id="useTotal">0번</b> 적용 · 디자인 <span id="useKinds">0종</span></div>
+    <div class="n2" id="useShared">이 기기에만 남겨 둬요. 이름·연락처·편지 내용은 저장하지 않아요.</div>
+  </div>
+  <div class="ulist" id="useList"></div>
+  <details class="ucloud" id="useCloudBox">
+    <summary>☁ 공용 집계 — 중계 주소를 넣으면 켜져요</summary>
+    <div class="ubody">
+      <input id="useRelay" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" aria-label="공용 집계 중계 주소">
+      <div class="ubtns"><button class="pri" id="useRelaySave">연결</button><button id="useRelayOff">끄기</button></div>
+      <p class="unote" id="useRelayNote">켜면 디자인 id와 ‘한 번 썼어요’만 보내고, 모든 사람의 합계를 받아 옵니다.</p>
+    </div>
+  </details>
+  <div class="ufoot"><button class="ureset" id="useReset">기록 초기화</button><button class="pri" id="usePop">🔥 인기 디자인 보기</button></div>
+</div></div>
 <div id="askWrap"><div class="askbox">
   <div class="q" id="askQ">디자인을 적용할까요?</div>
   <div class="sub" id="askSub">이미 쓴 글이 있어요. 어떻게 할까요?</div>
@@ -1019,6 +1084,262 @@ function bindGalFields(host){
   syncGalFields(null);
 }
 
+/* =====================================================================
+   디자인별 사용 횟수 집계 (v14 · 2026-12-01)
+   · 세는 것: 갤러리 카드에서 그 디자인을 실제로 '적용'해 편지지로 연 횟수.
+     갤러리를 훑어보거나 미리보기 그림만 그린 것은 세지 않는다(applyDesign 안에서만 +1).
+     같은 사람이 같은 디자인을 다시 열어도 열 때마다 +1.
+   · 저장: localStorage 'hanpan.letter.uses.v1' = {v, id, counts:{디자인id:횟수}, updated}
+     기기 식별은 익명 임의 id(hp-xxxxxxxx) 하나뿐 — 이름·연락처·위치·편지 내용은 저장도 전송도 하지 않는다.
+   · 공용 집계: 중계 주소를 넣었을 때만 켜진다(기본 꺼짐). 보내는 값은 디자인 id와 +1 뿐.
+   ===================================================================== */
+const USE_KEY = 'hanpan.letter.uses.v1';
+const USE_RELAY_KEY = 'hanpan.letter.crelay.v1';
+const USE_PEND_KEY = 'hanpan.letter.usepend.v1';
+const USES = {v:1, id:'', counts:{}, updated:''};
+const CLOUD = {url:'', counts:{}, total:null, state:'off', error:'', at:0};
+const PEND = {};                       // 중계에 아직 못 보낸 +1 (id → 횟수)
+
+function newUseId(){
+  let s = '';
+  try{
+    const a = new Uint8Array(4);
+    if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    s = Array.prototype.map.call(a, b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  }catch(e){ s = ''; }
+  if(!s || /^0+$/.test(s)) s = Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+  return 'hp-' + s.slice(0, 8);
+}
+function cleanCounts(o){
+  const out = {};
+  if(!o || typeof o !== 'object') return out;
+  Object.keys(o).slice(0, 400).forEach(k => {
+    if(!/^[a-z0-9_]{1,24}$/.test(k)) return;
+    const n = Math.max(0, Math.min(999999, Math.floor(Number(o[k]) || 0)));
+    if(n > 0) out[k] = n;
+  });
+  return out;
+}
+function loadUses(){
+  try{
+    const raw = localStorage.getItem(USE_KEY);
+    const o = raw ? JSON.parse(raw) : null;
+    if(o && typeof o === 'object'){
+      if(/^hp-[0-9a-f]{6,12}$/.test(String(o.id || ''))) USES.id = String(o.id);
+      USES.counts = cleanCounts(o.counts);
+      USES.updated = String(o.updated || '');
+    }
+    const p = JSON.parse(localStorage.getItem(USE_PEND_KEY) || 'null');
+    Object.keys(cleanCounts(p)).forEach(k => { PEND[k] = cleanCounts(p)[k]; });
+  }catch(e){}
+  if(!USES.id) USES.id = newUseId();
+  saveUses();
+  return USES;
+}
+function saveUses(){
+  try{
+    localStorage.setItem(USE_KEY, JSON.stringify({v:1, id:USES.id, counts:USES.counts, updated:USES.updated}));
+  }catch(e){}
+}
+function savePend(){
+  try{
+    if(Object.keys(PEND).length) localStorage.setItem(USE_PEND_KEY, JSON.stringify(PEND));
+    else localStorage.removeItem(USE_PEND_KEY);
+  }catch(e){}
+}
+const useMine = id => USES.counts[id] || 0;
+const useTotal = () => Object.keys(USES.counts).reduce((a, k) => a + USES.counts[k], 0);
+const useKinds = () => Object.keys(USES.counts).length;
+const cloudOn = () => !!CLOUD.url;
+/* 화면에 보이는 횟수 — 공용 집계가 켜져 있으면 모든 사람의 합계, 아니면 내 횟수 */
+const useWhole = id => Math.max(useMine(id), cloudOn() && CLOUD.at ? (CLOUD.counts[id] || 0) : 0);
+const wholeTotal = () => Math.max(useTotal(), (cloudOn() && CLOUD.at) ? (CLOUD.total || 0) : 0);
+
+function useStamp(){ return new Date().toISOString().replace(/\.\d+Z$/, 'Z'); }
+function bumpUse(id){
+  if(!id || !DESIGN_BY_ID[id]) return 0;
+  USES.counts[id] = useMine(id) + 1;
+  USES.updated = useStamp();
+  saveUses();
+  paintUseBadge(id);
+  paintPopTab();
+  if(cloudOn()){ PEND[id] = (PEND[id] || 0) + 1; savePend(); cloudFlush(); }
+  return USES.counts[id];
+}
+function resetUses(){
+  USES.counts = {}; USES.updated = useStamp();
+  saveUses();
+  refreshUseBadges();
+  renderUses();
+  toast('이 기기의 사용 기록을 지웠어요. 디자인은 그대로 쓸 수 있어요.', 2600);
+}
+
+/* ---------- 카드 배지 ---------- */
+function useBadgeHtml(id){
+  const n = useWhole(id);
+  return n > 0 ? '🔥 <b>' + n + '</b>회' : '';
+}
+function useBadgeTip(id){
+  const m = useMine(id), w = useWhole(id);
+  if(cloudOn() && CLOUD.at) return '모든 사람 ' + w + '회 · 내가 ' + m + '회 (공용 집계)';
+  return m > 0 ? '내가 ' + m + '번 적용한 디자인' : '';
+}
+function paintUseBadge(id){
+  const el = document.querySelector('#dsnList [data-use="' + id + '"]');
+  if(!el) return;
+  el.innerHTML = useBadgeHtml(id);
+  el.classList.toggle('on', useWhole(id) > 0);
+  const tip = useBadgeTip(id);
+  if(tip) el.title = tip; else el.removeAttribute('title');
+}
+function refreshUseBadges(){ Object.keys(DESIGN_BY_ID).forEach(paintUseBadge); }
+function paintPopTab(){
+  const b = document.querySelector('#dsnTabs .dtab[data-cat="pop"] b');
+  if(b) b.textContent = useTotal();
+}
+
+/* ---------- 인기 순 ---------- */
+function useRanked(){
+  return DESIGNS.map(d => ({d:d, n:useWhole(d.id)})).filter(x => x.n > 0)
+    .sort((a, b) => (b.n - a.n) || String(a.d.name).localeCompare(String(b.d.name), 'ko'));
+}
+
+/* ---------- 공용 집계 (중계) ---------- */
+/* 중계 주소는 ?crelay= · localStorage · window.HP_LETTER_COUNTS_RELAY 순으로 찾는다.
+   프로토콜:  GET  <중계>?app=letter           → { ok:true, counts:{id:횟수}, total:합계, updated }
+              POST <중계> { app:'letter', action:'count', ids:{id:보낼 횟수} }  → { ok:true, counts, total } */
+function cloudUrl(){
+  let u = '';
+  try{ u = new URLSearchParams(location.search).get('crelay') || ''; }catch(e){}
+  if(!u){ try{ u = localStorage.getItem(USE_RELAY_KEY) || ''; }catch(e){} }
+  if(!u) u = String(window.HP_LETTER_COUNTS_RELAY || '');
+  u = String(u).trim();
+  return /^https?:\/\//i.test(u) ? u : '';
+}
+function cloudQuery(sep){ return CLOUD.url + (CLOUD.url.indexOf('?') >= 0 ? '&' : '?') + 'app=letter&t=' + Date.now(); }
+function cloudMerge(j){
+  if(!j || j.ok === false) throw new Error((j && (j.error || j.message)) || '서버 응답 오류');
+  CLOUD.counts = cleanCounts(j.counts || {});
+  const sum = Object.keys(CLOUD.counts).reduce((a, k) => a + CLOUD.counts[k], 0);
+  CLOUD.total = Math.max(0, Math.floor(Number(j.total == null ? sum : j.total) || 0));
+  CLOUD.state = 'live'; CLOUD.error = ''; CLOUD.at = Date.now();
+}
+function cloudGet(){
+  if(!CLOUD.url) return Promise.resolve(false);
+  return fetch(cloudQuery(), {cache:'no-store', credentials:'omit'}).then(r => r.json()).then(j => {
+    cloudMerge(j);
+    refreshUseBadges(); paintPopTab(); renderUses();
+    if(Object.keys(PEND).length) cloudFlush();
+    return true;
+  }).catch(e => {
+    CLOUD.state = 'error'; CLOUD.error = String((e && e.message) || e); CLOUD.at = Date.now();
+    renderUses();
+    return false;
+  });
+}
+let cloudBusy = false;
+function cloudFlush(){
+  if(!CLOUD.url || cloudBusy) return Promise.resolve(false);
+  const ids = {};
+  Object.keys(PEND).forEach(k => { if(PEND[k] > 0) ids[k] = PEND[k]; });
+  if(!Object.keys(ids).length) return Promise.resolve(false);
+  cloudBusy = true;
+  /* Content-Type text/plain — Apps Script 는 CORS 사전 요청(OPTIONS)에 답하지 않아 그대로 보낸다 */
+  return fetch(CLOUD.url, {method:'POST', mode:'cors', cache:'no-store', credentials:'omit',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body: JSON.stringify({app:'letter', action:'count', ids:ids})})
+    .then(r => r.text().then(t => {
+      let j = null; try{ j = t ? JSON.parse(t) : null; }catch(e){ j = null; }
+      if(!r.ok || !j) throw new Error('HTTP ' + r.status);
+      cloudMerge(j);
+      Object.keys(ids).forEach(k => { PEND[k] = Math.max(0, (PEND[k] || 0) - ids[k]); if(!PEND[k]) delete PEND[k]; });
+      savePend();
+      refreshUseBadges(); paintPopTab(); renderUses();
+      return true;
+    }))
+    .catch(e => {
+      CLOUD.state = 'error'; CLOUD.error = String((e && e.message) || e);
+      renderUses();
+      return false;
+    })
+    .then(r => { cloudBusy = false; return r; });
+}
+function setCloudUrl(u){
+  u = String(u || '').trim();
+  if(u && !/^https?:\/\//i.test(u)) { toast('http:// 또는 https:// 로 시작하는 주소를 넣어 주세요', 3000); return false; }
+  CLOUD.url = u;
+  CLOUD.counts = {}; CLOUD.total = null; CLOUD.at = 0; CLOUD.error = '';
+  CLOUD.state = u ? 'on' : 'off';
+  try{ if(u) localStorage.setItem(USE_RELAY_KEY, u); else localStorage.removeItem(USE_RELAY_KEY); }catch(e){}
+  refreshUseBadges(); paintPopTab(); renderUses();
+  if(u) cloudGet();
+  toast(u ? '공용 집계를 켰어요 — 모든 사람의 합계를 함께 보여 드립니다' : '공용 집계를 껐어요 — 내 기록만 셉니다', 3000);
+  return true;
+}
+
+/* ---------- 내 기록 패널 ---------- */
+function renderUses(){
+  const list = $('useList');
+  if(!list) return;
+  const showAll = cloudOn() && !!CLOUD.at;      // 공용 집계가 켜져 있으면 모든 사람 횟수로 보여 준다
+  const rows = DESIGNS.filter(d => showAll ? useWhole(d.id) > 0 : useMine(d.id) > 0)
+    .map(d => ({id:d.id, d:d, mine:useMine(d.id), all:useWhole(d.id)}))
+    .sort((a, b) => (b.all - a.all) || (b.mine - a.mine) || String(a.d.name).localeCompare(String(b.d.name), 'ko'));
+  const top = rows.reduce((m, r) => Math.max(m, r.all), 1);
+  list.innerHTML = rows.length ? rows.map(r =>
+    '<div class="urow" data-urow="' + r.id + '" title="내 ' + r.mine + '회 · 전체 ' + r.all + '회">' +
+    '<span class="un">' + r.d.emoji + ' ' + esc(r.d.name) + '</span>' +
+    '<span class="ub"><i style="width:' + Math.max(6, Math.round(r.all / top * 100)) + '%"></i></span>' +
+    '<span class="uc">' + (showAll ? '전체 ' + r.all + '회' : r.mine + '회') + '</span></div>').join('')
+    : '<div class="uempty">아직 적용해 본 디자인이 없어요.<br>갤러리에서 마음에 드는 샘플을 누르면 여기에 하나씩 쌓여요.</div>';
+  const t = $('useTotal'); if(t) t.textContent = useTotal() + '번';
+  const k = $('useKinds'); if(k) k.textContent = useKinds() + '종';
+  const s = $('useShared');
+  if(s){
+    if(!cloudOn()) s.textContent = '이 기기에만 남겨 둬요. 이름·연락처·편지 내용은 저장하지 않아요.';
+    else if(CLOUD.state === 'live') s.innerHTML = '전체 <b>' + wholeTotal() + '회</b> · 내 <b>' + useTotal() + '회</b> — 모든 사람의 합계와 내 기록을 함께 보여 드려요.';
+    else if(CLOUD.state === 'error') s.innerHTML = '공용 집계에 연결하지 못했어요(' + esc(CLOUD.error || '연결 실패') + '). 내 기록은 이 기기에 그대로 남아 있어요.';
+    else s.textContent = '공용 집계에 연결하는 중…';
+  }
+  const inp = $('useRelay');
+  if(inp && document.activeElement !== inp) inp.value = CLOUD.url || '';
+  const note = $('useRelayNote');
+  if(note){
+    note.textContent = cloudOn()
+      ? (CLOUD.state === 'live' ? '연결됨 — 디자인 id와 ‘한 번 썼어요’만 보냅니다.' : '켜져 있어요 — 연결을 다시 시도하는 중입니다. 보내는 값은 디자인 id와 +1 뿐이에요.')
+      : '켜면 디자인 id와 ‘한 번 썼어요’만 보내고, 모든 사람의 합계를 받아 옵니다.';
+  }
+}
+function openUses(){
+  renderUses();
+  $('useWrap').classList.add('on');
+  if(cloudOn()) cloudGet();
+}
+function closeUses(){ $('useWrap').classList.remove('on'); }
+function bindUses(){
+  const b = $('btnUses');
+  if(b) b.addEventListener('click', openUses);
+  $('useClose').addEventListener('click', closeUses);
+  $('useWrap').addEventListener('click', e => { if(e.target.id === 'useWrap') closeUses(); });
+  $('useReset').addEventListener('click', () => {
+    askDialog('사용 기록을 지울까요?', '이 기기의 ‘몇 번 썼는지’만 지웁니다. 편지지와 쓰던 편지는 그대로예요.', [
+      {label:'지우기', cls:'pri', on: resetUses},
+      {label:'취소', on: () => {}}
+    ]);
+  });
+  $('usePop').addEventListener('click', () => {
+    closeUses();
+    dsnCat = 'pop';
+    buildGallery();
+    show('screenDesign');
+    const sc = document.querySelector('.dsnscroll'); if(sc) sc.scrollTop = 0;
+  });
+  $('useRelaySave').addEventListener('click', () => setCloudUrl($('useRelay').value));
+  $('useRelayOff').addEventListener('click', () => { $('useRelay').value = ''; setCloudUrl(''); });
+  $('useRelay').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); setCloudUrl($('useRelay').value); } });
+  window.addEventListener('online', () => { if(cloudOn()) cloudFlush(); });
+}
+
 /* ---------- 카드 입력칸의 🎤 음성 입력 (ko-KR · SpeechRecognition) ---------- */
 /* 편집 화면의 🎤와 같은 Web Speech API를 쓰고, 인식된 문장을 그대로 카드 입력칸에 넣는다.
    값은 공용 임시값(DRAFT)에 바로 반영되니 모든 카드의 같은 칸에 함께 보인다. */
@@ -1175,6 +1496,7 @@ function applyDesign(d, keepText){
   activeId = null;
   openEditor();
   const r = fitAll();
+  bumpUse(d.id);                       // 이 디자인을 실제로 열었으니 1회 (미리보기·스크롤은 세지 않는다)
   if(r.over){
     toast(wrote ? '적어 두신 내용이 편지지보다 길어요. 글씨 크기를 조금 줄여 주세요.'
                 : '예제 글이 편지지보다 길어요. 글씨 크기를 조금 줄여 주세요.', 3200);
@@ -1219,7 +1541,7 @@ function openDesign(id){
 
 let dsnCat = 'ny';
 const DSN_CATS = {
-  all:'전체', anime:'🎬 애니·웹툰', drama:'📺 드라마·영화', sports:'⚽ 스포츠·응원',
+  all:'전체', pop:'🔥 인기', anime:'🎬 애니·웹툰', drama:'📺 드라마·영화', sports:'⚽ 스포츠·응원',
   nature:'🌿 계절·자연', flower:'🌸 꽃·식물', cheer:'🎉 축하·감사·위로',
   vintage:'🖋 빈티지·노트', animal:'🐻 동물·일러스트', ny:'🐑 2027 연하장'
 };
@@ -1236,52 +1558,72 @@ const DSN_SUB = {
   ny:'2027 정미년(붉은 양의 해) 새해 인사'
 };
 
+function designCardEl(d){
+  const row = document.createElement('div');
+  row.className = 'dcard';
+  row.dataset.did = d.id;
+  row.innerHTML = '<button class="dthumb" data-thumb="' + d.id + '" data-design="' + d.id + '" aria-label="' + esc(d.name) + ' 디자인으로 쓰기"><span class="wait">' + d.emoji + '</span></button>' +
+    '<div class="dinfo"><div class="dnm"><span class="duse" data-use="' + d.id + '"></span>' + d.emoji + ' ' + esc(d.name) + '</div>' +
+    '<div class="dds">' + esc(d.note) + '</div>' +
+    '<div class="dform">' +
+      '<div class="dfrow">' +
+        '<input class="dfl" data-gal="title" type="text" maxlength="40" autocomplete="off"' +
+          ' enterkeyhint="next" placeholder="제목 (안 써도 돼요)" aria-label="이 디자인에 쓸 제목">' +
+        '<button class="dmic" type="button" data-mic="title" aria-pressed="false"' +
+          ' aria-label="제목을 말로 입력" title="제목을 말로 입력">🎤</button>' +
+      '</div>' +
+      '<div class="dfrow">' +
+        '<textarea class="dfl" data-gal="content" rows="2" maxlength="400" autocomplete="off"' +
+          ' placeholder="내용 (안 써도 돼요)" aria-label="이 디자인에 쓸 내용"></textarea>' +
+        '<button class="dmic" type="button" data-mic="content" aria-pressed="false"' +
+          ' aria-label="내용을 말로 입력" title="내용을 말로 입력">🎤</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="drow"><button class="dapply" data-design="' + d.id + '">이 디자인 적용하기</button>' +
+      '<button class="dclear" type="button">지우기</button></div></div>';
+  return row;
+}
+
 function buildGallery(){
   const host = $('dsnList');
   if(!host) return;
   galVoiceStop();                      // 탭을 바꾸거나 목록을 다시 그리면 듣던 마이크는 끈다
   host.innerHTML = '';
-  const cats = dsnCat === 'all' ? DSN_ORDER : [dsnCat];
-  cats.forEach(cat => {
-    const list = DESIGNS.filter(d => d.cat === cat);
-    if(!list.length) return;
-    if(dsnCat === 'all'){
+  if(dsnCat === 'pop'){
+    /* 인기 탭 — 내가(또는 모든 사람이) 많이 쓴 디자인부터. 한 번도 안 쓴 디자인은 나오지 않는다 */
+    const ranked = useRanked();
+    if(ranked.length){
       const sec = document.createElement('div');
       sec.className = 'dsec';
-      sec.textContent = (DSN_CATS[cat] || cat) + ' ' + list.length + '종' +
-        (DSN_SUB[cat] ? ' · ' + DSN_SUB[cat] : '');
+      sec.textContent = '🔥 많이 쓴 디자인 ' + ranked.length + '종' + (cloudOn() ? ' · 모든 사람 합계 순' : ' · 내 기록 순');
       host.appendChild(sec);
+      ranked.forEach(x => host.appendChild(designCardEl(x.d)));
+    }else{
+      const emp = document.createElement('div');
+      emp.className = 'uempty';
+      emp.innerHTML = '아직 적용해 본 디자인이 없어요.<br>샘플 카드에서 <b>[이 디자인 적용하기]</b>를 누를 때마다 여기에 순위가 쌓여요.';
+      host.appendChild(emp);
     }
-    list.forEach(d => {
-      const row = document.createElement('div');
-      row.className = 'dcard';
-      row.innerHTML = '<button class="dthumb" data-thumb="' + d.id + '" data-design="' + d.id + '" aria-label="' + esc(d.name) + ' 디자인으로 쓰기"><span class="wait">' + d.emoji + '</span></button>' +
-        '<div class="dinfo"><div class="dnm">' + d.emoji + ' ' + esc(d.name) + '</div>' +
-        '<div class="dds">' + esc(d.note) + '</div>' +
-        '<div class="dform">' +
-          '<div class="dfrow">' +
-            '<input class="dfl" data-gal="title" type="text" maxlength="40" autocomplete="off"' +
-              ' enterkeyhint="next" placeholder="제목 (안 써도 돼요)" aria-label="이 디자인에 쓸 제목">' +
-            '<button class="dmic" type="button" data-mic="title" aria-pressed="false"' +
-              ' aria-label="제목을 말로 입력" title="제목을 말로 입력">🎤</button>' +
-          '</div>' +
-          '<div class="dfrow">' +
-            '<textarea class="dfl" data-gal="content" rows="2" maxlength="400" autocomplete="off"' +
-              ' placeholder="내용 (안 써도 돼요)" aria-label="이 디자인에 쓸 내용"></textarea>' +
-            '<button class="dmic" type="button" data-mic="content" aria-pressed="false"' +
-              ' aria-label="내용을 말로 입력" title="내용을 말로 입력">🎤</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="drow"><button class="dapply" data-design="' + d.id + '">이 디자인 적용하기</button>' +
-          '<button class="dclear" type="button">지우기</button></div></div>';
-      row.dataset.did = d.id;
-      host.appendChild(row);
+  }else{
+    const cats = dsnCat === 'all' ? DSN_ORDER : [dsnCat];
+    cats.forEach(cat => {
+      const list = DESIGNS.filter(d => d.cat === cat);
+      if(!list.length) return;
+      if(dsnCat === 'all'){
+        const sec = document.createElement('div');
+        sec.className = 'dsec';
+        sec.textContent = (DSN_CATS[cat] || cat) + ' ' + list.length + '종' +
+          (DSN_SUB[cat] ? ' · ' + DSN_SUB[cat] : '');
+        host.appendChild(sec);
+      }
+      list.forEach(d => host.appendChild(designCardEl(d)));
     });
-  });
+  }
   host.querySelectorAll('[data-design]').forEach(btn => {
     btn.addEventListener('click', e => { e.preventDefault(); openDesign(btn.dataset.design); });
   });
   bindGalFields(host);
+  refreshUseBadges();                  // 카드마다 ‘🔥 12회’
   const cnt = $('dsnCount');
   if(cnt) cnt.textContent = '디자인 ' + DESIGNS.length + '종';
   const intro = $('dsnIntro');
@@ -1290,7 +1632,7 @@ function buildGallery(){
   watchThumbs();
 }
 
-/* 미리보기는 화면에 들어온 카드만 한 장씩 그린다(59종을 한 번에 그리면 폰이 버벅인다) */
+/* 미리보기는 화면에 들어온 카드만 한 장씩 그린다(83종을 한 번에 그리면 폰이 버벅인다) */
 let thumbIO = null;
 let thumbChain = Promise.resolve();
 let stateGen = 0;          // 편지 상태가 바뀔 때마다 +1 — 미리보기 렌더가 사용자 상태를 덮어쓰지 않게
@@ -1357,14 +1699,15 @@ function buildDsnTabs(){
   const host = $('dsnTabs');
   if(!host) return;
   host.innerHTML = '';
-  const cats = ['ny','all'].concat(DSN_ORDER.filter(c => c !== 'ny'));
+  const cats = ['ny','all','pop'].concat(DSN_ORDER.filter(c => c !== 'ny'));
   cats.forEach(cat => {
-    const n = cat === 'all' ? DESIGNS.length : DESIGNS.filter(d => d.cat === cat).length;
+    const n = cat === 'pop' ? useTotal() : (cat === 'all' ? DESIGNS.length : DESIGNS.filter(d => d.cat === cat).length);
     const b = document.createElement('button');
     b.className = 'dtab' + (cat === dsnCat ? ' on' : '');
     b.type = 'button';
     b.dataset.cat = cat;
     b.innerHTML = (DSN_CATS[cat] || cat) + ' <b>' + n + '</b>';
+    if(cat === 'pop') b.title = '내가 많이 쓴 디자인 순';
     host.appendChild(b);
   });
 }
@@ -3634,13 +3977,18 @@ function init(){
   purgeLegacyContacts();
   buildToolbar();
   loadGalDraft();
+  loadUses();              // 디자인별 사용 횟수·익명 기기 id
   const hasDraft = loadDraft();
   refreshResume();
   buildDsnTabs();
   bindDsnTabs();
   bindVoice();
+  bindUses();
+  CLOUD.url = cloudUrl();  // 공용 집계는 중계 주소를 넣었을 때만 켜진다
+  CLOUD.state = CLOUD.url ? 'on' : 'off';
   buildGallery();          // 첫 화면부터 디자인 샘플 목록
   show('screenDesign');
+  if(CLOUD.url) setTimeout(() => { cloudGet(); }, 1200);
 
   $('resumeCard').addEventListener('click', () => openEditor());
   $('btnPhoto').addEventListener('click', () => $('fileInput').click());
@@ -3650,7 +3998,7 @@ function init(){
     toast('오늘의 디자인: ' + d.name, 2000);
   });
 
-  $('btnBack').addEventListener('click', () => { fitAll(); saveDraft(); refreshResume(); show('screenDesign'); });
+  $('btnBack').addEventListener('click', () => { fitAll(); saveDraft(); refreshResume(); show('screenDesign'); paintPopTab(); refreshUseBadges(); });
   $('btnDone').addEventListener('click', finish);
   $('addBox').addEventListener('click', addBox);
 
@@ -3715,6 +4063,15 @@ window.__LETTER_TEST__ = {
               panel: galVoicePanel, listening: () => GALV.listening, key: () => GALV.key,
               supported: () => !!srCtor(), buttons: () => galMicButtons().length,
               finalText: () => GALV.final },
+  /* 디자인별 사용 횟수 집계(로컬) — 테스트에서 바로 확인한다 */
+  uses: { key: USE_KEY, counts: () => USES.counts, id: () => USES.id, total: useTotal,
+          kinds: useKinds, mine: useMine, whole: useWhole, wholeTotal: wholeTotal,
+          bump: bumpUse, reset: resetUses, load: loadUses, rank: useRanked,
+          badge: id => { const el = document.querySelector('#dsnList [data-use="' + id + '"]');
+                         return el ? {text: el.textContent, on: el.classList.contains('on')} : null; },
+          raw: () => localStorage.getItem(USE_KEY), open: openUses, close: closeUses,
+          cloud: () => ({url: CLOUD.url, state: CLOUD.state, total: CLOUD.total, at: CLOUD.at, error: CLOUD.error}),
+          setCloud: setCloudUrl, pend: () => Object.assign({}, PEND), popTab: paintPopTab },
 };
 })();
 </script>
