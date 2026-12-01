@@ -48,7 +48,7 @@ body{position:fixed;inset:0}
 .minibtn.on{border-color:#ffcf63;color:#ffd875;background:rgba(70,52,12,.7)}
 
 /* ── 릴 무대 ── */
-#stage{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:0 12px;min-height:0}
+#stage{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:6px 12px 0;min-height:0}
 #fsBanner{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:800;
   color:#ffe9a8;background:linear-gradient(90deg,rgba(120,40,140,.55),rgba(40,90,160,.55));
   border:1px solid rgba(255,210,120,.45);border-radius:10px;padding:4px 8px;letter-spacing:.3px}
@@ -86,6 +86,11 @@ body{position:fixed;inset:0}
   text-shadow:0 0 12px rgba(255,180,60,.6);letter-spacing:.4px}
 #lines{min-height:18px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:10.5px;color:#c9d2e6}
 #lines .ln{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:1px 5px}
+#board{margin-top:auto;margin-bottom:6px;display:flex;align-items:center;gap:6px;justify-content:center;
+  font-size:10.5px;color:#cfd7e8;background:rgba(10,13,22,.62);border:1px solid rgba(255,215,120,.22);
+  border-radius:10px;padding:6px 8px;text-align:center;line-height:1.35}
+#board b{color:#ffe08a;font-variant-numeric:tabular-nums}
+#board .sep{opacity:.4}
 
 /* ── 조작부 ── */
 #controls{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;align-items:center;padding:4px 12px 2px}
@@ -233,6 +238,7 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
     <div id="grid" aria-live="off"></div>
     <div id="winbadge"></div>
     <div id="lines"></div>
+    <div id="board" role="status" aria-live="off">🏆 이번 주 최고 <b id="boardBest">—</b></div>
   </div>
 
   <div id="controls">
@@ -1757,8 +1763,23 @@ window.SlotBest = (function () {
     $('btnAuto').classList.toggle('on', auto.on);
     $('autoLeft').textContent = auto.on ? (auto.inf ? '∞' : auto.left) : '10';
     $('galTickets').textContent = '티켓 ' + G.collect.tickets;
+    paintBoard();
     updateFsBanner();
   }
+  function paintBoard() {
+    var el = $('board'); if (!el) return;
+    var mine = G.stats.bestX || 0;
+    var list = B.list ? B.list() : [];
+    var top = list.length ? list[0] : null;
+    var txt = '내 최고 <b>' + (mine > 0 ? trimX(mine) + '배' : '—') + '</b>';
+    if (top && top.x > 0) {
+      txt += ' <span class="sep">|</span> 이번 주 1위 <b>' + escapeHtml(String(top.nick || '익명').slice(0, 8)) + ' ' + fmt(top.x) + '배</b>';
+    } else {
+      txt += ' <span class="sep">|</span> 이번 주 기록 집계 중';
+    }
+    el.innerHTML = '🏆 ' + txt;
+  }
+
   function updateFsBanner() {
     var fs = G.fs;
     if (fs && fs.left > 0) {
@@ -2397,7 +2418,7 @@ window.SlotBest = (function () {
     applyBg(G.collect.applied, true);
     renderProb();
     B.init({ uid: p.uid, nick: nick });
-    B.onChange(function () { if (!$('ovStats').hidden) renderStats(); });
+    B.onChange(function () { paintBoard(); if (!$('ovStats').hidden) renderStats(); });
     B.onBoard(showTicker);
     var bs = B.status(); if (!nick) { nick = (bs.me && bs.me.nick) || ''; }
     if (G.recovered === 'corrupt') toast('저장 파일이 손상되어 새로 시작했어요 (원본은 보관)');
