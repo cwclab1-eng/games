@@ -486,12 +486,13 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 /* ═══════════════ 테이블 배경(수집한 배경) ═══════════════ */
 /* 고급 라운지 사진 위에 비네팅 + 위아래 그라데이션을 겹쳐 카드/칩 글자가 항상 읽히게 한다 */
 /* 2026-12-01 v31 — 배경 50장: 그림은 중간밝기 56 으로 두고(바탕화면 저장용), 테이블에서는
-   맨 아래 한 겹(rgba(6,4,8,.46))이 어둡기를 맡는다 → 56×0.54 ≈ 30 으로 예전 밝기(31)와 같다. */
+   맨 아래 한 겹(rgba(6,4,8,.22))이 어둡기를 맡는다 → 56×0.78 ≈ 44 로,
+   고혹적인 그림이 보이면서도 카드·POT·버튼 글씨는 그 위 그라데이션으로 읽힌다. */
 #scrTable.hasBg::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
   background-image:
     radial-gradient(125% 82% at 50% 44%,rgba(0,0,0,0) 40%,rgba(4,3,5,.52) 100%),
     linear-gradient(180deg,rgba(8,6,9,.66) 0%,rgba(8,6,9,.34) 42%,rgba(8,6,9,.82) 100%),
-    linear-gradient(0deg,rgba(6,4,8,.46),rgba(6,4,8,.46)),
+    linear-gradient(0deg,rgba(6,4,8,.22),rgba(6,4,8,.22)),
     var(--p7bg,none);
   background-size:cover,cover,cover,cover;background-position:center,center,center,center;background-repeat:no-repeat}
 #scrTable.hasBg::before{z-index:1}
