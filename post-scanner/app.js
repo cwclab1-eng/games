@@ -1088,6 +1088,36 @@
   }
 
   let lastSpoken = { key: '', at: 0 };
+
+  // ── 오디오·음성 잠금 해제 ─────────────────────────────────
+  //  안드로이드 크롬은 '사용자가 직접 누른 순간' 안에서만 오디오/TTS 를 틀어 준다.
+  //  카메라·판독 버튼을 누를 때 짧은 무음 발화와 AudioContext 로 미리 열어 두면
+  //  이후 자동 연속 판독(타이머)에서도 버튼 없이 음성이 나간다.
+  let audioUnlocked = false, unlockCount = 0;
+  function unlockAudio() {
+    unlockCount++;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      g.gain.value = 0.0001;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + 0.03);
+    } catch (e) { /* 미지원 시 무시 */ }
+    if (audioUnlocked) return;               // 이미 열렸으면 무음 발화를 더 하지 않는다(안내 음성과 섞이지 않게)
+    try {
+      const S = window.speechSynthesis;
+      if (S) {
+        if (S.paused) S.resume();
+        const u = new SpeechSynthesisUtterance(' ');
+        u.lang = 'ko-KR'; u.volume = 0; u.rate = 2;
+        S.speak(u);                       // 무음 한 마디 — 권한 해금용
+      }
+    } catch (e) { /* 미지원 시 무시 */ }
+    audioUnlocked = true;
+    if (window.__ps) window.__ps.audioUnlockState = { count: unlockCount, at: Date.now(), inGesture: !!window.__gestureActive };
+  }
+
   function speak(text, opts) {
     opts = opts || {};
     const now = Date.now();
@@ -1104,6 +1134,7 @@
       const v = koVoice();
       if (v) u.voice = v;
       window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
       window.speechSynthesis.speak(u);
     } catch (e) { return false; }
     return true;
@@ -1388,11 +1419,12 @@
   // 미리보기 위 상태 배지 — 작업자가 한 눈에 현재 상태를 본다
   const CAM_STATE = {
     off: ['카메라 꺼짐 — [📷 카메라 켜기]를 누르세요', 'off'],
-    ready: ['🟢 카메라 대기 중 — 편지를 비춰 주세요', 'ready'],
+    ready: ['🟢 자동 판독 켜짐 — 새 편지를 비춰 주세요', 'ready'],
     move: ['👀 새 편지 감지 — 잠시 그대로…', 'move'],
     scan: ['🔍 판독 중…', 'scan'],
     done: ['✅ 안내 완료 — 다음 편지를 비춰 주세요', 'done'],
     miss: ['❓ 주소를 찾지 못했어요 — 다시 비춰 주세요', 'miss'],
+    focus: ['📸 초점 맞추는 중… 잠시 그대로', 'focus'],
     paused: ['⏸ 자동 판독 멈춤 — [🔁 자동 판독]으로 다시 시작', 'off']
   };
   function camState(kind) {
@@ -1404,6 +1436,90 @@
   }
 
   let camToken = 0;
+
+  // ── 자동 초점 ────────────────────────────────────────
+  //  폰 카메라는 봉투를 비추면 초점이 먼 거리에 맞아 글자가 흐려지는 경우가 있다.
+  //  스트림을 열 때 continuous 초점을 걸고, 탭·판독 실패 때는 single-shot 으로 한 번 다시 잡는다.
+  let focusModeNow = '', refocusAt = 0, refocusCount = 0;
+  function videoTrack() {
+    try { return (cam.stream && cam.stream.getVideoTracks) ? cam.stream.getVideoTracks()[0] : null; } catch (e) { return null; }
+  }
+  function focusCaps() {
+    try {
+      const tk = videoTrack();
+      const c = (tk && tk.getCapabilities) ? tk.getCapabilities() : {};
+      return (c && c.focusMode) || [];
+    } catch (e) { return []; }
+  }
+  async function applyFocus(mode) {
+    try {
+      const tk = videoTrack();
+      if (!tk || !tk.applyConstraints) return false;
+      await tk.applyConstraints({ advanced: [{ focusMode: mode }] });
+      focusModeNow = mode;
+      return true;
+    } catch (e) { return false; }
+  }
+  // 초점 다시 잡기 — 지원 기기면 single-shot 으로 한 번 잡고 0.9초 뒤 continuous 로 돌려 둔다
+  async function refocusCamera(why, opts) {
+    if (!cam.on) return false;
+    const now = Date.now();
+    const force = !!(opts && opts.force);
+    if (!force && now - refocusAt < 700) return false;   // 자동 재초점은 너무 자주 돌리지 않는다
+    refocusAt = now; refocusCount++;
+    const caps = focusCaps();
+    let ok = false;
+    if (caps.indexOf('single-shot') >= 0) ok = await applyFocus('single-shot');
+    else if (caps.indexOf('continuous') >= 0) ok = await applyFocus('continuous');   // 다시 요청해 AF 재시동
+    else if (caps.length) ok = await applyFocus(caps[0]);
+    if (ok) {
+      camState('focus');
+      setStatus('초점을 다시 맞추는 중…');
+      if (caps.indexOf('continuous') >= 0) {
+        setTimeout(() => { if (cam.on) applyFocus('continuous'); }, 900);
+      }
+    }
+    if (window.__ps) window.__ps.lastFocus = { why: why || '', mode: focusModeNow, ok: ok, at: now, count: refocusCount, caps: caps };
+    return ok;
+  }
+
+  // 흐린 화면 판별 — 라플라시안(에지) 분산. 흐려지면 값이 확 떨어진다(실측: 선명 1100~1400, 흐림 170, 심한 흐림 35)
+  const BLUR_MIN = 90;
+  function sharpnessOf(canvas) {
+    try {
+      if (!canvas || !canvas.width) return null;
+      const w = 240, h = Math.max(24, Math.round(canvas.height * (w / canvas.width)));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(canvas, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const g = new Float32Array(w * h);
+      for (let i = 0, p = 0; i < w * h; i++, p += 4) g[i] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+      let s = 0, s2 = 0, n = 0;
+      for (let y = 1; y < h - 1; y++) {
+        const r = y * w;
+        for (let xx = 1; xx < w - 1; xx++) {
+          const i = r + xx;
+          const lap = 4 * g[i] - g[i - 1] - g[i + 1] - g[i - w] - g[i + w];
+          s += lap; s2 += lap * lap; n++;
+        }
+      }
+      if (!n) return null;
+      const mean = s / n;
+      return Math.max(0, Math.round((s2 / n) - mean * mean));
+    } catch (e) { return null; }
+  }
+
+  // 미리보기 상자를 카메라 영상 비율에 맞춘다 — 봉투가 잘리지 않고 화면 폭을 꽉 채우게
+  function fitPreview() {
+    const wrap = cam.wrap;
+    if (!wrap || !cam.video) return;
+    const vw = cam.video.videoWidth, vh = cam.video.videoHeight;
+    if (!vw || !vh) return;
+    wrap.style.setProperty('--camAR', vw + ' / ' + vh);
+  }
+
   async function startCamera() {
     const my = ++camToken;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1412,11 +1528,48 @@
     }
     try {
       setStatus('카메라 여는 중…', 'busy');
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      // 해상도를 최대한 높게(1080p 이상) 요청한다 — 판독 정확도가 화질에 크게 좌우된다
+      const want = {
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920, min: 1280 },
+          height: { ideal: 1080, min: 720 },
+          frameRate: { ideal: 30 },
+          resizeMode: 'none'
+        },
         audio: false
-      });
+      };
+      let stream = await navigator.mediaDevices.getUserMedia(want);
       if (my !== camToken) { stream.getTracks().forEach((t) => t.stop()); return false; }
+      // 실제 들어온 해상도가 낮으면 한 번 더 높여 요청한다(기기 기본값이 640×480 인 경우가 있다)
+      try {
+        const tk = stream.getVideoTracks()[0];
+        const st = tk && tk.getSettings ? tk.getSettings() : {};
+        if ((st.width || 0) < 1280) {
+          const hi = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' },
+              width: { exact: 1920 }, height: { exact: 1080 }, resizeMode: 'none' }, audio: false });
+          stream.getTracks().forEach((t) => t.stop());
+          stream = hi;
+        }
+      } catch (e) { /* 기기가 1080p 를 강제로 줄 수 없으면 그대로 쓴다 */ }
+      if (my !== camToken) { stream.getTracks().forEach((t) => t.stop()); return false; }
+      // 초점·노출·색을 계속 자동으로 맞춰 두어 손으로 든 봉투도 선명하게
+      try {
+        const tk = stream.getVideoTracks()[0];
+        const caps = (tk && tk.getCapabilities) ? tk.getCapabilities() : {};
+        const adv = [];
+        let focusWanted = '';
+        if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) focusWanted = 'continuous';
+        else if (Array.isArray(caps.focusMode) && caps.focusMode.includes('single-shot')) focusWanted = 'single-shot';
+        if (focusWanted) adv.push({ focusMode: focusWanted });
+        if (Array.isArray(caps.exposureMode) && caps.exposureMode.includes('continuous')) adv.push({ exposureMode: 'continuous' });
+        if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.includes('continuous')) adv.push({ whiteBalanceMode: 'continuous' });
+        if (adv.length) {
+          await tk.applyConstraints({ advanced: adv });
+          focusModeNow = focusWanted;            // 지금 적용된 초점 방식(상태 표시·검증용)
+        }
+      } catch (e) { /* 미지원 기기는 그대로 */ }
       cam.stream = stream;
       cam.video.srcObject = stream;
       cam.video.hidden = false;
@@ -1424,12 +1577,18 @@
       cam.wrap.classList.add('ready');
       cam.wrap.classList.remove('showstill');
       hideRecBox();
-      await cam.video.play().catch(() => {});
+      try { await cam.video.play(); } catch (e) {}
       cam.on = true;
       source = { type: 'camera', el: cam.video, name: '카메라' };
+      fitPreview();
+      cam.video.addEventListener('loadedmetadata', fitPreview);
+      cam.video.addEventListener('resize', fitPreview);
+      setTimeout(fitPreview, 300);
       camState('ready');
       warmUp();                     // 카메라가 켜지면 엔진도 같이 데운다
-      setStatus('카메라를 켰습니다 — 편지를 비추면 바로 안내합니다');
+      const tk = stream.getVideoTracks()[0];
+      const st = (tk && tk.getSettings) ? tk.getSettings() : {};
+      setStatus(`카메라를 켰습니다 (${st.width || cam.video.videoWidth}×${st.height || cam.video.videoHeight}) — 편지를 비추면 바로 안내합니다`);
       // 카메라를 열면 자동 연속 판독을 기본으로 켠다(사용자가 끈 경우만 제외)
       if (settings.autoScan !== false) setAutoScan(true);
       return true;
@@ -1464,10 +1623,10 @@
     setStatus(`${escapeHtml(name || '사진')} 불러옴 — <b>지금 바로 판독</b>을 누르세요`);
   }
 
-  function makeCanvas(img, sx, sy, sw, sh, targetW, pre) {
+  function makeCanvas(img, sx, sy, sw, sh, targetW, pre, maxUp) {
     targetW = targetW || 1400;
     let scale = targetW / Math.max(1, sw);
-    scale = Math.max(0.35, Math.min(3, scale));
+    scale = Math.max(0.35, Math.min(maxUp || 3, scale));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(sw * scale));
     c.height = Math.max(1, Math.round(sh * scale));
@@ -1571,7 +1730,8 @@
     return null;
   }
 
-  // 캔버스 좌표 박스 → 원본 좌표 → OCR 이 잘 읽는 폭(기본 760px)으로 자른다
+  // 캔버스 좌표 박스 → 원본 좌표 → OCR 이 잘 읽는 폭(기본 1000px)으로 자른다
+  //  고해상도(1080p) 영상 원본에서 잘라 내므로 폰 화면 배율에서도 글자가 뭉개지지 않는다
   function cropForOcr(shot, box, targetW, opts) {
     opts = opts || {};
     const k = shot.canvas.width ? shot.sw / shot.canvas.width : 1;
@@ -1579,13 +1739,13 @@
     const sy = Math.max(0, Math.min(shot.sh - 8, box.y0 * k));
     const cw = Math.max(16, Math.min(shot.sw - sx, (box.x1 - box.x0) * k));
     const ch = Math.max(12, Math.min(shot.sh - sy, (box.y1 - box.y0) * k));
-    const tw = targetW || 760;
-    return makeCanvas(shot.el, sx, sy, cw, ch, tw, true);
+    const tw = targetW || OCR_CROP_W;
+    return makeCanvas(shot.el, sx, sy, cw, ch, tw, true, 6);
   }
 
   // 전체 프레임 폴백용(1-pass 로 확신이 없을 때만 만든다) — 작게 줄여 잡음 많은 사진에서도 느려지지 않게
   function makeFullCanvas(shot) {
-    return makeCanvas(shot.el, 0, 0, shot.sw, shot.sh, 900, true);
+    return makeCanvas(shot.el, 0, 0, shot.sw, shot.sh, FULL_FRAME_W, true);
   }
 
   // 자동 판별한 수취인 영역을 화면 위에 표시
@@ -1593,11 +1753,15 @@
     const el2 = $('#recBox');
     if (!el2) return;
     if (!box || !cw || !ch) { el2.hidden = true; return; }
+    lastBoxDraw = { box: box, cw: cw, ch: ch };
     const wrap = cam.wrap, rw = wrap.clientWidth, rh = wrap.clientHeight;
-    let vw, vh, mode;
-    if (source.type === 'camera' && cam.video.videoWidth) { vw = cam.video.videoWidth; vh = cam.video.videoHeight; mode = 'cover'; }
-    else if (source.type === 'image' && cam.still.naturalWidth) { vw = cam.still.naturalWidth; vh = cam.still.naturalHeight; mode = 'contain'; }
+    let vw, vh, fit;
+    if (source.type === 'camera' && cam.video.videoWidth) { vw = cam.video.videoWidth; vh = cam.video.videoHeight; fit = 'contain'; }
+    else if (source.type === 'image' && cam.still.naturalWidth) { vw = cam.still.naturalWidth; vh = cam.still.naturalHeight; fit = 'contain'; }
     else { el2.hidden = true; return; }
+    // 영상이 미리보기 상자를 꽉 채우는 경우(cover)와 여백이 생기는 경우(contain)를 화면에서 직접 판단
+    const rAspect = rh ? rw / rh : 0, vAspect = vh ? vw / vh : 0;
+    const mode = (rAspect && vAspect && Math.abs(rAspect - vAspect) < 0.03) ? 'cover' : fit;
     const scale = mode === 'cover' ? Math.max(rw / vw, rh / vh) : Math.min(rw / vw, rh / vh);
     const ox = (rw - vw * scale) / 2, oy = (rh - vh * scale) / 2;
     const k = vw / cw;
@@ -1608,9 +1772,18 @@
     el2.hidden = false;
   }
   function hideRecBox() { const el2 = $('#recBox'); if (el2) el2.hidden = true; }
+  // 미리보기 크기가 바뀌면(⛶ 크게 보기·화면 회전) 표시한 수취인 영역 상자를 다시 그린다
+  let lastBoxDraw = null;
+  function relayoutRecBox() {
+    if (!lastBoxDraw) return;
+    setTimeout(() => { if (lastBoxDraw) showRecBox(lastBoxDraw.box, lastBoxDraw.cw, lastBoxDraw.ch); }, 30);
+  }
 
   // ── OCR ─────────────────────────────────────────────────
   let worker = null, workerLang = null, ocrBusy = false, workerWarm = false, warmTask = null;
+  // 고해상도 카메라(1080p)에서 잘라 내는 OCR 크기 — 폰 화면에서도 글자가 살아 있는 폭
+  const OCR_CROP_W = 1000;      // 수취인 주소 크롭(900~1100 권장)
+  const FULL_FRAME_W = 1100;    // 확신이 낮을 때 전체 프레임 폴백
   const TESS_OPTS = {
     workerPath: 'vendor/worker.min.js',
     corePath: 'vendor/core',
@@ -1680,7 +1853,7 @@
 
   // ── 스캔 파이프라인 ──────────────────────────────────────
   //  ① 초고속 블록 탐지(Canvas, 10~30ms)로 봉투에서 받는 사람 주소 영역만 잡는다
-  //  ② 그 영역만 760px 로 줄여(대비+샤픈) OCR 을 단 1회
+  //  ② 그 영역만 1000px 로 줄여(대비+샤픈) OCR 을 단 1회 — 원본은 1080p 영상 프레임 그대로
   //  ③ 읽힌 우편번호가 팀을 유일하게 정하면 다로 안내(고속)
   //  ④ 확신이 낮을 때만 전체 프레임을 한 번 더 읽는다(기존 폴백)
   let scanToken = 0;
@@ -1746,11 +1919,14 @@
     const myToken = ++scanToken;
     const t0 = performance.now();
     watch.lastScanAt = Date.now();
+    watch.scans++;
+    watch.base = grayNow();          // 이 순간의 화면을 '읽은 화면'으로 기억 — 조용한 편지 교체 판정 기준
     if (window.__ps) window.__ps.lastScanStartAt = watch.lastScanAt;
     $('#btnScan').classList.add('busy');
     if (cam.on || testFrame) camState('scan');
     const timings = { detect: 0, ocr1: 0, ocr2: 0, total: 0 };
     let path = '1-pass';
+    let cropCanvasForSharp = null;              // 이번 판독에서 OCR 에 넘긴 글자 영역
     try {
       setStatus('판독 중…', 'busy');
       let region = null, usedData = null, match = null, fastZip = false, detSource = '';
@@ -1771,7 +1947,11 @@
         region = { box: td.box, score: td.score || 0, source: td.source };
         // ②-b 그 영역만 잘라 OCR 1회
         try {
-          const crop = cropForOcr(shot, td.box, 760, { sharpen: true });
+          const crop = cropForOcr(shot, td.box, OCR_CROP_W, { sharpen: true });
+          cropCanvasForSharp = crop;
+          // 화질 확인용: OCR 에 넘긴 크롭 크기와 원본(영상 프레임) 크기를 남긴다
+          window.__ps.lastCrop = { w: crop.width, h: crop.height, srcW: shot.sw, srcH: shot.sh,
+            srcBox: { w: Math.round(td.box.x1 - td.box.x0), h: Math.round(td.box.y1 - td.box.y0) } };
           const t1 = performance.now();
           const data = await recognizeText(crop);
           timings.ocr1 = Math.round(performance.now() - t1);
@@ -1818,12 +1998,28 @@
       window.__ps.lastCanvas = { w: shot.canvas.width, h: shot.canvas.height };
       const raw = ((usedData && usedData.text) || '').trim();
       el.raw.textContent = raw || '—';
+      // 선명도는 '글자 영역'에서 잰다 — 봉투 테두리는 흐려도 날카로워서 전체 화면으로는 흐림을 못 잡는다
+      const sharp = sharpnessOf(cropCanvasForSharp || shot.canvas);
+      cropCanvasForSharp = null;
+      const blurry = (sharp != null && sharp < BLUR_MIN);
+      window.__ps.lastSharp = sharp;
+      // 흐릿하게 비취면 결과와 상관없이 초점을 다시 잡아 둔다(다음 장부터 선명하게)
+      if (blurry && cam.on) refocusCamera('흐림');
       if (!match) {
-        showSpeed(ms, '', '판독 ' + Math.round(ms) + 'ms · ' + path);
+        showSpeed(ms, '', '판독 ' + Math.round(ms) + 'ms · ' + path + (sharp != null ? ' · 선명도 ' + sharp : ''));
         watch.lastMissAt = Date.now();
         renderFail('주소를 찾지 못했습니다', raw);
         if (cam.on || testFrame) camState('miss');
         setStatus('주소를 찾지 못했어요 — 봉투 전체가 보이게, 밝게 비춰 주세요', 'err');
+        // 새 편지가 흐려서 못 읽었으면 바로 초점을 다시 잡고 한 번 더 읽는다
+        const isRetry = /refocus/.test(String(trigger));
+        if (cam.on && !blurry) refocusCamera('판독 실패');
+        if (cam.on) {
+          if (blurry && !isRetry) {
+            setStatus('화면이 흐려요 — 초점을 다시 맞추고 한 번 더 읽습니다', 'busy');
+            setTimeout(() => { if (!ocrBusy && autoTimer) doScan('refocus'); }, 420);
+          }
+        }
         return;
       }
       const conf = Math.round((usedData && usedData.confidence) || 0);
@@ -1834,6 +2030,7 @@
         `판독 ${ms}ms (영역 찾기 ${timings.detect}ms · OCR1 ${timings.ocr1}ms · OCR2 ${timings.ocr2}ms · ${path})`);
       const text = renderResult(match, { address: match.label, scoreText, raw });
       if (cam.on || testFrame) camState('done');
+      watch.lastMissAt = 0;           // 읽었으니 '못 읽음' 대기 해제
       setStatus(`판독 완료 (${speedLabel(ms)}${fastZip ? ' · 우편번호 고속' : ''}) — ${escapeHtml(text)}`);
     } catch (e) {
       console.error(e);
@@ -1844,6 +2041,7 @@
       setStatus('판독 실패: ' + escapeHtml(msg.slice(0, 90)), 'err');
     } finally {
       ocrBusy = false;
+      watch.lastScanMs = Date.now() - t0;
       $('#btnScan').classList.remove('busy');
       window.__ps.lastDoneAt = Date.now();
     }
@@ -1887,18 +2085,30 @@
     } catch (e) { /* 미지원·거부 시 무시 */ }
   }
 
-  // ── 자동 연속 판독 (프레임 변화·안정화 감지) ────────────────
-  //  카메라는 계속 켜 두고, 0.32초마다 작은 화면(48×36)으로 밝기를 비교한다.
-  //  · 화면이 바뀌면(새 편지가 들어와 움직임) → 움직임 멈추는 순간 바로 판독 → 즉시 음성 안내
-  //  · 변화가 없으면 [지금 바로 판독] / 설정의 자동 간격(기본 4초)을 보조로 둔다
+  // ── 자동 연속 판독 (화면 변화·안정화 감지) ────────────────
+  //  카메라는 계속 켜 두고 0.2초마다 화면을 아주 작게(96×72) 떠서 앞 화면과 비교한다.
+  //  · 새 편지가 들어와 움직임이 멈추면(0.2~0.35초) 곧바로 판독 → 버튼 없이 음성 안내
+  //  · 흰 봉투끼리 바뀌어 전체 밝기가 비슷해도, 확실히 바뀐 칸의 비율("강한 차이")로 잡는다
+  //    — 밝기 평균만 보면 흰 봉투 교체를 100% 놓친다(실측: 평균 0.4 vs 흔들림 2.2)
+  //  · 새 편지가 들어오면 '못 읽음' 대기(쿨다운)를 즉시 지우고 바로 다시 판독한다
+  //  · 그래도 놓칠 때를 위해 0.9초마다 한 번씩은 계속 본다(자동 판독의 안전망)
   const watch = {
-    timer: null, cv: null, ctx: null, prev: null, moving: false, stable: 0,
-    lastScanAt: 0, lastMissAt: 0, ticks: 0, moves: 0, interval: 220
+    timer: null, cv: null, ctx: null,
+    prev: null,        // 바로 전 틱의 회색 화면(움직임 판정)
+    base: null,        // 마지막 판독을 시작한 순간의 화면(조용한 교체 판정)
+    moving: false, stable: 0, moveSince: 0,
+    lastScanAt: 0, lastMissAt: 0, ticks: 0, moves: 0, interval: 200,
+    noFrame: 0, scans: 0, lastScanMs: 0
   };
-  const MOV_DIFF = 4.5;     // 이만큼 밝기가 바뀌면 '새 편지가 들어옴'
-  const MOV_STRONG = 0.015; // 확실히 바뀐 칸(48×36 중 1.5%) 비율 — 비슷한 밝기의 다른 편지도 잡는다
-  const STILL_DIFF = 2.4;   // 이 아래로 조용해지면 '자리 잡았다'
-  const STILL_STRONG = 0.008;
+  const GW = 96, GH = 72;      // 비교용 화면 크기 — 48×36 은 글자가 뭉개져 흰 봉투 교체를 놓친다
+  const MOV_DIFF = 2.6;        // 평균 밝기 차 — 편지·손이 움직이면 쉽게 넘는다
+  const MOV_STRONG = 0.006;    // 확실히 바뀐 칸 비율(96×72의 0.6%) — 비슷한 밝기의 다른 봉투도 잡는다
+  const STILL_DIFF = 1.9;      // 이 아래로 조용해지면 '자리 잡았다'
+  const STILL_STRONG = 0.004;
+  const CONTENT_DIFF = 2.2;    // 마지막으로 읽은 화면과 이만큼 다르면 '다른 편지'(조용한 교체)
+  const CONTENT_STRONG = 0.010;
+  const IDLE_GAP = 2000;       // 변화를 못 잡아도 이 간격으로 계속 본다(새 편지 자동 판독의 안전망)
+  const MISS_GAP = 2200;       // 못 읽었을 때 다시 보는 간격(예전 6초 → 2.2초)
 
   function watchEl() {
     if (testFrame && testFrame.naturalWidth) return testFrame;
@@ -1907,74 +2117,129 @@
     return null;
   }
 
-  function frameDiff() {
+  // 지금 화면을 96×72 회색으로 뜬다(약 1ms). 못 뜨면 null
+  function grayNow() {
     const el2 = watchEl();
     if (!el2) return null;
     if (!watch.cv) {
       watch.cv = document.createElement('canvas');
-      watch.cv.width = 48; watch.cv.height = 36;
+      watch.cv.width = GW; watch.cv.height = GH;
       watch.ctx = watch.cv.getContext('2d', { willReadFrequently: true });
     }
-    try { watch.ctx.drawImage(el2, 0, 0, watch.cv.width, watch.cv.height); } catch (e) { return null; }
+    try { watch.ctx.drawImage(el2, 0, 0, GW, GH); } catch (e) { return null; }
     let d;
-    try { d = watch.ctx.getImageData(0, 0, watch.cv.width, watch.cv.height).data; } catch (e) { return null; }
-    const n = watch.cv.width * watch.cv.height;
+    try { d = watch.ctx.getImageData(0, 0, GW, GH).data; } catch (e) { return null; }
+    const n = GW * GH;
     const g = new Uint8ClampedArray(n);
     for (let i = 0, p = 0; i < n; i++, p += 4) g[i] = (d[p] * 3 + d[p + 1] * 4 + d[p + 2]) >> 3;
-    let mean = 0, strong = 0;
-    if (watch.prev && watch.prev.length === n) {
-      let s = 0, st = 0;
-      for (let i = 0; i < n; i++) {
-        const dd = Math.abs(g[i] - watch.prev[i]);
-        s += dd;
-        if (dd > 14) st++;
-      }
-      mean = s / n;
-      strong = st / n;
+    return g;
+  }
+
+  // 두 화면의 차이 — 평균 밝기 차 + '확실히 바뀐 칸' 비율(글자·테두리가 바뀐 곳)
+  function grayDiff(a, b) {
+    if (!a || !b || a.length !== b.length) return null;
+    const n = a.length;
+    let s = 0, st = 0;
+    for (let i = 0; i < n; i++) {
+      const dd = a[i] > b[i] ? a[i] - b[i] : b[i] - a[i];
+      s += dd;
+      if (dd > 12) st++;
     }
-    watch.prev = g;
-    return { mean: mean, strong: strong };
+    return { mean: s / n, strong: st / n };
+  }
+  // 밝기가 전체적으로 조금 달라진 것은 '새 편지'가 아니다 — 평균 차를 빼고(AC) 다시 본다
+  function grayDiffAC(a, b) {
+    if (!a || !b || a.length !== b.length) return null;
+    const n = a.length;
+    let ma = 0, mb = 0;
+    for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    let s = 0, st = 0;
+    for (let i = 0; i < n; i++) {
+      const dd = (a[i] - ma) - (b[i] - mb);
+      const ad = dd < 0 ? -dd : dd;
+      s += ad;
+      if (ad > 12) st++;
+    }
+    return { mean: s / n, strong: st / n };
   }
 
   function watchTick() {
     if (!autoTimer) return;
     watch.ticks++;
-    if (ocrBusy) return;                        // 판독 중에는 화면만 비교하고 쉰다
-    const fd = frameDiff();
-    if (!fd) return;
-    const isMove = fd.mean >= MOV_DIFF || fd.strong >= MOV_STRONG;
-    if (isMove) {
+    const g = grayNow();
+    if (!g) {
+      // 카메라가 아직 준비 중이거나 한 장을 못 떠도, 오래 막혀 있으면 한 번은 시도한다
+      watch.noFrame++;
+      if (!ocrBusy && watch.noFrame > 8 && Date.now() - (watch.lastScanAt || 0) > 2500) {
+        watch.noFrame = 0; kickScan('화면 없음');
+      }
+      return;
+    }
+    watch.noFrame = 0;
+    if (watch.ticks % 25 === 0) focusNudge();
+    const d = watch.prev ? grayDiff(g, watch.prev) : null;
+    const dAC = watch.prev ? grayDiffAC(g, watch.prev) : null;
+    watch.prev = g;                              // 판독 중에도 계속 갱신 — 끝난 뒤 헛 움직임을 만들지 않는다
 
+    const isMove = !!d && (d.mean >= MOV_DIFF || d.strong >= MOV_STRONG ||
+      (!!dAC && dAC.strong >= MOV_STRONG * 1.6));
+    if (isMove) {
       if (!watch.moving) {
         watch.moves++;
-        lastAnnouncedRowKey = '';            // 새 장면 — 같은 주소라도 다시 안내한다
+        watch.lastMissAt = 0;                    // 새 편지 → '못 읽음' 대기를 즉시 해제
+        lastAnnouncedRowKey = '';                // 새 장면 — 같은 주소라도 다시 안내한다
+        if (!watch.moveSince) watch.moveSince = Date.now();
         camState('move');
-        setStatus('새 편지를 감지했습니다 — 잠시 그대로…', 'busy');
+        setStatus('새 편지를 감지했습니다 — 손을 멈추면 바로 읽습니다', 'busy');
       }
       watch.moving = true;
       watch.stable = 0;
       return;
     }
+
     if (watch.moving) {
-      if (fd.mean <= STILL_DIFF && fd.strong <= STILL_STRONG) {
-        watch.stable++;
-        if (watch.stable >= 1) { watch.moving = false; watch.stable = 0; kickScan('변화 감지'); }
-      } else {
-        watch.stable = 0;
+      watch.stable++;
+      const still = !d || (d.mean <= STILL_DIFF && d.strong <= STILL_STRONG);
+      const held = Date.now() - (watch.moveSince || Date.now());
+      // 자리 잡았다(0.2~0.3초) → 곧바로 판독. 계속 흔들려도 1.6초가 지나면 지금 화면으로 읽어 본다
+      if ((still && (watch.stable >= 1 || held >= 200)) || held >= 1600) {
+        watch.moving = false; watch.stable = 0; watch.moveSince = 0;
+        if (!ocrBusy) kickScan('움직임 멈춤');
       }
       return;
     }
-    // 변화가 없어도 오래 막혀 있으면 한 번씩 다시 시도(편지가 처음부터 놓여 있는 경우)
-    //  방금 못 읽었으면(주소 없음) 조금 더 쉬었다가 다시 본다 — 어려운 사진에서 계속 매달리지 않게
+
+    if (ocrBusy) return;                         // 판독 중 — 화면만 지켜본다
+
+    // ① 마지막으로 읽은 화면과 내용이 달라졌나 — 흰 봉투끼리 조용히 교체된 경우
+    if (watch.base && Date.now() - (watch.lastScanAt || 0) > 500) {
+      const c = grayDiffAC(g, watch.base);
+      if (c && c.mean >= CONTENT_DIFF && c.strong >= CONTENT_STRONG) { kickScan('내용 변화'); return; }
+    }
+    // ② 변화를 못 잡아도 계속 본다(편지가 처음부터 놓여 있는 경우·놓친 경우의 안전망)
+    //   폰에서 판독이 느리면(1초 이상) 쉬는 간격도 늘려 기기가 계속 바쁘지 않게 한다
     const gap = Date.now() - (watch.lastScanAt || 0);
-    const idle = watch.lastMissAt && Date.now() - watch.lastMissAt < 8000 ? 6000 : 1500;
-    if (gap > Math.max(idle, (Number(settings.interval) || 4000))) kickScan('정기');
+    const slow = Math.max(IDLE_GAP, Math.min(3000, (watch.lastScanMs || 0) * 2));
+    const need = (watch.lastMissAt && Date.now() - watch.lastMissAt < MISS_GAP) ? MISS_GAP : slow;
+    if (gap >= Math.max(need, 700)) kickScan('정기');
   }
 
   function kickScan(why) {
     if (ocrBusy || !autoTimer) return false;
     doScan('watch' + (why ? ':' + why : ''));
     return true;
+  }
+
+  // 20초쯤 지나면 한 번씩 초점을 부드럽게 다시 요청한다(폰이 초점을 놓는 경우 대비 — 소리·화면 변화 없음)
+  let focusNudgeAt = 0;
+  function focusNudge() {
+    if (!cam.on || ocrBusy) return;
+    const now = Date.now();
+    if (now - focusNudgeAt < 20000) return;
+    focusNudgeAt = now;
+    if (now - refocusAt < 3000) return;
+    if (focusCaps().indexOf('continuous') >= 0) applyFocus('continuous');
   }
 
   let autoTimer = null;
@@ -1989,12 +2254,15 @@
       }
       if (persist) { settings.autoScan = true; saveSettings(); }
       if (autoTimer) return;
-      watch.prev = null; watch.moving = false; watch.stable = 0;
+      watch.prev = null; watch.base = null; watch.moving = false; watch.stable = 0;
+      watch.moveSince = 0; watch.lastMissAt = 0;
       autoTimer = setInterval(watchTick, watch.interval);
       $('#btnAuto').textContent = '⏸ 자동 판독 켜짐';
       $('#btnAuto').classList.add('on');
+      const bs = $('#btnScan');
+      if (bs) { bs.classList.add('assist'); bs.innerHTML = '🔍 지금 바로 판독 <span class="k">보조</span>'; }
       keepAwake(true);
-      if (!cam.on) camState('ready');
+      if (cam.on) camState('ready');
       doScan('auto');
     } else {
       if (persist) { settings.autoScan = false; saveSettings(); }
@@ -2003,6 +2271,8 @@
       keepAwake(false);
       $('#btnAuto').textContent = '🔁 자동 판독 끔';
       $('#btnAuto').classList.remove('on');
+      const bs = $('#btnScan');
+      if (bs) { bs.classList.remove('assist'); bs.innerHTML = '🔍 지금 바로 판독 <span class="k">1장</span>'; }
       if (cam.on) camState(opts.keepPref ? 'off' : 'paused');
     }
   }
@@ -2181,10 +2451,27 @@
       myGuInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyInput(); } });
     }
 
-    $('#btnScan').addEventListener('click', () => doScan('manual'));
-    $('#btnCamera').addEventListener('click', async () => { if (!cam.on) await startCamera(); else { setStatus('카메라가 이미 켜져 있습니다'); } });
-    $('#btnAuto').addEventListener('click', () => setAutoScan(!autoTimer));
+    $('#btnScan').addEventListener('click', () => { unlockAudio(); doScan('manual'); });
+    $('#btnCamera').addEventListener('click', async () => {
+      unlockAudio();                      // ← 미리 열어 두어야 자동 판독 음성이 나간다
+      if (!cam.on) await startCamera(); else { setStatus('카메라가 이미 켜져 있습니다'); }
+    });
+    $('#btnAuto').addEventListener('click', () => { unlockAudio(); setAutoScan(!autoTimer); });
+    $('#btnZoom').addEventListener('click', () => {
+      const on = cam.wrap.classList.toggle('full');
+      $('#btnZoom').setAttribute('aria-pressed', String(on));
+      $('#btnZoom').textContent = on ? '꽉 채우기' : '전체 보기';
+      relayoutRecBox();
+    });
     $('#btnFile').addEventListener('click', () => $('#fileInput').click());
+    // 미리보기를 탭하면 그 자리에 초점을 다시 맞춘다(카메라가 꺼져 있으면 켜기)
+    cam.wrap.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      unlockAudio();
+      if (!cam.on) { startCamera(); return; }
+      refocusCamera('탭', { force: true });          // 손으로 탭한 것은 항상 바로 다시 잡는다
+      if (!ocrBusy && autoTimer) setTimeout(() => kickScan('탭 재판독'), 350);
+    });
     $('#fileInput').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
@@ -2194,6 +2481,7 @@
       e.target.value = '';
     });
     $$('.sample').forEach((b) => b.addEventListener('click', () => {
+      unlockAudio();
       const n = b.dataset.sample;
       showImage(`data/sample-${n}.png`, `샘플 봉투 ${n}`);
       setTimeout(() => doScan('sample'), 200);
@@ -3119,6 +3407,18 @@
     setTimeout(() => { warmUp(); }, 300);
     // 앱을 열 때 공용 배분표(관리자가 고친 배분)를 받아 온다
     setTimeout(() => { syncShared(false); }, 80);
+    // 사용자가 누른 순간인지 표시 — 오디오/TTS 해금이 '직접 누른 순간' 안에서 일어났는지 확인용
+    document.addEventListener('pointerdown', () => {
+      window.__gestureActive = true;
+      setTimeout(() => { window.__gestureActive = false; }, 0);
+    }, true);
+    // 탭을 벗어났다 돌아오면 화면 비교 기준을 새로 잡고 바로 한 번 읽는다(배경에서는 타이머가 늦어진다)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden || !autoTimer) return;
+      watch.prev = null; watch.base = null; watch.moving = false;
+      if (!ocrBusy) setTimeout(() => kickScan('화면 복귀'), 250);
+    });
+    window.addEventListener('resize', () => { fitPreview(); relayoutRecBox(); });
     if (settings.autoCam !== false) setTimeout(() => { if (source.type === 'none' && !cam.on) startCamera(); }, 600);
     if (location.protocol === 'file:') {
       setStatus('파일로 직접 열면 인식 엔진을 읽지 못합니다. 배포 주소로 열어 주세요.', 'err');
@@ -3156,7 +3456,24 @@
       auto: !!autoTimer, state: ($('#camState') || {}).dataset ? $('#camState').dataset.k : '',
       stateText: $('#camStateText') ? $('#camStateText').textContent : ''
     }),
-    watchInfo: () => ({ ticks: watch.ticks, moves: watch.moves, moving: watch.moving, interval: watch.interval }),
+    watchInfo: () => ({ ticks: watch.ticks, moves: watch.moves, moving: watch.moving, interval: watch.interval,
+      scans: watch.scans, base: !!watch.base, lastScanAt: watch.lastScanAt, lastMissAt: watch.lastMissAt }),
+    previewInfo: () => ({
+      vw: cam.video.videoWidth, vh: cam.video.videoHeight,
+      full: cam.wrap.classList.contains('full'),
+      box: { w: cam.wrap.clientWidth, h: cam.wrap.clientHeight },
+      track: (function () {
+        const tk = cam.stream && cam.stream.getVideoTracks ? cam.stream.getVideoTracks()[0] : null;
+        const s = (tk && tk.getSettings) ? tk.getSettings() : {};
+        return { w: s.width, h: s.height, focusMode: s.focusMode, frameRate: s.frameRate };
+      })()
+    }),
+    toggleFull: () => { const b = $('#btnZoom'); if (b) b.click(); return cam.wrap.classList.contains('full'); },
+    audioUnlocked: () => ({ unlocked: !!audioUnlocked, count: unlockCount, state: window.__ps.audioUnlockState || null }),
+    unlockAudio,
+    refocusCamera,
+    focus: () => ({ mode: focusModeNow, caps: focusCaps(), count: refocusCount, last: window.__ps.lastFocus || null }),
+    sharpnessOf,
     setTestFrame(src) {
       return new Promise((res) => {
         const im = new Image();
