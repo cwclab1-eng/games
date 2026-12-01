@@ -330,7 +330,7 @@
       <header class="phead" id="dsnIntro">
         <div class="eyebrow">🎨 디자인 샘플 83종</div>
         <h1>골라 쓰는 <em>한판 편지지</em></h1>
-        <p class="lede">애니·드라마·스포츠부터 계절·꽃·축하·연하장까지. 샘플을 누르면 배경·글꼴·효과·스티커가 한 번에 세팅되고, 글자만 내 마음대로 고쳐 쓰면 돼요.</p>
+        <p class="lede">2027 연하장부터 애니·드라마·스포츠·계절·꽃·축하까지. 샘플을 누르면 배경·글꼴·효과·스티커가 한 번에 세팅되고, 글자만 내 마음대로 고쳐 쓰면 돼요.</p>
       </header>
       <div class="qrow">
         <button id="btnRandom">🎲 오늘의 디자인</button>
@@ -345,7 +345,7 @@
         <div class="go">이어쓰기 →</div>
       </div>
       <div id="dsnList"></div>
-      <p class="pfnote">디자인 샘플 83종은 애니·웹툰 8 · 드라마·영화 8 · 스포츠·응원 8 · 계절·자연 9 · 꽃·식물 9 · 축하·감사·위로 10 · 빈티지·노트 13 · 동물·일러스트 7 · 2027 연하장 11이에요. 내 사진을 올려 나만의 편지지로도 쓸 수 있어요.</p>
+      <p class="pfnote">디자인 샘플 83종은 2027 연하장 11 · 애니·웹툰 8 · 드라마·영화 8 · 스포츠·응원 8 · 계절·자연 9 · 꽃·식물 9 · 축하·감사·위로 10 · 빈티지·노트 13 · 동물·일러스트 7이에요. 내 사진을 올려 나만의 편지지로도 쓸 수 있어요.</p>
     </div>
   </section>
 
@@ -1217,13 +1217,13 @@ function openDesign(id){
   }
 }
 
-let dsnCat = 'all';
+let dsnCat = 'ny';
 const DSN_CATS = {
   all:'전체', anime:'🎬 애니·웹툰', drama:'📺 드라마·영화', sports:'⚽ 스포츠·응원',
   nature:'🌿 계절·자연', flower:'🌸 꽃·식물', cheer:'🎉 축하·감사·위로',
   vintage:'🖋 빈티지·노트', animal:'🐻 동물·일러스트', ny:'🐑 2027 연하장'
 };
-const DSN_ORDER = ['anime','drama','sports','nature','flower','cheer','vintage','animal','ny'];
+const DSN_ORDER = ['ny','anime','drama','sports','nature','flower','cheer','vintage','animal'];
 const DSN_SUB = {
   anime:'벚꽃 학원 · 마법진 · 사이버펑크 · 시티팝 · 치비 · 열혈',
   drama:'멜로 명대사 · 사극 달빛 · 누아르 · 가족 · 미스터리 · 필름',
@@ -1357,7 +1357,7 @@ function buildDsnTabs(){
   const host = $('dsnTabs');
   if(!host) return;
   host.innerHTML = '';
-  const cats = ['all'].concat(DSN_ORDER);
+  const cats = ['ny','all'].concat(DSN_ORDER.filter(c => c !== 'ny'));
   cats.forEach(cat => {
     const n = cat === 'all' ? DESIGNS.length : DESIGNS.filter(d => d.cat === cat).length;
     const b = document.createElement('button');
