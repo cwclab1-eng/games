@@ -2026,10 +2026,19 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   var P7 = window.P7 = window.P7 || {};
   var R = P7.rules, E = P7.engine, U = P7.util;
 
+  /* 성향 — thr(콜 최소 승률) · raise(레이즈 빈도) · bluff(블러프 빈도)
+     late/river — 6구·7구에서 더해지는 추가 기준(끝까지 무리하게 따라오지 않게)
+     pricey — 콜 금액이 팟의 이 비율을 넘으면 약한 패로는 접는다
+     vsRaise — 앞사람이 올린 베팅을 받았을 때 더 요구하는 승률(과감한 콜 축소)
+     2026-12-01 정석호 님 "승률이 너무 낮은 것 같다" → 레이즈·블러프·큰 콜을 줄이고(위 설정),
+     리버에서 얇게 따라오지 않게 조정. 규칙·덱·카드 배분은 그대로, AI 판단 확률표만 손댐. */
   var LEVELS = {
-    cautious: { name: '신중', thr: 0.58, raise: 0.18, bluff: 0.03, think: [1500, 2600] },
-    normal: { name: '표준', thr: 0.49, raise: 0.32, bluff: 0.09, think: [900, 1800] },
-    aggr: { name: '공격', thr: 0.41, raise: 0.52, bluff: 0.18, think: [550, 1300] }
+    cautious: { name: '신중', thr: 0.60, raise: 0.15, bluff: 0.02, late: 0.03, river: 0.06,
+                pricey: 0.42, vsRaise: 0.10, think: [1500, 2600] },
+    normal: { name: '표준', thr: 0.52, raise: 0.22, bluff: 0.04, late: 0.02, river: 0.05,
+              pricey: 0.46, vsRaise: 0.08, think: [900, 1800] },
+    aggr: { name: '공격', thr: 0.45, raise: 0.40, bluff: 0.10, late: 0.02, river: 0.05,
+            pricey: 0.50, vsRaise: 0.06, think: [550, 1300] }
   };
 
   function keyOf(c) { return c.s + '_' + c.r; }
@@ -2142,23 +2151,31 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     var opts = E.betOptions(h, pid);
     var canRaise = !!(enabled(opts, 'half') || enabled(opts, 'full') || enabled(opts, 'quarter') || enabled(opts, 'ddang') || enabled(opts, 'ping'));
     var r = Math.random();
-    var pricey = need > pot * 0.55;
+    var pricey = need > pot * (cfg.pricey || 0.55);
+    /* 끝거리로 갈수록 기준을 조금 더 높인다 — 6구에서 얇게 따라오던 것을 줄이고,
+       7구(더 이상 카드가 없음)에서는 약한 패로 큰 콜을 하지 않는다.
+       앞사람이 올려 놓았으면(레이즈를 받았으면) 한 단계 더 높은 패를 요구한다 —
+       약한 패로 큰 베팅을 따라가는 것을 줄이고, 보여 준 강한 패에는 잘 접어 준다. */
+    var facingRaise = need > 0 && h.lastAggressor && h.lastAggressor !== pid;
+    var thr = cfg.thr
+      + (h.round === '7th' ? (cfg.river || 0) : (h.round === '6th' ? (cfg.late || 0) : 0))
+      + (facingRaise ? (cfg.vsRaise || 0) : 0);
 
     if (!need) {
-      if (p > cfg.thr + 0.08 && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
+      if (p > thr + 0.08 && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
       if (p < 0.34 && canRaise && r < cfg.bluff * 0.8) return raiseKind(h, pid, p, level, true);
       if (enabled(opts, 'check')) return { kind: 'check' };
       return { kind: 'fold' };
     }
 
-    if (p < cfg.thr - 0.04) {
+    if (p < thr - 0.04) {
       var callOpt = enabled(opts, 'call');
-      if (callOpt && need <= pot * 0.05 && r < 0.45) return { kind: 'call' };
+      if (callOpt && need <= pot * (cfg.cheap || 0.05) && r < 0.45) return { kind: 'call' };
       if (canRaise && r < cfg.bluff) return raiseKind(h, pid, p, level, true);
       return { kind: 'fold' };
     }
-    if (pricey && p < cfg.thr + 0.10) return { kind: 'fold' };
-    if (p > cfg.thr + 0.14 && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
+    if (pricey && p < thr + 0.10) return { kind: 'fold' };
+    if (p > thr + 0.14 && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
     if (enabled(opts, 'call')) return { kind: 'call' };
     return { kind: 'fold' };
   }
