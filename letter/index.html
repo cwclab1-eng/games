@@ -228,6 +228,7 @@
     box-shadow:0 6px 16px rgba(0,0,0,.28);letter-spacing:-.01em}
   .big.ghost{background:rgba(255,255,255,.09);color:#f0e3d5;border:1px solid rgba(255,255,255,.16);box-shadow:none}
   .big:active{transform:scale(.98)}
+  .big.full{grid-column:1 / -1}
   .tip{font-size:11.5px;line-height:1.6;color:#b6a294;margin:12px 2px 0;text-align:center}
   .sfoot{padding:8px 14px calc(10px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08)}
   .sfoot button{width:100%;padding:12px;border-radius:13px;font-size:13px;font-weight:800;color:#e8dcd0;background:rgba(255,255,255,.08)}
@@ -522,7 +523,7 @@
       <div class="acts">
         <button class="big" id="btnSave">💾 이미지 저장</button>
         <button class="big" id="btnShare">💬 카톡·문자로</button>
-        <button class="big hidden" id="btnMyVoiceSend">🎙️ 목소리까지 링크로 보내기</button>
+        <button class="big full hidden" id="btnMyVoiceSend">🎙️ 목소리까지 링크로 보내기</button>
         <button class="big ghost" id="btnMail">✉️ 메일로 보내기</button>
         <button class="big ghost" id="btnLink">🔗 링크 복사</button>
       </div>
