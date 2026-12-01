@@ -1564,20 +1564,29 @@ window.SlotBest = (function () {
       if (prof && prof.uid) { me.uid = prof.uid; me.nick = prof.nick || me.nick; }
     }
     prune(); persist();
-    connect();
-    setInterval(function () { publishMine(false); }, 60000);
-    setInterval(sendBeat, 3000);
+    /* 접속은 필요할 때만 — 첫 화면에서 브로커가 막혀 있으면 콘솔에 오류가 쌓이기 때문 */
+    if (opt.eager) ensure();
     try {
       window.addEventListener('pagehide', function () {
         talk(function (c) { c.pub(TOPIC_PRESENCE, JSON.stringify({ t: 'bye', uid: me.uid })); });
       });
     } catch (e) {}
   }
-  function setPlaying(v) { playing = !!v; sendBeat(); }
+  function setPlaying(v) { playing = !!v; if (connected) sendBeat(); }
+
+  var started = false;
+  function ensure() {
+    if (started) return;
+    started = true;
+    connect();
+    setInterval(function () { publishMine(false); }, 60000);
+    setInterval(sendBeat, 3000);
+  }
   function setMe(uid, nick) { me.uid = uid; me.nick = nick; persist(); publishMine(true); }
 
   function submit(x, chips) {
     if (!me.uid || !(x > 0)) return;
+    if (x >= 20) ensure();               /* 20배가 넘으면 랭킹에 올린다 */
     var wk = weekKey(), cur = records[me.uid];
     if (cur && cur.x >= x && cur.wk === wk) return;
     records[me.uid] = { uid: me.uid, nick: me.nick || '익명', x: Math.round(x), chips: chips | 0, ts: Date.now(), wk: wk };
@@ -1594,7 +1603,7 @@ window.SlotBest = (function () {
   function onChange(fn) { listeners.push(fn); }
   function status() { return { connected: connected, broker: brokerName, tried: tried, records: list().length, me: me }; }
 
-  return { init: init, setMe: setMe, submit: submit, list: list, onChange: onChange, onBoard: onBoard, broadcastWin: broadcastWin, status: status, weekKey: weekKey, setPlaying: setPlaying, sendBeat: sendBeat };
+  return { init: init, ensure: ensure, setMe: setMe, submit: submit, list: list, onChange: onChange, onBoard: onBoard, broadcastWin: broadcastWin, status: status, weekKey: weekKey, setPlaying: setPlaying, sendBeat: sendBeat };
 })();
 
 </script>
@@ -2293,7 +2302,7 @@ window.SlotBest = (function () {
     });
     $('btnInfo').addEventListener('click', function () { renderProb(); show($('ovProb')); });
     $('tabBg').addEventListener('click', function () { renderGallery(); show($('ovGallery')); });
-    $('tabStats').addEventListener('click', function () { renderStats(); show($('ovStats')); });
+    $('tabStats').addEventListener('click', function () { B.ensure(); renderStats(); show($('ovStats')); });
     $('tabVoice').addEventListener('click', function () { renderVoice(); show($('ovVoice')); });
     $('tabSet').addEventListener('click', function () { renderSettings(); show($('ovSet')); });
 
