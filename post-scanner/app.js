@@ -469,6 +469,26 @@
     return prev[n];
   }
 
+  // 한글 글자 사이의 닮은 정도 — OCR 오타 후보가 여러 개일 때 더 비슷한 글자를 고른다(v1.0.8)
+  //  예) '괴척로27머길' 은 '미길'과도 '가길'과도 1글자 차이 — 초성·중성·종성이 같은 '미길'을 고른다.
+  function jamoOf(ch) {
+    const code = ch.charCodeAt(0);
+    if (code < 0xAC00 || code > 0xD7A3) return null;
+    const i = code - 0xAC00;
+    return { cho: Math.floor(i / 588), jung: Math.floor((i % 588) / 28), jong: i % 28 };
+  }
+  function nameSim(a, b) {
+    if (a.length !== b.length) return 0;
+    let s = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      const A = jamoOf(a[i]), B = jamoOf(b[i]);
+      if (!A || !B) continue;
+      s += (A.cho === B.cho ? 2 : 0) + (A.jung === B.jung ? 2 : 0) + (A.jong === B.jong ? 1 : 0);
+    }
+    return s;
+  }
+
   function compactText(s) {
     return String(s || '')
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
@@ -492,29 +512,49 @@
     return { first: a, main: a, sub: b };
   }
 
+  // v1.0.8 — 도로명 후보 고르기
+  //  예전에는 도로명 목록 순서대로 훑으면서 자리를 먼저 차지한 이름이 이겨서,
+  //  '고척로27마길'(정확) 이 있는데도 목록에서 앞선 '고척로27가길'(1글자 차이)이 먼저 잡혔다.
+  //  이제는 후보를 모두 모아 **정확 일치를 무조건 먼저**, 그 다음 긴 이름 → 앞쪽 위치 순으로 고르고,
+  //  정확 일치가 없을 때만(실제 OCR 오타) 1글자 보정을 쓴다.
   function findCandidates(text) {
     const c = compactText(text);
     if (!c) return [];
-    const out = [];
-    const used = new Uint8Array(c.length);
+    const raw = [];
     const scanList = (list, kind) => {
       for (const name of list) {
         const L = name.length;
         if (!L) continue;
         for (let i = 0; i + L <= c.length; i++) {
-          if (used[i]) continue;
           const win = c.substr(i, L);
           if (!/[\uAC00-\uD7A3]/.test(win)) continue;
-          const d = lev(win, name);
-          if (d > 1) continue;
-          if (L <= 3 && d > 0) continue;
-          for (let k = i; k < i + L; k++) used[k] = 1;
-          out.push({ kind, name, dist: d, at: i, num: readNumberAt(c, i + L) });
+          let d = 0;
+          if (win !== name) {
+            if (L <= 3) continue;              // 짧은 이름은 오타 보정하지 않는다
+            d = lev(win, name);
+            if (d > 1) continue;
+          }
+          raw.push({ kind, name, dist: d, at: i, len: L });
         }
       }
     };
     scanList(idx.roads, 'road');
     if (idx.dongs.length) scanList(idx.dongs, 'dong');
+    // 긴 이름 먼저(도로명 안의 번지가 다른 도로명에 먹히지 않게) → 같은 길이면 정확 일치 먼저
+    // → 오타 보정 후보가 여럿이면 더 닮은 글자(한글 초·중·종성) → 앞쪽 위치
+    raw.forEach((r) => { if (r.dist > 0) r.sim = nameSim(c.substr(r.at, r.len), r.name); });
+    raw.sort((a, b) => (b.len - a.len) || (a.dist - b.dist) || ((b.sim || 0) - (a.sim || 0)) || (a.at - b.at));
+    const used = new Uint8Array(c.length);
+    const out = [];
+    for (const cand of raw) {
+      const end = cand.at + cand.len;
+      let free = true;
+      for (let k = cand.at; k < end; k++) { if (used[k]) { free = false; break; } }
+      if (!free) continue;
+      for (let k = cand.at; k < end; k++) used[k] = 1;
+      out.push({ kind: cand.kind, name: cand.name, dist: cand.dist, at: cand.at, num: readNumberAt(c, end) });
+    }
+    out.sort((a, b) => a.at - b.at);
     return out;
   }
 
