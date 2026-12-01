@@ -115,10 +115,11 @@ body{position:fixed;inset:0}
 .reel::after{bottom:0;background:linear-gradient(0deg,rgba(20,15,7,.84),rgba(40,32,16,.36) 50%,rgba(60,48,24,.04) 84%,transparent)}
 .reel .gloss{position:absolute;left:0;right:0;top:50%;height:34%;transform:translateY(-50%);z-index:3;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.34) 42%,rgba(255,255,255,0));mix-blend-mode:screen}
-.drum{position:absolute;left:0;right:0;bottom:0;will-change:transform}
+.drum{position:absolute;left:0;right:0;bottom:0;will-change:transform;transform:translateZ(0)}
 .cells{display:flex;flex-direction:column}
-.tail{display:flex;flex-direction:column}
-.tail .cell{opacity:.92}
+/* 회전용 스트립 — 꼬리(결과 위) / 발(결과 아래). 발이 회전 내내 릴 창을 채운다 */
+.tail,.foot{display:flex;flex-direction:column}
+.tail .cell,.foot .cell{opacity:.95;contain:layout paint style}
 .cell{display:grid;place-items:center;position:relative;height:var(--cellH);width:100%;
   transition:background .18s,box-shadow .18s}
 .cell .sym{width:100%;height:100%;display:grid;place-items:center;padding:1px;
@@ -134,11 +135,13 @@ body{position:fixed;inset:0}
 .cell.win{background:radial-gradient(circle at 50% 50%,rgba(255,224,110,.85),rgba(255,205,80,.25) 60%,rgba(255,190,60,.05));
   box-shadow:inset 0 0 0 2px rgba(255,216,110,.95),inset 0 0 26px rgba(255,180,40,.75);z-index:6}
 .cell.win .sym{filter:drop-shadow(0 0 10px rgba(255,205,90,.95)) drop-shadow(0 3px 4px rgba(0,0,0,.6))}
-/* 회전 중: 흐림 + 속도선 */
-.reel.spinning .cell .sym{filter:blur(1.4px) drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+/* 회전 중: 흐림 + 속도선 — 감속 구간(.slowing)에서는 흐림이 풀린다 */
+.reel.spinning .cell .sym{filter:blur(1.5px) drop-shadow(0 3px 4px rgba(0,0,0,.6))}
+.reel.spinning.slowing .cell .sym{filter:blur(.45px) drop-shadow(0 3px 4px rgba(0,0,0,.55))}
 .reel .streak{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
   background:repeating-linear-gradient(180deg,rgba(255,255,255,.12) 0 2px,transparent 2px 9px)}
 .reel.spinning .streak{opacity:.55;animation:streak .19s linear infinite}
+.reel.spinning.slowing .streak{opacity:.2;animation-duration:.46s}
 @keyframes streak{from{background-position:0 0}to{background-position:0 18px}}
 
 /* 페이라인 LED */
@@ -304,7 +307,9 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
 .girlLayer.on{opacity:1}
 .girlShade{position:absolute;inset:0;pointer-events:none;background:
   linear-gradient(180deg,rgba(4,6,12,.94) 0%,rgba(4,6,12,.34) 17%,rgba(4,6,12,0) 30%,rgba(4,6,12,0) 46%,rgba(4,6,12,.62) 60%,rgba(4,6,12,.94) 76%,#04060c 92%)}
-.dblInner{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;padding:10px 14px 12px}
+.dblInner{position:relative;z-index:3;height:100%;display:flex;flex-direction:column;padding:8px 12px 10px}
+/* 하단 왼쪽 컴팩트 블록 — 미소녀 얼굴·상반신을 가리지 않도록 왼쪽 아래로 묶는다 */
+.dblBottom{width:100%;max-width:306px;align-self:flex-start;margin-bottom:2px}
 .dblTop{display:flex;align-items:center;gap:8px}
 .dblTitle{font-size:14px;font-weight:900;color:#ffe7a1;letter-spacing:.6px;
   text-shadow:0 2px 8px rgba(0,0,0,.9)}
@@ -318,15 +323,16 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
   background:rgba(8,10,18,.42);border:1px solid rgba(255,255,255,.14);border-radius:999px;
   padding:2px 9px;align-self:flex-start;backdrop-filter:blur(4px)}
 .dblSpacer{flex:1;min-height:0}
-.dblPrize{text-align:center;margin-bottom:8px}
-.dblPrize .lab{font-size:11px;color:#e7d9b6;text-shadow:0 1px 6px #000}
-.dblPrize b#dblNow{display:block;font-size:30px;line-height:1.05;font-weight:900;color:#fff3c9;
+.dblPrize{text-align:left;margin-bottom:6px}
+.dblPrize .lab{display:inline-block;font-size:10px;color:#e7d9b6;text-shadow:0 1px 6px #000;margin-right:5px}
+.dblPrize b#dblNow{display:inline-block;font-size:24px;line-height:1.05;font-weight:900;color:#fff3c9;
   font-variant-numeric:tabular-nums;text-shadow:0 2px 12px rgba(0,0,0,.9),0 0 22px rgba(255,190,60,.55)}
-.dblPrize .next{display:inline-block;margin-top:2px;font-size:11.5px;color:#b9f3cd;
-  background:rgba(8,20,12,.55);border:1px solid rgba(120,240,170,.35);border-radius:999px;padding:2px 9px}
-/* 카드 플립 */
-.flipWrap{display:grid;place-items:center;height:136px;perspective:900px;margin:2px 0 8px}
-.flipCard{position:relative;width:88px;height:124px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.9,.3,1)}
+.dblPrize .next{display:block;margin-top:1px;font-size:10.5px;color:#b9f3cd;text-shadow:0 1px 5px #000}
+.dblPrize .next b{color:#d8ffe6}
+/* 카드 + 예고 7장 */
+.duRow{display:flex;gap:8px;align-items:flex-end}
+.flipWrap{flex:0 0 auto;width:82px;height:112px;display:grid;place-items:center;perspective:900px;margin:0}
+.flipCard{position:relative;width:76px;height:106px;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,.9,.3,1)}
 .flipCard.flipped{transform:rotateY(180deg)}
 .fcface{position:absolute;inset:0;border-radius:11px;backface-visibility:hidden;-webkit-backface-visibility:hidden;
   display:grid;place-items:center;box-shadow:0 10px 24px rgba(0,0,0,.7)}
@@ -338,36 +344,36 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
   text-shadow:0 0 10px rgba(255,170,60,.8)}
 .fcfront{transform:rotateY(180deg);background:linear-gradient(160deg,#fffdf6,#efe7d6);
   border:2px solid #d9c79a;color:#1b1b22;overflow:hidden}
-.fcfront .rk{position:absolute;top:3px;left:5px;font-size:15px;font-weight:900;line-height:1}
+.fcfront .rk{position:absolute;top:3px;left:5px;font-size:13px;font-weight:900;line-height:1}
 .fcfront .rk.br{top:auto;bottom:3px;right:5px;left:auto;transform:rotate(180deg)}
-.fcfront .glyph{font-size:48px;line-height:1}
+.fcfront .glyph{font-size:38px;line-height:1}
 .fcfront.red{color:#c31f31}
 .fcfront .push7{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:900;
   color:#7a5a10;letter-spacing:1px;opacity:.0}
-.dblMsg{min-height:40px;margin-top:2px;padding:0 4px;text-align:center;font-size:13px;font-weight:800;color:#ffd7d7;
+.dblMsg{min-height:24px;margin-top:5px;padding:0;text-align:left;font-size:12px;font-weight:800;color:#ffd7d7;
   text-shadow:0 2px 8px rgba(0,0,0,.95);line-height:1.35}
 .dblMsg.win{color:#a8f7c2}
 .dblMsg.push{color:#ffe6a3}
-.dblCtl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
-.hlbtn{height:60px;border-radius:15px;border:1px solid rgba(255,255,255,.22);padding:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+.dblCtl{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:3px}
+.hlbtn{height:46px;border-radius:13px;border:1px solid rgba(255,255,255,.22);padding:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
   background:rgba(14,18,30,.72);backdrop-filter:blur(6px);color:#fff;
   box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18)}
-.hlbtn b{font-size:16px;font-weight:900;letter-spacing:.5px}
-.hlbtn small{font-size:10px;font-weight:700;opacity:.85}
+.hlbtn b{font-size:14px;font-weight:900;letter-spacing:.4px}
+.hlbtn small{font-size:9px;font-weight:700;opacity:.85}
 .hlbtn.hi{background:linear-gradient(180deg,rgba(50,120,220,.9),rgba(20,50,110,.92));border-color:rgba(140,200,255,.55)}
 .hlbtn.lo{background:linear-gradient(180deg,rgba(190,70,80,.9),rgba(90,20,32,.92));border-color:rgba(255,160,170,.5)}
 .hlbtn:active{transform:scale(.97)}
 .hlbtn:disabled{opacity:.45}
 /* ── 앞으로 나올 7장 예고 카드 ── */
-.duPreviewWrap{margin-top:6px}
-.duPreviewLab{font-size:9.5px;color:#ffe9bd;opacity:.85;text-shadow:0 1px 5px #000;margin-bottom:3px}
-.duPreview{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.pcard{position:relative;height:52px;border-radius:6px;display:grid;place-items:center;gap:0;
+.duPreviewWrap{flex:1;min-width:0;margin-top:0}
+.duPreviewLab{font-size:9px;color:#ffe9bd;opacity:.9;text-shadow:0 1px 5px #000;margin-bottom:3px}
+.duPreview{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.pcard{position:relative;height:42px;border-radius:6px;display:grid;place-items:center;gap:0;
   font-weight:900;box-shadow:0 3px 8px rgba(0,0,0,.55);overflow:hidden}
 .pcard.up{background:linear-gradient(160deg,#fffdf6,#efe7d6);border:1px solid #d9c79a;color:#1b1b22}
-.pcard.up b{font-size:13px;line-height:1;position:absolute;top:2px;left:3px}
-.pcard.up i{font-size:20px;font-style:normal;line-height:1;margin-top:6px}
+.pcard.up b{font-size:11px;line-height:1;position:absolute;top:2px;left:3px}
+.pcard.up i{font-size:17px;font-style:normal;line-height:1;margin-top:5px}
 .pcard.up.red{color:#c31f31}
 .pcard.down{background:
    repeating-linear-gradient(45deg,rgba(255,215,140,.14) 0 4px,transparent 4px 8px),
@@ -378,11 +384,11 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
 @keyframes nextPulse{0%,100%{outline-color:rgba(255,214,110,.45)}50%{outline-color:rgba(255,234,160,.95)}}
 
 /* ── 힌트 퀴즈 버튼 ── */
-.hintbtn{width:100%;height:38px;margin:2px 0 6px;border-radius:11px;border:1px solid rgba(150,215,255,.55);
+.hintbtn{width:100%;height:32px;margin:3px 0 5px;border-radius:10px;border:1px solid rgba(150,215,255,.55);
   background:linear-gradient(180deg,rgba(40,90,150,.85),rgba(16,36,70,.92));color:#dff0ff;
-  font-size:12.5px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-size:11.5px;font-weight:900;letter-spacing:.3px;display:flex;align-items:center;justify-content:center;gap:6px;
   box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2)}
-.hintbtn small{font-size:9.5px;font-weight:700;opacity:.8}
+.hintbtn small{font-size:9px;font-weight:700;opacity:.8}
 .hintbtn:active{transform:scale(.985)}
 .hintbtn[hidden]{display:none}
 
@@ -401,12 +407,24 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
 .quizFb.ok{color:#8ef0b4}
 .quizFb.no{color:#ffb3b3}
 
-.dblFoot{margin-top:9px}
-.take{width:100%;height:48px;border-radius:14px;border:none;font-size:15px;font-weight:900;letter-spacing:.5px;
+.dblFoot{margin-top:5px}
+.dblPrize .tick{display:block;margin-top:1px;font-size:10.5px;font-weight:800;color:#ffe0a0;
+  text-shadow:0 1px 4px #000}
+.take{width:100%;height:42px;border-radius:12px;border:none;font-size:14px;font-weight:900;letter-spacing:.4px;
   background:linear-gradient(180deg,#fff0b8,#ffd45c 34%,#dda42c);color:#2a1b02;
   box-shadow:0 8px 20px rgba(240,170,40,.45),inset 0 1px 0 rgba(255,255,255,.85)}
 .take:active{transform:translateY(1px)}
-.dblFoot .hint{text-align:center;margin-top:6px;font-size:10px;color:#cbbfa0;text-shadow:0 1px 4px #000}
+/* 8단계 올클리어 — [수령하기]만 강조 */
+.take.party{background:linear-gradient(180deg,#fffbe0,#ffd54a 32%,#e09a12);font-size:16px;
+  box-shadow:0 10px 28px rgba(255,190,40,.7),inset 0 1px 0 rgba(255,255,255,.95);
+  animation:partyPulse .95s ease-in-out infinite}
+/* 상자 크기는 그대로 두고 빛깔·광채만 명멸한다(누르기 쉬움 · 클릭 안정성) */
+@keyframes partyPulse{0%,100%{box-shadow:0 8px 20px rgba(255,180,40,.45),inset 0 1px 0 rgba(255,255,255,.9),0 0 0 0 rgba(255,210,90,.55)}
+  50%{box-shadow:0 12px 34px rgba(255,205,60,.85),inset 0 1px 0 #fff,0 0 0 7px rgba(255,210,90,.18)}}
+.dblMsg.party{color:#ffe9a8;font-size:15px;line-height:1.4;text-shadow:0 2px 10px rgba(255,180,40,.6)}
+.dblMsg.party small{font-size:11px;color:#ffe0a0;font-weight:700}
+.dblStage.party .girlShade{box-shadow:inset 0 0 120px rgba(255,190,60,.35)}
+.dblFoot .hint{text-align:left;margin-top:4px;font-size:8.5px;color:#cbbfa0;text-shadow:0 1px 4px #000}
 
 /* ── 휠 ── */
 #wheelWrap{position:relative;width:290px;height:290px;margin:6px auto 0}
@@ -714,7 +732,7 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
 
 <!-- 뻥튀기 — 트럼프 카드 높음/낮음 + 미소녀 단계 배경 -->
 <div class="overlay" id="ovDouble" hidden>
-  <div class="dblStage">
+  <div class="dblStage" id="dblWrap">
     <div class="girlLayer" id="girlA"></div>
     <div class="girlLayer" id="girlB"></div>
     <div class="girlShade"></div>
@@ -726,30 +744,35 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
       <div class="stagebar" id="dblStageBar"></div>
       <div class="dblGirlTag" id="dblGirlTag">배경 1단계</div>
       <div class="dblSpacer"></div>
-      <div class="dblPrize">
-        <div class="lab">지금 받으면</div>
-        <b id="dblNow">0</b>
-        <span class="next">성공하면 <b id="dblNext2">0</b> 칩</span>
-      </div>
-      <div class="duPreviewWrap">
-        <div class="duPreviewLab">앞으로 나올 7장 · 공개된 카드는 미리 보입니다</div>
-        <div class="duPreview" id="duPreview"></div>
-      </div>
-      <div class="flipWrap">
-        <div class="flipCard flipped" id="dblFlipCard">
-          <div class="fcface fcfront" id="dblFront"></div>
-          <div class="fcface fcback"></div>
+      <div class="dblBottom">
+        <div class="dblPrize">
+          <div class="lab">지금 받으면</div>
+          <b id="dblNow">0</b>
+          <span class="next">성공하면 <b id="dblNext2">0</b> 칩</span>
+          <span class="tick" id="dblTicket">받으면 티켓 +0장</span>
         </div>
-      </div>
-      <div class="dblMsg" id="dblMsg"></div>
-      <button class="hintbtn" id="hintBtn" hidden>💡 힌트 퀴즈 <small>정답이면 이 카드가 열립니다 · 단계당 1회</small></button>
-      <div class="dblCtl">
-        <button class="hlbtn hi" id="pickHigh"><b>⬆️ 높음</b><small>7 이상 · 7~K</small></button>
-        <button class="hlbtn lo" id="pickLow"><b>⬇️ 낮음</b><small>6 이하 · A~6</small></button>
-      </div>
-      <div class="dblFoot">
-        <button class="take" id="dblTake">💰 수령하기</button>
-        <div class="hint">7은 높음의 승리 · 높음 53.85% / 낮음 46.15% · 8연속이면 자동 정산 (최대 256배)</div>
+        <div class="duRow">
+          <div class="flipWrap">
+            <div class="flipCard flipped" id="dblFlipCard">
+              <div class="fcface fcfront" id="dblFront"></div>
+              <div class="fcface fcback"></div>
+            </div>
+          </div>
+          <div class="duPreviewWrap">
+            <div class="duPreviewLab">앞으로 7장 · 공개된 카드는 보입니다</div>
+            <div class="duPreview" id="duPreview"></div>
+          </div>
+        </div>
+        <div class="dblMsg" id="dblMsg"></div>
+        <button class="hintbtn" id="hintBtn" hidden>💡 힌트 퀴즈 <small>정답이면 이 카드가 열립니다</small></button>
+        <div class="dblCtl">
+          <button class="hlbtn hi" id="pickHigh"><b>⬆️ 높음</b><small>7 이상 · 7~K</small></button>
+          <button class="hlbtn lo" id="pickLow"><b>⬇️ 낮음</b><small>6 이하 · A~6</small></button>
+        </div>
+        <div class="dblFoot">
+          <button class="take" id="dblTake">💰 수령하기</button>
+          <div class="hint">7은 높음의 승리 · 8단계 올클리어 256배는 [수령하기]로 정산</div>
+        </div>
       </div>
     </div>
   </div>
@@ -921,6 +944,23 @@ window.SLOT_MATH = (function () {
      → 높음 28/52 = 53.85%, 낮음 24/52 = 46.15%.
      카드는 8단계분을 덱에서 중복 없이 미리 뽑아 두고, 앞으로 나올 7장은
      각각 40% 확률로 미리 앞면을 공개한다(공개된 카드는 보고 고를 수 있다). */
+  /* ── 릴 회전 물리 (고속 회전 → 감속 → 착지) ───────────────────
+     초반은 일정한 고속으로 쌩쌩 돌고, 마지막 350~550ms 만 쿼틱(4차) 이즈아웃으로
+     속도가 확 줄어들며, 착지 직전 칸의 7% 만큼 살짝 넘어갔다가 제자리에 앉는다.
+     회전 거리는 항상 '정수 칸'으로 맞춰(STOP 시 한 칸 단위로 건너뛰어도 이음매가 없다). */
+  var SPIN = {
+    CELL_MS: 58,          // 고속 구간 — 심볼 한 칸을 지나가는 시간(ms). 작을수록 빠름
+    DECEL_RATIO: 0.30,    // 감속 구간은 전체의 30% 를 기준으로
+    DECEL_MIN: 350,       // 단, 릴마다 350~550ms 사이
+    DECEL_MAX: 550,
+    DECEL_POW: 4,         // quartic ease-out
+    OVER_CELL: 0.07,      // 착지 미세 오버슈트 (칸 대비)
+    OVER_TAIL: 0.14,      // 오버슈트가 차지하는 감속 구간 비율
+    STOP_GAP_MS: 125,     // STOP: 남은 릴이 착착착 멈추는 간격
+    STOP_MIN_MS: 120,     // STOP 감속 최소 시간
+    STOP_OVER: 0.16       // STOP 감속의 오버슈트 구간 비율
+  };
+
   var DU = {
     SUITS: ['S', 'H', 'D', 'C'],
     RANKS: 13, DECK: 52,
@@ -928,6 +968,108 @@ window.SLOT_MATH = (function () {
     LOW_N: 24, HIGH_N: 28, PUSH_N: 0,
     CARDS_PER_RANK: 4
   };
+
+  /* 감속 구간 길이(ms) — 전체의 30%, 단 350~550ms */
+  var SPIN_MS = { 5: [900, 1250, 1600, 1950, 2300], 3: [950, 1350, 1750] };
+
+  function spinDecelMs(T) {
+    var d = T * SPIN.DECEL_RATIO;
+    return Math.round(Math.max(SPIN.DECEL_MIN, Math.min(SPIN.DECEL_MAX, d)));
+  }
+
+  /* 한 릴의 회전 계획 — 고속 구간(Th)·감속 구간(Td)·총 거리(dist, 정수 칸)
+     cellPx 를 주면 px 단위, 생략하면 칸 단위로 돌려준다. */
+  function spinPlan(n, r, durMs, cellPx) {
+    var tab = SPIN_MS[n] || SPIN_MS[5];
+    var T = (durMs === undefined || durMs === null) ? tab[Math.min(r, tab.length - 1)] : durMs;
+    var cell = (cellPx > 0) ? cellPx : 1;
+    var Td = spinDecelMs(T);
+    var v = cell / SPIN.CELL_MS;
+    var cells = Math.ceil((T - Td * 0.75) / SPIN.CELL_MS);
+    if (cells < 2) cells = 2;
+    var dist = cells * cell;
+    var dDecel = v * Td / 4;
+    var Th = (dist - dDecel) / v;
+    if (!(Th > 0)) { Th = Math.max(1, T - Td); dDecel = dist - v * Th; if (dDecel < 0) dDecel = 0; }
+    return {
+      n: n, r: r, T: T, Td: Td, Th: Th, v: v, cell: cell, cells: cells,
+      dist: dist, dDecel: dDecel, dur: Th + Td,
+      pow: SPIN.DECEL_POW, over: SPIN.OVER_TAIL, amp: cell * SPIN.OVER_CELL
+    };
+  }
+
+  /* t(ms) 동안 진행한 거리(px) — 0 → dist */
+  function spinPos(p, t) {
+    if (!(t > 0)) return 0;
+    if (t < p.Th) return p.v * t;
+    var u = (t - p.Th) / p.Td;
+    if (u > 1) u = 1;
+    var s = p.v * p.Th + p.dDecel * (1 - Math.pow(1 - u, p.pow));
+    if (u > 1 - p.over) {
+      var w = (u - (1 - p.over)) / p.over;
+      var sn = Math.sin(Math.PI * w);
+      s += p.amp * sn * sn;
+    }
+    return s;
+  }
+
+  /* t(ms) 시점의 속도(px/ms) */
+  function spinVel(p, t) {
+    if (!(t > 0)) return p.v;
+    if (t < p.Th) return p.v;
+    var u = (t - p.Th) / p.Td;
+    if (u > 1) u = 1;
+    var v = (p.dDecel / p.Td) * p.pow * Math.pow(1 - u, p.pow - 1);
+    if (u > 1 - p.over && u < 1) {
+      var w = (u - (1 - p.over)) / p.over;
+      v += p.amp * Math.PI / p.over / p.Td * Math.sin(2 * Math.PI * w);
+    }
+    return v;
+  }
+
+  /* STOP — 남은 거리에 따라 두 갈래
+     · 1.25칸 이하: 그 자리에서 바로 감속(약 120~300ms)
+     · 그보다 멀면: 다음 칸 경계까지 그대로 돌다가(최대 CELL_MS) '한 칸 남은' 위치로
+       건너뛴 뒤 감속 → 이음매가 없고 착지는 정확히 정수 칸 */
+  function stopPlan(p, yNow) {
+    var rem = p.dist - yNow;
+    if (rem < 0) rem = 0;
+    if (rem <= p.cell * 1.25) {
+      var T = 4 * rem / p.v;
+      if (T < SPIN.STOP_MIN_MS) T = SPIN.STOP_MIN_MS;
+      return { waitMs: 0, from: yNow, rem: rem, T: T, jump: false, amp: p.cell * SPIN.OVER_CELL * 0.7 };
+    }
+    var off = yNow % p.cell;
+    var waitMs = ((p.cell - off) % p.cell) / p.v;
+    return {
+      waitMs: waitMs, from: p.dist - p.cell, rem: p.cell, T: 4 * p.cell / p.v,
+      jump: true, amp: p.cell * SPIN.OVER_CELL * 0.7
+    };
+  }
+
+  /* STOP 감속 — sp 시작 후 t(ms) 경과 시점의 거리(px) */
+  function stopPos(sp, t) {
+    if (!(t > 0)) return sp.from;
+    var u = t / sp.T;
+    if (u > 1) u = 1;
+    var s = sp.rem * (1 - Math.pow(1 - u, SPIN.DECEL_POW));
+    if (u > 1 - SPIN.STOP_OVER) {
+      var w = (u - (1 - SPIN.STOP_OVER)) / SPIN.STOP_OVER;
+      var sn = Math.sin(Math.PI * w);
+      s += (sp.amp || 0) * sn * sn;
+    }
+    return sp.from + s;
+  }
+
+  function stopVel(sp, t) {
+    var u = Math.min(1, Math.max(0, t / sp.T));
+    var v = (sp.rem / sp.T) * SPIN.DECEL_POW * Math.pow(1 - u, SPIN.DECEL_POW - 1);
+    if (u > 1 - SPIN.STOP_OVER && u < 1) {
+      var w = (u - (1 - SPIN.STOP_OVER)) / SPIN.STOP_OVER;
+      v += (sp.amp || 0) * Math.PI / SPIN.STOP_OVER / sp.T * Math.sin(2 * Math.PI * w);
+    }
+    return v;
+  }
 
   return {
     REGS: REGS, SYMS: SYMS, PAY: PAY, LINES: LINES, STRIP: STRIP, COUNTS: COUNTS,
@@ -944,8 +1086,19 @@ window.SLOT_MATH = (function () {
     DUP_OPEN_P: 0.40,
     DUP_STAGE_BGS: [63, 64, 65, 66, 67, 68, 69, 70],   // 1~8단계 한국 미소녀 배경
     /* 릴 회전 시간(ms) — 1릴부터 순서대로. STOP 을 누르면 남은 릴이 STOP_GAP_MS 간격으로 멈춘다 */
-    SPIN_MS: { 5: [900, 1250, 1600, 1950, 2300], 3: [950, 1350, 1750] },
+    SPIN_MS: SPIN_MS,
     STOP_GAP_MS: 125,
+    SPIN: SPIN, spinPlan: spinPlan, spinPos: spinPos, spinVel: spinVel,
+    stopPlan: stopPlan, stopPos: stopPos, stopVel: stopVel, spinDecelMs: spinDecelMs,
+    /* 뻥튀기 단계별 티켓 — [수령하기]로 정산할 때 도달한 성공 단계만큼 지급(실패 0장)
+       1단계 1장 · 2단계 2장 · 3단계 4장 · 4~8단계는 6·8·10·12·15장 */
+    DUP_TICKETS: [0, 1, 2, 4, 6, 8, 10, 12, 15],
+    dupStageTickets: function (stage) {
+      var i = Math.round(stage || 0);
+      if (i < 0) i = 0;
+      if (i > 8) i = 8;
+      return [0, 1, 2, 4, 6, 8, 10, 12, 15][i];
+    },
     MAX_WIN_X: 5000,          // 스핀 1회 당첨 상한(총베팅 배수)
     DOUBLEUP_CAP_X: 5000,     // 더블업 정산 상한
     DOUBLEUP_MAX_STAGE: 8,    // 2배 뻥튀기 최대 8연속 = 256배
@@ -1623,6 +1776,10 @@ window.SlotGame = (function () {
       if (settledX > G.stats.bestX) G.stats.bestX = settledX;
     }
     G.collect.tickets += ticketsFor(baseX);
+    /* 뻥튀기 단계별 티켓 — 성공한 단계만큼, 패배(당첨 0)면 0장 */
+    var duStage = G.pending.stage || 0;
+    var duTix = (won > 0) ? M.dupStageTickets(duStage) : 0;
+    if (duTix > 0) G.collect.tickets += duTix;
     G.log.push({ id: (G.lastSpin && G.lastSpin.id) || '', bet: G.pending.bet, win: won, x: baseX, stage: G.pending.stage });
     if (G.log.length > LOG_MAX) G.log = G.log.slice(-LOG_MAX);
 
@@ -1641,8 +1798,9 @@ window.SlotGame = (function () {
       G.afterFsWheel = !!wheelAfter;
     }
     save();
-    emit('collect', { chips: won, fsWasLeft: fsWasLeft, fsEnded: fsEnded });
-    return { chips: won, fsEnded: fsEnded, fsLeft: G.fs ? G.fs.left : 0, afterFsWheel: !!G.afterFsWheel };
+    emit('collect', { chips: won, fsWasLeft: fsWasLeft, fsEnded: fsEnded, tickets: duTix, stage: duStage });
+    return { chips: won, fsEnded: fsEnded, fsLeft: G.fs ? G.fs.left : 0, afterFsWheel: !!G.afterFsWheel,
+             tickets: ticketsFor(baseX) + duTix, duTickets: duTix, stage: duStage, totalTickets: G.collect.tickets };
   }
 
   function takeAfterFsWheel() {
@@ -2688,10 +2846,12 @@ window.SlotBest = (function () {
         cell.appendChild(sym);
         cells.appendChild(cell);
       }
-      drum.appendChild(tail); drum.appendChild(cells);
+      var foot = document.createElement('div'); foot.className = 'foot';
+      drum.appendChild(tail); drum.appendChild(cells); drum.appendChild(foot);
       reel.appendChild(drum);
       grid.appendChild(reel);
     }
+    layoutStrips();
   }
   function symIdFor(key) {
     if (G.mode === 'classic' && SYM3[key] !== undefined) return SYM3[key];
@@ -2732,25 +2892,42 @@ window.SlotBest = (function () {
     var c = $('grid').querySelector('.cells .cell');
     return c ? c.offsetHeight : 90;
   }
-  /* 회전용 꼬리 릴: 지금 보이는 3칸을 이어 붙여 점프가 보이지 않게 한다 */
-  function buildTail(reel, r, spin, rows) {
-    var tail = reel.querySelector('.tail');
-    tail.innerHTML = '';
-    var need = rows * 3;
-    var cur = [];
-    for (var row = 0; row < rows; row++) { var c = cellEl(r, row); cur.push(c ? c.firstChild.getAttribute('data-sym') : ''); }
-    var pool = (spin.kind === 'classic' && G.mode === 'classic') ? FILL3 : FILL;
-    for (var i = 0; i < need; i++) {
-      var cell = document.createElement('div');
-      cell.className = 'cell'; cell.setAttribute('data-row', 'tail');
-      var sym = document.createElement('div'); sym.className = 'sym';
-      var key = (i < rows) ? (cur[rows - 1 - i] || pool[Math.floor(Math.random() * pool.length)])
-                           : pool[Math.floor(Math.random() * pool.length)];
-      var id = symIdFor(key);
-      sym.innerHTML = id ? '<svg viewBox="0 0 64 64" preserveAspectRatio="none" aria-hidden="true"><use href="#' + id + '"/></svg>' : '';
-      sym.setAttribute('data-sym', key);
-      cell.appendChild(sym);
-      tail.appendChild(cell);
+  /* ── 회전 스트립(꼬리·발) ─────────────────────────────────
+     드럼 = [꼬리 2칸][결과 3행][발 N칸].
+     회전하는 동안 릴 창은 '발'을 보여 주고, 다 돌면 드럼이 발 높이(N칸)만큼
+     내려앉아 결과 3행이 정확히 창에 앉는다. 그래서 회전 내내 창이 비지 않는다. */
+  function restT(cells) { return 'translateY(calc(var(--cellH) * ' + cells + '))'; }
+
+  function fillRun(el, n) {
+    if (!el) return;
+    var pool = (G.mode === 'classic') ? FILL3 : FILL, html = '';
+    for (var i = 0; i < n; i++) {
+      var k = pool[Math.floor(Math.random() * pool.length)];
+      var id = symIdFor(k);
+      html += '<div class="cell" data-row="run"><div class="sym" data-sym="' + k + '">'
+        + (id ? '<svg viewBox="0 0 64 64" preserveAspectRatio="none" aria-hidden="true"><use href="#' + id + '"/></svg>' : '')
+        + '</div></div>';
+    }
+    el.innerHTML = html;
+  }
+
+  /* 릴별 발 칸 수 — 회전 계획의 거리(칸)와 반드시 같아야 착지가 맞는다 */
+  function footCount(r) {
+    var n = (G.mode === 'classic') ? 3 : 5;
+    return M.spinPlan(n, r, spinMs(n, r), 1).cells;
+  }
+  function layoutStrips() {
+    if (!G) return;
+    var n = (G.mode === 'classic') ? 3 : 5;
+    for (var r = 0; r < n; r++) {
+      var reel = $('grid').children[r]; if (!reel) continue;
+      var drum = reel.querySelector('.drum'), foot = reel.querySelector('.foot'), tail = reel.querySelector('.tail');
+      if (!drum || !foot) continue;
+      var cells = footCount(r);
+      drum.setAttribute('data-rest', String(cells));
+      if (foot.children.length !== cells) fillRun(foot, cells);
+      if (tail.children.length !== 2) fillRun(tail, 2);
+      drum.style.transform = restT(cells);
     }
   }
 
@@ -2886,11 +3063,19 @@ window.SlotBest = (function () {
     animateSpin(r.spin);
   }
 
-  /* ── 스핀 회전 · STOP ─────────────────────────────────────
-     릴은 M.SPIN_MS 간격(1릴 900ms ~~ 5릴 2300ms)으로 순서대로 멈춘다.
-     회전 중 STOP 을 누르면 남은 릴이 STOP_GAP_MS 간격으로 착착착 멈춘다.
+  /* ── 스핀 회전 · 감속 · STOP ─────────────────────────────
+     릴마다 '고속 일정 회전 → 마지막 350~550ms 쿼틱(4차) 감속 → 미세 오버슈트 착지'
+     곡선으로 움직인다(요청: 빠르게 돌다가 속도가 줄면서 멈추게).
+     STOP 을 누르면 남은 릴이 125ms 간격으로 짧게 감속(약 230ms)해 착착착 멈춘다.
      결과는 스핀 시작 때 이미 확정이므로 회계·불변식은 그대로다. */
-  var spinCtl = null;
+  var spinCtl = null, rafRun = 0;
+
+  function reelEls(r) {
+    var reel = $('grid').children[r];
+    if (!reel) return null;
+    return { reel: reel, drum: reel.querySelector('.drum'), streak: reel.querySelector('.streak'),
+             foot: reel.querySelector('.foot'), tail: reel.querySelector('.tail') };
+  }
 
   function spinMs(n, r) {
     var tab = (M.SPIN_MS && M.SPIN_MS[n]) || [900, 1250, 1600, 1950, 2300];
@@ -2915,33 +3100,74 @@ window.SlotBest = (function () {
 
   function animateSpin(spin) {
     clearTimers();
+    stopRaf();
     var n = (spin.kind === 'classic') ? 3 : 5;
     var rows = reelRows();
-    var reels = $('grid').children;
     var ch = cellH();
-    spinCtl = { spin: spin, n: n, stopped: [], stopping: false, settled: false };
+    spinCtl = { spin: spin, n: n, rows: rows, ch: ch, t0: performance.now(),
+                stopped: [], stopping: false, settled: false, reels: [] };
     setSpinMode(true);
+    var last = 0;
     for (var i = 0; i < n; i++) {
       (function (r) {
-        var reel = reels[r];
-        reel.classList.add('spinning');
-        buildTail(reel, r, spin, rows);
+        var el = reelEls(r); if (!el) return;
+        /* 결과 3행을 먼저 앉히고, 꼬리·발 스트립을 새로 채운다 */
         if (spin.kind === 'classic') setCell(r, 0, spin.syms[r]);
         else for (var row = 0; row < 3; row++) setCell(r, row, spin.grid[r][row]);
-        var drum = reel.querySelector('.drum');
-        drum.style.transition = 'none';
-        drum.style.transform = 'translateY(' + (-rows * 3 * ch) + 'px)';
-        void drum.offsetWidth;
-        var dur = spinMs(n, r);
-        drum.style.transition = 'transform ' + dur + 'ms cubic-bezier(.14,.6,.05,1)';
-        drum.style.transform = 'translateY(0px)';
-        push(setTimeout(function () { stopReel(spin, r, n); }, dur + 40));
+        var plan = M.spinPlan(n, r, spinMs(n, r), ch);
+        el.drum.setAttribute('data-rest', String(plan.cells));
+        fillRun(el.foot, plan.cells);
+        fillRun(el.tail, 2);
+        el.reel.classList.add('spinning');
+        el.reel.classList.remove('slowing');
+        if (el.streak) el.streak.style.opacity = '';
+        el.drum.style.transform = 'translateY(0px)';
+        spinCtl.reels[r] = { i: r, plan: plan, el: el, y: 0, v: plan.v, done: false, tail: null, req: null, slow: false };
+        if (plan.dur > last) last = plan.dur;
       })(i);
     }
-    push(setTimeout(function () { forceSettle(spin); }, spinMs(n, n - 1) + 1600));
+    rafRun = requestAnimationFrame(reelFrame);
+    push(setTimeout(function () { forceSettle(spin); }, last + 2400));
   }
 
-  /* STOP — 남은 릴을 짧은 간격으로 순서대로 세운다 */
+  /* 한 프레임 — 릴마다 계획 곡선으로 드럼을 내린다 */
+  function reelFrame(now) {
+    rafRun = 0;
+    var c = spinCtl;
+    if (!c) return;
+    var t = now - c.t0, any = false;
+    for (var i = 0; i < c.n; i++) {
+      var rs = c.reels[i]; if (!rs || rs.done) continue;
+      any = true;
+      /* STOP 요청 → 다음 칸 경계(또는 바로)에서 감속 시작 */
+      if (rs.req && !rs.tail) {
+        var at = rs.req.at + rs.req.waitMs;
+        if (t >= at) rs.tail = { from: rs.req.from, rem: rs.req.rem, T: rs.req.T, amp: rs.req.amp, t0: at };
+      }
+      var y, v;
+      if (rs.tail) {
+        var tt = t - rs.tail.t0;
+        if (tt >= rs.tail.T) { rs.y = rs.tail.from + rs.tail.rem; landReel(rs); if (!spinCtl) return; continue; }
+        y = M.stopPos(rs.tail, tt);
+        v = M.stopVel(rs.tail, tt);
+      } else {
+        if (t >= rs.plan.dur) { rs.y = rs.plan.dist; landReel(rs); if (!spinCtl) return; continue; }
+        y = M.spinPos(rs.plan, t);
+        v = M.spinVel(rs.plan, t);
+      }
+      rs.y = y; rs.v = v;
+      rs.el.drum.style.transform = 'translateY(' + (Math.round(y * 100) / 100) + 'px)';
+      var k = v / rs.plan.v;
+      if (rs.el.streak) rs.el.streak.style.opacity = String(Math.max(0, Math.min(0.55, 0.55 * k)));
+      if (k < 0.4 && !rs.slow) { rs.slow = true; rs.el.reel.classList.add('slowing'); }
+    }
+    if (any && spinCtl === c) rafRun = requestAnimationFrame(reelFrame);
+  }
+
+  function stopRaf() { if (rafRun) { cancelAnimationFrame(rafRun); rafRun = 0; } }
+
+  /* STOP — 남은 릴을 125ms 간격으로 착착착.
+     이미 감속 중인 릴은 그대로 자연 착지한다. */
   function requestStop() {
     var c = spinCtl;
     if (!c || c.stopping || c.settled) return;
@@ -2950,31 +3176,33 @@ window.SlotBest = (function () {
     $('spinSub').textContent = '멈추는 중…';
     S.stopAll();
     if (G.settings.haptic && navigator.vibrate) { try { navigator.vibrate([10, 26, 10]); } catch (e) {} }
+    var pressT = performance.now() - c.t0;
     var left = [];
-    for (var r = 0; r < c.n; r++) if (!c.stopped[r]) left.push(r);
+    for (var r = 0; r < c.n; r++) { var rs = c.reels[r]; if (rs && !rs.done) left.push(r); }
     left.forEach(function (r, i) {
-      push(setTimeout(function () { stopReel(c.spin, r, c.n); }, i * M.STOP_GAP_MS));
+      var rs = c.reels[r];
+      if (!rs || rs.req || rs.tail) return;
+      if (pressT >= rs.plan.Th) return;                 /* 이미 감속 중 — 자연 착지 */
+      var sp = M.stopPlan(rs.plan, M.spinPos(rs.plan, pressT));
+      sp.at = pressT + i * (M.SPIN.STOP_GAP_MS || 125);
+      rs.req = sp;
     });
   }
 
-  function stopReel(spin, r, n) {
-    if (spinCtl) spinCtl.stopped[r] = true;
-    var reel = $('grid').children[r];
-    if (reel) {
-      reel.classList.remove('spinning');
-      var drum = reel.querySelector('.drum');
-      if (drum) { drum.style.transition = 'none'; drum.style.transform = 'translateY(0px)'; }
-      var cells = reel.querySelectorAll('.cells .cell');
-      for (var k = 0; k < cells.length; k++) {
-        cells[k].classList.remove('drop');
-        void cells[k].offsetWidth;
-        cells[k].classList.add('drop');
-      }
-    }
-    S.stop(r); if (G.settings.voice) V.play('stop');
+  /* 한 릴 착지 — 결과 3행이 창에 앉는다 */
+  function landReel(rs) {
+    rs.done = true; rs.v = 0;
+    var el = rs.el;
+    el.reel.classList.remove('spinning', 'slowing');
+    if (el.streak) el.streak.style.opacity = '';
+    el.drum.style.transform = restT(rs.plan.cells);
+    S.stop(rs.i); if (G.settings.voice) V.play('stop');
     if (G.settings.haptic && navigator.vibrate) { try { navigator.vibrate(9); } catch (e) {} }
+    var c = spinCtl; if (!c) return;
+    c.stopped[rs.i] = true;
+    var spin = c.spin;
     spin.__stopped = (spin.__stopped || 0) + 1;
-    if (spin.__stopped >= n) settle(spin);
+    if (spin.__stopped >= c.n) settle(spin);
   }
 
   function forceSettle(spin) { if (!spin.__settled) { setFinalGrid(spin); settle(spin); } }
@@ -2983,14 +3211,16 @@ window.SlotBest = (function () {
     if (spin.__settled) return;
     spin.__settled = true;
     clearTimers();
+    stopRaf();
     if (spinCtl) { spinCtl.settled = true; spinCtl = null; }
     setSpinMode(false);
     $('machine').classList.remove('spinning');
     var reels = $('grid').children;
     for (var i = 0; i < reels.length; i++) {
-      reels[i].classList.remove('spinning');
-      var d = reels[i].querySelector('.drum');
-      if (d) { d.style.transition = 'none'; d.style.transform = 'translateY(0px)'; }
+      reels[i].classList.remove('spinning', 'slowing');
+      var d = reels[i].querySelector('.drum'), st = reels[i].querySelector('.streak');
+      if (st) st.style.opacity = '';
+      if (d) d.style.transform = restT(parseInt(d.getAttribute('data-rest') || '0', 10));
     }
     setFinalGrid(spin);
     var f = game.finishSpin();
@@ -3112,6 +3342,8 @@ window.SlotBest = (function () {
     var c = game.collect();
     paint();
     setSpinMode(false);
+    if (c.duTickets > 0) toast('🎟️ 뻥튀기 ' + c.stage + '단계 · 티켓 +' + c.duTickets + '장 (보유 ' + G.collect.tickets + '장)', 2400);
+    else if (c.tickets > 0) toast('🎟️ 티켓 +' + c.tickets + '장 (보유 ' + G.collect.tickets + '장)', 2200);
     var st = G.stats;
     if (c.chips > 0) {
       B.submit(st.bestX, st.bestWin);
@@ -3166,7 +3398,7 @@ window.SlotBest = (function () {
   }
 
   /* ── 뻥튀기: 트럼프 카드 높음/낮음 ───────────────────────── */
-  var du = { side: null, pushes: 0, timer: 0, layer: 0 };
+  var du = { side: null, pushes: 0, timer: 0, layer: 0, finalReady: false };
 
   function girlItem(stage) {
     var id = DU_GIRLS[Math.min(DU_GIRLS.length, Math.max(1, stage)) - 1];
@@ -3206,6 +3438,7 @@ window.SlotBest = (function () {
   function openDouble() {
     dblLock = false;
     du.pushes = 0; du.layer = 0;
+    resetFinalUI();
     clearTimeout(du.timer);
     du.timer = 0;
     game.beginDoubleUp();
@@ -3266,6 +3499,10 @@ window.SlotBest = (function () {
     $('dblStageBar').innerHTML = bar;
     $('dblNow').textContent = fmt(p.chips);
     $('dblNext2').textContent = fmt(p.chips * 2);
+    var te = $('dblTicket');
+    if (te) te.textContent = p.stage > 0
+      ? (p.chips > 0 ? '받으면 티켓 +' + M.dupStageTickets(p.stage) + '장' : '이번엔 티켓 0장')
+      : '뻥튀기 성공하면 티켓도 드려요';
     $('dblTake').disabled = p.chips <= 0;
     $('hintBtn').hidden = !game.hintAvailable();
   }
@@ -3292,11 +3529,12 @@ window.SlotBest = (function () {
       flash();
       coins(24, { x: window.innerWidth / 2, y: window.innerHeight * 0.5, spread: 260 });
       showGirl(r.stage, false);
+      dblPaint();
+      if (r.stage >= M.DOUBLEUP_MAX_STAGE) { celebrateFinal(r); return; }
       $('dblMsg').className = 'dblMsg win';
       $('dblMsg').textContent = r.auto
-        ? (r.stage >= M.DOUBLEUP_MAX_STAGE ? '8연속 성공! ' + fmt(r.chips) + '칩 자동 정산' : '상한 도달 — 자동 정산')
+        ? '상한 도달 — 자동 정산'
         : '성공! ×2 → ' + fmt(r.chips) + '칩 · 다음은 ' + Math.min(r.stage + 1, M.DOUBLEUP_MAX_STAGE) + '단계';
-      dblPaint();
       if (r.auto) {
         push(setTimeout(function () {
           hide($('ovDouble')); dblLock = false; collectAndContinue();
@@ -3322,6 +3560,52 @@ window.SlotBest = (function () {
     push(setTimeout(function () {
       hide($('ovDouble')); dblLock = false; collectAndContinue();
     }, 1500));
+  }
+
+  /* 8단계 올클리어 — 박수·환호 + 금화 폭포.
+     자동 정산하지 않고, 사용자가 [💰 수령하기]를 누를 때까지 기다린다. */
+  function celebrateFinal(r) {
+    du.finalReady = true;
+    dblLock = true;
+    setPickEnabled(false);
+    $('hintBtn').hidden = true;
+    $('dblStage').textContent = M.DOUBLEUP_MAX_STAGE + ' / ' + M.DOUBLEUP_MAX_STAGE;
+    var nextEl = document.querySelector('#ovDouble .dblPrize .next');
+    var labEl = document.querySelector('#ovDouble .dblPrize .lab');
+    if (nextEl) nextEl.style.display = 'none';       /* 더 올라갈 단계가 없다 */
+    if (labEl) labEl.textContent = '최종 당첨금';
+    dblPaint();
+    $('dblWrap').classList.add('party');
+    $('dblMsg').className = 'dblMsg win party';
+    $('dblMsg').innerHTML = '🎉 8단계 올클리어! 최대 ×256<br><b>' + fmt(r.chips) + '칩</b>'
+      + '<br><small>아래 [💰 수령하기]를 누르면 정산 · 🎟️ 티켓 +' + M.dupStageTickets(M.DOUBLEUP_MAX_STAGE) + '장</small>';
+    var take = $('dblTake');
+    take.classList.add('party');
+    take.textContent = '💰 수령하기 · ' + fmt(r.chips) + '칩 받기';
+    S.cheer(3); S.jackpot();
+    if (G.settings.voice) V.play('jackpot');
+    flash();
+    coins(46, { fromTop: true, spread: 420 });
+    coins(30, { x: window.innerWidth / 2, y: window.innerHeight * 0.45, spread: 320 });
+    if (G.settings.haptic && navigator.vibrate) { try { navigator.vibrate([30, 60, 30, 60, 30]); } catch (e) {} }
+    var bursts = 0;
+    var iv = setInterval(function () {
+      coins(34, { fromTop: true, spread: 460 });
+      if (G.settings.haptic && navigator.vibrate) { try { navigator.vibrate(16); } catch (e) {} }
+      if (++bursts >= 9) clearInterval(iv);
+    }, 460);
+    push(iv);
+  }
+
+  function resetFinalUI() {
+    du.finalReady = false;
+    var w = $('dblWrap'); if (w) w.classList.remove('party');
+    var nextEl = document.querySelector('#ovDouble .dblPrize .next');
+    var labEl = document.querySelector('#ovDouble .dblPrize .lab');
+    if (nextEl) nextEl.style.display = '';
+    if (labEl) labEl.textContent = '지금 받으면';
+    var take = $('dblTake');
+    if (take) { take.classList.remove('party'); take.textContent = '💰 수령하기'; }
   }
 
   /* ── 힌트 퀴즈 (뒷면 카드를 정답 시 공개 · 단계당 1회) ───── */
@@ -3754,7 +4038,35 @@ window.SlotBest = (function () {
     $('btnSound').addEventListener('click', function () {
       game.setSetting('sound', !G.settings.sound);
       S.setOn(G.settings.sound); if (G.settings.sound) S.click();
-      paint();
+      paint(); if (!$('ovSet').hidden) renderSettings();
+    });
+    /* 설정 시트 안 버튼 — 예전에는 배선이 빠져 클릭해도 아무 일이 없었다 */
+    $('setSound').addEventListener('click', function () {
+      game.setSetting('sound', !G.settings.sound);
+      S.setOn(G.settings.sound); if (G.settings.sound) S.click();
+      paint(); renderSettings();
+      toast(G.settings.sound ? '🔊 효과음 켜짐' : '🔇 효과음 꺼짐');
+    });
+    $('setHaptic').addEventListener('click', function () {
+      game.setSetting('haptic', !G.settings.haptic);
+      S.click(); renderSettings();
+      if (G.settings.haptic && navigator.vibrate) { try { navigator.vibrate(24); } catch (e) {} }
+      toast(G.settings.haptic ? '진동 켜짐' : '진동 꺼짐');
+    });
+    $('setSpeed').addEventListener('click', function () {
+      var fast = G.settings.speed === 'fast';
+      game.setSetting('speed', fast ? 'normal' : 'fast');
+      S.click(); renderSettings();
+      if (!busy) layoutStrips();
+      toast(fast ? '릴·자동스핀 보통 속도' : '릴·자동스핀 빠른 속도');
+    });
+    $('setDbl').addEventListener('click', function () {
+      var order = ['all', 'high', 'off'];
+      var i = order.indexOf(G.settings.dblMode);
+      var next = order[(i + 1) % order.length];
+      game.setSetting('dblMode', next);
+      S.click(); renderSettings();
+      toast('뻥튀기 제안: ' + (next === 'all' ? '모든 당첨' : next === 'high' ? '5배 이상' : '끔'));
     });
     $('btnInfo').addEventListener('click', function () { renderProb(); show($('ovProb')); });
     $('tabBg').addEventListener('click', function () { renderGallery(); show($('ovGallery')); });
@@ -3780,7 +4092,7 @@ window.SlotBest = (function () {
       x.addEventListener('click', function () { closeHintQuiz(); });
     });
     $('dblTake').addEventListener('click', function () {
-      if (dblLock) return;
+      if (dblLock && !du.finalReady) return;      /* 8단계 올클리어면 [수령하기]만 통한다 */
       hide($('ovDouble')); collectAndContinue();
     });
     $('refillGo').addEventListener('click', function () {
@@ -3811,7 +4123,11 @@ window.SlotBest = (function () {
     var sp = $('setProb'); if (sp) sp.onclick = function () { renderProb(); show($('ovProb')); };
     var sr = $('setReset'); if (sr) sr.onclick = function () {
       if (!confirm('저장된 칩·기록·해금을 모두 초기화할까요?')) return;
-      game.reset(); hide($('ovSet')); paint(); buildGrid(); randomFill();
+      G = game.reset();                 /* 새 상태 객체로 갈아끼운다(예전 참조는 죽은 객체) */
+      hide($('ovSet'));
+      buildGrid(); randomFill(); paint();
+      $('winbadge').textContent = ''; $('winbadge').classList.remove('hot'); $('lines').innerHTML = '';
+      S.click();
       toast('저장을 초기화했어요');
     };
 
@@ -3889,7 +4205,17 @@ window.SlotBest = (function () {
     setNick: function (n) { nick = n; },
     galleryTier: function (t) { galTier = t; renderGallery(); },
     saveWallpaper: saveWallpaper,
-    pick: pickSide, dblTake: function () { hide($('ovDouble')); collectAndContinue(); },
+    pick: pickSide, dblTake: function () { if (dblLock && !du.finalReady) return; hide($('ovDouble')); collectAndContinue(); },
+    dblFinal: function () {
+      return {
+        final: !!du.finalReady, open: !$('ovDouble').hidden, msg: $('dblMsg').textContent,
+        takeText: $('dblTake').textContent, party: $('dblTake').classList.contains('party'),
+        wrapParty: $('dblWrap').classList.contains('party'),
+        canTake: !$('dblTake').disabled, canPick: !$('pickHigh').disabled,
+        chips: (G.pending && G.pending.chips) || 0, bet: (G.pending && G.pending.bet) || 0,
+        stage: (G.pending && G.pending.stage) || 0, coins: parts.length
+      };
+    },
     dblInfo: function () {
       var p = G.pending || {};
       var on = document.querySelector('#ovDouble .girlLayer.on');
@@ -3922,12 +4248,49 @@ window.SlotBest = (function () {
     requestStop: requestStop,
     spinState: function () { return spinCtl ? { n: spinCtl.n, stopping: spinCtl.stopping, stopped: spinCtl.stopped.slice() } : null; },
     spinMs: function (n, r) { return spinMs(n, r); },
+    /* 릴 회전 물리 훅 */
+    reelPlan: function (n, r) {
+      var nn = n || (G.mode === 'classic' ? 3 : 5), ch = cellH() || 86;
+      return M.spinPlan(nn, r, spinMs(nn, r), ch);
+    },
+    reelSample: function (n, r, steps) {
+      var nn = n || (G.mode === 'classic' ? 3 : 5), ch = cellH() || 86;
+      var p = M.spinPlan(nn, r, spinMs(nn, r), ch);
+      steps = steps || 40;
+      var out = [];
+      for (var i = 0; i <= steps; i++) {
+        var t = p.dur * i / steps;
+        out.push({ t: Math.round(t), y: Math.round(M.spinPos(p, t) * 100) / 100, v: Math.round(M.spinVel(p, t) * 10000) / 10000 });
+      }
+      return { plan: { dur: p.dur, Th: p.Th, Td: p.Td, cells: p.cells, dist: p.dist, v: p.v, cell: p.cell, amp: p.amp }, samples: out };
+    },
+    reelState: function () {
+      var c = spinCtl; if (!c) return null;
+      return c.reels.map(function (rs) {
+        return rs ? { i: rs.i, y: Math.round(rs.y * 100) / 100, v: Math.round(rs.v * 10000) / 10000,
+                      done: rs.done, waiting: !!(rs.req && !rs.tail), stopping: !!rs.tail } : null;
+      });
+    },
+    reelPos: function (r) { var c = spinCtl; return (c && c.reels[r]) ? Math.round(c.reels[r].y * 100) / 100 : null; },
+    reelRest: function (r) {
+      var d = $('grid').children[r]; var dr = d && d.querySelector('.drum');
+      return dr ? parseInt(dr.getAttribute('data-rest'), 10) : null;
+    },
+    reelGeom: function (r) {
+      var reel = $('grid').children[r]; if (!reel) return null;
+      var dr = reel.querySelector('.drum'), f = reel.querySelector('.foot');
+      var rr = reel.getBoundingClientRect(), drr = dr.getBoundingClientRect();
+      return { reelTop: Math.round(rr.top), reelBottom: Math.round(rr.bottom),
+               drumTop: Math.round(drr.top), drumBottom: Math.round(drr.bottom),
+               footCells: f ? f.children.length : 0, rest: parseInt(dr.getAttribute('data-rest'), 10) };
+    },
     girlIds: DU_GIRLS.slice(),
     cellH: function () { return cellH(); },
     drumY: function (r) { var d = $('grid').children[r].querySelector('.drum'); return d ? d.style.transform : ''; },
     leverPull: function () { return $('lever').querySelector('.levBall').style.transform; },
     closeAll: function () {
       cancelWinReveal();
+      resetFinalUI();
       document.querySelectorAll('.overlay').forEach(function (o) { o.hidden = true; });
       clearCoins();
     }
