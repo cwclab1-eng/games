@@ -29,7 +29,8 @@
     ladder: { name: '한판 사다리', icon: '🪜', host: true },
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },
-    'match3-swap': { name: 'Match3 스왑형', icon: '💠', host: true }
+    'match3-swap': { name: 'Match3 스왑형', icon: '💠', host: true },
+    'slot777': { name: '한판 777 슬롯', icon: '🎰', solo: true }
   };
 
   var LS_KEY = 'gamezone.profile.v1';
@@ -742,7 +743,7 @@
     if (!p || !ME) return;
     var old = document.getElementById('gzPick');
     if (old && old.parentNode) old.parentNode.removeChild(old);
-    var rows = Object.keys(GAMES).map(function (id) {
+    var rows = Object.keys(GAMES).filter(function (id) { return !GAMES[id].solo; }).map(function (id) {
       var g = GAMES[id];
       return '<button class="gzpickrow" type="button" data-gz-pick="' + id + '">'
         + '<span class="gzpickico">' + g.icon + '</span><b>' + esc(g.name) + '</b><span class="gzpickgo">신청 →</span></button>';
