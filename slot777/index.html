@@ -397,6 +397,26 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
 .quizNum{font-size:10.5px;color:#9fd8ff;font-weight:800;margin-bottom:6px}
 .quizQ{font-size:16px;font-weight:900;line-height:1.4;color:#fff6dd;margin:4px 0 12px}
 .quizOpts{display:flex;flex-direction:column;gap:7px}
+.quizEnWrap{margin:2px 0 10px}
+.quizEn{font-size:21px;font-weight:900;line-height:1.3;color:#fff6dd;letter-spacing:.2px;margin:2px 0 10px}
+.quizSayRow{display:flex;gap:7px}
+.qspeak{flex:1;min-height:42px;border-radius:11px;border:1px solid rgba(150,215,255,.5);
+  background:linear-gradient(180deg,rgba(40,90,150,.85),rgba(16,36,70,.92));color:#dff0ff;
+  font-size:12.5px;font-weight:900;display:flex;align-items:center;justify-content:center;gap:5px}
+.qspeak.mic{border-color:rgba(255,190,110,.6);background:linear-gradient(180deg,rgba(150,90,30,.85),rgba(70,36,12,.92));color:#ffe7c2}
+.qspeak:active{transform:scale(.99)}
+.qspeak:disabled{opacity:.5}
+.qspeak.listening{animation:micPulse .9s ease-in-out infinite}
+@keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,150,80,.55)}50%{box-shadow:0 0 0 7px rgba(255,150,80,0)}}
+.quizHeard{margin-top:8px;font-size:12px;font-weight:800;color:#ffd9a8;min-height:16px;text-align:center;line-height:1.35}
+.quizFallback{margin-top:8px;border:1px dashed rgba(255,255,255,.28);border-radius:11px;padding:8px}
+.quizFallback .fbtip{font-size:11px;color:#b9c6da;margin-bottom:6px;line-height:1.4;font-weight:700}
+.quizTypeRow{display:flex;gap:6px}
+.quizTypeRow input{flex:1;min-width:0;min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(0,0,0,.35);color:#fff;font-size:13px;padding:0 10px}
+.quizTypeRow button{min-height:40px;padding:0 14px;border-radius:10px;font-weight:900;font-size:13px;
+  border:1px solid rgba(255,214,110,.55);background:linear-gradient(180deg,#f0c96a,#b8862c);color:#2a1a00}
+.quizTries{margin-top:6px;text-align:center;font-size:11.5px;font-weight:800;color:#9fd8ff;min-height:15px;line-height:1.35}
 .qopt{width:100%;min-height:44px;border-radius:11px;border:1px solid rgba(255,255,255,.16);
   background:rgba(255,255,255,.06);color:#eef4ff;font-size:13px;font-weight:700;text-align:left;padding:8px 12px}
 .qopt:active{transform:scale(.99)}
@@ -815,6 +835,22 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
     <div class="pbody">
       <div class="quizNum" id="quizNum"></div>
       <div class="quizQ" id="quizQ"></div>
+      <div class="quizEnWrap" id="quizEnWrap" hidden>
+        <div class="quizEn" id="quizEn"></div>
+        <div class="quizSayRow">
+          <button class="qspeak" id="quizHear" type="button">🔊 원어민 발음 듣기</button>
+          <button class="qspeak mic" id="quizMic" type="button">🎤 영어로 따라 읽기</button>
+        </div>
+        <div class="quizHeard" id="quizHeard"></div>
+        <div class="quizFallback" id="quizFallback" hidden>
+          <div class="fbtip" id="quizFallbackMsg">마이크를 쓸 수 없어요 — 아래에 영어 문장을 그대로 적어 주세요</div>
+          <div class="quizTypeRow">
+            <input id="quizTypeIn" type="text" placeholder="영어 문장을 그대로 입력" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <button id="quizTypeGo" type="button">확인</button>
+          </div>
+        </div>
+        <div class="quizTries" id="quizTries"></div>
+      </div>
       <div class="quizOpts" id="quizOpts"></div>
       <div class="quizFb" id="quizFb"></div>
     </div>
@@ -1108,7 +1144,14 @@ window.SLOT_MATH = (function () {
     REFILL_CHIPS: 500000,
     REFILL_DAILY: 100,
     REFILL_GUARD_SPINS: 100,
-    DAILY_BONUS: 100000
+    DAILY_BONUS: 100000,
+    /* 힌트 퀴즈 — 영어 따라 읽기 문제 출제 비중과 판정 기준
+       QUIZ_EN_P: 문제를 낼 때 영어 문장 문제를 고를 확률(70% 이상 요구 → 75%)
+       QUIZ_READ_PASS: 따라 읽기 정답으로 인정하는 단어 일치율
+       QUIZ_READ_TRIES: 따라 읽기 시도 횟수(처음 1번 + 다시 읽기 2번) */
+    QUIZ_EN_P: 0.75,
+    QUIZ_READ_PASS: 0.85,
+    QUIZ_READ_TRIES: 3
   };
 })();
 
@@ -1321,6 +1364,61 @@ window.SlotEngine = (function () {
     return { starts: starts, syms: syms, label: ev.label, payX: ev.payX, win: ev.payX * bet };
   }
 
+  /* ── 영어 따라 읽기 판정 ───────────────────────────────────
+     마이크로 들린 문장과 목표 문장을 같은 모양으로 다듬어 비교한다.
+     · 소문자 · 구두점 제거 · 축약형 펼치기 (i'm → i am, don't → do not …)
+     · 단어 단위 일치율 = 1 - (편집 거리 / 긴 쪽 단어 수), 85% 이상이면 정답 */
+  var CONTRACTIONS = {
+    "i'm": 'i am', "i've": 'i have', "i'll": 'i will', "i'd": 'i would',
+    "you're": 'you are', "you've": 'you have', "you'll": 'you will', "you'd": 'you would',
+    "he's": 'he is', "she's": 'she is', "it's": 'it is', "that's": 'that is',
+    "what's": 'what is', "let's": 'let us', "there's": 'there is',
+    "we're": 'we are', "we've": 'we have', "we'll": 'we will', "we'd": 'we would',
+    "they're": 'they are', "they've": 'they have', "they'll": 'they will', "they'd": 'they would',
+    "don't": 'do not', "doesn't": 'does not', "didn't": 'did not',
+    "can't": 'cannot', "couldn't": 'could not', "won't": 'will not', "wouldn't": 'would not',
+    "shouldn't": 'should not', "mustn't": 'must not',
+    "isn't": 'is not', "aren't": 'are not', "wasn't": 'was not', "weren't": 'were not',
+    "haven't": 'have not', "hasn't": 'has not', "hadn't": 'had not'
+  };
+  function normalizeEn(s) {
+    s = String(s === undefined || s === null ? '' : s).toLowerCase();
+    s = s.replace(/[\u2018\u2019\u02bc]/g, "'");          /* ‘ ’ → ' */
+    s = s.replace(/[^a-z0-9' ]+/g, ' ');                   /* 구두점 제거 */
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) return '';
+    var out = [];
+    s.split(' ').forEach(function (w) {
+      w = w.replace(/^'+|'+$/g, '');
+      if (!w) return;
+      out.push(CONTRACTIONS[w] || w);
+    });
+    return out.join(' ').replace(/\bcan not\b/g, 'cannot');
+  }
+  function wordDistance(a, b) {
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  /* 목표 문장과 들린 문장 비교 → { ok, ratio, target, heard } */
+  function judgeRead(target, heard) {
+    var t = normalizeEn(target), h = normalizeEn(heard);
+    if (!t) return { ok: false, ratio: 0, target: t, heard: h };
+    if (!h) return { ok: false, ratio: 0, target: t, heard: h };
+    var a = t.split(' '), b = h.split(' ');
+    var ratio = 1 - wordDistance(a, b) / Math.max(a.length, b.length);
+    if (ratio < 0) ratio = 0;
+    var pass = (M && M.QUIZ_READ_PASS) || 0.85;
+    return { ok: ratio >= pass, ratio: ratio, target: t, heard: h };
+  }
+
   /* 카이제곱 검사용 (테스트에서만 사용) */
   function chiSquare(n, rng) {
     var obs = new Array(100); for (var i = 0; i < 100; i++) obs[i] = 0;
@@ -1339,15 +1437,20 @@ window.SlotEngine = (function () {
     WHEEL_SLOTS: WHEEL_SLOTS, drawWheelIndex: drawWheelIndex, doubleUpCard: doubleUpCard,
     drawTrump: drawTrump, judgeTrump: judgeTrump, rankLabel: rankLabel, suitGlyph: suitGlyph, isRed: isRed,
     cardOf: cardOf, deck52: deck52, drawDeck: drawDeck, rollOpen: rollOpen,
-    computeSpin: computeSpin, computeSpin3: computeSpin3, chiSquare: chiSquare
+    computeSpin: computeSpin, computeSpin3: computeSpin3, chiSquare: chiSquare,
+    normalizeEn: normalizeEn, judgeRead: judgeRead
   };
 })();
 
 </script>
 <script>/* ===== src/quiz.js ===== */
-/* 한판 777 슬롯 — 뻥튀기 힌트 퀴즈 문제 은행 (4지선다)
-   · a = 정답 보기의 인덱스(0~3). 화면에서는 보기 순서를 섞어 출제한다.
-   · 종류: 사자성어·속담·수도·암산·상식. 정답이 분명한 문제만 넣는다. */
+/* 한판 777 슬롯 — 뻥튀기 힌트 퀴즈 문제 은행
+   · SLOT_QUIZ  : 4지선다 문제 (사자성어·속담·수도·암산·상식)
+   · SLOT_SPEAK : 생활 영어 문장 — 영어 문장을 보고
+                  (1) [🎤 영어로 따라 읽기] 로 똑같이 말하면 정답
+                  (2) 한국어 뜻 4지선다에서 알맞은 뜻을 골라도 정답
+   · a = 정답 보기의 인덱스(0~3). 화면에서는 보기 순서를 섞어 출제한다. */
+
 window.SLOT_QUIZ = [
   /* ── 사자성어 (1~20) ─────────────────────────────────────── */
   { id: 1, q: "'새옹지마(塞翁之馬)'의 뜻은?", a: 0,
@@ -1483,6 +1586,190 @@ window.SLOT_QUIZ = [
   { id: 62, q: "1리터는 몇 밀리리터인가?", a: 0,
     o: ['1000', '100', '500', '10000'] }
 ];
+
+/* ── 생활 영어 문장 (따라 읽기 · 뜻 맞히기) ────────────────────
+   en = 영어 문장, kr = 한국어 뜻. 짧고 실제로 쓰는 회화 한 문장만.
+   뜻 보기(4지선다)의 오답 3개는 은행의 다른 문장 뜻에서 골라 섞는다. */
+window.SLOT_SPEAK = (function () {
+  'use strict';
+  var RAW = [
+    /* 인사 */
+    ['Good morning.', '좋은 아침이에요'],
+    ['Good afternoon.', '좋은 오후예요'],
+    ['Good evening.', '좋은 저녁이에요'],
+    ['Good night.', '잘 자요'],
+    ['How are you?', '어떻게 지내세요?'],
+    ["I'm fine, thank you.", '잘 지내요, 고마워요'],
+    ['Nice to meet you.', '만나서 반갑습니다'],
+    ['Long time no see.', '오랜만이에요'],
+    ['How have you been?', '그동안 어떻게 지냈어요?'],
+    ["What's up?", '뭐 해? 별일 없지?'],
+    ['See you later.', '나중에 봐요'],
+    ['See you tomorrow.', '내일 봐요'],
+    ['Goodbye.', '안녕히 가세요'],
+    ['Take care.', '몸조심하세요'],
+    ['Have a nice day.', '좋은 하루 보내세요'],
+    ['Have a nice weekend.', '좋은 주말 보내세요'],
+    ['See you soon.', '곧 또 봐요'],
+    ['Talk to you later.', '나중에 또 이야기해요'],
+    /* 감사·사과 */
+    ['Thank you.', '고마워요'],
+    ['Thank you very much.', '정말 고마워요'],
+    ['Thanks a lot.', '정말 고마워'],
+    ["You're welcome.", '천만에요'],
+    ['No problem.', '별일 아니에요'],
+    ["I'm sorry.", '미안해요'],
+    ["I'm so sorry.", '정말 미안해요'],
+    ['Excuse me.', '실례합니다'],
+    ["That's okay.", '괜찮아요'],
+    ["Don't worry about it.", '신경 쓰지 마세요'],
+    ['I appreciate it.', '감사하게 생각해요'],
+    ['My apologies.', '사과드립니다'],
+    /* 자기소개·대화 */
+    ["What's your name?", '이름이 뭐예요?'],
+    ["I'm from Korea.", '저는 한국에서 왔어요'],
+    ['Where are you from?', '어디에서 오셨어요?'],
+    ['What do you do?', '무슨 일을 하세요?'],
+    ['I work at a post office.', '저는 우체국에서 일해요'],
+    ['Do you speak English?', '영어 하세요?'],
+    ["I'm learning English.", '저는 영어를 배우고 있어요'],
+    ["I don't understand.", '이해가 안 돼요'],
+    ['Could you say that again?', '다시 한번 말해 주시겠어요?'],
+    ['Could you speak a little slower?', '조금 천천히 말해 주시겠어요?'],
+    ['How do you say this in English?', '이거 영어로 뭐라고 해요?'],
+    /* 근황·날씨 */
+    ['How was your weekend?', '주말 잘 보냈어요?'],
+    ['I had a good weekend.', '주말을 즐겁게 보냈어요'],
+    ['What did you do yesterday?', '어제 뭐 했어요?'],
+    ['I stayed at home.', '집에 있었어요'],
+    ["How's the weather today?", '오늘 날씨 어때요?'],
+    ["It's really nice today.", '오늘 정말 좋네요'],
+    ["It's raining outside.", '밖에 비가 와요'],
+    ["It's very cold today.", '오늘 정말 추워요'],
+    ["I'm busy these days.", '요즘 바빠요'],
+    ["I'm free this afternoon.", '오늘 오후에는 시간이 돼요'],
+    ['Are you free tomorrow?', '내일 시간 있어요?'],
+    ["Let's have lunch together.", '같이 점심 먹어요'],
+    /* 시간·약속 */
+    ['What time is it now?', '지금 몇 시예요?'],
+    ["It's three o'clock.", '세 시예요'],
+    ['What time shall we meet?', '몇 시에 만날까요?'],
+    ["Let's meet at seven.", '일곱 시에 만나요'],
+    ["I'll be there at six.", '여섯 시에 갈게요'],
+    ["I'm on my way.", '지금 가는 중이에요'],
+    ["I'm almost there.", '거의 다 왔어요'],
+    ["I'm running a little late.", '조금 늦을 것 같아요'],
+    ["Sorry, I'm late.", '늦어서 미안해요'],
+    ['Take your time.', '천천히 하세요'],
+    ['See you at the station.', '역에서 봐요'],
+    ['Can we meet tomorrow?', '내일 만날 수 있어요?'],
+    /* 식당·카페 */
+    ['Can I see the menu?', '메뉴 좀 볼 수 있을까요?'],
+    ["I'd like a coffee, please.", '커피 한 잔 주세요'],
+    ['Two Americanos, please.', '아메리카노 두 잔 주세요'],
+    ['Can I get a refill?', '리필 좀 해 주시겠어요?'],
+    ["I'll have this one.", '이걸로 할게요'],
+    ["It's delicious.", '맛있어요'],
+    ["I'm full.", '배불러요'],
+    ["I'm hungry.", '배고파요'],
+    ['Can I have some water?', '물 좀 주시겠어요?'],
+    ['The bill, please.', '계산서 주세요'],
+    ["Let's split the bill.", '나눠서 계산해요'],
+    ["It's on me.", '내가 살게요'],
+    ['This is not what I ordered.', '이건 제가 주문한 게 아니에요'],
+    ['Can I get this to go?', '이거 포장해 주시겠어요?'],
+    /* 가게·쇼핑 */
+    ['How much is it?', '얼마예요?'],
+    ["That's too expensive.", '너무 비싸요'],
+    ['Do you have this in blue?', '이거 파란색 있어요?'],
+    ["I'm just looking.", '그냥 구경하는 중이에요'],
+    ["I'll take this one, please.", '이거 주세요'],
+    ['Can I pay by card?', '카드로 계산할 수 있어요?'],
+    ['Do you take cash?', '현금 받으세요?'],
+    ['Can I try this on?', '이거 입어 봐도 돼요?'],
+    ['Where is the fitting room?', '탈의실이 어디예요?'],
+    ["I'd like a refund.", '환불하고 싶어요'],
+    /* 길·교통 */
+    ['Where is the restroom?', '화장실이 어디예요?'],
+    ['Where is the station?', '역이 어디예요?'],
+    ['How do I get there?', '거기 어떻게 가요?'],
+    ['Is it far from here?', '여기서 멀어요?'],
+    ['Turn left.', '왼쪽으로 도세요'],
+    ['Turn right.', '오른쪽으로 도세요'],
+    ['Go straight.', '직진하세요'],
+    ['Stop here, please.', '여기서 세워 주세요'],
+    ['How long does it take?', '얼마나 걸려요?'],
+    ["I'm lost.", '길을 잃었어요'],
+    /* 전화·예약 */
+    ['Hello, this is Seokho.', '여보세요, 정석호입니다'],
+    ['Can I make a reservation?', '예약하고 싶어요'],
+    ["I'd like to book a table.", '테이블을 예약하고 싶어요'],
+    ['What time is good for you?', '몇 시가 좋으세요?'],
+    ['Please call me back.', '다시 전화해 주세요'],
+    ['Can you hear me?', '제 목소리 들리세요?'],
+    ['The line is bad.', '전화가 잘 안 들려요'],
+    ["I'll send you a message.", '메시지 보내 드릴게요'],
+    ['Sorry, I have the wrong number.', '죄송해요, 전화를 잘못 걸었어요'],
+    ["I'll call you later.", '이따가 전화할게요'],
+    /* 직장·업무 */
+    ["I'm at work now.", '지금 일터에 있어요'],
+    ['I have a meeting today.', '오늘 회의가 있어요'],
+    ["I'm a mail carrier.", '저는 집배원이에요'],
+    ["I'm tired after work.", '퇴근하고 나니 피곤해요'],
+    ['What time do you finish work?', '몇 시에 퇴근해요?'],
+    ['I finish work at six.', '여섯 시에 퇴근해요'],
+    ["Let's talk about it tomorrow.", '그건 내일 이야기해요'],
+    ['Please send me the file.', '파일 좀 보내 주세요'],
+    ["I'll do it right away.", '바로 할게요'],
+    ['Good job today.', '오늘 수고했어요'],
+    /* 집·가족 */
+    ["I'm at home.", '집에 있어요'],
+    ["I'm going to bed.", '나 이제 자러 가요'],
+    ["I'm cooking dinner.", '저녁 준비하는 중이에요'],
+    ["I'm watching TV.", 'TV 보고 있어요'],
+    ['My wife is sick.', '아내가 아파요'],
+    ['My son is a student.', '제 아들은 학생이에요'],
+    ['We have two children.', '저희는 아이가 둘 있어요'],
+    ['Do you live alone?', '혼자 사세요?'],
+    ['I live in Bucheon.', '저는 부천에 살아요'],
+    ['Come in, please.', '들어오세요'],
+    /* 기분·상태 */
+    ["I'm happy.", '행복해요'],
+    ["I'm sad.", '슬퍼요'],
+    ["I'm tired.", '피곤해요'],
+    ["I'm sleepy.", '졸려요'],
+    ["I'm thirsty.", '목말라요'],
+    ["I'm sick.", '몸이 아파요'],
+    ['I feel better now.', '이제 좀 나아졌어요'],
+    ["I'm excited.", '기대돼요'],
+    ["I'm worried.", '걱정돼요'],
+    ["Don't worry.", '걱정하지 마세요'],
+    ["I'm scared.", '무서워요'],
+    ['Cheer up!', '힘내세요!'],
+    /* 부탁·도움 */
+    ['Can you help me?', '저 좀 도와주시겠어요?'],
+    ['Wait a minute, please.', '잠시만 기다려 주세요'],
+    ['Can I ask you something?', '뭐 하나 여쭤봐도 돼요?'],
+    ['Please open the door.', '문 좀 열어 주세요'],
+    ['Please close the window.', '창문 좀 닫아 주세요'],
+    ['Could you do me a favor?', '부탁 하나 들어주실래요?'],
+    ['No, thank you.', '아니요, 괜찮아요'],
+    ['Yes, please.', '네, 부탁해요'],
+    ['Of course.', '물론이죠'],
+    ['Maybe later.', '나중에요'],
+    /* 기본 표현 */
+    ['Never mind.', '아무것도 아니에요'],
+    ["I don't know.", '몰라요'],
+    ['I know.', '알아요'],
+    ['I think so.', '그런 것 같아요'],
+    ["I don't think so.", '그건 아닌 것 같아요'],
+    ["It doesn't matter.", '상관없어요'],
+    ['That sounds good.', '좋은 것 같아요'],
+    ['Just a moment.', '잠깐만요'],
+    ['Have a safe trip.', '안전한 여행 되세요']
+  ];
+  return RAW.map(function (r, i) { return { id: 1001 + i, en: r[0], kr: r[1] }; });
+})();
 
 </script>
 <script>/* ===== src/state.js ===== */
@@ -1912,27 +2199,89 @@ window.SlotGame = (function () {
     return { ok: true, opened: opened, card: G.pending.du.seq[stage], stage: stage };
   }
 
-  /* 퀴즈 1문제 — used 에 없는 문제만, 보기 순서도 섞어서 */
-  function nextQuiz(used) {
-    var pool = window.SLOT_QUIZ || [];
-    if (!pool.length) return null;
-    var avail = [];
+  /* 퀴즈 1문제 — used 에 없는 문제만
+     · 영어 문장 문제(SLOT_SPEAK)를 QUIZ_EN_P(75%) 확률로 먼저 고른다 → 영어 문제 70% 이상
+     · 영어 문제: en(영어 문장) + kr(뜻) + 뜻 4지선다(o/a) → 따라 읽기·뜻 고르기 둘 다 정답
+     · 상식 문제(SLOT_QUIZ): 기존 4지선다 그대로 */
+  function quizAvailable(pool, used) {
+    var out = [];
     for (var i = 0; i < pool.length; i++) {
-      if (!used || used.indexOf(pool[i].id) < 0) avail.push(pool[i]);
+      if (used.indexOf(pool[i].id) < 0) out.push(pool[i]);
     }
-    if (!avail.length) return null;
-    var src = avail[E.randInt(avail.length, rng)];
-    var order = [0, 1, 2, 3], a = src.a;
-    for (var k = order.length - 1; k > 0; k--) {           /* 보기 섞기 */
-      var j = E.randInt(k + 1, rng);
-      var t = order[k]; order[k] = order[j]; order[j] = t;
+    return out;
+  }
+
+  /* 한국어 뜻이 너무 비슷한 보기는 오답으로 쓰지 않는다 (예: 고마워요 / 정말 고마워요) */
+  function krTooClose(a, b) {
+    a = String(a).replace(/\s+/g, ''); b = String(b).replace(/\s+/g, '');
+    if (!a || !b) return false;
+    if (a === b) return true;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur = [i];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      prev = cur;
+    }
+    return 1 - prev[b.length] / Math.max(a.length, b.length) >= 0.60;
+  }
+
+  function makeSpeakQuiz(src, pool) {
+    var opts = [src.kr], guard = 0;
+    while (opts.length < 4 && guard++ < 2000) {
+      var c = pool[E.randInt(pool.length, rng)];
+      if (c.id === src.id || opts.indexOf(c.kr) >= 0) continue;
+      if (krTooClose(c.kr, src.kr)) continue;
+      opts.push(c.kr);
+    }
+    guard = 0;
+    while (opts.length < 4 && guard++ < 4000) {          /* 비슷한 뜻밖에 없을 때만 느슨하게 */
+      var c2 = pool[E.randInt(pool.length, rng)];
+      if (c2.id === src.id || opts.indexOf(c2.kr) >= 0) continue;
+      opts.push(c2.kr);
+    }
+    var order = [0, 1, 2, 3], k, j, t;
+    for (k = order.length - 1; k > 0; k--) {             /* 보기 섞기 */
+      j = E.randInt(k + 1, rng);
+      t = order[k]; order[k] = order[j]; order[j] = t;
+    }
+    var shuffled = [], na = 0;
+    for (k = 0; k < order.length; k++) {
+      shuffled.push(opts[order[k]]);
+      if (order[k] === 0) na = k;
+    }
+    return { id: src.id, type: 'speak', en: src.en, kr: src.kr, o: shuffled, a: na };
+  }
+
+  function nextQuiz(used) {
+    var korean = window.SLOT_QUIZ || [];
+    var speak = window.SLOT_SPEAK || [];
+    used = used || [];
+    var aK = quizAvailable(korean, used), aS = quizAvailable(speak, used);
+    if (!aK.length && !aS.length) return null;
+    var forced = window.__SLOT_TEST__ ? G.forceQuizType : null;
+    var useSpeak;
+    if (forced === 'speak' && aS.length) { G.forceQuizType = null; useSpeak = true; }
+    else if (forced === 'choice' && aK.length) { G.forceQuizType = null; useSpeak = false; }
+    else if (!aS.length) useSpeak = false;
+    else if (!aK.length) useSpeak = true;
+    else useSpeak = E.randInt(1000, rng) < Math.round(M.QUIZ_EN_P * 1000);
+    if (useSpeak) return makeSpeakQuiz(aS[E.randInt(aS.length, rng)], speak);
+
+    var src = aK[E.randInt(aK.length, rng)];
+    var order = [0, 1, 2, 3], a = src.a, k, j, t;
+    for (k = order.length - 1; k > 0; k--) {             /* 보기 섞기 */
+      j = E.randInt(k + 1, rng);
+      t = order[k]; order[k] = order[j]; order[j] = t;
     }
     var opts = [], na = 0;
-    for (var m = 0; m < order.length; m++) {
-      opts.push(src.o[order[m]]);
-      if (order[m] === a) na = m;
+    for (k = 0; k < order.length; k++) {
+      opts.push(src.o[order[k]]);
+      if (order[k] === a) na = k;
     }
-    return { id: src.id, q: src.q, o: opts, a: na };
+    return { id: src.id, type: 'choice', q: src.q, o: opts, a: na };
   }
 
   /* ── 뻥튀기 (높음/낮음 카드 맞추기 · 2배씩 최대 8연속 256배) ────────
@@ -2079,6 +2428,13 @@ window.SlotGame = (function () {
     return true;
   }
 
+  /* 테스트 전용: 다음 퀴즈 종류를 고정 ('speak' | 'choice') — 배포 화면에서는 동작하지 않음 */
+  function debugSetQuizType(type) {
+    if (!window.__SLOT_TEST__) return false;
+    G.forceQuizType = (type === 'speak' || type === 'choice') ? type : null;
+    return true;
+  }
+
   return {
     init: init, state: state, on: on, emit: emit,
     save: save, load: load, reset: reset, defaults: defaults,
@@ -2095,6 +2451,7 @@ window.SlotGame = (function () {
     tickets: tickets, isUnlocked: isUnlocked, tryUnlock: tryUnlock, unlockCost: unlockCost,
     applyBg: applyBg, markSaved: markSaved, setSetting: setSetting,
     audit: audit, todayKey: todayKey, debugSetNext: debugSetNext, debugSetTrump: debugSetTrump,
+    debugSetQuizType: debugSetQuizType,
     SAVE_KEY: SAVE_KEY, SAVE_VERSION: SAVE_VERSION
   };
 })();
@@ -3608,8 +3965,50 @@ window.SlotBest = (function () {
     if (take) { take.classList.remove('party'); take.textContent = '💰 수령하기'; }
   }
 
-  /* ── 힌트 퀴즈 (뒷면 카드를 정답 시 공개 · 단계당 1회) ───── */
-  var quiz = { cur: null, lock: false }, quizUsed = [];
+  /* ── 힌트 퀴즈 (뒷면 카드를 정답 시 공개 · 단계당 1회) ─────
+     · 상식 문제  : 4지선다
+     · 영어 문장 : [🎤 그대로 따라 읽기] 로 읽으면 정답,
+                  아래 한국어 뜻 4지선다에서 알맞은 뜻을 골라도 정답.
+                  마이크를 쓸 수 없으면 영어 문장을 적어 넣는 칸으로 대신한다. */
+  var quiz = { cur: null, lock: false, tries: 0, rec: null, listening: false, micOff: false }, quizUsed = [];
+  function srClass() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
+
+  function quizTts(text) {
+    try {
+      if (!text || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return false;
+      window.speechSynthesis.cancel();
+      var u = new window.SpeechSynthesisUtterance(text);
+      u.lang = 'en-US'; u.rate = 0.85; u.pitch = 1;
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+  function quizShowFallback(msg) {
+    $('quizFallback').hidden = false;
+    if (msg) $('quizFallbackMsg').textContent = msg;
+  }
+  function quizTriesText() {
+    if (!quiz.cur || quiz.cur.type !== 'speak') { $('quizTries').textContent = ''; return; }
+    var left = M.QUIZ_READ_TRIES - quiz.tries;
+    $('quizTries').textContent = quiz.tries === 0
+      ? '영어로 읽으면 바로 카드가 열려요'
+      : (left > 0 ? '다시 읽어 보세요 — ' + left + '번 더 할 수 있어요' : '');
+  }
+  function quizMicPaint(on) {
+    var b = $('quizMic');
+    if (!b) return;
+    b.classList.toggle('listening', !!on);
+    if (quiz.micOff) { b.textContent = '🎤 마이크 사용 불가'; b.disabled = true; return; }
+    b.textContent = on ? '🎤 듣는 중…' : '🎤 영어로 따라 읽기';
+  }
+  function quizStopMic() {
+    if (quiz.rec) {
+      try { quiz.rec.onresult = null; quiz.rec.onerror = null; quiz.rec.onend = null; quiz.rec.abort(); } catch (e) {}
+    }
+    quiz.rec = null; quiz.listening = false;
+    quizMicPaint(false);
+  }
+
   function openHintQuiz() {
     if (!game.hintAvailable()) {
       toast(G.pending && G.pending.du && G.pending.du.open[G.pending.stage]
@@ -3620,10 +4019,26 @@ window.SlotBest = (function () {
     if (!q) { quizUsed = []; q = game.nextQuiz(quizUsed); }
     if (!q) { toast('퀴즈를 모두 냈어요'); return; }
     quizUsed.push(q.id);
-    quiz.cur = q; quiz.lock = false;
-    $('quizNum').textContent = '문제 ' + quizUsed.length + ' · 정답이면 이 카드가 바로 열립니다';
-    $('quizQ').textContent = q.q;
+    quiz.cur = q; quiz.lock = false; quiz.tries = 0; quiz.listening = false;
+    var speak = (q.type === 'speak');
     $('quizFb').textContent = ''; $('quizFb').className = 'quizFb';
+    $('quizHeard').textContent = '';
+    $('quizTries').textContent = '';
+    $('quizFallback').hidden = true;
+    $('quizTypeIn').value = '';
+    $('quizEnWrap').hidden = !speak;
+    $('quizMic').disabled = false;
+    quizMicPaint(false);
+    $('quizNum').textContent = (speak ? '따라 읽기 · 뜻 고르기 · 문제 ' : '문제 ')
+      + quizUsed.length + ' · 정답이면 이 카드가 바로 열립니다';
+    $('quizQ').textContent = speak ? '따라 읽거나, 알맞은 뜻을 고르세요' : q.q;
+    if (speak) {
+      $('quizEn').textContent = q.en;
+      quiz.micOff = !srClass();
+      quizMicPaint(false);
+      quizTriesText();
+      if (quiz.micOff) quizShowFallback('이 브라우저에서는 음성 인식을 쓸 수 없어요 — 영어 문장을 그대로 적어 주세요');
+    }
     var box = $('quizOpts'); box.innerHTML = '';
     for (var i = 0; i < q.o.length; i++) {
       var b = document.createElement('button');
@@ -3633,20 +4048,27 @@ window.SlotBest = (function () {
       box.appendChild(b);
     }
     S.click(); show($('ovQuiz'));
+    if (speak) push(setTimeout(function () { quizTts(q.en); }, 280));
   }
-  function closeHintQuiz() { hide($('ovQuiz')); quiz.cur = null; quiz.lock = false; }
-  function answerQuiz(i) {
+  function closeHintQuiz() {
+    quizStopMic();
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    hide($('ovQuiz')); quiz.cur = null; quiz.lock = false; quiz.tries = 0;
+  }
+
+  function finishQuiz(correct, fbText) {
     if (quiz.lock || !quiz.cur) return;
     quiz.lock = true;
-    var q = quiz.cur, correct = (i === q.a);
+    quizStopMic();
+    var q = quiz.cur;
     var nodes = $('quizOpts').querySelectorAll('.qopt');
     for (var k = 0; k < nodes.length; k++) {
       nodes[k].disabled = true;
       if (k === q.a) nodes[k].classList.add('ok');
-      if (k === i && !correct) nodes[k].classList.add('no');
     }
     $('quizFb').className = 'quizFb ' + (correct ? 'ok' : 'no');
-    $('quizFb').textContent = correct ? '정답! 카드를 공개합니다' : '아쉽지만 오답! 이번 판 힌트는 끝';
+    $('quizFb').textContent = fbText || (correct ? '정답! 카드를 공개합니다' : '아쉽지만 오답! 이번 판 힌트는 끝');
+    $('quizTries').textContent = '';
     var r = game.hintAttempt(correct);
     if (correct) S.doubleWin(); else S.lose();
     push(setTimeout(function () {
@@ -3660,7 +4082,103 @@ window.SlotBest = (function () {
         $('dblMsg').textContent = '힌트 없이 골라 주세요';
       }
       renderPreview(); dblPaint();
-    }, 1200));
+    }, correct ? 1200 : 1800));
+  }
+
+  function answerQuiz(i) {
+    if (quiz.lock || !quiz.cur) return;
+    var correct = (i === quiz.cur.a);
+    if (!correct) {
+      var b = $('quizOpts').querySelectorAll('.qopt')[i];
+      if (b) b.classList.add('no');
+    }
+    finishQuiz(correct);
+  }
+
+  /* 마이크로 들린 문장(여러 후보) — 맞는 것이 하나라도 있으면 정답 */
+  function handleHeard(alts) {
+    if (!quiz.cur || quiz.cur.type !== 'speak' || quiz.lock) return null;
+    var target = quiz.cur.en, best = null;
+    alts = (alts || []).filter(function (s) { return s && String(s).trim(); });
+    for (var i = 0; i < alts.length; i++) {
+      var j = E.judgeRead(target, alts[i]);
+      if (!best || j.ratio > best.ratio) best = j;
+      if (j.ok) { best = j; break; }
+    }
+    if (!best) return null;
+    $('quizHeard').textContent = '들린 문장: “' + String(alts[0]).trim() + '”';
+    if (best.ok) {
+      finishQuiz(true, '정답! 잘 읽었어요 — 카드를 공개합니다');
+    } else {
+      quiz.tries++;
+      if (quiz.tries >= M.QUIZ_READ_TRIES) {
+        finishQuiz(false, '세 번 모두 다르게 들렸어요 — 아쉽지만 오답! 이번 판 힌트는 끝');
+      } else {
+        $('quizFb').className = 'quizFb no';
+        $('quizFb').textContent = '조금 다르게 들렸어요. 아래 뜻에서 골라도 되고, ' + (M.QUIZ_READ_TRIES - quiz.tries) + '번 더 읽어도 돼요';
+        quizTriesText();
+      }
+    }
+    return best;
+  }
+  function hearText(text) { return handleHeard([text]); }
+
+  function startQuizMic() {
+    if (!quiz.cur || quiz.cur.type !== 'speak' || quiz.lock) return;
+    if (!srClass()) { quizShowFallback('이 브라우저에서는 음성 인식을 쓸 수 없어요 — 영어 문장을 그대로 적어 주세요'); return; }
+    if (quiz.listening) return;
+    quizStopMic();
+    var rec;
+    try { rec = new (srClass())(); }
+    catch (e) { quizShowFallback('마이크를 열 수 없어요 — 영어 문장을 그대로 적어 주세요'); return; }
+    rec.lang = 'en-US'; rec.maxAlternatives = 3;
+    rec.interimResults = false; rec.continuous = false;
+    rec.onresult = function (ev) {
+      var alts = [];
+      try {
+        for (var r = 0; r < ev.results.length; r++) {
+          var res = ev.results[r];
+          for (var i = 0; i < res.length; i++) alts.push(res[i].transcript);
+        }
+      } catch (e) {}
+      quiz.listening = false; quizMicPaint(false);
+      handleHeard(alts);
+    };
+    rec.onerror = function (ev) {
+      quiz.listening = false; quizMicPaint(false);
+      var code = ev && ev.error;
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        $('quizMic').disabled = true;
+        quizShowFallback('마이크를 쓸 수 없어요 — 아래에 영어 문장을 그대로 적어 주세요');
+      } else if (code === 'no-speech') {
+        $('quizFb').className = 'quizFb no';
+        $('quizFb').textContent = '아무 소리도 들리지 않았어요. 다시 눌러서 읽어 보세요';
+      } else {
+        $('quizFb').className = 'quizFb no';
+        $('quizFb').textContent = '음성 인식이 잘 안 됐어요. 다시 눌러 보세요';
+      }
+    };
+    rec.onend = function () { quiz.listening = false; quizMicPaint(false); };
+    quiz.rec = rec;
+    try {
+      rec.start(); quiz.listening = true; quizMicPaint(true);
+      $('quizFb').className = 'quizFb';
+      $('quizFb').textContent = '듣고 있어요 — 영어 문장을 또박또박 읽어 보세요';
+    } catch (e) {
+      quiz.rec = null; quiz.listening = false; quizMicPaint(false);
+      quizShowFallback('마이크를 열 수 없어요 — 영어 문장을 그대로 적어 주세요');
+    }
+  }
+
+  function submitTypedQuiz() {
+    if (!quiz.cur || quiz.cur.type !== 'speak' || quiz.lock) return;
+    var v = $('quizTypeIn').value;
+    if (!v || !v.trim()) {
+      $('quizFb').className = 'quizFb no';
+      $('quizFb').textContent = '영어 문장을 먼저 적어 주세요';
+      return;
+    }
+    hearText(v);
   }
 
   /* ── 휠 ─────────────────────────────────────────────────── */
@@ -3963,7 +4481,7 @@ window.SlotBest = (function () {
       ['뻥튀기 7', '높음의 승리 (무승부 없음)'],
       ['뻥튀기 예고 카드', '앞으로 7장 미리 배치 · 각 40% 앞면 공개'],
       ['뻥튀기 카드 덱', '52장에서 8장 중복 없이 추출'],
-      ['뻥튀기 힌트 퀴즈', '단계마다 1회 · 정답이면 카드 공개'],
+      ['뻥튀기 힌트 퀴즈', '단계마다 1회 · 영어 문제 75% · 따라 읽기/뜻 고르기 정답'],
       ['검증', '정확해 + 500만 스핀 96.350% / 96.190%']
     ];
     $('probTable').innerHTML = '<tr><th>항목</th><th>값</th></tr>' + rows.map(function (r) {
@@ -4083,6 +4601,12 @@ window.SlotBest = (function () {
     $('pickHigh').addEventListener('click', function () { pickSide('high'); });
     $('pickLow').addEventListener('click', function () { pickSide('low'); });
     $('hintBtn').addEventListener('click', function () { S.click(); openHintQuiz(); });
+    $('quizHear').addEventListener('click', function () { S.click(); quizTts(quiz.cur && quiz.cur.en); });
+    $('quizMic').addEventListener('click', function () { S.click(); startQuizMic(); });
+    $('quizTypeGo').addEventListener('click', function () { submitTypedQuiz(); });
+    $('quizTypeIn').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitTypedQuiz(); }
+    });
     $('quizOpts').addEventListener('click', function (e) {
       var b = e.target.closest('.qopt');
       if (!b || b.disabled) return;
@@ -4236,13 +4760,25 @@ window.SlotBest = (function () {
       };
     },
     hint: openHintQuiz, answer: answerQuiz, closeQuiz: closeHintQuiz,
+    hear: hearText, listen: startQuizMic, typed: submitTypedQuiz,
     quiz: function () {
+      var q = quiz.cur;
       return {
         open: !$('ovQuiz').hidden,
+        type: q ? q.type : '',
         q: $('quizQ').textContent,
+        en: q && q.type === 'speak' ? q.en : '',
+        kr: q && q.type === 'speak' ? q.kr : '',
+        speakShown: !$('quizEnWrap').hidden,
         opts: Array.prototype.map.call($('quizOpts').querySelectorAll('.qopt'), function (b) { return b.textContent; }),
-        answer: quiz.cur ? quiz.cur.a : -1,
-        fb: $('quizFb').textContent
+        answer: q ? q.a : -1,
+        fb: $('quizFb').textContent,
+        heard: $('quizHeard').textContent,
+        tries: quiz.tries,
+        left: (q && q.type === 'speak') ? Math.max(0, M.QUIZ_READ_TRIES - quiz.tries) : 0,
+        micSupported: !!srClass(),
+        fallback: !$('quizFallback').hidden,
+        listening: quiz.listening
       };
     },
     requestStop: requestStop,
