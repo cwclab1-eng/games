@@ -2470,7 +2470,12 @@
     cam.wrap.addEventListener('click', (e) => {
       if (e.target && e.target.closest && e.target.closest('button')) return;
       unlockAudio();
-      if (!cam.on) { startCamera(); return; }
+      if (!cam.on) {
+        // 사진을 보고 있을 때 잘못 누르면 사진이 사라지므로, 카메라가 꺼져 있고 볼 것이 없을 때만 켜기
+        if (source.type === 'none') startCamera();
+        else setStatus('지금은 사진을 보고 있습니다 — [📷 카메라 켜기]를 누르면 카메라로 전환합니다');
+        return;
+      }
       refocusCamera('탭', { force: true });          // 손으로 탭한 것은 항상 바로 다시 잡는다
       if (!ocrBusy && autoTimer) setTimeout(() => kickScan('탭 재판독'), 350);
     });
