@@ -440,7 +440,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <button class="mode" data-mode="person" aria-pressed="false">
     <span class="mnum">MODE 2</span>
     <span class="mtitle">집배원별 구분</span>
-    <span class="mdesc">집배원 이름만 — "조승환"</span>
+    <span class="mdesc">담당 집배구 뒤 3자리만 — "001"</span>
   </button>
   <button class="mode" data-mode="course" aria-pressed="false">
     <span class="mnum">MODE 3</span>
@@ -511,7 +511,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <div class="row"><div class="k">집배구·코스</div><div class="v" id="dCourse">—</div></div>
   <div class="row"><div class="k">순로</div><div class="v" id="dSeq">—</div></div>
   <div class="row"><div class="k">우편번호</div><div class="v" id="dZip">—</div></div>
-  <div class="row"><div class="k">담당자</div><div class="v" id="dName">—</div></div>
+  <div class="row"><div class="k">담당(집배구 뒤 3자리)</div><div class="v" id="dName">—</div></div>
   <div class="row"><div class="k">배달지</div><div class="v" id="dPlace">—</div></div>
   <div class="row"><div class="k">인식</div><div class="v" id="dScore">—</div></div>
 </div>
@@ -626,7 +626,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     <div class="hint">
       <b>CSV 형식</b> — 첫 줄은 머리글이어야 합니다.<br>
       필수: <b>팀</b>, <b>도로명</b>(또는 도로명 주소 전체)<br>
-      선택: 시작번호·끝번호·홀짝, 동, <b>우편번호</b>, 집배구, 코스, 담당자, 순로, 배달지<br>
+      선택: 시작번호·끝번호·홀짝, 동, <b>우편번호</b>, 집배구, 코스, 담당(집배구 뒤 3자리), 순로, 배달지<br>
       · <b>주소</b> 열에 "서울특별시 구로구 개봉로 45"처럼 전체 주소를 넣어도 도로명·번호를 자동으로 나눕니다.<br>
       · 불러온 주소표는 <b>내 수정분</b>으로 잡히고, 관리 페이지의 <b>[☁️ 전체 사용자에게 반영(저장)]</b>을 눌러야 모든 사용자에게 적용됩니다.
     </div>
@@ -647,9 +647,9 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 
 <div class="foot">
   🔒 우편물 사진·주소·인식 글자는 <b>외부 서버·AI API로 전송되지 않습니다.</b> 판독은 이 브라우저 안(WebAssembly)에서만 실행됩니다.<br>
-  ☁️ 관리자가 수정한 <b>배분표(도로명·구간→팀·코스·담당자·순로, 개인정보 없음)</b>만 모두에게 같이 적용됩니다.<br>
-  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·코스·담당자는 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호)에서 고쳐 주세요.<br>
-  <span id="appVer">🔇 v1.0.4 — 같은 편지를 비추는 동안은 같은 주소를 다시 안내하지 않고, 편지를 바꿔 들면 같은 주소라도 다시 안내합니다.</span>
+  ☁️ 관리자가 수정한 <b>배분표(도로명·구간→팀·집배구·코스·담당(집배구 뒤 3자리)·순로, 개인정보 없음)</b>만 모두에게 같이 적용됩니다.<br>
+  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·집배구·코스·담당은 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호)에서 고쳐 주세요. 집배원 실명은 앱에 넣지 않습니다 — 담당은 <b>집배구 5자리 뒤 3자리(001~004)</b>로만 표시합니다.<br>
+  <span id="appVer">📮 v1.0.5 — 집배원명 대신 <b>집배구 뒤 3자리</b>를 쓰고, 음성으로는 <b>집배구 뒤 3자리만</b> 읽습니다.</span>
 </div>
 
 </div><!-- /readerView -->
@@ -677,18 +677,18 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     <button class="btn small" id="admLock" title="관리 페이지 잠그기">🔒 잠금</button>
   </div>
   <div class="adm-filters">
-    <div class="adm-flabel">① 동별 · ② 팀별 · ③ 개인(담당자)별 — 골라서 바로 불러옵니다</div>
+    <div class="adm-flabel">① 동별 · ② 팀별 · ③ 담당(집배구 뒤 3자리)별 — 골라서 바로 불러옵니다</div>
     <div class="adm-frow">
       <select id="admDong"><option value="">① 동 전체</option></select>
       <select id="admTeam"><option value="">② 팀 전체</option></select>
-      <select id="admName"><option value="">③ 담당자 전체</option></select>
+      <select id="admName"><option value="">③ 담당(뒤 3자리) 전체</option></select>
     </div>
     <div class="adm-frow">
       <select id="admGu"><option value="">집배구 전체</option></select>
       <select id="admCourse"><option value="">코스 전체</option></select>
       <input id="admZip" inputmode="numeric" maxlength="5" placeholder="우편번호 5자리">
     </div>
-    <input id="admQ" type="search" placeholder="도로명 · 동 · 배달지 · 담당자 검색">
+    <input id="admQ" type="search" placeholder="도로명 · 동 · 배달지 · 담당(뒤 3자리) 검색">
     <div class="adm-frow">
       <button class="btn small" id="admResetFilter">필터 지우기</button>
       <button class="btn small" id="admSync">🔄 최신 배분표 동기화</button>
@@ -753,7 +753,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
         <label>코스<input id="fCourse" placeholder="1코스"></label>
       </div>
       <div class="mrow2">
-        <label>담당자<input id="fName"></label>
+        <label>담당(집배구 뒤 3자리)<input id="fName" inputmode="numeric" maxlength="3" placeholder="001 (집배구를 고치면 함께 바뀝니다)"></label>
         <label>순로<input id="fSeq" type="number" inputmode="numeric"></label>
       </div>
       <div class="mnote" id="admModalNote"></div>
@@ -777,7 +777,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
         <label>집배구<input id="bGu" inputmode="numeric" placeholder="11001 (비우면 그대로)"></label>
         <label>코스<input id="bCourse" placeholder="비우면 그대로"></label>
       </div>
-      <label>담당자<input id="bName" placeholder="비우면 그대로"></label>
+      <label>담당(집배구 뒤 3자리)<input id="bName" inputmode="numeric" maxlength="3" placeholder="001 (비우면 그대로)"></label>
     </div>
     <div class="modal-foot">
       <button class="btn small" id="bulkCancel">취소</button>
@@ -789,6 +789,6 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <script src="vendor/tesseract.min.js"></script>
 <script src="data/sample-data.js"></script>
 <script src="data/manual.js"></script>
-<script src="app.js?v=20261201f"></script>
+<script src="app.js?v=20261201g"></script>
 </body>
 </html>

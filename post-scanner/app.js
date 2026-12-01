@@ -123,10 +123,31 @@
     const t = guTeam(s), n = guNum(s);
     return [`${s}`, t, n ? `${n}구` : ''].filter(Boolean).join(' ');
   }
-  // 음성 안내용 — 5자리 코드는 숫자를 하나씩 읽게 한다("11001"을 만천일로 읽는 것을 막음)
+  // 음성 안내용 — 집배구는 뒤 3자리만 읽는다(11001 → "공 공 일").
+  //   5자리 전체를 읽으면 현장에서 필요 없는 팀 코드까지 들리고,
+  //   "001"을 그냥 넘기면 TTS가 "백일"로 읽는 경우가 있어 숫자를 하나씩 우리말로 읽는다.
+  const KOR_DIGIT = ['공', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  function digitsSpoken(s) {
+    return String(s == null ? '' : s).replace(/\D/g, '')
+      .split('').map((d) => KOR_DIGIT[Number(d)]).join(' ');
+  }
+  function guTail(code) {                                 // 11001 → "001" (뒤 3자리)
+    const s = String(code == null ? '' : code);
+    return isGuCode(s) ? s.slice(2) : s;
+  }
   function guSpoken(code) {
-    const s = String(code || '');
-    return isGuCode(s) ? s.split('').join(' ') : s;
+    const t = guTail(code);
+    return /^\d{3}$/.test(t) ? digitsSpoken(t) : t;
+  }
+  // 담당 표기 = 그 행 집배구 코드의 뒤 3자리. 집배원 실명은 쓰지 않는다(001~004).
+  function nameForGu(gu, name) {
+    if (isGuCode(gu)) return String(gu).slice(2);
+    const s = String(name == null ? '' : name).trim();
+    return /^\d{1,3}$/.test(s) ? s.padStart(3, '0') : '';
+  }
+  function nameSpoken(name) {
+    const s = String(name == null ? '' : name).trim();
+    return /^\d{3}$/.test(s) ? digitsSpoken(s) : s;
   }
 
   // 앱에 내장된 기본 주소표(우정사업본부 우편번호 DB 요약)를 행 객체로 편다
@@ -190,7 +211,7 @@
         zip: zip5(r.zip),
         odd: (oddRaw === 1 || oddRaw === 2) ? oddRaw : 0,
         team, gu: guCode(team, r.gu), course: String(r.course || '').trim(),
-        name: String(r.name || '').trim(),
+        name: nameForGu(guCode(team, r.gu), r.name),
         seq: numOr(r.seq, 0),
         place: String(r.place || '').trim() || (r.dong || '')
       });
@@ -269,6 +290,7 @@
       const c = Object.assign({}, r);
       if (p.keys[k]) Object.assign(c, p.keys[k]);
       c.gu = guCode(c.team, c.gu);            // 예전 "1구" 표기가 들어와도 5자리 코드로 맞춘다
+      c.name = nameForGu(c.gu, c.name);       // 담당은 집배구 뒤 3자리 — 공용 배분표에 실명이 남아 있어도 쓰지 않는다
       out.push(c);
     });
     p.added.forEach((r) => out.push(Object.assign({}, r)));
@@ -402,7 +424,7 @@
     const lines = [`🏣 <b>우편번호 ${rows.length.toLocaleString()}건</b> · 구로구·금천구 ${idx.roads.length.toLocaleString()}개 도로명 · 우정사업본부 DB ${ver} 고시`];
     if (ss) lines.unshift(`☁️ <b>공용 배분표 ${ss.toLocaleString()}건 반영</b>${sharedMeta.updated ? ' · ' + fmtStamp(sharedMeta.updated) + ' 업데이트' : ''}`);
     if (ds) lines.unshift(`✏️ <b>내 수정 ${ds.toLocaleString()}건</b> — 이 기기에만 적용 중 · [⚙️ 주소·코스 관리] → [☁️ 전체 사용자에게 반영]을 누르면 모두에게 적용됩니다`);
-    if (!ss && !ds) lines.push('팀·코스·담당자는 <b>시연 초기값</b>입니다. 관리자 수정은 모든 사용자에게 함께 적용됩니다');
+    if (!ss && !ds) lines.push('팀·코스·담당(집배구 뒤 3자리)은 <b>시연 초기값</b>입니다. 관리자 수정은 모든 사용자에게 함께 적용됩니다');
     el2.innerHTML = lines.join('<br>');
   }
 
@@ -1142,7 +1164,7 @@
 
   // ── 집배원별 구분 (MODE 2) ────────────────────────────────
   // 팀 구분이 끝난 우편물을 담당 집배원 개인별로 나누는 단계.
-  // 구분할 팀을 골라 두면 그 팀 우편물만 담당자 이름 중심으로 안내한다.
+  // 구분할 팀을 골라 두면 그 팀 우편물만 담당(집배구 뒤 3자리) 중심으로 안내한다.
   let sortTeam = '';                 // '' = 전체 팀
   function teamList() {
     const seen = [];
@@ -1166,9 +1188,9 @@
     const box = $('#teamNow');
     if (!box) return;
     if (!sortTeam) {
-      box.innerHTML = '<b>전체 팀</b> — 팀 이름까지 같이 안내합니다 (예: "개봉동팀, 조승환")';
+      box.innerHTML = '<b>전체 팀</b> — 팀 이름까지 같이 안내합니다 (예: "개봉동팀, 001")';
     } else {
-      box.innerHTML = `<b>${escapeHtml(sortTeam)}</b> 우편물만 담당자별로 안내합니다 (예: "조승환, 1코스"). 다른 팀이 섞이면 <b>타 팀</b>으로 알려 줍니다`;
+      box.innerHTML = `<b>${escapeHtml(sortTeam)}</b> 우편물만 담당 집배구(뒤 3자리)별로 안내합니다 (예: "001, 1코스"). 다른 팀이 섞이면 <b>타 팀</b>으로 알려 줍니다`;
     }
   }
   function personState(row) {
@@ -1180,7 +1202,7 @@
   //  작업자가 자기 집배구를 5자리 번호(예: 11001)로 정해 두면
   //   · 내 집배구 우편물 → 코스만(순로 모드는 코스·순로만) 간결하게 안내
   //   · 다른 집배구 우편물 → "타 집배구"로 안내
-  //  미지정이면 예전과 똑같이 팀·집배구·코스·담당자를 모두 안내한다.
+  //  미지정이면 예전과 똑같이 팀·집배구·코스·담당(뒤 3자리)을 모두 안내한다.
   let myGu = { code: '' };
   try {
     const j = JSON.parse(localStorage.getItem(K_MYGU) || 'null');
@@ -1222,7 +1244,7 @@
     const box = $('#guNow');
     if (!box) return;
     if (!myGuOn()) {
-      box.innerHTML = '<b>미지정</b> — 예전처럼 팀 · 집배구 · 코스 · 담당자를 모두 안내합니다';
+      box.innerHTML = '<b>미지정</b> — 예전처럼 팀 · 집배구 · 코스 · 담당(뒤 3자리)을 모두 안내합니다';
       return;
     }
     const known = guPairs().some((p) => p.gu === myGu.code);
@@ -1276,26 +1298,31 @@
     if (el.sub) el.sub.textContent = '';
   }
 
-  function announcementFor(row) {
+  // 안내 문구 — 화면·기록에는 5자리 집배구와 그 뒤 3자리(담당)를, 음성에는 뒤 3자리만 쓴다.
+  //   opt.spoken = true → TTS로 읽을 문장(집배구·담당 모두 뒤 3자리를 "공 공 일"처럼)
+  function announcementFor(row, opt) {
+    const spoken = !!(opt && opt.spoken);
+    const guTxt = spoken ? guSpoken(row.gu) : guTail(row.gu);
+    const nameTxt = spoken ? nameSpoken(row.name) : (row.name || '');
     const m = settings.mode;
     if (m === 'team') return row.team;
     if (m === 'person') {
       const st = personState(row);
       if (st === 'other') return '타 팀';
-      if (st === 'all') return [row.team, row.name].filter(Boolean).join(', ');
-      return row.name || '담당 미지정';
+      if (st === 'all') return [row.team, nameTxt].filter(Boolean).join(', ');
+      return nameTxt || '담당 미지정';
     }
     const gs = (m === 'course' || m === 'seq') ? guState(row) : 'none';
     if (m === 'course') {
       if (gs === 'other') return '타 집배구';
       if (gs === 'mine') return row.course || '코스 미지정';
-      return [row.team, [guSpoken(row.gu), row.course].filter(Boolean).join(', '), row.name].filter(Boolean).join(', ');
+      return [row.team, [guTxt, row.course].filter(Boolean).join(', '), nameTxt].filter(Boolean).join(', ');
     }
     if (m === 'seq') {
       const seqTxt = row.seq ? `${row.seq}번` : '';
       if (gs === 'other') return '타 집배구';
       if (gs === 'mine') return [row.course || '코스 미지정', seqTxt].filter(Boolean).join(' ');
-      return [[guSpoken(row.gu), row.course].filter(Boolean).join(', '), `${row.seq}번 순로`.trim()].filter(Boolean).join(', ');
+      return [[guTxt, row.course].filter(Boolean).join(', '), `${row.seq}번 순로`.trim()].filter(Boolean).join(', ');
     }
     return row.team;
   }
@@ -1304,13 +1331,14 @@
   function renderResult(match, extra) {
     extra = extra || {};
     const row = match.row;
-    const text = announcementFor(row);
+    const text = announcementFor(row);                 // 화면·기록 (집배구 5자리 · 담당 뒤 3자리)
+    const say = announcementFor(row, { spoken: true });  // 음성 (집배구 뒤 3자리만)
 
     // ── 같은 결과를 다시 낭독하지 않는다 (v1.0.4 — “같은주소 다시안내”) ─────────────
     //  · 같은 편지를 그대로 비추는 동안(장면 교체 없음)의 주기 재판독 → 음성·카드·기록 모두 그대로
     //  · 새 편지로 바뀌었으면(sceneReplaced) · 손으로 시킨 판독이면(forceVoice)
     //    주소·코스·순로가 완전히 같아도 반드시 다시 안내한다. 시간 쿨다운은 쓰지 않는다.
-    const announceKey = [settings.mode, sortTeam, myGu.code || '', rowKey(row), normText(text)].join('|');
+    const announceKey = [settings.mode, sortTeam, myGu.code || '', rowKey(row), normText(say)].join('|');
     const sameResult = (announceKey === lastAnnouncedKey);
     if (sameResult && !extra.forceVoice && !extra.sceneReplaced) {
       lastMatch = match;                       // 다음 mode/team 변경 때 다시 그릴 수 있게만 기억
@@ -1398,7 +1426,7 @@
     if (!extra.noBeep) beep('ok');
     lastAnnouncedAt = Date.now();
     // 위에서 이미 '같은 편지 주기 재판독'은 걸러냈다 — 여기 오면 실제로 안내하는 경우다.
-    const spoke = speak(text, { force: true });
+    const spoke = speak(say, { force: true });
     if (!spoke && !settings.voice) setStatus('음성 안내가 꺼져 있습니다');
     return text;
   }
@@ -2407,7 +2435,7 @@
     team: ['팀', '팀명', '집배팀', '담당팀'],
     gu: ['집배구', '구', '집배구역'],
     course: ['코스', '코스명', '집배코스'],
-    name: ['담당자', '집배원', '성명', '이름', '담당'],
+    name: ['담당자', '집배원', '성명', '이름', '담당', '담당(뒤3자리)', '담당(집배구 뒤 3자리)', '뒤3자리'],
     seq: ['순로', '순로번호'],
     place: ['배달지', '배달지명', '건물', '비고']
   };
@@ -2496,7 +2524,7 @@
   }
 
   function rowsToCsv(list) {
-    const head = ['도로명', '시작번호', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당자', '순로', '배달지'];
+    const head = ['도로명', '시작번호', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당(뒤3자리)', '순로', '배달지'];
     const esc = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [head.join(',')];
     list.forEach((r) => lines.push([r.road, r.no_from, r.no_to, r.odd === 1 ? '홀' : r.odd === 2 ? '짝' : '',
@@ -2525,12 +2553,12 @@
     if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
     if (mode === 'person') {
       setStatus(sortTeam
-        ? `집배원별 구분 · ${escapeHtml(sortTeam)} 우편물을 담당자별로 안내합니다`
-        : '집배원별 구분 · 전체 팀 우편물을 팀·담당자 이름으로 안내합니다');
+        ? `집배원별 구분 · ${escapeHtml(sortTeam)} 우편물을 담당 집배구(뒤 3자리)별로 안내합니다`
+        : '집배원별 구분 · 전체 팀 우편물을 팀·담당(뒤 3자리)으로 안내합니다');
     } else if (mode === 'course' || mode === 'seq') {
       setStatus(myGuOn()
         ? `내 집배구 ${escapeHtml(guLabel(myGu.code))} — 이 집배구는 ${mode === 'course' ? '코스' : '코스·순로'}만, 다른 집배구는 "타 집배구"로 안내합니다`
-        : (mode === 'course' ? '코스 투입용 — 팀 · 집배구 · 코스 · 담당자를 안내합니다' : '순로 구분용 — 집배구 · 코스 · 순로를 안내합니다'));
+        : (mode === 'course' ? '코스 투입용 — 팀 · 집배구 · 코스 · 담당(뒤 3자리)을 안내합니다' : '순로 구분용 — 집배구 · 코스 · 순로를 안내합니다'));
     }
   }
 
@@ -2542,8 +2570,8 @@
       try { localStorage.setItem(K_TEAM, sortTeam); } catch (err) {}
       renderTeamNow();
       setStatus(sortTeam
-        ? `구분할 팀: ${escapeHtml(sortTeam)} — 이 팀 우편물을 담당자별로 안내합니다`
-        : '구분할 팀: 전체 팀 — 팀·담당자 이름을 같이 안내합니다');
+        ? `구분할 팀: ${escapeHtml(sortTeam)} — 이 팀 우편물을 담당(뒤 3자리)별로 안내합니다`
+        : '구분할 팀: 전체 팀 — 팀·담당(뒤 3자리)을 같이 안내합니다');
       if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
     });
 
@@ -2807,7 +2835,7 @@
     const teams = uniq((r) => r.team);
     admOpts($('#admDong'), uniq((r) => r.dong).sort((a, b) => a.localeCompare(b, 'ko')), '① 동 전체');
     admOpts($('#admTeam'), teams, '② 팀 전체');
-    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '③ 담당자 전체');
+    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '③ 담당(뒤 3자리) 전체');
     admOpts($('#admGu'), uniq((r) => r.gu).sort(), '집배구 전체');
     admOpts($('#admCourse'), uniq((r) => r.course).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)), '코스 전체');
     const dl = $('#teamList');
@@ -3057,6 +3085,7 @@
       return;
     }
     v.gu = guNow;
+    v.name = nameForGu(guNow, v.name);      // 담당은 집배구 뒤 3자리로 맞춘다(실명은 쓰지 않음)
     if (v.no_to < v.no_from) { const t = v.no_from; v.no_from = v.no_to; v.no_to = t; }
     const list = rows.map((r) => Object.assign({}, r));
     if (adm.editIndex >= 0 && adm.editIndex < list.length) list[adm.editIndex] = v;
@@ -3089,7 +3118,7 @@
         if (team) c.team = team;
         if (gu) c.gu = guCode(team || c.team, gu);
         if (course) c.course = course;
-        if (name) c.name = name;
+        if (name) c.name = nameForGu(gu ? guCode(team || c.team, gu) : c.gu, name);
       }
       return c;
     });
@@ -3177,6 +3206,13 @@
     $('#admModalClose').addEventListener('click', closeEditor);
     $('#admCancel').addEventListener('click', closeEditor);
     $('#admSave').addEventListener('click', saveEditor);
+    // 집배구를 고치면 담당(뒤 3자리)도 함께 바뀐 것을 바로 보여 준다
+    const syncNameFromGu = () => {
+      const guNow = guCode($('#fTeam').value.trim(), $('#fGu').value.trim());
+      if (isGuCode(guNow)) $('#fName').value = guNow.slice(2);
+    };
+    $('#fGu').addEventListener('input', syncNameFromGu);
+    $('#fGu').addEventListener('change', syncNameFromGu);
     $('#admDelete').addEventListener('click', deleteRow);
     $('#admModal').addEventListener('click', (e) => { if (e.target.id === 'admModal') closeEditor(); });
 
@@ -3632,6 +3668,16 @@
     // 내 집배구(5자리) 관련 검증 훅
     get myGu() { return Object.assign({}, myGu); },
     myGuLabel, guState, guCode, guLabel, guSpoken, guPairs, isGuCode,
+    guTail, digitsSpoken, nameForGu, nameSpoken,
+    announcementFor, announcementSpeech: (row) => announcementFor(row, { spoken: true }),
+    // 모드별 안내 문구를 화면용/음성용으로 그대로 뽑아 보는 검증 훅(화면 상태는 건드리지 않는다)
+    announcementWith: (mode, row, spoken) => {
+      const keep = settings.mode;
+      settings.mode = mode;
+      const t = announcementFor(row, { spoken: !!spoken });
+      settings.mode = keep;
+      return t;
+    },
     setMyGu(code) { return setMyGuCode(code, { quiet: true }); },
     setSortTeam(v) {
       sortTeam = v || '';
