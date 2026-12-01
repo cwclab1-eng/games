@@ -2141,7 +2141,10 @@ window.SlotBest = (function () {
   function saveWallpaper(id) {
     var b = bgById(id); if (!b) return;
     toast('바탕화면 만드는 중…', 1400);
-    loadImage(b.wall).catch(function () { return loadImage(bgSrc(b)); }).then(function (img) {
+    /* 단독 실행(file://)은 bg_wall 파일이 없으니 내장 이미지로 바로 그린다 (404 콘솔 오류 방지) */
+    var first = (location.protocol === 'file:') ? loadImage(bgSrc(b))
+      : loadImage(b.wall).catch(function () { return loadImage(bgSrc(b)); });
+    first.then(function (img) {
       var W = 1170, H = 2532;
       var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
       var ctx = cv.getContext('2d');
