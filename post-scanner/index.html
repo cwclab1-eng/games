@@ -592,14 +592,8 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
       <button class="switch" id="swBeep" role="switch" aria-checked="true" aria-label="비프음"></button></div>
     <div class="sw"><span>중복 낭독 방지<small>같은 주소는 3초 안에 다시 읽지 않음</small></span>
       <button class="switch" id="swDedup" role="switch" aria-checked="true" aria-label="중복 낭독 방지"></button></div>
-    <div class="field"><span>자동 스캔 간격</span>
-      <select id="selInterval">
-        <option value="3000">3초</option>
-        <option value="4000" selected>4초</option>
-        <option value="6000">6초</option>
-        <option value="8000">8초</option>
-      </select>
-    </div>
+    <div class="sw"><span>자동 연속 판독<small>새 편지는 움직임이 멈추면 바로, 그대로 두면 2초마다 확인합니다</small></span>
+      <button class="switch on" id="swAutoScan" role="switch" aria-checked="true" aria-label="자동 연속 판독"></button></div>
     <div class="sw"><span>앱을 열면 카메라 자동 시작<small>거치대에 세워 두고 쓰기 편해요</small></span>
       <button class="switch" id="swAutoCam" role="switch" aria-checked="true" aria-label="카메라 자동 시작"></button></div>
     <div class="field"><span>인식 언어<small>영문 병행은 느려질 수 있어요</small></span>
@@ -794,6 +788,6 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <script src="vendor/tesseract.min.js"></script>
 <script src="data/sample-data.js"></script>
 <script src="data/manual.js"></script>
-<script src="app.js?v=20261201c"></script>
+<script src="app.js?v=20261201d"></script>
 </body>
 </html>

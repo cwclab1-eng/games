@@ -2263,6 +2263,7 @@
       if (bs) { bs.classList.add('assist'); bs.innerHTML = '🔍 지금 바로 판독 <span class="k">보조</span>'; }
       keepAwake(true);
       if (cam.on) camState('ready');
+      if (window.__ps && window.__ps.paintAutoSw) window.__ps.paintAutoSw();
       doScan('auto');
     } else {
       if (persist) { settings.autoScan = false; saveSettings(); }
@@ -2274,6 +2275,7 @@
       const bs = $('#btnScan');
       if (bs) { bs.classList.remove('assist'); bs.innerHTML = '🔍 지금 바로 판독 <span class="k">1장</span>'; }
       if (cam.on) camState(opts.keepPref ? 'off' : 'paused');
+      if (window.__ps && window.__ps.paintAutoSw) window.__ps.paintAutoSw();
     }
   }
 
@@ -2543,14 +2545,22 @@
       });
     };
     sw('#swVoice', 'voice');
+    // 자동 연속 판독 스위치 — 카메라 자동 판독과 같은 상태를 본다
+    const swAuto = $('#swAutoScan');
+    function paintAutoSw() {
+      if (!swAuto) return;
+      const on = !!autoTimer;
+      swAuto.classList.toggle('on', on);
+      swAuto.setAttribute('aria-checked', String(on));
+    }
+    if (swAuto) {
+      paintAutoSw();
+      swAuto.addEventListener('click', () => { unlockAudio(); setAutoScan(!autoTimer); paintAutoSw(); });
+    }
+    window.__ps.paintAutoSw = paintAutoSw;
     sw('#swBeep', 'beep');
     sw('#swDedup', 'dedup');
     sw('#swAutoCam', 'autoCam');
-    $('#selInterval').value = String(settings.interval);
-    $('#selInterval').addEventListener('change', (e) => {
-      settings.interval = Number(e.target.value); saveSettings();
-      if (autoTimer) { setAutoScan(false); setAutoScan(true); }
-    });
     $('#selLang').value = settings.lang;
     $('#selLang').addEventListener('change', async (e) => {
       settings.lang = e.target.value; saveSettings();
