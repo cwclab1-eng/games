@@ -648,7 +648,8 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <div class="foot">
   🔒 우편물 사진·주소·인식 글자는 <b>외부 서버·AI API로 전송되지 않습니다.</b> 판독은 이 브라우저 안(WebAssembly)에서만 실행됩니다.<br>
   ☁️ 관리자가 수정한 <b>배분표(도로명·구간→팀·코스·담당자·순로, 개인정보 없음)</b>만 모두에게 같이 적용됩니다.<br>
-  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·코스·담당자는 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호)에서 고쳐 주세요.
+  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·코스·담당자는 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호)에서 고쳐 주세요.<br>
+  <span id="appVer">🔇 v1.0.4 — 같은 편지를 비추는 동안은 같은 주소를 다시 안내하지 않고, 편지를 바꿔 들면 같은 주소라도 다시 안내합니다.</span>
 </div>
 
 </div><!-- /readerView -->
@@ -788,6 +789,6 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <script src="vendor/tesseract.min.js"></script>
 <script src="data/sample-data.js"></script>
 <script src="data/manual.js"></script>
-<script src="app.js?v=20261201e"></script>
+<script src="app.js?v=20261201f"></script>
 </body>
 </html>

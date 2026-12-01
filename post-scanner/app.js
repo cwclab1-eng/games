@@ -1303,11 +1303,27 @@
   let lastMatch = null, lastExtra = null;
   function renderResult(match, extra) {
     extra = extra || {};
+    const row = match.row;
+    const text = announcementFor(row);
+
+    // ── 같은 결과를 다시 낭독하지 않는다 (v1.0.4 — “같은주소 다시안내”) ─────────────
+    //  · 같은 편지를 그대로 비추는 동안(장면 교체 없음)의 주기 재판독 → 음성·카드·기록 모두 그대로
+    //  · 새 편지로 바뀌었으면(sceneReplaced) · 손으로 시킨 판독이면(forceVoice)
+    //    주소·코스·순로가 완전히 같아도 반드시 다시 안내한다. 시간 쿨다운은 쓰지 않는다.
+    const announceKey = [settings.mode, sortTeam, myGu.code || '', rowKey(row), normText(text)].join('|');
+    const sameResult = (announceKey === lastAnnouncedKey);
+    if (sameResult && !extra.forceVoice && !extra.sceneReplaced) {
+      lastMatch = match;                       // 다음 mode/team 변경 때 다시 그릴 수 있게만 기억
+      lastExtra = Object.assign({}, extra);
+      skippedAnnounces++;
+      return text;
+    }
+    lastAnnouncedKey = announceKey;
+    announceCount++;
+
     if (el.detail) el.detail.classList.add('show');
     lastMatch = match;
     lastExtra = Object.assign({}, extra);
-    const row = match.row;
-    const text = announcementFor(row);
     el.big.dataset.mode = settings.mode;
     el.big.dataset.team = row.team;
     el.big.dataset.gu = row.gu;
@@ -1380,17 +1396,18 @@
     while (el.log.children.length > 12) el.log.lastElementChild.remove();
 
     if (!extra.noBeep) beep('ok');
-    // 새 편지(다른 주소)는 쿨다운과 상관없이 바로 안내하고,
-    // 같은 편지를 들고 있는 동안은 같은 주소를 다시 읽지 않는다.
-    const rk = rowKey(row);
-    const repeat = (rk === lastAnnouncedRowKey) && !extra.forceVoice;
-    if (!repeat) { lastAnnouncedRowKey = rk; lastAnnouncedAt = Date.now(); }
-    const spoke = repeat ? false : speak(text, { force: true });
+    lastAnnouncedAt = Date.now();
+    // 위에서 이미 '같은 편지 주기 재판독'은 걸러냈다 — 여기 오면 실제로 안내하는 경우다.
+    const spoke = speak(text, { force: true });
     if (!spoke && !settings.voice) setStatus('음성 안내가 꺼져 있습니다');
     return text;
   }
 
-  let lastAnnouncedRowKey = '', lastAnnouncedAt = 0;
+  let lastAnnouncedKey = '', lastAnnouncedAt = 0;
+  let announceCount = 0, skippedAnnounces = 0;      // 진단·검증용
+
+  /** 비교용 정규화 — 공백을 모두 없앤다(OCR 이 공백만 다르게 읽은 같은 봉투를 같은 결과로 본다). */
+  function normText(s) { return String(s == null ? '' : s).replace(/\s+/g, ''); }
 
   function escapeHtmlSafe(s) { return escapeHtml(s); }
 
@@ -1907,6 +1924,75 @@
     return { box: r.box, score: r.score, det: r.det, ms: Math.round(performance.now() - t0), source: 'Canvas' };
   }
 
+  /** 손으로 시킨 판독인가 — 주소가 같아도 반드시 다시 안내한다. */
+  function isManualTrigger(trigger) {
+    return /^(manual|file|sample|auto|bench|tap)/.test(String(trigger || ''));
+  }
+
+  /**
+   * 이번 판독이 ‘새 편지’인가 — 봉투가 치워졌다가 새로 들어왔거나, 직전에 읽은 화면과 확실히 다르면 true.
+   * false 면 같은 편지를 그대로 비추고 있다는 뜻이므로 같은 주소를 다시 안내하지 않는다.
+   */
+  function sceneReplacedNow(trigger, nowGrid) {
+    if (isManualTrigger(trigger)) return true;
+    if (watch.strongPeak) return true;                 // 봉투를 치웠다 새로 놓는 큰 움직임
+    const prev = watch.base;
+    if (!prev || !nowGrid) return false;
+    const diff = sceneDiff(prev, nowGrid);             // 흔들림을 감안한 비교
+    return !!diff && diff.cells >= REPLACE_CELLS && diff.mad >= REPLACE_MAD;
+  }
+
+  /** 3×3 평균 — 센서·압축 노이즈를 가라앉히고 글씨처럼 큰 무늬는 남긴다. */
+  function blurGrid(g, w, h) {
+    const out = new Uint8ClampedArray(g.length);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - 1), y1 = Math.min(h, y + 2);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - 1), x1 = Math.min(w, x + 2);
+        let sum = 0, n = 0;
+        for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) { sum += g[yy * w + xx]; n++; }
+        out[y * w + x] = n ? Math.round(sum / n) : g[y * w + x];
+      }
+    }
+    return out;
+  }
+
+  /** 두 화면을 ±SAME_SCENE_SHIFT 칸 밀어 보며 가장 비슷한 차이를 잰다(손떨림에 강함). */
+  function sceneDiff(a, b) {
+    if (!a || !b || a.length !== b.length) return null;
+    const w = GW, h = GH;
+    const A = blurGrid(a, w, h), B = blurGrid(b, w, h);
+    let bestCells = Infinity, bestMad = Infinity;
+    for (let dy = -SAME_SCENE_SHIFT; dy <= SAME_SCENE_SHIFT; dy++) {
+      const y0 = Math.max(0, dy), y1 = Math.min(h, h + dy);
+      if (y1 <= y0) continue;
+      for (let dx = -SAME_SCENE_SHIFT; dx <= SAME_SCENE_SHIFT; dx++) {
+        const x0 = Math.max(0, dx), x1 = Math.min(w, w + dx);
+        if (x1 <= x0) continue;
+        const n = (x1 - x0) * (y1 - y0);
+        let sa = 0, sb = 0;
+        for (let y = y0; y < y1; y++) {
+          const ra = y * w, rb = (y - dy) * w - dx;
+          for (let x = x0; x < x1; x++) { sa += A[ra + x]; sb += B[rb + x]; }
+        }
+        const ma = sa / n, mb = sb / n;
+        let cells = 0, sad = 0;
+        for (let y = y0; y < y1; y++) {
+          const ra = y * w, rb = (y - dy) * w - dx;
+          for (let x = x0; x < x1; x++) {
+            const d2 = Math.abs((A[ra + x] - ma) - (B[rb + x] - mb));
+            sad += d2;
+            if (d2 >= 12) cells++;
+          }
+        }
+        const mad = sad / n;
+        if (cells < bestCells || (cells === bestCells && mad < bestMad)) { bestCells = cells; bestMad = mad; }
+      }
+    }
+    if (!isFinite(bestCells)) return null;
+    return { cells: bestCells, mad: bestMad };
+  }
+
   async function doScan(trigger) {
     if (ocrBusy) return;
     const shot = grab();
@@ -1920,7 +2006,14 @@
     const t0 = performance.now();
     watch.lastScanAt = Date.now();
     watch.scans++;
-    watch.base = grayNow();          // 이 순간의 화면을 '읽은 화면'으로 기억 — 조용한 편지 교체 판정 기준
+    // 이번 판독이 ‘새 편지’인지 먼저 판정한다(직전에 읽은 화면과 비교).
+    const nowGrid = grayNow();
+    const sceneReplaced = sceneReplacedNow(trigger, nowGrid);
+    watch.lastReplaced = sceneReplaced;
+    if (sceneReplaced) watch.replaces++;
+    watch.strongPeak = false;         // 이 장면에 대한 판정은 끝났다
+    watch.base = nowGrid;             // 이 순간의 화면을 '읽은 화면'으로 기억 — 다음 비교 기준
+    window.__ps && (window.__ps.lastSceneReplaced = sceneReplaced);
     if (window.__ps) window.__ps.lastScanStartAt = watch.lastScanAt;
     $('#btnScan').classList.add('busy');
     if (cam.on || testFrame) camState('scan');
@@ -2028,7 +2121,7 @@
       const scoreText = `${typeTxt} · 확신 ${Math.round(Math.min(100, match.score))}점 · OCR 신뢰 ${conf}% · ${ms}ms · ${path}`;
       showSpeed(ms, fastZip ? '우편번호' : '',
         `판독 ${ms}ms (영역 찾기 ${timings.detect}ms · OCR1 ${timings.ocr1}ms · OCR2 ${timings.ocr2}ms · ${path})`);
-      const text = renderResult(match, { address: match.label, scoreText, raw });
+      const text = renderResult(match, { address: match.label, scoreText, raw, sceneReplaced });
       if (cam.on || testFrame) camState('done');
       watch.lastMissAt = 0;           // 읽었으니 '못 읽음' 대기 해제
       setStatus(`판독 완료 (${speedLabel(ms)}${fastZip ? ' · 우편번호 고속' : ''}) — ${escapeHtml(text)}`);
@@ -2098,7 +2191,9 @@
     base: null,        // 마지막 판독을 시작한 순간의 화면(조용한 교체 판정)
     moving: false, stable: 0, moveSince: 0,
     lastScanAt: 0, lastMissAt: 0, ticks: 0, moves: 0, interval: 200,
-    noFrame: 0, scans: 0, lastScanMs: 0
+    noFrame: 0, scans: 0, lastScanMs: 0,
+    strongPeak: false, strongPeaks: 0,        // 봉투를 치우거나 새로 놓은 큰 움직임이 있었는가
+    lastReplaced: false, replaces: 0          // 이번 판독이 ‘새 편지’였는가(진단용)
   };
   const GW = 96, GH = 72;      // 비교용 화면 크기 — 48×36 은 글자가 뭉개져 흰 봉투 교체를 놓친다
   const MOV_DIFF = 2.6;        // 평균 밝기 차 — 편지·손이 움직이면 쉽게 넘는다
@@ -2109,6 +2204,17 @@
   const CONTENT_STRONG = 0.010;
   const IDLE_GAP = 2000;       // 변화를 못 잡아도 이 간격으로 계속 본다(새 편지 자동 판독의 안전망)
   const MISS_GAP = 2200;       // 못 읽었을 때 다시 보는 간격(예전 6초 → 2.2초)
+
+  // ── ‘새 편지인가’ 판정 (v1.0.4) ───────────────────────────────────────────
+  //  같은 편지를 그대로 비추는 동안의 재판독은 다시 안내하지 않고,
+  //  봉투가 실제로 바뀌었으면 같은 주소라도 다시 안내한다.
+  const STRONG_WHOLE_RATIO = 0.60;   // 화면 전체가 딴 것으로 바뀜(바뀐 칸 비율)
+  const STRONG_WHOLE_MAD = 40;       // 그때의 평균 밝기 차
+  const STRONG_AC_RATIO = 0.28;      // 무늬(평균을 뺀 차이)가 크게 바뀜
+  const STRONG_AC_MAD = 7.0;
+  const SAME_SCENE_SHIFT = 3;        // ±3칸(96×72)까지는 손떨림으로 보고 같은 장면으로 본다
+  const REPLACE_CELLS = 90;          // 직전에 읽은 장면과 이만큼(칸) 이상 다르면 다른 편지
+  const REPLACE_MAD = 2.6;
 
   function watchEl() {
     if (testFrame && testFrame.naturalWidth) return testFrame;
@@ -2184,11 +2290,21 @@
 
     const isMove = !!d && (d.mean >= MOV_DIFF || d.strong >= MOV_STRONG ||
       (!!dAC && dAC.strong >= MOV_STRONG * 1.6));
+    // ‘봉투를 치우거나 새로 놓는’ 큰 변화인가 — 다음 판독을 ‘새 편지’로 본다.
+    // (화면 전체가 딴 것으로 바뀜: 바뀐 칸 60%↑ + 평균 차 40↑ / 무늬가 크게 바뀜)
+    if (d && ((d.strong >= STRONG_WHOLE_RATIO && d.mean >= STRONG_WHOLE_MAD) ||
+        (!!dAC && (dAC.strong >= STRONG_AC_RATIO || dAC.mean >= STRONG_AC_MAD)))) {
+      watch.strongPeak = true;
+      watch.strongPeaks = (watch.strongPeaks || 0) + 1;
+    }
     if (isMove) {
       if (!watch.moving) {
         watch.moves++;
         watch.lastMissAt = 0;                    // 새 편지 → '못 읽음' 대기를 즉시 해제
-        lastAnnouncedRowKey = '';                // 새 장면 — 같은 주소라도 다시 안내한다
+        // 주의: 여기서 직전 안내(lastAnnouncedKey)를 지우면 안 된다!
+        // 자동초점 흔들림·손떨림에도 이 신호가 나와서, 같은 편지를 비추는 동안
+        // 같은 주소를 계속 다시 낭독하게 된다(v1.0.3 의 문제).
+        // 장면 교체 여부는 판독 직전에 sceneReplacedNow() 로 따로 판정한다.
         if (!watch.moveSince) watch.moveSince = Date.now();
         camState('move');
         setStatus('새 편지를 감지했습니다 — 손을 멈추면 바로 읽습니다', 'busy');
@@ -3472,7 +3588,11 @@
       stateText: $('#camStateText') ? $('#camStateText').textContent : ''
     }),
     watchInfo: () => ({ ticks: watch.ticks, moves: watch.moves, moving: watch.moving, interval: watch.interval,
-      scans: watch.scans, base: !!watch.base, lastScanAt: watch.lastScanAt, lastMissAt: watch.lastMissAt }),
+      scans: watch.scans, base: !!watch.base, lastScanAt: watch.lastScanAt, lastMissAt: watch.lastMissAt,
+      replaces: watch.replaces, lastReplaced: watch.lastReplaced, strongPeaks: watch.strongPeaks || 0,
+      announces: announceCount, skipped: skippedAnnounces, lastKey: lastAnnouncedKey }),
+    sceneDiff,
+    announceState: () => ({ announces: announceCount, skipped: skippedAnnounces, lastKey: lastAnnouncedKey }),
     previewInfo: () => ({
       vw: cam.video.videoWidth, vh: cam.video.videoHeight,
       full: cam.wrap.classList.contains('full'),
