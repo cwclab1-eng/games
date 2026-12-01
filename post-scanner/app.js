@@ -20,9 +20,9 @@
   const RELAY_URL = 'https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE53byUYXESMwtqAAw0CtKDBBHM0YCQ5sZmu5FXnX46-ZlghfE/exec';
   const OV_DIR = 'post-scanner/data';
   const OV_LOCAL = 'data/overrides.json';
-  // v1.0.5 — 배분표에는 담당(name)을 담지 않는다. 담당은 그 행 집배구 코드의 뒤 3자리에서 나오므로
-  //   옛 배분표에 실명이 남아 있어도 읽을 때 버려지고, 새로 저장할 때도 실리지 않는다.
-  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'place', 'team', 'gu', 'course', 'seq'];
+  // v1.0.6 — 담당은 정석호 님 지시대로 **정석호** 이름을 그대로 쓰고, 배분표(name)에도 실어
+  //   관리자가 담당을 고쳐 공유할 수 있게 한다. (v1.0.5 의 "뒤 3자리" 규칙은 폐지)
+  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'place', 'team', 'gu', 'course', 'name', 'seq'];
   const OV_NUM_FIELDS = { odd: 1, no_from: 1, no_to: 1, seq: 1 };
 
   let shared = { format: 'guro-post-scanner-overrides', version: 1, updated: '', keys: {}, added: [], deleted: [] };
@@ -141,15 +141,14 @@
     const t = guTail(code);
     return /^\d{3}$/.test(t) ? digitsSpoken(t) : t;
   }
-  // 담당 표기 = 그 행 집배구 코드의 뒤 3자리. 집배원 실명은 쓰지 않는다(001~004).
+  // 담당 = 그 행의 담당자 이름(v1.0.6 부터는 정석호). 이름이 비어 있을 때만 집배구 뒤 3자리로 채운다.
   function nameForGu(gu, name) {
-    if (isGuCode(gu)) return String(gu).slice(2);
     const s = String(name == null ? '' : name).trim();
-    return /^\d{1,3}$/.test(s) ? s.padStart(3, '0') : '';
+    if (s) return s.slice(0, 20);
+    return isGuCode(gu) ? String(gu).slice(2) : '';
   }
   function nameSpoken(name) {
-    const s = String(name == null ? '' : name).trim();
-    return /^\d{3}$/.test(s) ? digitsSpoken(s) : s;
+    return String(name == null ? '' : name).trim();
   }
 
   // 앱에 내장된 기본 주소표(우정사업본부 우편번호 DB 요약)를 행 객체로 편다
@@ -292,7 +291,7 @@
       const c = Object.assign({}, r);
       if (p.keys[k]) Object.assign(c, p.keys[k]);
       c.gu = guCode(c.team, c.gu);            // 예전 "1구" 표기가 들어와도 5자리 코드로 맞춘다
-      c.name = nameForGu(c.gu, c.name);       // 담당은 집배구 뒤 3자리 — 공용 배분표에 실명이 남아 있어도 쓰지 않는다
+      c.name = nameForGu(c.gu, c.name);       // 담당은 이름 그대로(정석호), 비었을 때만 집배구 뒤 3자리
       out.push(c);
     });
     p.added.forEach((r) => out.push(Object.assign({}, r)));
@@ -374,24 +373,6 @@
     } catch (e) { setStatus('저장 공간이 부족해 이번 실행에만 적용합니다', 'err'); }
   }
 
-  // 예전 배분표(공용·내 수정분)에 실명(name)이 남아 있으면 한 번 지워 다시 저장한다
-  function scrubStoredNames() {
-    const hasName = (p) => !!(p && p.keys && Object.keys(p.keys).some(
-      (k) => p.keys[k] && Object.prototype.hasOwnProperty.call(p.keys[k], 'name')));
-    let dirtyShared = false, dirtyDraft = false;
-    try {
-      const j = JSON.parse(localStorage.getItem(K_SHARED) || 'null');
-      if (j && hasName(j.overrides)) dirtyShared = true;
-    } catch (e) {}
-    try {
-      const j = JSON.parse(localStorage.getItem(K_DRAFT) || 'null');
-      if (j && hasName(j.patch || j)) dirtyDraft = true;
-    } catch (e) {}
-    if (dirtyShared) persistShared();
-    if (dirtyDraft) persistDraft();
-    return { shared: dirtyShared, draft: dirtyDraft };
-  }
-
   function loadData() {
     baseRows();
     shared = readStoredShared();
@@ -407,7 +388,6 @@
         localStorage.removeItem(K_DATA);
       }
     } catch (e) {}
-    scrubStoredNames();
     rebuildRows();
     dataInfo = { source: 'base', savedAt: null, fileName: '' };
     renderDataMeta();
@@ -445,7 +425,7 @@
     const lines = [`🏣 <b>우편번호 ${rows.length.toLocaleString()}건</b> · 구로구·금천구 ${idx.roads.length.toLocaleString()}개 도로명 · 우정사업본부 DB ${ver} 고시`];
     if (ss) lines.unshift(`☁️ <b>공용 배분표 ${ss.toLocaleString()}건 반영</b>${sharedMeta.updated ? ' · ' + fmtStamp(sharedMeta.updated) + ' 업데이트' : ''}`);
     if (ds) lines.unshift(`✏️ <b>내 수정 ${ds.toLocaleString()}건</b> — 이 기기에만 적용 중 · [⚙️ 주소·코스 관리] → [☁️ 전체 사용자에게 반영]을 누르면 모두에게 적용됩니다`);
-    if (!ss && !ds) lines.push('팀·코스·담당(집배구 뒤 3자리)은 <b>시연 초기값</b>입니다. 관리자 수정은 모든 사용자에게 함께 적용됩니다');
+    if (!ss && !ds) lines.push('팀·집배구·코스·순로는 <b>시연 초기값</b>입니다. 관리자 수정은 모든 사용자에게 함께 적용됩니다');
     el2.innerHTML = lines.join('<br>');
   }
 
@@ -1050,7 +1030,7 @@
     const scoped = myGuOn() && (settings.mode === 'course' || settings.mode === 'seq');
     if (!scoped) {
       if (settings.mode === 'team') return uniqOf(list, (r) => r.team) ? list[0] : null;
-      if (settings.mode === 'person') return uniqOf(list, (r) => r.team + '|' + r.name) ? list[0] : null;
+      if (settings.mode === 'person') return uniqOf(list, (r) => r.team + '|' + r.gu) ? list[0] : null;
       if (settings.mode === 'course') return uniqOf(list, (r) => r.team + '|' + r.gu + '|' + r.course) ? list[0] : null;
       return uniqOf(list, (r) => r.gu + '|' + r.course + '|' + String(r.seq)) ? list[0] : null;
     }
@@ -1183,9 +1163,9 @@
     return true;
   }
 
-  // ── 집배원별 구분 (MODE 2) ────────────────────────────────
+  // ── 집배구별분류 (MODE 2) ────────────────────────────────
   // 팀 구분이 끝난 우편물을 담당 집배원 개인별로 나누는 단계.
-  // 구분할 팀을 골라 두면 그 팀 우편물만 담당(집배구 뒤 3자리) 중심으로 안내한다.
+  // 팀을 고르면 그 팀 우편물의 집배구(뒤 3자리)만, 안 고르면 팀+집배구를 함께 안내한다.
   let sortTeam = '';                 // '' = 전체 팀
   function teamList() {
     const seen = [];
@@ -1211,7 +1191,7 @@
     if (!sortTeam) {
       box.innerHTML = '<b>전체 팀</b> — 팀 이름까지 같이 안내합니다 (예: "개봉동팀, 001")';
     } else {
-      box.innerHTML = `<b>${escapeHtml(sortTeam)}</b> 우편물만 담당 집배구(뒤 3자리)별로 안내합니다 (예: "001, 1코스"). 다른 팀이 섞이면 <b>타 팀</b>으로 알려 줍니다`;
+      box.innerHTML = `<b>${escapeHtml(sortTeam)}</b> 우편물은 집배구(뒤 3자리)만 안내합니다 (예: "001"). 다른 팀이 섞이면 <b>타 팀</b>으로 알려 줍니다`;
     }
   }
   function personState(row) {
@@ -1219,11 +1199,11 @@
     return row.team === sortTeam ? 'same' : 'other';
   }
 
-  // ── 내 집배구 지정 (MODE 3 코스 투입용 · MODE 4 순로 구분용) ─────────
+  // ── 내 집배구 지정 (MODE 3 코스분류 · MODE 4 순로분류) ─────────
   //  작업자가 자기 집배구를 5자리 번호(예: 11001)로 정해 두면
-  //   · 내 집배구 우편물 → 코스만(순로 모드는 코스·순로만) 간결하게 안내
+  //   · 내 집배구 우편물 → 코스 숫자만 / 순로 숫자만 간결하게 안내
   //   · 다른 집배구 우편물 → "타 집배구"로 안내
-  //  미지정이면 예전과 똑같이 팀·집배구·코스·담당(뒤 3자리)을 모두 안내한다.
+  //  미지정이면 팀·집배구를 함께 안내한다.
   let myGu = { code: '' };
   try {
     const j = JSON.parse(localStorage.getItem(K_MYGU) || 'null');
@@ -1265,7 +1245,7 @@
     const box = $('#guNow');
     if (!box) return;
     if (!myGuOn()) {
-      box.innerHTML = '<b>미지정</b> — 예전처럼 팀 · 집배구 · 코스 · 담당(뒤 3자리)을 모두 안내합니다';
+      box.innerHTML = '<b>미지정</b> — 팀 · 집배구(뒤 3자리)를 함께 안내합니다';
       return;
     }
     const known = guPairs().some((p) => p.gu === myGu.code);
@@ -1319,31 +1299,43 @@
     if (el.sub) el.sub.textContent = '';
   }
 
-  // 안내 문구 — 화면·기록에는 5자리 집배구와 그 뒤 3자리(담당)를, 음성에는 뒤 3자리만 쓴다.
-  //   opt.spoken = true → TTS로 읽을 문장(집배구·담당 모두 뒤 3자리를 "공 공 일"처럼)
+  const MODE_LABEL = { team: '팀별분류', person: '집배구별분류', course: '코스분류', seq: '순로분류' };
+  function modeLabel(m) { return MODE_LABEL[m || settings.mode] || ''; }
+
+  // ── 안내 문구 (v1.0.6 — 4가지 분류 모드) ──────────────────────
+  //  팀별분류     : 팀명만                                  "개봉동팀"
+  //  집배구별분류 : 팀 미선택 → 팀+집배구(뒤 3자리)          "개봉동팀, 001" / 팀 선택 → "001" / 타 팀 → "타 팀"
+  //  코스분류     : 집배구를 뺀 코스 숫자만                  "1"          / 타 집배구 → "타 집배구"
+  //  순로분류     : 집배구·코스를 뺀 순로 숫자만              "4"          / 타 집배구 → "타 집배구"
+  //   opt.spoken = true → TTS로 읽을 문장(집배구는 "공 공 일"처럼 뒤 3자리만)
+  function courseNum(course) {
+    const m = String(course == null ? '' : course).match(/(\d+)/);
+    return m ? String(parseInt(m[1], 10)) : '';
+  }
+
   function announcementFor(row, opt) {
     const spoken = !!(opt && opt.spoken);
     const guTxt = spoken ? guSpoken(row.gu) : guTail(row.gu);
-    const nameTxt = spoken ? nameSpoken(row.name) : (row.name || '');
     const m = settings.mode;
     if (m === 'team') return row.team;
     if (m === 'person') {
       const st = personState(row);
       if (st === 'other') return '타 팀';
-      if (st === 'all') return [row.team, nameTxt].filter(Boolean).join(', ');
-      return nameTxt || '담당 미지정';
+      if (st === 'all') return [row.team, guTxt].filter(Boolean).join(', ');   // 팀 + 집배구
+      return guTxt || '집배구 미지정';                                       // 집배구만
     }
     const gs = (m === 'course' || m === 'seq') ? guState(row) : 'none';
+    const cNo = courseNum(row.course);
     if (m === 'course') {
       if (gs === 'other') return '타 집배구';
-      if (gs === 'mine') return row.course || '코스 미지정';
-      return [row.team, [guTxt, row.course].filter(Boolean).join(', '), nameTxt].filter(Boolean).join(', ');
+      if (gs === 'mine') return cNo || '코스 미지정';                         // "코스 1" 아닌 "1"
+      return [row.team, guTxt, cNo].filter(Boolean).join(', ');
     }
     if (m === 'seq') {
-      const seqTxt = row.seq ? `${row.seq}번` : '';
+      const sNo = row.seq ? String(row.seq) : '';
       if (gs === 'other') return '타 집배구';
-      if (gs === 'mine') return [row.course || '코스 미지정', seqTxt].filter(Boolean).join(' ');
-      return [[guTxt, row.course].filter(Boolean).join(', '), `${row.seq}번 순로`.trim()].filter(Boolean).join(', ');
+      if (gs === 'mine') return sNo || '순로 미지정';                         // "순로 1" 아닌 "1"
+      return [row.team, guTxt, sNo].filter(Boolean).join(', ');
     }
     return row.team;
   }
@@ -1352,8 +1344,8 @@
   function renderResult(match, extra) {
     extra = extra || {};
     const row = match.row;
-    const text = announcementFor(row);                 // 화면·기록 (집배구 5자리 · 담당 뒤 3자리)
-    const say = announcementFor(row, { spoken: true });  // 음성 (집배구 뒤 3자리만)
+    const text = announcementFor(row);                 // 화면·기록 (집배구는 뒤 3자리)
+    const say = announcementFor(row, { spoken: true });  // 음성 (집배구는 "공 공 일")
 
     // ── 같은 결과를 다시 낭독하지 않는다 (v1.0.4 — “같은주소 다시안내”) ─────────────
     //  · 같은 편지를 그대로 비추는 동안(장면 교체 없음)의 주기 재판독 → 음성·카드·기록 모두 그대로
@@ -1392,43 +1384,47 @@
 
     let tag = '', main = '', sub = '';
     if (settings.mode === 'team') {
-      tag = '팀 구분용'; main = row.team; sub = `${row.gu} ${row.course} · ${row.seq}번 순로`;
+      tag = '팀별분류'; main = row.team; sub = `${row.gu} ${row.course} · ${row.seq}번 순로`;
     } else if (settings.mode === 'person') {
       if (pst === 'other') {
         tag = '다른 팀 우편물';
         main = '타 팀';
-        sub = `실제 ${row.team} · 담당 ${row.name} · ${row.gu} ${row.course}`;
+        sub = `실제 ${row.team} · ${row.gu} ${row.course}`;
       } else {
-        tag = pst === 'all' ? `${row.team} · 집배원별 구분` : `집배원별 구분 · ${row.team}`;
-        main = row.name || '담당 미지정';
-        sub = `${row.gu} ${row.course} · ${row.place}`;
+        tag = pst === 'all' ? `${row.team} · 집배구별분류` : `집배구별분류 · ${row.team}`;
+        main = guTail(row.gu) || '집배구 미지정';
+        sub = `${row.team} · ${row.gu} ${row.course} · 담당 ${row.name || '—'}`;
       }
     } else if (settings.mode === 'course') {
       if (gst === 'other') {
         tag = '내 집배구 아님'; main = '타 집배구'; sub = `실제 ${row.team} ${row.gu} · ${row.course}`;
       } else if (gst === 'mine') {
-        tag = `내 집배구 ${myGu.code}`; main = row.course || '코스 미지정'; sub = row.place || '';
+        tag = `내 집배구 ${myGu.code} · 코스분류`; main = courseNum(row.course) || '코스 미지정';
+        sub = `${row.course} · ${row.place || ''}`;
       } else {
-        tag = `${row.team}`; main = `${row.gu} ${row.course}`; sub = `담당 ${row.name} · ${row.seq}번 순로`;
+        tag = `${row.team}`; main = `${row.gu} ${courseNum(row.course)}`;
+        sub = `담당 ${row.name || '—'} · ${row.seq}번 순로`;
       }
     } else {
       if (gst === 'other') {
         tag = '내 집배구 아님'; main = '타 집배구'; sub = `실제 ${row.team} ${row.gu} · ${row.course}`;
       } else if (gst === 'mine') {
-        tag = `내 집배구 ${myGu.code}`;
-        main = [row.course || '코스 미지정', row.seq ? `${row.seq}번` : ''].filter(Boolean).join(' ');
-        sub = row.place || '';
+        tag = `내 집배구 ${myGu.code} · 순로분류`;
+        main = row.seq ? String(row.seq) : '순로 미지정';
+        sub = `${row.course} · ${row.place || ''}`;
       } else {
-        tag = `${escapeHtmlSafe(row.gu)} ${escapeHtmlSafe(row.course)}`; main = `${row.seq}번 순로`;
+        tag = `${escapeHtmlSafe(row.gu)} ${escapeHtmlSafe(row.course)}`; main = row.seq ? String(row.seq) : '순로 미지정';
         sub = `${row.team} · ${row.place}`;
       }
     }
     el.tag.textContent = tag;
     el.main.textContent = main;
     el.sub.textContent = sub;
+    updateCardActions(row);
 
     el.dAddr.textContent = extra.address || match.label || '—';
-    el.dTeam.textContent = row.team + (row.gu ? ` · ${row.gu}` : '');    el.dCourse.textContent = `${row.course}${row.name ? ' (담당 ' + row.name + ')' : ''}`;
+    el.dTeam.textContent = row.team + (row.gu ? ` · ${row.gu}` : '');
+    el.dCourse.textContent = `${row.course}${row.name ? ' (담당 ' + row.name + ')' : ''}`;
     el.dSeq.textContent = row.seq ? `${row.seq}번 순로` : '—';
     if (el.dZip) el.dZip.textContent = row.zip ? row.zip + (row.odd === 1 ? ' · 홀수번지' : row.odd === 2 ? ' · 짝수번지' : '') : '—';
     el.dName.textContent = row.name || '—';
@@ -1466,7 +1462,7 @@
     el.big.dataset.mode = settings.mode;
     el.big.dataset.guState = 'none';
     el.big.dataset.team = ''; el.big.dataset.course = ''; el.big.dataset.seq = '';
-    el.tag.textContent = settings.mode === 'person' ? '집배원별 구분' : '';
+    el.tag.textContent = modeLabel();
     el.main.textContent = reason || '주소를 찾지 못했습니다';
     el.sub.textContent = '주소 부분을 안내선 안에 크게 맞춰 다시 시도해 주세요';
     el.dAddr.textContent = '—'; el.dScore.textContent = '—';
@@ -1475,6 +1471,281 @@
     if (el.dZip) el.dZip.textContent = '—';
     if (raw != null) el.raw.textContent = raw || '—';
     beep('error');
+  }
+
+  // ── 🗺️ 길안내(카카오내비) · 배달 목록 ─────────────────────────
+  //  · 지도 아이콘을 누르면 카카오내비 목적지로 바로 연결한다(좌표는 앱에 미리 넣어 둔 개봉동 주소 위경도).
+  //  · 2개 이상 골라 [🧭 순서대로 길안내]를 누르면 **코스 번호 → 순로 번호** 순서로 차례로 안내한다.
+  const K_DELIVERY = NS + '.delivery';
+  let delivery = [];                 // [{k, on, row}]  — 판독·검색한 주소를 담아 두는 배달 목록
+  let route = { active: false, items: [], i: 0 };
+  const navLog = window.__navLog = [];
+
+  function snapRow(r) {
+    return {
+      road: r.road, no_from: r.no_from, no_to: r.no_to, odd: r.odd, dong: r.dong, zip: r.zip,
+      team: r.team, gu: r.gu, course: r.course, name: r.name, seq: r.seq, place: r.place
+    };
+  }
+  function loadDelivery() {
+    delivery = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(K_DELIVERY) || '[]');
+      if (Array.isArray(saved)) {
+        saved.forEach((d) => {
+          if (d && d.row && d.k) delivery.push({ k: String(d.k), on: !!d.on, row: Object.assign(snapRow(d.row), d.row) });
+        });
+      }
+    } catch (e) { delivery = []; }
+  }
+  function saveDelivery() {
+    try { localStorage.setItem(K_DELIVERY, JSON.stringify(delivery.map((d) => ({ k: d.k, on: !!d.on, row: snapRow(d.row) })))); } catch (e) {}
+  }
+  function deliveryIndexOf(k) { return delivery.findIndex((d) => d.k === k); }
+  function deliveryHas(row) { return deliveryIndexOf(rowKey(row)) >= 0; }
+  function addDelivery(row) {
+    const k = rowKey(row);
+    if (deliveryIndexOf(k) >= 0) return false;
+    delivery.push({ k, on: true, row: snapRow(row) });
+    saveDelivery(); renderDelivery();
+    return true;
+  }
+  function removeDelivery(k) {
+    const i = deliveryIndexOf(k);
+    if (i < 0) return;
+    delivery.splice(i, 1);
+    saveDelivery(); renderDelivery();
+  }
+  function setDeliveryOn(k, on) {
+    const i = deliveryIndexOf(k);
+    if (i < 0) return;
+    delivery[i].on = !!on;
+    saveDelivery(); renderDelivery();
+  }
+  function clearDelivery() {
+    delivery = []; route = { active: false, items: [], i: 0 };
+    saveDelivery(); renderDelivery();
+  }
+
+  /** 정렬 기준: 코스 번호 오름차순 → 순로 번호 오름차순 (같으면 도로명·번지) */
+  function courseNoOf(r) { const n = parseInt(courseNum(r.course) || '0', 10); return isNaN(n) ? 0 : n; }
+  function byCourseSeq(a, b) {
+    const ca = courseNoOf(a), cb = courseNoOf(b);
+    if (ca !== cb) return ca - cb;
+    const sa = Number(a.seq) || 0, sb = Number(b.seq) || 0;
+    if (sa !== sb) return sa - sb;
+    const ra = String(a.road || ''); const rb = String(b.road || '');
+    if (ra !== rb) return ra.localeCompare(rb, 'ko');
+    return (Number(a.no_from) || 0) - (Number(b.no_from) || 0);
+  }
+  function checkedDelivery() { return delivery.filter((d) => d.on); }
+  function sortedCheckedRows() { return checkedDelivery().map((d) => d.row).sort(byCourseSeq); }
+
+  function fullAddress(r) { return `서울 구로구 ${r.road} ${r.no_from}`; }
+  function coordFor(r) {
+    const c = (window.__COORDS__ || {})[String(r.road) + '|' + r.no_from];
+    return Array.isArray(c) && c.length === 2 ? c : null;
+  }
+  /** 길안내 링크 — 좌표가 있으면 카카오내비 목적지 바로 설정, 없으면 카카오맵 주소 검색으로 넘긴다. */
+  function navTargets(r) {
+    const addr = fullAddress(r);
+    const enc = encodeURIComponent(addr);
+    const nameEnc = encodeURIComponent(`${addr}${r.place ? ' ' + r.place : ''}`.slice(0, 60));
+    const c = coordFor(r);
+    if (c) {
+      const lat = c[0], lng = c[1];
+      return {
+        lat, lng, addr,
+        native: `kakaonavi://navigate?name=${nameEnc}&x=${lng}&y=${lat}&coord_type=wgs84`,
+        map: `kakaomap://route?ep=${lat},${lng}&by=CAR`,
+        search: `kakaomap://search?q=${enc}`,
+        web: `https://map.kakao.com/link/to/${nameEnc},${lat},${lng}`,
+        webSearch: `https://map.kakao.com/link/search/${enc}`
+      };
+    }
+    return {
+      lat: null, lng: null, addr, native: '',
+      map: `kakaomap://search?q=${enc}`, search: `kakaomap://search?q=${enc}`,
+      web: `https://map.kakao.com/link/search/${enc}`, webSearch: `https://map.kakao.com/link/search/${enc}`
+    };
+  }
+  /** 지도 아이콘 → 카카오내비(없으면 카카오맵) 실행. 검증에서는 window.__PS_NO_NAV__ 로 링크만 기록한다. */
+  function openNav(r) {
+    const t = navTargets(r);
+    navLog.push(Object.assign({ key: rowKey(r), at: Date.now() }, t));
+    if (window.__PS_NO_NAV__) return t;
+    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!mobile) { window.open(t.web, '_blank'); return t; }
+    const go = (u) => { try { window.location.href = u; } catch (e) {} };
+    // ① 카카오내비 → ② 카카오맵 길찾기 → ③ 카카오맵 웹 (앞 단계가 안 열렸을 때만 다음으로)
+    go(t.native || t.map);
+    setTimeout(() => { if (!document.hidden) go(t.map); }, 1000);
+    setTimeout(() => { if (!document.hidden) go(t.web); }, 2200);
+    return t;
+  }
+
+  function routeBannerHtml() {
+    if (!route.active || !route.items.length) return '';
+    const n = route.items.length, i = route.i;
+    const r = route.items[i];
+    const last = i + 1 >= n;
+    return `<div class="routebar"><b>🧭 ${i + 1}/${n}</b> ${escapeHtml(fullAddress(r))}` +
+      `<button class="btn small primary" id="btnRouteNext">${last ? '✅ 길안내 마치기' : `다음 목적지 (${i + 2}/${n})`}</button>` +
+      `<button class="btn small" id="btnRouteStop">중단</button></div>`;
+  }
+
+  function deliveryRowHtml(d, order) {
+    const r = d.row;
+    return `<li class="drow${d.on ? ' on' : ''}" data-k="${escapeHtml(d.k)}">` +
+      `<label class="dchk"><input type="checkbox" data-on="${escapeHtml(d.k)}"${d.on ? ' checked' : ''} aria-label="길안내에 넣기"></label>` +
+      `<span class="ord"${order ? '' : ' data-off="1"'}>${order || '–'}</span>` +
+      `<span class="dtxt"><b>${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))}</b>` +
+      `<small>${escapeHtml(r.gu || '')} ${escapeHtml(r.course || '')} · ${escapeHtml(String(r.seq || ''))}번 순로 · ${escapeHtml(r.place || '')}` +
+      `${r.team ? ' · ' + escapeHtml(r.team) : ''}</small></span>` +
+      `<button class="mapbtn" data-nav="${escapeHtml(d.k)}" title="카카오내비 길안내" aria-label="${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))} 길안내">🗺️</button>` +
+      `<button class="delbtn" data-del="${escapeHtml(d.k)}" title="목록에서 빼기" aria-label="목록에서 빼기">✕</button></li>`;
+  }
+
+  function renderDelivery(tries) {
+    const box = $('#deliveryList');
+    const sum = $('#routeCount');
+    if (!box) return;
+    const checked = checkedDelivery();
+    const sorted = checked.slice().sort((a, b) => byCourseSeq(a.row, b.row));
+    const order = new Map(sorted.map((d, i) => [d.k, i + 1]));
+    const unchecked = delivery.filter((d) => !d.on);
+    box.innerHTML = sorted.concat(unchecked).map((d) => deliveryRowHtml(d, order.get(d.k))).join('');
+    const empty = $('#routeEmpty');
+    if (empty) empty.hidden = delivery.length > 0;
+    if (sum) sum.textContent = delivery.length ? `${delivery.length}건 · 선택 ${checked.length}건` : '';
+    const banner = $('#routeBanner');
+    if (banner) banner.innerHTML = routeBannerHtml();
+    const startBtn = $('#btnRouteStart');
+    if (startBtn) {
+      startBtn.disabled = checked.length < 1;
+      startBtn.textContent = checked.length > 1 ? `🧭 순서대로 안내 (${checked.length})` : '🧭 길안내';
+    }
+    const nextBtn = $('#btnRouteNext');
+    if (nextBtn) nextBtn.addEventListener('click', routeNext);
+    const stopBtn = $('#btnRouteStop');
+    if (stopBtn) stopBtn.addEventListener('click', routeStop);
+    const cardChk = $('#chkCardAdd');
+    if (cardChk && lastMatch) cardChk.checked = deliveryHas(lastMatch.row);
+  }
+
+  function updateCardActions(row) {
+    const nav = $('#btnNavCard');
+    if (nav) nav.disabled = !row;
+    const chk = $('#chkCardAdd');
+    if (chk) { chk.disabled = !row; chk.checked = row ? deliveryHas(row) : false; }
+  }
+
+  function routeAnnounceAndOpen() {
+    const r = route.items[route.i];
+    if (!r) return;
+    const n = route.items.length;
+    speak(`${route.i + 1}번, ${fullAddress(r)}`, { force: true });
+    setStatus(`🧭 ${route.i + 1}/${n} — ${escapeHtml(fullAddress(r))} 로 길안내를 엽니다`);
+    openNav(r);
+  }
+  function startRoute() {
+    const list = sortedCheckedRows();
+    if (!list.length) { setStatus('길안내할 주소를 먼저 선택해 주세요', 'err'); return []; }
+    route = { active: true, items: list, i: 0 };
+    renderDelivery();
+    routeAnnounceAndOpen();
+    return list;
+  }
+  function routeNext() {
+    if (!route.active) return;
+    if (route.i + 1 >= route.items.length) {
+      route = { active: false, items: [], i: 0 };
+      renderDelivery();
+      setStatus('길안내를 마쳤습니다 — 수고하셨습니다');
+      return;
+    }
+    route.i += 1;
+    renderDelivery();
+    routeAnnounceAndOpen();
+  }
+  function routeStop() {
+    route = { active: false, items: [], i: 0 };
+    renderDelivery();
+    setStatus('길안내를 중단했습니다');
+  }
+
+  function bindDelivery() {
+    const nav = $('#btnNavCard');
+    if (nav) nav.addEventListener('click', () => {
+      if (!lastMatch) { setStatus('아직 판독한 주소가 없습니다'); return; }
+      openNav(lastMatch.row);
+      setStatus(`🗺️ ${escapeHtml(fullAddress(lastMatch.row))} — 카카오내비로 길안내합니다`);
+    });
+    const chk = $('#chkCardAdd');
+    if (chk) chk.addEventListener('change', () => {
+      if (!lastMatch) { chk.checked = false; return; }
+      if (chk.checked) {
+        addDelivery(lastMatch.row);
+        setStatus('🗺️ 배달 목록에 담았습니다 — 2개 이상이면 코스·순로 순서로 안내합니다');
+      } else {
+        removeDelivery(rowKey(lastMatch.row));
+      }
+    });
+    const list = $('#deliveryList');
+    if (list) list.addEventListener('change', (e) => {
+      const k = e.target && e.target.dataset && e.target.dataset.on;
+      if (k) setDeliveryOn(k, e.target.checked);
+    });
+    if (list) list.addEventListener('click', (e) => {
+      const nb = e.target.closest ? e.target.closest('[data-nav]') : null;
+      if (nb) {
+        const i = deliveryIndexOf(nb.dataset.nav);
+        if (i >= 0) { openNav(delivery[i].row); setStatus(`🗺️ ${escapeHtml(fullAddress(delivery[i].row))} — 카카오내비로 길안내합니다`); }
+        return;
+      }
+      const db = e.target.closest ? e.target.closest('[data-del]') : null;
+      if (db) { removeDelivery(db.dataset.del); return; }
+      const rowEl = e.target.closest ? e.target.closest('.drow') : null;
+      if (rowEl && !e.target.matches('input,button')) {
+        const i = deliveryIndexOf(rowEl.dataset.k);
+        if (i >= 0) { const r = delivery[i].row; renderResult({ row: r, label: `${r.road} ${r.no_from}` }, { noBeep: false, forceVoice: true, address: `${r.road} ${r.no_from}` }); }
+      }
+    });
+    const start = $('#btnRouteStart');
+    if (start) start.addEventListener('click', startRoute);
+    const clr = $('#btnRouteClear');
+    if (clr) clr.addEventListener('click', () => { clearDelivery(); setStatus('배달 목록을 비웠습니다'); });
+    const all = $('#btnRouteAll');
+    if (all) all.addEventListener('click', () => {
+      const turnOn = checkedDelivery().length !== delivery.length;
+      delivery.forEach((d) => { d.on = turnOn; });
+      saveDelivery(); renderDelivery();
+    });
+    // 주소 검색 결과 목록 — 체크박스는 배달 목록 담기, 지도 아이콘은 길안내, 행을 누르면 그 주소로 안내
+    const sl = $('#searchList');
+    if (sl) sl.addEventListener('change', (e) => {
+      const k = e.target && e.target.dataset && e.target.dataset.son;
+      if (!k) return;
+      const r = searchRows.find((x) => rowKey(x) === k);
+      if (!r) return;
+      if (e.target.checked) addDelivery(r); else removeDelivery(k);
+    });
+    if (sl) sl.addEventListener('click', (e) => {
+      const nb = e.target.closest ? e.target.closest('[data-snav]') : null;
+      if (nb) {
+        const r = searchRows.find((x) => rowKey(x) === nb.dataset.snav);
+        if (r) { openNav(r); setStatus(`🗺️ ${escapeHtml(fullAddress(r))} — 카카오내비로 길안내합니다`); }
+        return;
+      }
+      const rowEl = e.target.closest ? e.target.closest('.srow') : null;
+      if (rowEl && !e.target.matches('input,button')) {
+        const r = searchRows.find((x) => rowKey(x) === rowEl.dataset.k);
+        if (r) renderResult({ row: r, label: `${r.road} ${r.no_from}` },
+          { address: `${r.road} ${r.no_from}`, forceVoice: true, scoreText: '목록에서 선택' });
+      }
+    });
+    loadDelivery();
+    renderDelivery();
   }
 
   // ── 이미지 캡처·전처리 ───────────────────────────────────
@@ -2456,7 +2727,7 @@
     team: ['팀', '팀명', '집배팀', '담당팀'],
     gu: ['집배구', '구', '집배구역'],
     course: ['코스', '코스명', '집배코스'],
-    name: ['담당자', '집배원', '성명', '이름', '담당', '담당(뒤3자리)', '담당(집배구 뒤 3자리)', '뒤3자리'],
+    name: ['담당자', '집배원', '성명', '이름', '담당', '담당(뒤3자리)', '담당(집배구 뒤 3자리)', '뒤3자리', '담당자명'],
     seq: ['순로', '순로번호'],
     place: ['배달지', '배달지명', '건물', '비고']
   };
@@ -2545,7 +2816,7 @@
   }
 
   function rowsToCsv(list) {
-    const head = ['도로명', '시작번호', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당(뒤3자리)', '순로', '배달지'];
+    const head = ['도로명', '시작번호', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당', '순로', '배달지'];
     const esc = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [head.join(',')];
     list.forEach((r) => lines.push([r.road, r.no_from, r.no_to, r.odd === 1 ? '홀' : r.odd === 2 ? '짝' : '',
@@ -2574,25 +2845,28 @@
     if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
     if (mode === 'person') {
       setStatus(sortTeam
-        ? `집배원별 구분 · ${escapeHtml(sortTeam)} 우편물을 담당 집배구(뒤 3자리)별로 안내합니다`
-        : '집배원별 구분 · 전체 팀 우편물을 팀·담당(뒤 3자리)으로 안내합니다');
+        ? `집배구별분류 · ${escapeHtml(sortTeam)} 우편물을 집배구(뒤 3자리)만 안내합니다`
+        : '집배구별분류 · 팀 + 집배구(뒤 3자리)를 함께 안내합니다 — 팀을 고르면 집배구만 안내합니다');
     } else if (mode === 'course' || mode === 'seq') {
       setStatus(myGuOn()
-        ? `내 집배구 ${escapeHtml(guLabel(myGu.code))} — 이 집배구는 ${mode === 'course' ? '코스' : '코스·순로'}만, 다른 집배구는 "타 집배구"로 안내합니다`
-        : (mode === 'course' ? '코스 투입용 — 팀 · 집배구 · 코스 · 담당(뒤 3자리)을 안내합니다' : '순로 구분용 — 집배구 · 코스 · 순로를 안내합니다'));
+        ? `내 집배구 ${escapeHtml(guLabel(myGu.code))} — 이 집배구는 ${mode === 'course' ? '코스 숫자만' : '순로 숫자만'}, 다른 집배구는 "타 집배구"로 안내합니다`
+        : (mode === 'course' ? '코스분류 — 집배구를 지정하면 코스 숫자만 안내합니다 (예: "1")' : '순로분류 — 집배구를 지정하면 순로 숫자만 안내합니다 (예: "1")'));
+    } else if (mode === 'team') {
+      setStatus('팀별분류 — 팀명만 안내합니다 (예: "개봉동팀")');
     }
   }
 
   function bindUI() {
     bindAdmin();
+    bindDelivery();
     $$('#modes .mode').forEach((b) => b.addEventListener('click', () => { setMode(b.dataset.mode); }));
     $('#sortTeam').addEventListener('change', (e) => {
       sortTeam = e.target.value;
       try { localStorage.setItem(K_TEAM, sortTeam); } catch (err) {}
       renderTeamNow();
       setStatus(sortTeam
-        ? `구분할 팀: ${escapeHtml(sortTeam)} — 이 팀 우편물을 담당(뒤 3자리)별로 안내합니다`
-        : '구분할 팀: 전체 팀 — 팀·담당(뒤 3자리)을 같이 안내합니다');
+        ? `구분할 팀: ${escapeHtml(sortTeam)} — 이 팀 우편물은 집배구(뒤 3자리)만 안내합니다`
+        : '구분할 팀: 전체 팀 — 팀 + 집배구를 같이 안내합니다');
       if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
     });
 
@@ -2774,21 +3048,73 @@
     $('#manualAddr').addEventListener('keydown', (e) => { if (e.key === 'Enter') runManual(); });
   }
 
+  // 주소 검색 결과 여러 건 — 각 행에 체크박스(배달 목록)와 지도 아이콘(길안내)이 붙는다.
+  let searchRows = [];
+  function listMatches(q, limit) {
+    limit = limit || 20;
+    const c = compactText(q);
+    if (!c) return [];
+    const cands = findCandidates(c);
+    const out = [];
+    const push = (r) => { if (r && out.indexOf(r) < 0) out.push(r); };
+    cands.forEach((cand) => {
+      const num = cand.num ? cand.num.main : null;
+      const same = cand.kind === 'road' ? rows.filter((r) => r.road === cand.name) : rows.filter((r) => r.dong === cand.name);
+      if (!same.length) return;
+      if (num) {
+        const inRange = same.filter((r) => num >= r.no_from && num <= r.no_to && parityOk(r, num));
+        if (inRange.length) { inRange.forEach(push); return; }
+        const gap = (r) => Math.min(Math.abs(num - r.no_from), Math.abs(num - r.no_to));
+        same.slice().sort((a, b) => gap(a) - gap(b)).slice(0, 5).forEach(push);
+      } else {
+        same.forEach(push);
+      }
+    });
+    if (!out.length) {
+      rows.forEach((r) => {
+        if (out.length >= limit) return;
+        if (compactText(r.road).includes(c) || compactText(r.place).includes(c)) push(r);
+      });
+    }
+    return out.sort(byCourseSeq).slice(0, limit);
+  }
+
+  function renderSearchList(list, q) {
+    const box = $('#searchList');
+    if (!box) return;
+    if (!list.length) {
+      box.innerHTML = `<li class="sempty">“${escapeHtml(q || '')}” 에 맞는 주소가 없습니다</li>`;
+      return;
+    }
+    box.innerHTML = list.map((r) => {
+      const k = rowKey(r);
+      const on = deliveryHas(r);
+      return `<li class="srow" data-k="${escapeHtml(k)}">` +
+        `<label class="dchk"><input type="checkbox" data-son="${escapeHtml(k)}"${on ? ' checked' : ''} aria-label="배달 목록에 담기"></label>` +
+        `<span class="dtxt"><b>${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))}` +
+        `${r.no_to && r.no_to !== r.no_from ? '~' + escapeHtml(String(r.no_to)) : ''}</b>` +
+        `<small>${escapeHtml(r.team)} · ${escapeHtml(r.gu)} ${escapeHtml(r.course)} · ${escapeHtml(String(r.seq))}번 · ${escapeHtml(r.place || '')}</small></span>` +
+        `<button class="mapbtn" data-snav="${escapeHtml(k)}" title="카카오내비 길안내" aria-label="${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))} 길안내">🗺️</button></li>`;
+    }).join('');
+  }
+
   function runManual() {
     const v = $('#manualAddr').value.trim();
     if (!v) { setStatus('주소를 입력해 주세요'); return; }
+    searchRows = listMatches(v, 20);
+    renderSearchList(searchRows, v);
     const cands = findCandidates(v);
     const zips = findZips(v);
     let best = null;
     cands.forEach((c) => { const s = scoreCandidate(c, zips); if (s && (!best || s.score > best.score)) best = s; });
     if (!best) {
       renderFail('입력한 주소를 주소표에서 찾지 못했습니다', v);
-      setStatus('주소표에 없는 주소입니다');
+      setStatus(searchRows.length ? `${searchRows.length}건을 찾았습니다 — 목록에서 골라 주세요` : '주소표에 없는 주소입니다');
       return;
     }
     el.raw.textContent = v;
     renderResult(best, { address: best.label, scoreText: `수동 검색 · ${best.type}` , forceVoice: true });
-    setStatus('수동 검색: ' + escapeHtml(best.label));
+    setStatus(`수동 검색: ${escapeHtml(best.label)}` + (searchRows.length > 1 ? ` · 비슷한 주소 ${searchRows.length}건` : ''));
   }
 
   // ── 주소·코스 관리 페이지 ────────────────────────────────
@@ -2856,7 +3182,7 @@
     const teams = uniq((r) => r.team);
     admOpts($('#admDong'), uniq((r) => r.dong).sort((a, b) => a.localeCompare(b, 'ko')), '① 동 전체');
     admOpts($('#admTeam'), teams, '② 팀 전체');
-    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '③ 담당(뒤 3자리) 전체');
+    admOpts($('#admName'), uniq((r) => r.name).sort((a, b) => a.localeCompare(b, 'ko')), '③ 담당 전체');
     admOpts($('#admGu'), uniq((r) => r.gu).sort(), '집배구 전체');
     admOpts($('#admCourse'), uniq((r) => r.course).sort((a, b) => (parseInt(a, 10) || 0) - (parseInt(b, 10) || 0)), '코스 전체');
     const dl = $('#teamList');
@@ -3106,7 +3432,7 @@
       return;
     }
     v.gu = guNow;
-    v.name = nameForGu(guNow, v.name);      // 담당은 집배구 뒤 3자리로 맞춘다(실명은 쓰지 않음)
+    v.name = nameForGu(guNow, v.name);      // 담당은 이름 그대로 — 비었을 때만 집배구 뒤 3자리
     if (v.no_to < v.no_from) { const t = v.no_from; v.no_from = v.no_to; v.no_to = t; }
     const list = rows.map((r) => Object.assign({}, r));
     if (adm.editIndex >= 0 && adm.editIndex < list.length) list[adm.editIndex] = v;
@@ -3227,10 +3553,10 @@
     $('#admModalClose').addEventListener('click', closeEditor);
     $('#admCancel').addEventListener('click', closeEditor);
     $('#admSave').addEventListener('click', saveEditor);
-    // 집배구를 고치면 담당(뒤 3자리)도 함께 바뀐 것을 바로 보여 준다
+    // 집배구를 고쳐도 담당 이름은 건드리지 않는다 (v1.0.6 — 담당은 이름 그대로)
     const syncNameFromGu = () => {
       const guNow = guCode($('#fTeam').value.trim(), $('#fGu').value.trim());
-      if (isGuCode(guNow)) $('#fName').value = guNow.slice(2);
+      if (isGuCode(guNow) && !$('#fName').value.trim()) $('#fName').value = guNow.slice(2);
     };
     $('#fGu').addEventListener('input', syncNameFromGu);
     $('#fGu').addEventListener('change', syncNameFromGu);
@@ -3709,6 +4035,18 @@
       if (lastMatch) renderResult(lastMatch, Object.assign({}, lastExtra, { noBeep: true, forceVoice: true }));
       return sortTeam;
     },
+    // ── 길안내·배달 목록 검증 훅 ─────────────────────────────
+    courseNum, fullAddress, coordFor, navTargets, openNav,
+    navs: () => navLog.slice(),
+    delivery: () => delivery.map((d) => ({ k: d.k, on: !!d.on, row: Object.assign({}, d.row) })),
+    addDelivery: (row) => addDelivery(row),
+    removeDelivery, setDeliveryOn, clearDelivery: () => { clearDelivery(); return []; },
+    sortedChecked: () => sortedCheckedRows().map((r) => ({ road: r.road, no: r.no_from, course: r.course, seq: r.seq })),
+    startRoute: () => startRoute().map((r) => `${r.road} ${r.no_from}`),
+    routeNext, routeStop,
+    route: () => ({ active: route.active, i: route.i, n: route.items.length, now: route.active ? fullAddress(route.items[route.i]) : '' }),
+    listMatches: (q, n) => listMatches(q, n).map((r) => ({ road: r.road, no: r.no_from, gu: r.gu, course: r.course, seq: r.seq })),
+    searchList: () => ($('#searchList') ? $('#searchList').children.length : 0),
     scans: 0,
     lastTimings: null,
     lastPath: '',

@@ -46,7 +46,7 @@ h1,h2,h3,p{margin:0}
 .mode[aria-pressed="true"] .mtitle{color:var(--navy)}
 .mode[aria-pressed="true"] .mnum{color:var(--navy2)}
 
-/* team selector (집배원별 구분) */
+/* team selector (집배구별분류) */
 .picker{display:none;margin:8px 12px 0;background:#fff;border:1.5px solid #caddf0;border-radius:12px;padding:10px 12px}
 .picker.on{display:block}
 .picker label{display:block;font-size:12px;font-weight:800;color:var(--navy);margin-bottom:6px}
@@ -193,6 +193,7 @@ details.sec[open]>summary:after{content:"▴"}
 .seg button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .hint{padding:8px 14px 12px; font-size:12px; color:var(--ink3); line-height:1.5}
 .hint b{color:var(--ink2)}
+.sec summary .cnt{font-size:11.5px;font-weight:800;color:var(--navy2);margin-left:auto;margin-right:8px}
 .searchbox{display:flex;gap:7px;padding:10px 14px}
 .searchbox input{flex:1;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fbfdff;font-size:14px}
 .searchbox button{flex:0 0 auto;padding:0 16px;border-radius:9px;border:0;background:var(--navy);color:#fff;font-weight:800;cursor:pointer}
@@ -207,6 +208,41 @@ pre#rawText{margin:0;padding:10px 14px 14px;font-size:12px;line-height:1.5;color
 .log .t{color:var(--ink3);flex:0 0 42px;font-variant-numeric:tabular-nums}
 .foot{margin:16px 16px 0;font-size:11.5px;color:var(--ink3);line-height:1.6;text-align:center}
 .foot b{color:var(--ink2)}
+
+/* ── 판독 카드 위 길안내·배달 목록 버튼 ─────────── */
+.cardact{display:flex;gap:7px;align-items:center;margin-top:9px;padding-top:8px;border-top:1px dashed #e7eef6}
+.cardact .mapbtn{flex:1;justify-content:center}
+.mapbtn{border:1.5px solid #caddf0;background:#f2f7fc;color:#0d4b86;border-radius:9px;
+  padding:6px 9px;font-size:13px;font-weight:800;line-height:1.1;cursor:pointer;min-width:34px;min-height:32px}
+.mapbtn:active{background:#e3eefb}
+.mapbtn[disabled]{opacity:.45}
+.addchk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:var(--ink2);
+  border:1.5px solid var(--line);border-radius:9px;padding:6px 10px;background:#fff;min-height:32px;cursor:pointer}
+.addchk input{width:18px;height:18px;accent-color:#0d3b66}
+/* ── 배달 목록(길안내) ─────────────────── */
+.routetools{display:flex;gap:6px;padding:8px 12px 4px}
+.routetools .btn{flex:1;padding:9px 4px;font-size:12.5px;white-space:nowrap;letter-spacing:-.3px}
+#routeBanner .routebar{margin:8px 12px 0;background:var(--green-soft);border:1.5px solid #9fd6bb;border-radius:11px;
+  padding:9px 11px;font-size:13px;font-weight:700;color:#0f5f3c;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#routeBanner .routebar b{font-size:14px}
+#routeBanner .routebar .btn{flex:0 0 auto}
+dlist{list-style:none;margin:0;padding:0 10px 10px}
+.dlist .drow,.dlist .srow{display:flex;align-items:center;gap:7px;padding:8px 2px;border-bottom:1px solid #eef2f7}
+.dlist .drow:last-child,.dlist .srow:last-child{border-bottom:0}
+.dlist .drow.on{background:#f6fbf8}
+.dlist .ord{flex:0 0 26px;height:26px;border-radius:50%;background:#eef3f9;color:var(--ink3);
+  display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:900}
+.dlist .drow.on .ord{background:var(--navy);color:#fff}
+.dlist .ord[data-off="1"]{background:transparent;border:1.5px dashed #d7e0ea;color:#b6c2ce}
+.dlist .dchk{flex:0 0 auto;display:flex;align-items:center}
+.dlist .dchk input{width:20px;height:20px;accent-color:#0d3b66}
+.dlist .dtxt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.dlist .dtxt b{font-size:13.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlist .dtxt small{font-size:11.5px;color:var(--ink3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlist .delbtn{flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink3);
+  border-radius:8px;width:30px;height:32px;font-size:12px;cursor:pointer}
+.dlist.slim{padding:0 12px 6px;max-height:300px;overflow:auto}
+.dlist .sempty{padding:8px 2px;font-size:12.5px;color:var(--ink3)}
 
 /* 관리 버튼 · 관리 페이지 */
 .adminbtn{margin-top:8px;width:100%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.13);
@@ -434,23 +470,23 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <div class="modes" id="modes" role="group" aria-label="음성 안내 모드">
   <button class="mode" data-mode="team" aria-pressed="true">
     <span class="mnum">MODE 1</span>
-    <span class="mtitle">팀 구분용</span>
+    <span class="mtitle">팀별분류</span>
     <span class="mdesc">팀명만 — "개봉동팀"</span>
   </button>
   <button class="mode" data-mode="person" aria-pressed="false">
     <span class="mnum">MODE 2</span>
-    <span class="mtitle">집배원별 구분</span>
-    <span class="mdesc">담당 집배구 뒤 3자리만 — "001"</span>
+    <span class="mtitle">집배구별분류</span>
+    <span class="mdesc">팀 미선택 "팀 001" · 팀 선택 "001"</span>
   </button>
   <button class="mode" data-mode="course" aria-pressed="false">
     <span class="mnum">MODE 3</span>
-    <span class="mtitle">코스 투입용</span>
-    <span class="mdesc">내 집배구 코스만 — "1코스"</span>
+    <span class="mtitle">코스분류</span>
+    <span class="mdesc">집배구 빼고 코스 숫자만 — "1"</span>
   </button>
   <button class="mode" data-mode="seq" aria-pressed="false">
     <span class="mnum">MODE 4</span>
-    <span class="mtitle">순로 구분용</span>
-    <span class="mdesc">코스·순로만 — "1코스 4번"</span>
+    <span class="mtitle">순로분류</span>
+    <span class="mdesc">집배구·코스 빼고 순로 숫자만 — "1"</span>
   </button>
 </div>
 
@@ -461,7 +497,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 </div>
 
 <div class="picker" id="guBox">
-  <label for="myGuSel">내 집배구 지정 — 5자리 번호 (코스 투입용 · 순로 구분용)</label>
+  <label for="myGuSel">내 집배구 지정 — 5자리 번호 (코스분류 · 순로분류)</label>
   <div class="gurow">
     <select id="myGuSel" aria-label="내 집배구 5자리 번호"></select>
     <input id="myGuInput" type="text" inputmode="numeric" maxlength="5" placeholder="11001"
@@ -501,6 +537,10 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <div class="bigtag" id="bigTag"></div>
   <div class="bigmain" id="bigMain">아직 판독한 주소가 없습니다</div>
   <div class="bigsub" id="bigSub"></div>
+  <div class="cardact">
+    <button class="mapbtn wide" id="btnNavCard" type="button" disabled title="카카오내비로 길안내">🗺️ 길안내</button>
+    <label class="addchk"><input type="checkbox" id="chkCardAdd" disabled> <span>배달 목록</span></label>
+  </div>
 </div>
 
 <div class="againrow"><button class="btn small" id="btnAgain2">🔊 다시 듣기</button></div>
@@ -511,7 +551,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <div class="row"><div class="k">집배구·코스</div><div class="v" id="dCourse">—</div></div>
   <div class="row"><div class="k">순로</div><div class="v" id="dSeq">—</div></div>
   <div class="row"><div class="k">우편번호</div><div class="v" id="dZip">—</div></div>
-  <div class="row"><div class="k">담당(집배구 뒤 3자리)</div><div class="v" id="dName">—</div></div>
+  <div class="row"><div class="k">담당</div><div class="v" id="dName">—</div></div>
   <div class="row"><div class="k">배달지</div><div class="v" id="dPlace">—</div></div>
   <div class="row"><div class="k">인식</div><div class="v" id="dScore">—</div></div>
 </div>
@@ -538,8 +578,8 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
   <div class="lbl">샘플 봉투로 체험 (카메라 권한 없이도 동작)</div>
   <div class="sampleRow">
     <button class="sample" data-sample="1"><img src="data/sample-1.png" alt="개봉동 샘플 봉투"><b>개봉로 45</b></button>
-    <button class="sample" data-sample="2"><img src="data/sample-2.png" alt="시흥동 샘플 봉투"><b>시흥대로 117</b></button>
-    <button class="sample" data-sample="3"><img src="data/sample-3.png" alt="가산동 샘플 봉투"><b>디지털로 154</b></button>
+    <button class="sample" data-sample="2"><img src="data/sample-2.png" alt="개봉동 샘플 봉투"><b>경서로 3</b></button>
+    <button class="sample" data-sample="3"><img src="data/sample-3.png" alt="개봉동 샘플 봉투"><b>남부순환로 946</b></button>
   </div>
 </div>
 
@@ -552,7 +592,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     <button class="btn primary micbtn" id="btnMic">🎤 말하기 (탭해서 시작)</button>
     <div class="vstat" id="voiceStat">주소를 말하면 바로 판독합니다. 예) “개봉로 사십오”</div>
     <div class="vheard" id="voiceHeard"></div>
-    <div class="vex">예) <b>개봉로 사십오</b> · <b>디지털로 백오십사</b> · <b>우편번호 08348 시흥대로 백십칠</b></div>
+    <div class="vex">예) <b>개봉로 사십오</b> · <b>경서로 삼</b> · <b>우편번호 08348 개봉로 사십오</b></div>
     <div class="vfallback" id="voiceFallbackBox">
       <input id="voiceFallback" type="text" placeholder="음성 대신 여기에 주소를 입력해도 됩니다">
       <button class="btn small" id="voiceRun">판독</button>
@@ -563,12 +603,12 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 <!-- ③ 텍스트 입력 -->
 <div class="ipanel" id="inText" hidden>
   <div class="vbox">
-    <input id="textAddr" type="text" placeholder="예) 개봉로 45 · 시흥대로 117 · 우편번호 08348" autocomplete="off">
+    <input id="textAddr" type="text" placeholder="예) 개봉로 45 · 경서로 3 · 우편번호 08348" autocomplete="off">
     <button class="btn primary" id="textRun">⌨️ 입력한 주소로 판독</button>
     <div class="tex">
       <button class="texbtn" data-addr="개봉로 45">개봉로 45</button>
-      <button class="texbtn" data-addr="시흥대로 117">시흥대로 117</button>
-      <button class="texbtn" data-addr="디지털로 154">디지털로 154</button>
+      <button class="texbtn" data-addr="경서로 3">경서로 3</button>
+      <button class="texbtn" data-addr="남부순환로 946">남부순환로 946</button>
       <button class="texbtn" data-addr="우편번호 08348">우편번호 08348</button>
     </div>
     <div class="vex">번호 앞에 우편번호 5자리를 넣으면 그 구역을 우선해 찾습니다.</div>
@@ -620,16 +660,36 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     </div>
     <input type="file" id="csvInput" accept=".csv,.txt,.tsv,text/csv" hidden>
     <div class="searchbox">
-      <input id="manualAddr" type="text" placeholder="예) 개봉로 45  (수동 검색 테스트)">
+      <input id="manualAddr" type="text" placeholder="예) 개봉로 45  (주소 검색)">
       <button id="btnManual">검색</button>
     </div>
+    <ul class="dlist slim" id="searchList"></ul>
     <div class="hint">
       <b>CSV 형식</b> — 첫 줄은 머리글이어야 합니다.<br>
       필수: <b>팀</b>, <b>도로명</b>(또는 도로명 주소 전체)<br>
-      선택: 시작번호·끝번호·홀짝, 동, <b>우편번호</b>, 집배구, 코스, 담당(집배구 뒤 3자리), 순로, 배달지<br>
+      선택: 시작번호·끝번호·홀짝, 동, <b>우편번호</b>, 집배구, 코스, 담당, 순로, 배달지<br>
       · <b>주소</b> 열에 "서울특별시 구로구 개봉로 45"처럼 전체 주소를 넣어도 도로명·번호를 자동으로 나눕니다.<br>
       · 불러온 주소표는 <b>내 수정분</b>으로 잡히고, 관리 페이지의 <b>[☁️ 전체 사용자에게 반영(저장)]</b>을 눌러야 모든 사용자에게 적용됩니다.
     </div>
+  </div>
+</details>
+
+<!-- 🗺️ 배달 목록 · 길안내 -->
+<details class="sec" id="secRoute">
+  <summary>🗺️ 배달 목록 · 순서대로 길안내 <span class="cnt" id="routeCount"></span></summary>
+  <div class="secbody">
+    <div class="hint" style="padding-top:10px">
+      판독 결과나 주소 검색 목록의 <b>체크박스</b>로 담고, <b>🗺️</b>를 누르면 카카오내비로 목적지를 잡습니다.
+      2개 이상 고르면 <b>코스 번호 → 순로 번호</b> 순서로 번호를 매겨 차례로 안내합니다.
+    </div>
+    <div id="routeBanner"></div>
+    <div class="routetools">
+      <button class="btn small primary" id="btnRouteStart" disabled>🧭 길안내</button>
+      <button class="btn small" id="btnRouteAll">모두 선택/해제</button>
+      <button class="btn small" id="btnRouteClear">비우기</button>
+    </div>
+    <ul class="dlist" id="deliveryList"></ul>
+    <div class="dempty" id="routeEmpty">아직 담은 주소가 없습니다 — 봉투를 판독하거나 아래에서 주소를 검색해 담아 주세요.</div>
   </div>
 </details>
 
@@ -647,9 +707,9 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 
 <div class="foot">
   🔒 우편물 사진·주소·인식 글자는 <b>외부 서버·AI API로 전송되지 않습니다.</b> 판독은 이 브라우저 안(WebAssembly)에서만 실행됩니다.<br>
-  ☁️ 관리자가 수정한 <b>배분표(도로명·구간→팀·집배구·코스·담당(집배구 뒤 3자리)·순로, 개인정보 없음)</b>만 모두에게 같이 적용됩니다.<br>
-  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시, 구로구·금천구 전체)</b> 기반이고, 팀·집배구·코스·담당은 <b>시연 초기값</b>입니다. 실제 배분은 <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호)에서 고쳐 주세요. 집배원 실명은 앱에 넣지 않습니다 — 담당은 <b>집배구 5자리 뒤 3자리(001~004)</b>로만 표시합니다.<br>
-  <span id="appVer">📮 v1.0.5 — 집배원명 대신 <b>집배구 뒤 3자리</b>를 쓰고, 음성으로는 <b>집배구 뒤 3자리만</b> 읽습니다.</span>
+  ☁️ 관리자가 수정한 <b>배분표(도로명·구간→팀·집배구·코스·담당·순로)</b>만 모두에게 같이 적용됩니다.<br>
+  주소·우편번호는 <b>우정사업본부 우편번호 DB(2026-11-09 고시)</b> 기반이고, <b>지금은 개봉동 자료만</b> 들어 있습니다(1,050건 · 담당 전부 정석호). 나머지 동은 <b>⚙️ 주소·코스 관리</b>의 <b>📥 CSV 불러오기</b>로 집배구별 자료를 수합해 올리면 됩니다.<br>
+  <span id="appVer">📮 v1.0.6 — 4가지 분류 모드(팀별·집배구별·코스·순로) · 카카오내비 길안내 · 개봉동 자료만</span>
 </div>
 
 </div><!-- /readerView -->
@@ -677,18 +737,18 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
     <button class="btn small" id="admLock" title="관리 페이지 잠그기">🔒 잠금</button>
   </div>
   <div class="adm-filters">
-    <div class="adm-flabel">① 동별 · ② 팀별 · ③ 담당(집배구 뒤 3자리)별 — 골라서 바로 불러옵니다</div>
+    <div class="adm-flabel">① 동별 · ② 팀별 · ③ 담당별 — 골라서 바로 불러옵니다</div>
     <div class="adm-frow">
       <select id="admDong"><option value="">① 동 전체</option></select>
       <select id="admTeam"><option value="">② 팀 전체</option></select>
-      <select id="admName"><option value="">③ 담당(뒤 3자리) 전체</option></select>
+      <select id="admName"><option value="">③ 담당 전체</option></select>
     </div>
     <div class="adm-frow">
       <select id="admGu"><option value="">집배구 전체</option></select>
       <select id="admCourse"><option value="">코스 전체</option></select>
       <input id="admZip" inputmode="numeric" maxlength="5" placeholder="우편번호 5자리">
     </div>
-    <input id="admQ" type="search" placeholder="도로명 · 동 · 배달지 · 담당(뒤 3자리) 검색">
+    <input id="admQ" type="search" placeholder="도로명 · 동 · 배달지 · 담당 검색">
     <div class="adm-frow">
       <button class="btn small" id="admResetFilter">필터 지우기</button>
       <button class="btn small" id="admSync">🔄 최신 배분표 동기화</button>
@@ -753,7 +813,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
         <label>코스<input id="fCourse" placeholder="1코스"></label>
       </div>
       <div class="mrow2">
-        <label>담당(집배구 뒤 3자리)<input id="fName" inputmode="numeric" maxlength="3" placeholder="001 (집배구를 고치면 함께 바뀝니다)"></label>
+        <label>담당<input id="fName" maxlength="20" placeholder="정석호"></label>
         <label>순로<input id="fSeq" type="number" inputmode="numeric"></label>
       </div>
       <div class="mnote" id="admModalNote"></div>
@@ -777,7 +837,7 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
         <label>집배구<input id="bGu" inputmode="numeric" placeholder="11001 (비우면 그대로)"></label>
         <label>코스<input id="bCourse" placeholder="비우면 그대로"></label>
       </div>
-      <label>담당(집배구 뒤 3자리)<input id="bName" inputmode="numeric" maxlength="3" placeholder="001 (비우면 그대로)"></label>
+        <label>담당 <input id="bName" maxlength="20" placeholder="예: 정석호 (비우면 그대로)"></label>
     </div>
     <div class="modal-foot">
       <button class="btn small" id="bulkCancel">취소</button>
@@ -788,7 +848,8 @@ body.manual-open #readerView,body.manual-open .hdr{display:none}
 
 <script src="vendor/tesseract.min.js"></script>
 <script src="data/sample-data.js"></script>
+<script src="data/coords.js"></script>
 <script src="data/manual.js"></script>
-<script src="app.js?v=20261201g"></script>
+<script src="app.js?v=20261201h"></script>
 </body>
 </html>
