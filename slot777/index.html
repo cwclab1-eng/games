@@ -749,6 +749,9 @@ window.SlotGame = (function () {
     var r = load();
     G = r.state;
     G.recovered = r.recovered;
+    G.state = 'IDLE';          /* 첫 실행에서도 바로 SPIN 이 먹도록 */
+    G.pending = null;
+    G.cur = null;
     rolloverDaily();
     if (!G.started) { G.started = nowFn(); }
     save();
@@ -1607,7 +1610,11 @@ window.SlotBest = (function () {
   var session = { start: 0, spins: 0, lastRemind: 0 };
   var galTier = 1, dblLock = false, wheelBusy = false;
   var nick = '';
-  try { if (/[?&]test=1/.test(location.search)) window.__SLOT_TEST__ = true; } catch (e) {}
+  /* 테스트 훅은 이 기기(로컬·파일)에서만 — 공개 주소에서는 ?test=1 로도 열리지 않는다 */
+  try {
+    var localHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
+    if (localHost && /[?&]test=1/.test(location.search)) window.__SLOT_TEST__ = true;
+  } catch (e) {}
 
   var SYM = {
     S7: { t: '777', c: 's7' }, DI: { t: '◆', c: 'di' }, BE: { t: '🔔', c: 'bell' },
