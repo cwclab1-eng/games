@@ -434,7 +434,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="c8e968df";
+const MF_VERSION="8fa447ab";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 ===== */
 (function () {
@@ -2503,7 +2503,8 @@ const MF_VERSION="c8e968df";
   }
 
   function drawCloseup(ctx, m, victim, part, p) {
-    const img = MF.art.get(victim.data.art.hurt) || MF.art.get(victim.data.art.idle);
+    const dmgKey = victim.data.gallery[part];
+    const img = (dmgKey && MF.art.get(dmgKey)) || MF.art.get(victim.data.art.hurt) || MF.art.get(victim.data.art.idle);
     const panelW = 340, panelH = 236;
     const px = W / 2 - panelW / 2, py = 74;
     const appear = p > 0.85 ? (1 - p) / 0.15 : (p < 0.12 ? p / 0.12 : 1);
@@ -2514,11 +2515,14 @@ const MF_VERSION="c8e968df";
 
     rr(ctx, px, py, panelW, panelH, 14);
     ctx.save(); ctx.clip();
-    ctx.fillStyle = 'rgba(16,8,24,.97)'; ctx.fillRect(px, py, panelW, panelH);
+    ctx.fillStyle = 'rgba(16,8,24,.985)'; ctx.fillRect(px, py, panelW, panelH);
+    const glow = ctx.createRadialGradient(W / 2, py + panelH * .55, 10, W / 2, py + panelH * .55, panelW * .62);
+    glow.addColorStop(0, 'rgba(255,180,120,.18)'); glow.addColorStop(1, 'rgba(255,180,120,0)');
+    ctx.fillStyle = glow; ctx.fillRect(px, py, panelW, panelH);
     if (img) {
       const partY = MF.partY[part] || [120, 240];
-      const cy = (partY[0] + partY[1]) / 2;
-      const s = 1.5;
+      const cy = (partY[0] + partY[1]) / 2 + (part === 'top' ? 30 : 0);
+      const s = 1.35;
       const h = 300 * s;
       const w = h * (img.width / img.height);
       const baseY = py + panelH / 2 + cy * s - 6;
