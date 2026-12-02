@@ -1,5 +1,5 @@
 /* 매치 3 서비스 워커: 화면 이동은 네트워크 우선, 그림·소리는 캐시 우선 */
-var CACHE = 'match3-4c136433';
+var CACHE = 'match3-6fdb40a3';
 var CORE = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', function(e){
