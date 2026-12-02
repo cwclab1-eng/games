@@ -4425,26 +4425,31 @@
     }
     /* 그을린 상처 — 부서진 자리에는 새카만 자국이 남는다 */
     if (reveal > 0.5) {
-      var scars = [[0.30, 0.30], [0.68, 0.52]];
+      var scars = [[0.30, 0.32], [0.70, 0.54]];
       for (var sc2 = 0; sc2 < scars.length; sc2++) {
         var sxs = bx + scars[sc2][0] * w;
         var sys = yb + scars[sc2][1] * (by + h - yb);
-        var rad = Math.min(w, h) * 0.11;
+        var rad = Math.min(w, h) * 0.075;
         c.beginPath();
-        for (var pk = 0; pk <= 9; pk++) {
-          var ang = pk / 9 * Math.PI * 2;
+        for (var pk = 0; pk <= 11; pk++) {
+          var ang = pk / 11 * Math.PI * 2;
           var rr = rad * (0.55 + 0.75 * Math.abs(Math.sin(pk * 3.7 + sc2)));
           var px2 = sxs + Math.cos(ang) * rr, py2 = sys + Math.sin(ang) * rr * 1.35;
           if (pk === 0) c.moveTo(px2, py2); else c.lineTo(px2, py2);
         }
         c.closePath();
-        c.fillStyle = 'rgba(8,4,2,' + (0.70 * reveal).toFixed(3) + ')';
+        c.fillStyle = 'rgba(4,3,3,' + (0.86 * reveal).toFixed(3) + ')';
         c.fill();
-        c.strokeStyle = 'rgba(255,140,60,' + (0.45 * reveal).toFixed(3) + ')';
-        c.lineWidth = 1.2;
-        c.shadowColor = 'rgba(255,110,30,.9)';
-        c.shadowBlur = 7;
+        c.strokeStyle = 'rgba(255,126,44,' + (0.55 * reveal).toFixed(3) + ')';
+        c.lineWidth = 1.0;
+        c.shadowColor = 'rgba(255,110,30,.95)';
+        c.shadowBlur = 10;
         c.stroke();
+        for (var ek = 0; ek < 6; ek++) {
+          var ea = ek * 1.9 + sc2, er = rad * (0.15 + 0.55 * ((ek * 7) % 5) / 5);
+          c.fillStyle = 'rgba(255,150,60,' + (0.5 * reveal).toFixed(3) + ')';
+          c.beginPath(); c.arc(sxs + Math.cos(ea) * er, sys + Math.sin(ea) * er, 0.9, 0, Math.PI * 2); c.fill();
+        }
       }
       c.shadowBlur = 0;
     }
