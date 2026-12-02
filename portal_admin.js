@@ -50,7 +50,8 @@
     { id: 'match3-swap', name: 'Match3 스왑형', icon: '💠', bg: 'cbg' },
     { id: 'jigsaw', name: '한판 직소', icon: '🧩', bg: 'body' },
     { id: 'ladder', name: '한판 사다리', icon: '🪜', bg: 'body' },
-    { id: 'letter', name: '한판 편지지', icon: '💌', bg: 'portal' }
+    { id: 'letter', name: '한판 편지지', icon: '💌', bg: 'portal' },
+    { id: 'fighter', name: '한판 파이터', icon: '🥊', bg: 'cbg' }
   ];
   var GAME = {};
   GAMES.forEach(function (g) { GAME[g.id] = g; });
