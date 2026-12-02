@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>한판 1945 — 한국 상공 20 스테이지 슈팅</title>
-<meta name="description" content="한판 1945 — 경복궁부터 독도까지 한국 유명 관광지 20 스테이지를 나는 세로 종스크롤 슈팅. 부위별 점수를 깎아 파츠를 파괴하는 미소녀 보스 9명, 1인 출격과 온라인 2인 협동, 기체 5종, 보스창(도감).">
+<meta name="description" content="한판 1945 — 경복궁부터 독도까지 한국 유명 관광지 20 스테이지를 나는 세로 종스크롤 슈팅. 부위별 점수를 깎아 파츠를 파괴하는 미소녀 보스 20명(스테이지마다 다른 보스), 1인 출격과 온라인 2인 협동, 기체 5종, 보스창(도감).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%E2%9C%88%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -353,10 +353,10 @@
       </div>
 
       <div class="tipbox">
-        <b>경복궁 → 남산 → 한강 → … → 독도</b>까지 20개 관광지 상공을 날며 <b>미소녀 보스</b>와 싸웁니다.
+        <b>경복궁 → 남산 → 한강 → … → 독도</b>까지 20개 관광지 상공을 날며 <b>스테이지마다 다른 미소녀 보스</b> 20명과 싸웁니다.
         보스는 <b>신발 → 장갑 → 하의 → 상의</b> 순서로, 지금 노리는 부위가 화면 가득 크게 확대됩니다.
-        확대된 부위의 점수가 0이 되면 그 부위가 파괴되고 다음 부위로 넘어가며, 네 부위를 모두 파괴하면
-        전신이 드러나고 코어가 열립니다. 코어를 맞히면 격파 — 격파한 보스는 <b>보스창</b>에 기록됩니다.
+        맞을수록 그 부위가 조금씩 부서져 파괴된 모습이 드러나고, 부위가 완파되면 <b>2초 동안</b> 부서진 모습을 크게 보여 준 뒤
+        다음 부위로 넘어갑니다. 네 부위를 모두 파괴하면 전신이 드러나고 코어가 열립니다. 코어를 맞히면 격파 — 격파한 보스는 <b>보스창</b>에 기록됩니다.
         5·10·15·20 스테이지는 <b>초대형 보스</b>. 친구와는 <b>방 코드</b> 하나로 같은 하늘에서 함께 싸웁니다.
       </div>
 
@@ -481,23 +481,23 @@
   var STAGES = [
     { n: 1,  name: '경복궁',        area: '서울 종로',   emoji: '🏯', boss: '수문장 세라',       char: 'sera',   super: false, bossKind: 'fan',    tone: '#ffd166' },
     { n: 2,  name: '남산서울타워',  area: '서울 용산',   emoji: '🗼', boss: '타워 커맨더 소라',  char: 'sora',   super: false, bossKind: 'aimed',  tone: '#8ee6ff' },
-    { n: 3,  name: '한강 여의도',   area: '서울 영등포', emoji: '🌉', boss: '수상 드론 소라',    char: 'sora',   super: false, bossKind: 'spiral', tone: '#67d6ff' },
-    { n: 4,  name: '인천대교',      area: '인천 연수',   emoji: '🌁', boss: '대교 파수꾼 소라',  char: 'sora',   super: false, bossKind: 'ring',   tone: '#a9c6ff' },
+    { n: 3,  name: '한강 여의도',   area: '서울 영등포', emoji: '🌉', boss: '한강 드론라이더 미나', char: 'mina', super: false, bossKind: 'spiral', tone: '#67d6ff' },
+    { n: 4,  name: '인천대교',      area: '인천 연수',   emoji: '🌁', boss: '인천대교 파수꾼 유리', char: 'yuri', super: false, bossKind: 'ring',   tone: '#a9c6ff' },
     { n: 5,  name: '경포대',        area: '강원 강릉',   emoji: '🏖️', boss: '해룡 여왕 마리나',  char: 'marina', super: true,  bossKind: 'sweep',  tone: '#5ce1c4' },
     { n: 6,  name: '설악산 울산바위', area: '강원 속초', emoji: '⛰️', boss: '대나무 수호자 채',  char: 'chae',   super: false, bossKind: 'aimed',  tone: '#c9d4e6' },
-    { n: 7,  name: '남이섬',        area: '강원 춘천',   emoji: '🌲', boss: '섬의 수호자 채',    char: 'chae',   super: false, bossKind: 'fan',    tone: '#7fe08a' },
-    { n: 8,  name: '도담삼봉',      area: '충북 단양',   emoji: '🪨', boss: '삼봉 수호자 채',    char: 'chae',   super: false, bossKind: 'ring',   tone: '#8fd3a8' },
+    { n: 7,  name: '남이섬',        area: '강원 춘천',   emoji: '🌲', boss: '남이섬 궁수 하늘',  char: 'haneul', super: false, bossKind: 'fan',    tone: '#7fe08a' },
+    { n: 8,  name: '도담삼봉',      area: '충북 단양',   emoji: '🪨', boss: '도담삼봉 뱃사공 아린', char: 'arin', super: false, bossKind: 'ring',   tone: '#8fd3a8' },
     { n: 9,  name: '하회마을',      area: '경북 안동',   emoji: '🏘️', boss: '한옥 검희 린',      char: 'rin',    super: false, bossKind: 'spiral', tone: '#ffb86b' },
     { n: 10, name: '불국사',        area: '경북 경주',   emoji: '⛩️', boss: '석가탑 수호녀 설',  char: 'seol',   super: true,  bossKind: 'sweep',  tone: '#e8d7a8' },
     { n: 11, name: '호미곶',        area: '경북 포항',   emoji: '🌅', boss: '새벽의 와이번 유나', char: 'yuna',  super: false, bossKind: 'fan',    tone: '#ff9f7a' },
-    { n: 12, name: '광안대교',      area: '부산 수영',   emoji: '🌃', boss: '광안 와이번 유나',  char: 'yuna',   super: false, bossKind: 'spiral', tone: '#ff7ad1' },
-    { n: 13, name: '해운대',        area: '부산 해운대', emoji: '🏝️', boss: '해운대 와이번 유나', char: 'yuna',  super: false, bossKind: 'aimed',  tone: '#62e6ff' },
-    { n: 14, name: '거가대교',      area: '경남 거제',   emoji: '🌊', boss: '심해 와이번 유나',  char: 'yuna',   super: false, bossKind: 'ring',   tone: '#7fb6ff' },
+    { n: 12, name: '광안대교',      area: '부산 수영',   emoji: '🌃', boss: '광안 야경 저격수 다온', char: 'daon', super: false, bossKind: 'spiral', tone: '#ff7ad1' },
+    { n: 13, name: '해운대',        area: '부산 해운대', emoji: '🏝️', boss: '해운대 서퍼 보라',  char: 'bora',   super: false, bossKind: 'aimed',  tone: '#62e6ff' },
+    { n: 14, name: '거가대교',      area: '경남 거제',   emoji: '🌊', boss: '심해 잠수부 이슬',  char: 'iseul',  super: false, bossKind: 'ring',   tone: '#7fb6ff' },
     { n: 15, name: '돌산대교',      area: '전남 여수',   emoji: '🌉', boss: '밤바다 여왕 루나',  char: 'luna',   super: true,  bossKind: 'sweep',  tone: '#ffcf6b' },
-    { n: 16, name: '순천만 습지',   area: '전남 순천',   emoji: '🌾', boss: '갈대 수호자 채',    char: 'chae',   super: false, bossKind: 'fan',    tone: '#d8e58a' },
-    { n: 17, name: '죽녹원',        area: '전남 담양',   emoji: '🎋', boss: '대나무 검희 채',    char: 'chae',   super: false, bossKind: 'spiral', tone: '#78d97a' },
-    { n: 18, name: '전주 한옥마을', area: '전북 전주',   emoji: '🏮', boss: '기와 검희 린',      char: 'rin',    super: false, bossKind: 'ring',   tone: '#ffb0a0' },
-    { n: 19, name: '성산일출봉',    area: '제주 서귀포', emoji: '🌋', boss: '화염 수문장 세라',  char: 'sera',   super: false, bossKind: 'aimed',  tone: '#ff8a5c' },
+    { n: 16, name: '순천만 습지',   area: '전남 순천',   emoji: '🌾', boss: '갈대밭 사냥꾼 가온', char: 'gaon',  super: false, bossKind: 'fan',    tone: '#d8e58a' },
+    { n: 17, name: '죽녹원',        area: '전남 담양',   emoji: '🎋', boss: '죽녹원 검객 시원',  char: 'siwon',  super: false, bossKind: 'spiral', tone: '#78d97a' },
+    { n: 18, name: '전주 한옥마을', area: '전북 전주',   emoji: '🏮', boss: '한옥마을 무희 나래', char: 'narae', super: false, bossKind: 'ring',   tone: '#ffb0a0' },
+    { n: 19, name: '성산일출봉',    area: '제주 서귀포', emoji: '🌋', boss: '화산 무녀 연화',    char: 'yeonhwa', super: false, bossKind: 'aimed',  tone: '#ff8a5c' },
     { n: 20, name: '독도',          area: '경북 울릉',   emoji: '🏝️', boss: '독도 수호신 도희',  char: 'dohui',  super: true,  bossKind: 'sweep',  tone: '#9ad7ff' }
   ];
 
@@ -510,7 +510,9 @@
   /* ══════════ 미소녀 보스 · 부위 확대(클로즈업) 순차 파괴 ══════════
      보스는 4개 부위를 정해진 순서로만 공략한다 — 신발 → 장갑 → 하의 → 상의.
      화면에는 '지금 노리는 부위' 하나만 보스 렌즈(타원)에 크게 확대해 보여 주고,
-     그 부위를 모두 파괴하면 확대가 다음 부위로 넘어간다(💥 신발 파괴! → 다음 부위: 장갑).
+     그 부위에 총알이 맞아 남은 점수가 줄어드는 만큼 파괴 그림이 아래에서부터
+     조금씩 드러난다(점진 파괴). 부위를 완파하면 곧바로 다음 부위로 넘어가지 않고
+     HOLD_T(2초) 동안 그 부위가 완전히 부서진 모습을 크게 보여 준 뒤 다음 부위로 간다.
      4부위를 모두 파괴하면 전신(파괴) 그림이 렌즈 가득 드러나고 코어가 열린다.
      코어를 맞히면 격파.
      · PART_DEFS.base 는 1스테이지 기준 점수(신발 500 · 장갑 600 · 하의 800 · 상의 1,000).
@@ -523,6 +525,8 @@
     { id: 'top',   name: '상의', base: 1000 }
   ];
   var SCORE_PER_DMG = 6;
+  /* 부위를 완파한 뒤 그 파괴된 모습을 크게 보여 주는 시간(초) — 끝나면 다음 부위로 */
+  var HOLD_T = 2.0;
 
   /* 화면 배치 — 부위 확대 렌즈와 전신 공개 렌즈(390×844 좌표계).
      아래쪽 260px 는 기체가 움직이고 피하는 공간으로 비워 둔다. */
@@ -541,7 +545,7 @@
     top:   [0.28, 0.14, 0.72, 0.40]
   };
 
-  /* 미소녀 보스 9명 — 테마별 5명 + 초대형 전용 4명
+  /* 미소녀 보스 20명 — 20 스테이지 전원이 서로 다른 캐릭터
      focus : 부위별 확대 사각형(그 보스의 포즈에 맞춘 좌표)
      coreV : 전신 공개 때 코어가 놓이는 높이(이미지 기준 0~1) */
   var BOSS_CHARS = {
@@ -562,9 +566,34 @@
     luna:   { name: '여왕 루나',     tag: '밤바다 여왕',          tone: '#9db8ff', coreV: 0.34,
       focus: { boots: [0.33, 0.72, 0.75, 0.98], glove: [0.34, 0.44, 0.58, 0.62], skirt: [0.30, 0.40, 0.66, 0.64], top: [0.30, 0.22, 0.64, 0.48] } },
     dohui:  { name: '수호신 도희',   tag: '독도 수호신',          tone: '#bfe6ff', coreV: 0.30,
-      focus: { boots: [0.33, 0.76, 0.62, 1.00], glove: [0.28, 0.28, 0.66, 0.46], skirt: [0.30, 0.42, 0.66, 0.66], top: [0.27, 0.06, 0.66, 0.36] } }
+      focus: { boots: [0.33, 0.76, 0.62, 1.00], glove: [0.28, 0.28, 0.66, 0.46], skirt: [0.30, 0.42, 0.66, 0.66], top: [0.27, 0.06, 0.66, 0.36] } },
+    /* ── 3·4·7·8·12·13·14·16·17·18·19 스테이지 전용 11명 ── */
+    mina:   { name: '드론라이더 미나', tag: '한강 수상 드론',      tone: '#67d6ff', coreV: 0.28,
+      focus: { boots: [0.32, 0.58, 0.66, 0.82], glove: [0.24, 0.34, 0.80, 0.54], skirt: [0.40, 0.28, 0.76, 0.52], top: [0.38, 0.12, 0.72, 0.36] } },
+    yuri:   { name: '파수꾼 유리',   tag: '인천대교 해상 파수꾼',  tone: '#a9c6ff', coreV: 0.28,
+      focus: { boots: [0.30, 0.58, 0.62, 0.90], glove: [0.38, 0.28, 0.68, 0.46], skirt: [0.30, 0.33, 0.62, 0.56], top: [0.30, 0.16, 0.68, 0.36] } },
+    haneul: { name: '궁수 하늘',     tag: '남이섬 숲의 궁수',      tone: '#9ce58a', coreV: 0.28,
+      focus: { boots: [0.20, 0.70, 0.62, 1.00], glove: [0.28, 0.16, 0.70, 0.34], skirt: [0.28, 0.40, 0.62, 0.64], top: [0.28, 0.18, 0.62, 0.38] } },
+    arin:   { name: '뱃사공 아린',   tag: '도담삼봉 뱃사공',      tone: '#8fd3a8', coreV: 0.28,
+      focus: { boots: [0.24, 0.74, 0.64, 0.96], glove: [0.24, 0.14, 0.58, 0.34], skirt: [0.28, 0.34, 0.66, 0.62], top: [0.24, 0.16, 0.62, 0.36] } },
+    daon:   { name: '저격수 다온',   tag: '광안대교 야경 저격수',  tone: '#ff7ad1', coreV: 0.33,
+      focus: { boots: [0.10, 0.66, 0.86, 0.98], glove: [0.18, 0.28, 0.82, 0.62], skirt: [0.38, 0.40, 0.72, 0.66], top: [0.38, 0.30, 0.74, 0.50] } },
+    bora:   { name: '서퍼 보라',     tag: '해운대 파도 서퍼',      tone: '#5ce1c4', coreV: 0.28,
+      focus: { boots: [0.28, 0.74, 0.76, 0.98], glove: [0.28, 0.34, 0.72, 0.56], skirt: [0.34, 0.36, 0.66, 0.64], top: [0.36, 0.16, 0.62, 0.36] } },
+    iseul:  { name: '잠수부 이슬',   tag: '거가대교 심해 잠수부',  tone: '#7fb6ff', coreV: 0.24,
+      focus: { boots: [0.30, 0.72, 0.60, 0.92], glove: [0.20, 0.26, 0.90, 0.50], skirt: [0.34, 0.30, 0.62, 0.50], top: [0.36, 0.16, 0.58, 0.30] } },
+    gaon:   { name: '사냥꾼 가온',   tag: '순천만 갈대밭 사냥꾼',  tone: '#d8e58a', coreV: 0.36,
+      focus: { boots: [0.12, 0.66, 0.72, 0.90], glove: [0.30, 0.42, 0.66, 0.62], skirt: [0.28, 0.44, 0.66, 0.70], top: [0.30, 0.28, 0.64, 0.46] } },
+    siwon:  { name: '검객 시원',     tag: '죽녹원 대나무 검객',   tone: '#78d97a', coreV: 0.26,
+      focus: { boots: [0.10, 0.72, 0.96, 1.00], glove: [0.38, 0.12, 0.82, 0.34], skirt: [0.30, 0.34, 0.66, 0.62], top: [0.34, 0.20, 0.62, 0.38] } },
+    narae:  { name: '무희 나래',     tag: '전주 한옥마을 무희',    tone: '#ffb0a0', coreV: 0.30,
+      focus: { boots: [0.20, 0.84, 0.78, 1.00], glove: [0.62, 0.28, 0.94, 0.48], skirt: [0.24, 0.36, 0.68, 0.72], top: [0.30, 0.22, 0.60, 0.40] } },
+    yeonhwa:{ name: '무녀 연화',     tag: '성산일출봉 화산 무녀',  tone: '#ff8a5c', coreV: 0.26,
+      focus: { boots: [0.28, 0.84, 0.70, 1.00], glove: [0.06, 0.16, 0.94, 0.40], skirt: [0.28, 0.40, 0.66, 0.72], top: [0.32, 0.18, 0.60, 0.38] } }
   };
-  var BOSS_CHAR_IDS = ['sera', 'sora', 'yuna', 'chae', 'rin', 'marina', 'seol', 'luna', 'dohui'];
+  /* 20 스테이지 순서 그대로 — 보스창·사전 로딩·테스트가 이 목록을 쓴다 */
+  var BOSS_CHAR_IDS = ['sera', 'sora', 'mina', 'yuri', 'marina', 'chae', 'haneul', 'arin', 'rin', 'seol',
+    'yuna', 'daon', 'bora', 'iseul', 'luna', 'gaon', 'siwon', 'narae', 'yeonhwa', 'dohui'];
 
   /* 부위 확대 사각형 — 캐릭터별 지정값, 없으면 기본값 */
   function partFocus(charId, id) {
@@ -580,15 +609,38 @@
     return -1;
   }
 
-  /* 보스 화면 상태 — {mode:'part'|'full', idx, id, name, focus, cx, cy, rx, ry} */
+  /* 지금 화면에 크게 보여 주는 부위 — 완파 직후 HOLD_T 동안은 방금 부순 부위 그대로 */
+  function activeIdx(b) {
+    if (!b || !b.parts) return -1;
+    if (b.holdT > 0 && b.holdIdx >= 0 && b.parts[b.holdIdx]) return b.holdIdx;
+    return targetIdx(b);
+  }
+
+  /* 부위의 파괴 진행률 0(멀짱)~1(완전 파괴) — 화면의 점진 파괴 비율 */
+  function partProgress(b, idx) {
+    var p = b && b.parts && b.parts[idx];
+    if (!p) return 0;
+    if (p.destroyed) return 1;
+    if (!(p.max > 0)) return 0;
+    return Math.max(0, Math.min(1, 1 - p.remain / p.max));
+  }
+
+  /* 보스 화면 상태 — {mode:'part'|'full', idx, id, name, focus, cx, cy, rx, ry,
+     dmg:파괴진행률, hold:완파 유지 중, holdT, next:다음 부위 이름} */
   function bossLens(b) {
-    var idx = targetIdx(b);
+    var idx = activeIdx(b);
     var L = idx < 0 ? BOSS_LENS.full : BOSS_LENS.part;
     var p = idx < 0 ? null : b.parts[idx];
+    var ni = targetIdx(b);
+    var nx = ni < 0 ? null : b.parts[ni];
     return {
       mode: idx < 0 ? 'full' : 'part', idx: idx, id: p ? p.id : null,
       name: p ? p.name : null, focus: p ? partFocus(b.charId, p.id) : null,
-      cx: L.cx, cy: L.cy, rx: L.rx, ry: L.ry
+      cx: L.cx, cy: L.cy, rx: L.rx, ry: L.ry,
+      dmg: idx < 0 ? 1 : partProgress(b, idx),
+      hold: !!(p && b.holdT > 0 && idx === b.holdIdx),
+      holdT: b.holdT > 0 ? b.holdT : 0,
+      next: (nx && p && nx !== p) ? nx.name : null
     };
   }
 
@@ -626,10 +678,11 @@
     return { x: L.cx - L.rx, y: L.cy - L.ry, w: L.rx * 2, h: L.ry * 2 };
   }
 
-  /* 한 점(x,y)이 지금 노리는 부위인가 — 확대 렌즈(타원) 전체가 그 부위의 히트박스다 */
+  /* 한 점(x,y)이 지금 노리는 부위인가 — 확대 렌즈(타원) 전체가 그 부위의 히트박스다.
+     완파 유지(HOLD_T) 중에는 노리는 부위가 없다 — 탄이 그냥 통과한다. */
   function partAtPoint(b, x, y) {
-    var idx = targetIdx(b);
-    if (idx < 0) return -1;
+    var idx = activeIdx(b);
+    if (idx < 0 || (b.holdT > 0 && idx === b.holdIdx)) return -1;
     return lensHit(bossLens(b), x, y) ? idx : -1;
   }
 
@@ -1122,7 +1175,9 @@
       sweep: -1, sweepT: 0, mode: 0, modeT: 0, hitFlash: 0, volley: 0,
       parts: parts, core: { max: sp.core, remain: sp.core, destroyed: false },
       coreOpen: false, destroyedCount: 0, partFlash: -1, partFlashT: 0,
-      targetIdx: 0, zoomT: 0, revealT: 0
+      targetIdx: 0, zoomT: 0, revealT: 0,
+      /* 완파 유지 — 부위 파괴 직후 HOLD_T 초 동안 그 부위를 크게 보여 준다 */
+      holdT: 0, holdIdx: -1, pendingCore: false
     };
     this.ev('boss', { name: sp.name, super: sp.super, char: sp.char });
     this.shake = 6;
@@ -1163,25 +1218,48 @@
     var c = partCenter(b, idx) || { x: b.x, y: b.y };
     b.partFlash = idx;
     b.partFlashT = 0.55;
-    /* 다음에 노릴 부위 — 정해진 순서대로 하나씩, 확대가 부드럽게 넘어간다 */
+    /* 완파 유지 — 이 부위를 HOLD_T 동안 크게 감상한 뒤 다음 부위로 넘어간다 */
+    b.holdT = HOLD_T;
+    b.holdIdx = idx;
+    b.zoomT = 0;
     var ni = targetIdx(b);
     var next = ni < 0 ? null : b.parts[ni];
-    b.targetIdx = ni;
-    b.zoomT = 0.55;
     this.ev('partdestroy', {
       i: idx, id: p.id, name: p.name, bonus: bonus,
       x: Math.round(c.x), y: Math.round(c.y), left: b.destroyedCount,
-      next: next ? next.name : null, nextId: next ? next.id : null
+      next: next ? next.name : null, nextId: next ? next.id : null,
+      hold: HOLD_T, last: b.destroyedCount >= b.parts.length
     });
     this.shake = Math.max(this.shake, 9);
     this.hitstop = Math.max(this.hitstop, 0.055);
+    /* 마지막 부위면 유지 시간이 끝난 뒤에 전신 공개·코어 개방 */
     if (b.destroyedCount >= b.parts.length && !b.coreOpen && !b.core.destroyed) {
-      b.coreOpen = true;
-      b.revealT = 0.9;
-      this.ev('coreopen', { x: Math.round(c.x), y: Math.round(c.y), reveal: true });
-      this.shake = Math.max(this.shake, 11);
+      b.pendingCore = true;
     }
     this.syncBossHp(b);
+  };
+
+  /* 완파 유지 끝 — 다음 부위 확대(또는 전신 공개)로 넘어간다 */
+  Game.prototype.endHold = function (b) {
+    b = b || this.boss;
+    if (!b) return b;
+    if (!(b.holdT > 0) && b.holdIdx < 0) return b;
+    b.holdT = 0;
+    b.holdIdx = -1;
+    if (b.pendingCore && !b.coreOpen && !b.core.destroyed) {
+      b.pendingCore = false;
+      b.coreOpen = true;
+      b.revealT = 0.9;
+      b.targetIdx = -1;
+      var c = partCenter(b, b.parts.length - 1) || { x: b.x, y: b.y };
+      this.ev('coreopen', { x: Math.round(c.x), y: Math.round(c.y), reveal: true });
+      this.shake = Math.max(this.shake, 11);
+      this.syncBossHp(b);
+    } else {
+      b.targetIdx = targetIdx(b);
+      b.zoomT = 0.55;
+    }
+    return b;
   };
 
   /* 코어 일격 — 부위를 모두 파괴한 뒤 한 번 더 맞히면 격파된다 */
@@ -1208,6 +1286,7 @@
       var dx = x - c.x, dy = y - c.y;
       return dx * dx + dy * dy <= CORE_R * CORE_R ? { kind: 'core', idx: -1 } : null;
     }
+    if (b.holdT > 0) return null;          /* 완파 감상 중 — 다음 부위가 아직 없다 */
     var idx = partAtPoint(b, x, y);
     if (idx < 0) return null;
     return { kind: 'part', idx: idx };
@@ -1226,6 +1305,7 @@
     var b = this.boss;
     if (!b || !b.alive || b.entering || !(pts > 0)) return;
     if (b.coreOpen) { this.damageCore(b, pts); return; }
+    if (b.holdT > 0) return;               /* 완파 감상 중에는 다음 부위가 없다 */
     var idx = targetIdx(b);
     if (idx < 0) return;
     this.damagePart(b, idx, pts, killer);
@@ -1615,6 +1695,11 @@
     if (b.partFlashT > 0) b.partFlashT -= dt;
     if (b.zoomT > 0) b.zoomT = Math.max(0, b.zoomT - dt);
     if (b.revealT > 0) b.revealT = Math.max(0, b.revealT - dt);
+    /* 완파 유지 — HOLD_T 가 지나면 다음 부위로 넘어간다 */
+    if (b.holdT > 0) {
+      b.holdT = Math.max(0, b.holdT - dt);
+      if (b.holdT === 0) this.endHold(b);
+    }
     if (b.entering) {
       b.y += 620 * dt;
       if (b.y >= (b.yHome || 150)) { b.y = (b.yHome || 150); b.entering = false; b.fireT = 0.55; }
@@ -1634,6 +1719,9 @@
     if (b.x > W - b.r - 14) { b.x = W - b.r - 14; b.vx = -Math.abs(b.vx); }
     b.y = (b.yHome || 150) + Math.sin(b.t * 1.25) * 18;
     b.spin += dt;
+
+    /* 완파 감상 중 — 보스는 사격·레이저를 멈추고 파괴된 부위를 보여 준다 */
+    if (b.holdT > 0) return;
 
     /* 레이저 예고 → 발사 — 사격 주기와 무관하게 흘러간다 */
     if (b.sweep > 0) {
@@ -2040,6 +2128,9 @@
       bch: this.boss ? (this.boss.charId || '') : '',
       bp: this.boss && this.boss.parts ? this.boss.parts.map(function (p) { return Math.round(p.remain); }) : null,
       bt: this.boss ? targetIdx(this.boss) : -2,
+      /* 완파 유지 중이면 방금 부순 부위(bhi)와 남은 유지 시간(bh, 1/100초)을 같이 보낸다 */
+      bhi: this.boss ? (this.boss.holdT > 0 ? this.boss.holdIdx : -1) : -2,
+      bh: this.boss ? Math.round((this.boss.holdT || 0) * 100) : 0,
       bc: this.boss ? this.boss.core.remain : -1,
       bco: this.boss ? (this.boss.coreOpen ? 1 : 0) : 0
     };
@@ -2102,11 +2193,12 @@
     RNG: RNG, Game: Game, stageInfo: stageInfo, stageScale: stageScale, enemyShotSpeed: enemyShotSpeed,
     ECOLORS: ECOLORS, PKINDS: PKINDS, ecolIdx: ecolIdx, kindIdx: kindIdx,
     buildSchedule: buildSchedule, bossSpec: bossSpec, phaseOf: phaseOf,
-    PART_DEFS: PART_DEFS, SCORE_PER_DMG: SCORE_PER_DMG,
+    PART_DEFS: PART_DEFS, SCORE_PER_DMG: SCORE_PER_DMG, HOLD_T: HOLD_T,
     BOSS_LENS: BOSS_LENS, CORE_R: CORE_R, FOCUS_DEFS: FOCUS_DEFS,
     BOSS_CHARS: BOSS_CHARS, BOSS_CHAR_IDS: BOSS_CHAR_IDS,
     partScale: partScale, partScores: partScores, partsTotal: partsTotal,
-    partFocus: partFocus, targetIdx: targetIdx, bossLens: bossLens, lensHit: lensHit,
+    partFocus: partFocus, targetIdx: targetIdx, activeIdx: activeIdx, partProgress: partProgress,
+    bossLens: bossLens, lensHit: lensHit,
     bossBox: bossBox, partAtPoint: partAtPoint, partCenter: partCenter, corePoint: corePoint,
     shotsFor: shotsFor, dps: dps, circleHit: circleHit, WAVE_KINDS: WAVE_KINDS,
     p1Dps: p1Dps, p1Clear: p1Clear, bossBombDamage: bossBombDamage
@@ -4232,8 +4324,9 @@
   }
 
   /* 확대 렌즈·액자 안에 그림 한 장을 채운다.
-     배경: crop 을 cover 로 깔고 어둡게 → 앞: crop 전체가 잘리지 않게 contain 으로 선명하게. */
-  function drawFocusInto(c, rec, crop, dx, dy, dw, dh, mode) {
+     배경: crop 을 cover 로 깔고 어둡게 → 앞: crop 전체가 잘리지 않게 contain 으로 선명하게.
+     reveal(0~1) 이 있으면 정상 그림 위에 파괴 그림을 아래에서부터 찰랑한 경계로 조금씩 드러낸다. */
+  function drawFocusInto(c, rec, crop, dx, dy, dw, dh, mode, reveal) {
     var img = imgFor(rec, mode);
     if (!img) return false;
     try { c.imageSmoothingQuality = 'high'; } catch (e) {}
@@ -4252,6 +4345,10 @@
     var w2 = sw * s2, h2 = sh * s2;
     var bx2 = dx + (dw - w2) / 2, by2 = dy + (dh - h2) / 2;
     c.drawImage(img, sx, sy, sw, sh, bx2, by2, w2, h2);
+    /* 점진 파괴 — 맞은 만큼 파괴 그림이 아래에서부터 벗겨지듯 드러난다 */
+    if (mode !== 'dmg' && reveal > 0.004) {
+      drawTornReveal(c, rec, sx, sy, sw, sh, bx2, by2, w2, h2, reveal);
+    }
     /* 앞 그림의 위·아래 끝을 부드럽게 풀어 배경과 잇는다 */
     if (h2 < dh - 3) {
       var fg2 = c.createLinearGradient(0, by2, 0, by2 + h2);
@@ -4263,6 +4360,128 @@
       c.fillRect(bx2, by2, w2, h2);
     }
     return true;
+  }
+
+  /* 파괴 그림 마스크 — 찰랑한 경계선(들쭉날쭉한 이빨) 좌표 */
+  function tornEdge(x0, x1, yb, amp, n) {
+    var pts = [];
+    for (var i = 0; i <= n; i++) {
+      var t = i / n;
+      var wob = Math.sin(t * 9.1 + 1.7) * 0.55 + Math.sin(t * 23.3 + 0.4) * 0.45;
+      var tear = Math.sin(t * 41.0 + 2.2) > 0.72 ? 0.85 : 0;   /* 가끔 깊게 찢어지는 곳 */
+      pts.push([x0 + (x1 - x0) * t, yb + wob * amp - tear * amp]);
+    }
+    return pts;
+  }
+
+  function drawTornReveal(c, rec, sx, sy, sw, sh, bx, by, w, h, reveal) {
+    var dmg = imgFor(rec, 'dmg');
+    if (!dmg) return;
+    var yb = by + h * (1 - reveal);
+    var amp = h * (0.02 + 0.05 * (1 - reveal));
+    var pts = tornEdge(bx - 6, bx + w + 6, yb, amp, 26);
+    c.save();
+    c.beginPath();
+    c.moveTo(bx - 6, by + h + 6);
+    for (var i = 0; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.lineTo(bx + w + 6, by + h + 6);
+    c.closePath();
+    c.clip();
+    c.drawImage(dmg, sx, sy, sw, sh, bx, by, w, h);
+    /* 그을음 — 타들어간 자리는 그을고, 완전히 부서진 뒤에는 옅어진다 */
+    var burn = Math.min(1, reveal * 2.2) * (1 - 0.55 * reveal);
+    var cg = c.createLinearGradient(0, yb, 0, by + h);
+    cg.addColorStop(0, 'rgba(14,5,2,' + (0.62 * burn).toFixed(3) + ')');
+    cg.addColorStop(0.30, 'rgba(14,5,2,' + (0.34 * burn).toFixed(3) + ')');
+    cg.addColorStop(1, 'rgba(14,5,2,0)');
+    c.fillStyle = cg;
+    c.fillRect(bx, yb, w, by + h - yb);
+    /* 타는 경계의 열기 — 주황빛이 스며든다 */
+    var hg = c.createLinearGradient(0, yb, 0, yb + h * 0.14);
+    hg.addColorStop(0, 'rgba(255,110,40,' + (0.42 * burn).toFixed(3) + ')');
+    hg.addColorStop(1, 'rgba(255,110,40,0)');
+    c.fillStyle = hg;
+    c.fillRect(bx, yb, w, h * 0.14);
+    /* 뜨거운 금 — 갈라진 틈으로 속불이 빛난다 */
+    if (reveal > 0.18) {
+      var nCrack = 3 + Math.round(reveal * 3);
+      for (var ck = 0; ck < nCrack; ck++) {
+        var u0 = ((ck * 97) % 89) / 89, v0 = 0.14 + ((ck * 53) % 71) / 71 * 0.6;
+        var sx2 = bx + u0 * w, sy2 = yb + v0 * (by + h - yb);
+        c.beginPath();
+        c.moveTo(sx2, sy2 - h * 0.10);
+        for (var st2 = 1; st2 <= 5; st2++) {
+          var q2 = st2 / 5;
+          c.lineTo(sx2 + Math.sin(ck * 2.7 + st2 * 2.2) * w * 0.05 * q2,
+                   sy2 - h * 0.10 + (by + h - sy2 + h * 0.10) * q2);
+        }
+        c.strokeStyle = 'rgba(255,150,60,' + (0.30 + 0.35 * reveal).toFixed(3) + ')';
+        c.lineWidth = 1.3;
+        c.shadowColor = 'rgba(255,110,30,.95)';
+        c.shadowBlur = 8;
+        c.stroke();
+      }
+      c.shadowBlur = 0;
+    }
+    /* 그을린 상처 — 부서진 자리에는 새카만 자국이 남는다 */
+    if (reveal > 0.5) {
+      var scars = [[0.30, 0.30], [0.68, 0.52]];
+      for (var sc2 = 0; sc2 < scars.length; sc2++) {
+        var sxs = bx + scars[sc2][0] * w;
+        var sys = yb + scars[sc2][1] * (by + h - yb);
+        var rad = Math.min(w, h) * 0.11;
+        c.beginPath();
+        for (var pk = 0; pk <= 9; pk++) {
+          var ang = pk / 9 * Math.PI * 2;
+          var rr = rad * (0.55 + 0.75 * Math.abs(Math.sin(pk * 3.7 + sc2)));
+          var px2 = sxs + Math.cos(ang) * rr, py2 = sys + Math.sin(ang) * rr * 1.35;
+          if (pk === 0) c.moveTo(px2, py2); else c.lineTo(px2, py2);
+        }
+        c.closePath();
+        c.fillStyle = 'rgba(8,4,2,' + (0.70 * reveal).toFixed(3) + ')';
+        c.fill();
+        c.strokeStyle = 'rgba(255,140,60,' + (0.45 * reveal).toFixed(3) + ')';
+        c.lineWidth = 1.2;
+        c.shadowColor = 'rgba(255,110,30,.9)';
+        c.shadowBlur = 7;
+        c.stroke();
+      }
+      c.shadowBlur = 0;
+    }
+    /* 불티 — 타들어가는 결 */
+    for (var s = 0; s < 46; s++) {
+      var u = ((s * 127.1) % 97) / 97, v = ((s * 311.7) % 89) / 89;
+      var ex = bx + u * w, ey = yb + v * (by + h - yb);
+      c.fillStyle = 'rgba(255,150,70,' + (0.14 + 0.32 * reveal).toFixed(3) + ')';
+      c.beginPath(); c.arc(ex, ey, 0.7 + ((s * 13) % 5) * 0.5, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+
+    /* 찢어진 경계 — 타는 듯한 주황 테두리 */
+    c.save();
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (var j = 1; j < pts.length; j++) c.lineTo(pts[j][0], pts[j][1]);
+    c.strokeStyle = 'rgba(255,196,120,' + (0.45 + 0.5 * reveal).toFixed(2) + ')';
+    c.lineWidth = 2.0;
+    c.shadowColor = 'rgba(255,130,40,.95)';
+    c.shadowBlur = 11;
+    c.stroke();
+    c.restore();
+
+    /* 경계 위로 올라가는 가는 금 — 부서지며 갈라지는 결 */
+    c.save();
+    c.strokeStyle = 'rgba(255,214,170,.30)';
+    c.lineWidth = 1;
+    for (var k = 2; k < pts.length - 2; k += 5) {
+      var p = pts[k];
+      var len = h * (0.05 + 0.13 * ((k * 37) % 11) / 11);
+      c.beginPath();
+      c.moveTo(p[0], p[1]);
+      c.lineTo(p[0] + Math.sin(k * 1.7) * len * 0.45, p[1] - len);
+      c.stroke();
+    }
+    c.restore();
   }
 
   /* 보스 그림 한 장을 (x,y,w,h) 액자에 그린다 — 도감·미리보기·이미지 저장용.
@@ -4713,14 +4932,20 @@
       ry = L0.ry + (L1.ry - L0.ry) * e;
       cy = L0.cy + (L1.cy - L0.cy) * e;
     }
-    /* 부위 전환 — 살짝 커졌다가 자리 잡는다 */
+    /* 부위 전환 — 살짝 커졌다가 자리 잡는다. 완파 유지 중에는 더 가까이 당겨 보여 준다 */
     var pop = b.zoomT > 0 ? (b.zoomT / 0.55) : 0;
-    var sc = ent * (1 + 0.05 * pop);
+    var holdK = 1;
+    if (!full && L.hold && S.HOLD_T) {
+      var hp2 = 1 - Math.max(0, Math.min(1, (L.holdT || 0) / S.HOLD_T));
+      holdK = 1 + 0.07 * Math.sin(Math.PI * Math.min(1, hp2 * 1.15));
+    }
+    var sc = ent * (1 + 0.05 * pop) * holdK;
     rx *= sc; ry *= sc;
     if (rx < 3 || ry < 3) return;
 
     var crop = full ? null : L.focus;
     var mode = full ? 'dmg' : 'base';
+    var reveal = full ? 0 : (L.dmg || 0);
 
     ctx.save();
     ctx.globalAlpha = Math.min(1, 0.12 + ent * 0.88);
@@ -4737,7 +4962,7 @@
     ctx.save();
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.clip();
     var bobX = Math.sin(t * 0.9) * 2 * sc, bobY = Math.sin(t * 1.55) * 3 * sc;
-    drawFocusInto(ctx, rec, crop, cx - rx + bobX, cy - ry + bobY, rx * 2, ry * 2, mode);
+    drawFocusInto(ctx, rec, crop, cx - rx + bobX, cy - ry + bobY, rx * 2, ry * 2, mode, reveal);
     if (b.hitFlash > 0.02) {
       ctx.fillStyle = 'rgba(255,246,228,' + Math.min(0.15, b.hitFlash * 1.2).toFixed(3) + ')';
       ctx.fillRect(cx - rx, cy - ry, rx * 2, ry * 2);
@@ -4750,24 +4975,27 @@
 
     /* 테두리 링 */
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = hexA(tone, 0.85);
-    ctx.shadowColor = hexA(tone, 0.9);
-    ctx.shadowBlur = 16;
+    ctx.strokeStyle = L.hold ? 'rgba(255,208,120,.95)' : hexA(tone, 0.85);
+    ctx.shadowColor = L.hold ? 'rgba(255,190,90,.95)' : hexA(tone, 0.9);
+    ctx.shadowBlur = L.hold ? 24 : 16;
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(255,255,255,.2)';
     ctx.beginPath(); ctx.ellipse(cx, cy, rx - 5, ry - 5, 0, 0, Math.PI * 2); ctx.stroke();
 
-    /* 지금 부위의 남은 내구도 — 타원 둘레 호 */
+    /* 지금 부위의 남은 내구도 — 타원 둘레 호. 완파 유지 중에는 남은 감상 시간을 그린다 */
     if (!full && L.idx >= 0 && b.parts && b.parts[L.idx]) {
       var p = b.parts[L.idx];
       var frac = p.max ? Math.max(0, Math.min(1, p.remain / p.max)) : 0;
+      if (L.hold && S.HOLD_T) {
+        frac = Math.max(0, Math.min(1, (L.holdT || 0) / S.HOLD_T));
+      }
       ctx.lineWidth = 5;
       ctx.lineCap = 'round';
       ctx.strokeStyle = 'rgba(0,0,0,.5)';
       ctx.beginPath(); ctx.ellipse(cx, cy, rx + 6, ry + 6, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = tone;
+      ctx.strokeStyle = L.hold ? '#ffd166' : tone;
       ctx.beginPath();
       ctx.ellipse(cx, cy, rx + 6, ry + 6, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac);
       ctx.stroke();
@@ -4776,23 +5004,29 @@
 
     /* 부위 이름 칩 */
     if (!full && L.name) {
-      var txt = '🔍 ' + L.name;
+      var txt = (L.hold ? '💥 ' + L.name + ' 파괴!' : '🔍 ' + L.name);
       ctx.font = '900 12px system-ui, sans-serif';
       var tw = ctx.measureText(txt).width + 18;
       var tx = cx - tw / 2, ty = cy - ry - 22;
-      ctx.fillStyle = 'rgba(6,10,18,.72)';
+      var chipH = L.hold && L.next ? 44 : 26;
+      ctx.fillStyle = L.hold ? 'rgba(64,26,6,.86)' : 'rgba(6,10,18,.72)';
       ctx.beginPath();
       ctx.moveTo(tx + 9, ty); ctx.lineTo(tx + tw - 9, ty);
       ctx.quadraticCurveTo(tx + tw, ty, tx + tw, ty + 9);
-      ctx.lineTo(tx + tw, ty + 17); ctx.quadraticCurveTo(tx + tw, ty + 26, tx + tw - 9, ty + 26);
-      ctx.lineTo(tx + 9, ty + 26); ctx.quadraticCurveTo(tx, ty + 26, tx, ty + 17);
+      ctx.lineTo(tx + tw, ty + chipH - 9); ctx.quadraticCurveTo(tx + tw, ty + chipH, tx + tw - 9, ty + chipH);
+      ctx.lineTo(tx + 9, ty + chipH); ctx.quadraticCurveTo(tx, ty + chipH, tx, ty + chipH - 9);
       ctx.lineTo(tx, ty + 9); ctx.quadraticCurveTo(tx, ty, tx + 9, ty);
       ctx.fill();
-      ctx.strokeStyle = hexA(tone, 0.6); ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#ffe7c4';
+      ctx.strokeStyle = L.hold ? 'rgba(255,196,90,.95)' : hexA(tone, 0.6); ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = L.hold ? '#ffe9b0' : '#ffe7c4';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(txt, cx, ty + 13.5);
+      if (L.hold && L.next) {
+        ctx.font = '800 10.5px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(255,226,180,.92)';
+        ctx.fillText('다음 부위: ' + L.next, cx, ty + 32);
+      }
       ctx.textBaseline = 'alphabetic';
     }
 
@@ -4807,6 +5041,20 @@
       ctx.fillStyle = fg;
       ctx.beginPath(); ctx.arc(cx, cy, rx * 0.6, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
+    }
+
+    /* 완파 유지 — 부서진 부위에서 불티가 날린다 */
+    if (!full && L.hold) {
+      /* 불티 — 완파 유지 동안 부위에서 연기가 피어오른다 */
+      if (Math.random() < 0.55) {
+        particles.push({
+          x: cx + (Math.random() - 0.5) * rx * 1.2, y: cy + ry * (0.35 + Math.random() * 0.4),
+          vx: (Math.random() - 0.5) * 18, vy: -26 - Math.random() * 40,
+          life: 0.55 + Math.random() * 0.5, max: 1.0,
+          r: 1.2 + Math.random() * 2.2,
+          color: Math.random() < 0.5 ? '#ffb066' : '#ffe2a8', kind: 'spark'
+        });
+      }
     }
 
     /* 코어 — 전신이 드러났을 때 가슴께에 열린다 */
@@ -5493,7 +5741,7 @@
         if (me) UI.hud.lives(me[3], me[7], me[4], 0, true);
         if (s.bhp >= 0 && s.bmax > 0) UI.hud.boss(s.bhp / 10, s.bmax, S.stageInfo(s.st).boss);
         else UI.hud.boss(0, 0);
-        UI.hud.parts(guestParts(s), s.bco ? 1 : 0, s.bco ? { remain: s.bc, max: S.bossSpec(s.st).core, destroyed: s.bc <= 0 } : null, s.bt == null ? undefined : s.bt);
+        UI.hud.parts(guestParts(s), s.bco ? 1 : 0, s.bco ? { remain: s.bc, max: S.bossSpec(s.st).core, destroyed: s.bc <= 0 } : null, s.bhi >= 0 ? s.bhi : s.bt);
       }
       return;
     }
@@ -5503,7 +5751,7 @@
     UI.hud.lives(main.lives, main.bombs, main.power, main.combo, g.ships.length > 1);
     if (g.boss) UI.hud.boss(g.boss.hp, g.boss.maxHp, g.boss.name);
     else UI.hud.boss(0, 0);
-    UI.hud.parts(g.boss ? g.boss.parts : null, g.boss && g.boss.coreOpen, g.boss ? g.boss.core : null, g.boss ? g.boss.targetIdx : -1);
+    UI.hud.parts(g.boss ? g.boss.parts : null, g.boss && g.boss.coreOpen, g.boss ? g.boss.core : null, g.boss ? S.activeIdx(g.boss) : -1);
   }
 
   /* 게스트 화면 — 방장 스냅샷의 부위별 남은 점수로 같은 HUD를 그린다 */
@@ -5585,8 +5833,8 @@
           SFX.boom(true);
           R.addFlash(0.28);
           UI.partBanner('💥 ' + e.name + ' 파괴!',
-            e.next ? '다음 부위: ' + e.next + '  ·  +' + UI.nf(e.bonus) + '점' : '+' + UI.nf(e.bonus) + '점 · 전신 공개!',
-            false, 1700);
+            (e.next ? '다음 부위: ' + e.next + '  ·  +' + UI.nf(e.bonus) + '점' : '+' + UI.nf(e.bonus) + '점 · 전신 공개!'),
+            false, Math.round((e.hold || 2) * 1000));
           break;
         case 'coreopen':
           /* 4부위 모두 파괴 — 전신이 드러나고 코어가 열린다 */
@@ -5944,6 +6192,9 @@
         coreOpen: !!s.bco, core: { max: gsp.core, remain: s.bc < 0 ? gsp.core : s.bc, destroyed: s.bco && s.bc <= 0 },
         destroyedCount: gp.filter(function (p) { return p.destroyed; }).length,
         targetIdx: s.bt != null ? s.bt : gp.reduce(function (a, p, i) { return a < 0 && !p.destroyed ? i : a; }, -1),
+        /* 완파 유지 — 방장이 보낸 남은 유지 시간·그 부위를 그대로 따라간다 */
+        holdT: Math.max(0, (s.bh || 0) / 100),
+        holdIdx: s.bhi == null ? -1 : s.bhi,
         zoomT: 0, revealT: 0
       };
     }
@@ -6150,6 +6401,10 @@
           target: g && g.boss && g.boss.parts ? S.targetIdx(g.boss) : -1,
           targetId: g && g.boss && g.boss.parts && S.targetIdx(g.boss) >= 0 ? g.boss.parts[S.targetIdx(g.boss)].id : null,
           lens: g && g.boss && g.boss.parts ? S.bossLens(g.boss).mode : null,
+          lensIdx: g && g.boss && g.boss.parts ? S.bossLens(g.boss).idx : -1,
+          lensDmg: g && g.boss && g.boss.parts ? S.bossLens(g.boss).dmg : 0,
+          hold: g && g.boss ? (g.boss.holdT || 0) : 0,
+          holdIdx: g && g.boss ? (g.boss.holdT > 0 ? g.boss.holdIdx : -1) : -1,
           zoomT: g && g.boss ? (g.boss.zoomT || 0) : 0,
           revealT: g && g.boss ? (g.boss.revealT || 0) : 0,
           coreOpen: !!(g && g.boss && g.boss.coreOpen),
