@@ -207,6 +207,7 @@ def main():
             b_dup = register(user_b, NICK_A, first=True)   # 같은 이름 (시험용 이름공간 합류)
             msg = user_b.evaluate("(document.getElementById('gzErr')||{}).textContent")
             ck('같은 닉네임 가입 차단', (not b_dup) and '이미 사용 중' in (msg or ''), msg)
+            user_b.screenshot(path=os.path.join(SHOTS, '00b-닉네임-중복차단.png'))
             b_ok = register(user_b, NICK_B)
             ck('다른 이름으로는 가입', b_ok and user_b.evaluate("window.PortalPresence.me().nick") == NICK_B)
 
@@ -244,6 +245,7 @@ def main():
             pg_login.wait_for_timeout(600)
             lerr = pg_login.evaluate("(document.getElementById('paLoginErr')||{}).textContent")
             ck('UI 로그인 — 틀린 암호 안내', '맞지 않습니다' in (lerr or ''), lerr)
+            pg_login.screenshot(path=os.path.join(SHOTS, '01a-관리자-로그인-틀린암호.png'))
             pg_login.fill('#paPw', '@@lovediary0405')
             pg_login.click('#paLoginGo')
             pg_login.wait_for_timeout(900)
