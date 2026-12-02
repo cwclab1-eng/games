@@ -2811,6 +2811,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
 
   BG.setCurrent = function (id) {
     BG.customUrl = '';               /* 직접 고른 배경이 우선 — 내 사진 고정은 풀린다 */
+    if (window.CustomBG) CustomBG.clearActive('poker7');   /* 새로고침해도 내 사진이 되살아나지 않게 */
     BG.data.current = (id && has(id)) ? id : '';
     BG.data.auto = false;            /* 직접 골랐으면 고정 — '족보 자동'은 갤러리에서 다시 켠다 */
     BG.save();

@@ -4832,12 +4832,14 @@ window.SlotBest = (function () {
     if (!item) return;
     var id = parseInt(item.getAttribute('data-id'), 10);
     var b = bgById(id); if (!b) return;
+    if (window.CustomBG) CustomBG.clearActive('slot777');   /* 갤러리 배경을 고르면 내 사진 고정은 해제(새로고침에도 유지) */
     if (game.isUnlocked(id)) { applyBg(id); renderGallery(); return; }
     var gate = tierGate(b.tier);
     if (!gate.ok) { toast('🔒 ' + gate.text + '를 달성하면 열려요'); return; }
     var r = game.tryUnlock(id, b.tier);
     if (!r.ok) { toast('티켓이 ' + (r.cost || game.unlockCost(b.tier)) + '장 필요해요 (지금 ' + G.collect.tickets + '장)'); return; }
     S.coin(3); toast('배경 해금! ' + b.title + ' (티켓 -' + r.cost + ')');
+    if (window.CustomBG) CustomBG.clearActive('slot777');
     applyBg(id, true);
     renderGallery();
   }
