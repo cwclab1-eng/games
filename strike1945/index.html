@@ -485,6 +485,8 @@
     var waves = [];
     var t = 1.0;
     var n = 8 + Math.min(6, Math.floor(stage / 3));      /* 8 ~ 14 웨이브 */
+    /* 웨이브 구간은 30~36초 — 스테이지마다 조금씩 다르다 */
+    var gapBase = (30 + (stage % 3) * 3) / n;
     for (var i = 0; i < n; i++) {
       var kind = WAVE_KINDS[(i * 3 + stage) % WAVE_KINDS.length];
       var row = { t: t, kind: kind, x: 0, n: 0, sp: 0, seed: r.int(1, 999999) };
@@ -496,7 +498,7 @@
       else if (kind === 'guns') { row.n = 3; row.x = r.range(90, 300); row.gap = 0.5; }
       else { row.n = 2; row.x = r.range(110, 280); row.gap = 0.7; }
       waves.push(row);
-      t += 2.4 + r.range(0, 1.5);
+      t += Math.max(2.2, gapBase + r.range(-0.35, 0.55));
     }
     var dur = t + 0.6;
     return { waves: waves, duration: dur, bossAt: dur + 0.4 };
