@@ -303,7 +303,7 @@
 
   <!-- ═══════════ 기체 ═══════════ -->
   <section class="screen hidden" id="scr-ship">
-    <div class="shead"><button class="sback" data-back="home" aria-label="뒤로">◀</button><h2>기체 선택 · 5대</h2></div>
+    <div class="shead"><button class="sback" data-back="home" aria-label="뒤로">◀</button><h2 id="shipTitle">기체 선택 · 5대</h2></div>
     <div class="sbody" id="shipList"></div>
   </section>
 
@@ -3117,10 +3117,18 @@
 
   function pickIds() { return S.SHIP_IDS; }
 
+  UI.pickModeNow = function () { return pickMode; };
+
   UI.paintShips = function (mode) {
     pickMode = (mode === 'room') ? 'room' : 'solo';
     var box = $('#shipList');
     if (!box) return;
+    var hdr = $('#shipTitle');
+    if (hdr) {
+      hdr.textContent = pickMode === 'room'
+        ? ((root.App && root.App.role === 'guest') ? '2P 기체 고르기' : '1P 기체 고르기')
+        : '기체 선택 · 5대';
+    }
     var ids = pickIds();
     pickIdx = ids.indexOf(UI.save().ship);
     if (pickIdx < 0) pickIdx = 0;
@@ -4946,6 +4954,10 @@
     $$('[data-back]').forEach(function (b) {
       b.addEventListener('click', function () {
         var to = b.getAttribute('data-back');
+        /* 방에서 기체를 고르다 뒤로 가면 홈이 아니라 방으로 돌아간다 */
+        if (UI.screen() === 'ship' && UI.pickModeNow && UI.pickModeNow() === 'room' && App.room) {
+          UI.go('room'); UI.paintRoom(App.room); return;
+        }
         if (to === 'home') { UI.paintHome(); UI.go('home'); }
         else { UI.go(to); }
       });
