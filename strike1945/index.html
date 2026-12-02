@@ -1888,6 +1888,7 @@
     this.role = opts.role === 'guest' ? 'guest' : 'host';
     this.code = HJ.net.normalize(opts.code) || HJ.net.newCode();
     this.name = String(opts.name || '').slice(0, 10) || (this.role === 'host' ? '방장' : '친구');
+    this.ship = opts.ship || 'f15';
     this.forceBc = !!opts.forceBc;
     this.bus = null;
     this.status = 'idle';
@@ -1961,7 +1962,7 @@
   Room.prototype._hello = function () {
     if (!this.bus || !this.bus.connected) return;
     this.helloAt = now();
-    this.bus.send({ k: 'hello', n: this.name, r: this.role, v: 1 });
+    this.bus.send({ k: 'hello', n: this.name, r: this.role, v: 1, sh: this.ship });
   };
 
   Room.prototype._onPresence = function (p) {
@@ -1990,6 +1991,7 @@
     var k = d.k;
     if (k === 'hello') {
       if (d.n && this.peer) this.peer.name = d.n;
+      if (d.sh && this.peer) this.peer.ship = d.sh;
       this.emit('peer', { present: true, name: this.peer.name });
       this._hello();
       return;
@@ -3188,6 +3190,17 @@
     var sp = shipSprite(ship.type);
     var c = sp.colors;
     if (opts.ghost) return;
+    /* 팀 색 오라 — 1P 노랑, 2P 파랑 */
+    if (opts.pcolor) {
+      var ag = ctx.createRadialGradient(ship.x, ship.y, 2, ship.x, ship.y, 26);
+      ag.addColorStop(0, opts.pcolor + '55');
+      ag.addColorStop(1, opts.pcolor + '00');
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(ship.x, ship.y, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
     if (ship.inv > 0 && Math.floor(t * 18) % 2 === 0 && !opts.solid) return; /* 무적 깜빡임 */
     ctx.save();
     ctx.translate(ship.x, ship.y);
@@ -3575,7 +3588,8 @@
         s = f.ships[i];
         drawPlayer(s, t, {
           tag: f.two ? (i === 0 ? '1P' : '2P') : (i === 1 ? 'AI' : ''),
-          tagColor: i === 0 ? '#ffd166' : '#7fd3ff'
+          tagColor: i === 0 ? '#ffd166' : '#7fd3ff',
+          pcolor: f.two ? (i === 0 ? '#ffb020' : '#3fa9ff') : ''
         });
       }
     }
@@ -3708,7 +3722,7 @@
     var nm = urlName || ($('#inRoomName') && $('#inRoomName').value || '').trim() || nick;
     if (urlName && $('#inRoomName')) $('#inRoomName').value = urlName;
     App.roomName = nm;
-    var room = root.HJ.room.Room({ role: role, code: code, name: nm, forceBc: /[?&]test=bc/.test(location.search) });
+    var room = root.HJ.room.Room({ role: role, code: code, name: nm, ship: UI.save().ship, forceBc: /[?&]test=bc/.test(location.search) });
     App.room = room;
     UI.go('room');
     UI.paintRoom(room);
@@ -4218,7 +4232,7 @@
     var ships = [];
     if (s.p && s.p[0]) {
       var p0 = s.p[0];
-      ships.push({ i: 0, type: App.p2shipType || 'f15', x: p0[0], y: p0[1], hp: p0[2], lives: p0[3], power: p0[4], alive: !!p0[5], inv: p0[6] / 10, tx: p0[0], ty: p0[1] });
+      ships.push({ i: 0, type: (App.room && App.room.peer && App.room.peer.ship) || 'f15', x: p0[0], y: p0[1], hp: p0[2], lives: p0[3], power: p0[4], alive: !!p0[5], inv: p0[6] / 10, tx: p0[0], ty: p0[1] });
     }
     if (gs) {
       ships.push({ i: 1, type: gs.type, x: gs.x, y: gs.y, hp: gs.hp, lives: gs.lives, power: gs.power, alive: gs.alive, inv: gs.alive ? 0 : 0, tx: gs.tx, ty: gs.ty });
