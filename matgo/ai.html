@@ -7599,5 +7599,61 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
 <script>window.GZ_CFG = Object.assign(window.GZ_CFG || {}, { game: 'matgo', quiet: 1 });</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 화투패·뒷면·배경 (portal_admin.js 가 넘겨준 map 을 실제 그림에 적용) */
+(function () {
+  if (!window.PortalAdmin) return;
+  var origCard = {}, origBg = {}, savedBack = '';
+  function setCard(id, url) {
+    var sym = document.getElementById('cd-' + id);
+    if (!sym) return;
+    var im = sym.querySelector('image');
+    if (window.HP && HP.CARDIMG && !(id in origCard)) origCard[id] = HP.CARDIMG[id] || '';
+    if (!im) {
+      if (!url) return;
+      im = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+      im.setAttribute('x', '0'); im.setAttribute('y', '0');
+      im.setAttribute('width', '100'); im.setAttribute('height', '150');
+      im.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+      sym.appendChild(im);
+    }
+    var u = url || origCard[id];
+    if (u) im.setAttribute('href', u);
+  }
+  window.PA_APPLY_IMG = function (map) {
+    try {
+      var seen = {};
+      for (var k in map) {
+        var u = map[k];
+        seen[k] = 1;
+        if (k.indexOf('card:') === 0) setCard(k.slice(5), u);
+        else if (k === 'back') {
+          var s = document.getElementById('cd-back');
+          if (s) {
+            if (!savedBack) savedBack = s.innerHTML;
+            s.innerHTML = '<image href="' + u + '" x="0" y="0" width="100" height="150" preserveAspectRatio="xMidYMid slice"/>';
+          }
+        } else if (k.indexOf('bg:') === 0) {
+          var n = +k.slice(3);
+          if (window.HP && HP.BG) { if (!(n in origBg)) origBg[n] = HP.BG[n - 1]; HP.BG[n - 1] = u; }
+          var bi = document.getElementById('bgImg');
+          if (bi && bi.dataset && String(bi.dataset.n) === String(n)) bi.src = u;
+        }
+      }
+      for (var id in origCard) if (!seen['card:' + id]) setCard(id, '');
+      for (var n2 in origBg) {
+        if (seen['bg:' + n2]) continue;
+        HP.BG[n2 - 1] = origBg[n2];
+        var b2 = document.getElementById('bgImg');
+        if (b2 && b2.dataset && String(b2.dataset.n) === String(n2)) b2.src = origBg[n2];
+      }
+      if (!seen['back'] && savedBack) {
+        var sb = document.getElementById('cd-back');
+        if (sb) sb.innerHTML = savedBack;
+      }
+    } catch (e) {}
+  };
+})();
+</script>
 </body>
 </html>

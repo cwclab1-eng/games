@@ -8506,5 +8506,43 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
 <script>window.GZ_CFG = { game: 'poker7' };</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 카드 시트·카드 뒷면·배경 */
+(function () {
+  if (!window.PortalAdmin) return;
+  function backCss(on) {
+    var st = document.getElementById('paP7BackCss');
+    if (!on) { if (st && st.parentNode) st.parentNode.removeChild(st); return; }
+    if (st) return;
+    st = document.createElement('style');
+    st.id = 'paP7BackCss';
+    st.textContent = '.card.down .cimg{background-image:var(--pa-cardback)!important;background-size:cover!important;'
+      + 'background-position:center!important;background-repeat:no-repeat!important}'
+      + '.card.down{background:#0b1220}';
+    document.head.appendChild(st);
+  }
+  window.PA_APPLY_IMG = function (map) {
+    try {
+      var root = document.documentElement, seen = {};
+      for (var k in map) {
+        seen[k] = 1;
+        var u = map[k];
+        if (k === 'deck') root.style.setProperty('--deck', 'url("' + u + '")');
+        else if (k === 'back') { root.style.setProperty('--pa-cardback', 'url("' + u + '")'); backCss(true); }
+        else if (k.indexOf('bg:') === 0) root.style.setProperty('--bga-' + k.slice(3), 'url("' + u + '")');
+      }
+      if (!seen['deck']) root.style.removeProperty('--deck');
+      if (!seen['back']) { root.style.removeProperty('--pa-cardback'); backCss(false); }
+      var st = document.getElementById('paP7BgCss');
+      if (!st) { st = document.createElement('style'); st.id = 'paP7BgCss'; document.head.appendChild(st); }
+      var rules = '';
+      for (var k2 in map) if (k2.indexOf('bg:') === 0) rules += '--bga-' + k2.slice(3) + ':url("' + map[k2] + '");';
+      st.textContent = rules ? ':root{' + rules + '}' : '';
+      /* 지금 깔린 배경이 바뀐 슬롯이면 다시 그린다 */
+      if (window.P7 && P7.ui && P7.ui.applyBackground) P7.ui.applyBackground();
+    } catch (e) {}
+  };
+})();
+</script>
 </body>
 </html>

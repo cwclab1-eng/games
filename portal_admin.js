@@ -25,6 +25,8 @@
   var SESS_KEY = 'gamezone.admin.v2';
   var CFG_TOPIC = 'gamezone/v1/cwclab1/cfg';
   var BG_TOPIC = 'gamezone/v1/cwclab1/bg/';          /* + <게임 id> */
+  var IMG_TOPIC = 'gamezone/v1/cwclab1/img/';        /* + <게임 id>/<슬롯 id> — 배경 말고 다른 그림 */
+  var PERM_TOPIC = 'gamezone/v1/cwclab1/perm';       /* 닉네임별 권한(성인입장·이미지변경·차단) */
   var NS = '';
   try {
     var nsm = /[?&]pans=([A-Za-z0-9]{1,12})/.exec(location.search);
@@ -32,8 +34,9 @@
     if (NS) { try { sessionStorage.setItem('gz.ns', NS); } catch (e) {} }
     else { try { NS = sessionStorage.getItem('gz.ns') || ''; } catch (e) { NS = ''; } }
   } catch (e) { NS = ''; }
-  if (NS) { CFG_TOPIC += NS; BG_TOPIC = 'gamezone/v1/cwclab1/bg' + NS + '/'; }
-  var DEV_DB = 'gz_admin_bg_v2', ST_DEV = 'bg', ST_SHARED = 'shared';
+  if (NS) { CFG_TOPIC += NS; BG_TOPIC = 'gamezone/v1/cwclab1/bg' + NS + '/'; IMG_TOPIC = 'gamezone/v1/cwclab1/img' + NS + '/'; PERM_TOPIC += NS; }
+  var DEV_DB = 'gz_admin_bg_v2', DEV_VER = 2;
+  var ST_DEV = 'bg', ST_SHARED = 'shared', ST_IMG = 'img', ST_IMGC = 'imgshared';
   var MAX_LIST = 6;                                   /* 게임별로 보관하는 배경 수 */
   var MAX_SIDE = 1000, QUALITY = 0.72;
 
@@ -61,9 +64,106 @@
   }
   var IS_PORTAL = !PAGE_GAME;
 
+  /* ── 게임별 이미지 슬롯 (배경 말고 다른 그림) ─────────────────
+     슬롯 id 규칙 — 게임 페이지의 window.PA_APPLY_IMG(map) 이 이 이름으로 실제 그림을 바꾼다.
+       matgo   back / card:<카드 id> / bg:<번호>
+       poker7  deck(카드 시트) / back(카드 뒷면) / bg:<번호>
+       slot777 sym:<심볼> / bg:<번호>
+       match3  gem:<1~5> / bg:<1~20>
+       match3-swap gem:<1~5> / bg:<1~60>
+       jigsaw  pic:<1~10>
+       letter  design:<디자인 id>
+       ladder  board
+       block-duel block:<I|O|T|S|Z|J|L> */
+  var IMG_SLOTS = (function () {
+    function rng(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
+    var MATGO_CARDS = ["1-gwang-0", "1-tti-1", "1-pi-2", "1-pi-3", "2-yeol-0", "2-tti-1", "2-pi-2", "2-pi-3", "3-gwang-0", "3-tti-1", "3-pi-2", "3-pi-3", "4-yeol-0", "4-tti-1", "4-pi-2", "4-pi-3", "5-yeol-0", "5-tti-1", "5-pi-2", "5-pi-3", "6-yeol-0", "6-tti-1", "6-pi-2", "6-pi-3", "7-yeol-0", "7-tti-1", "7-pi-2", "7-pi-3", "8-gwang-0", "8-yeol-1", "8-pi-2", "8-pi-3", "9-yeol-0", "9-tti-1", "9-pi-2", "9-pi-3", "10-yeol-0", "10-tti-1", "10-pi-2", "10-pi-3", "11-gwang-0", "11-ssang-3", "11-pi-1", "11-pi-2", "12-gwang-0", "12-yeol-1", "12-tti-2", "12-ssang-3", "11-ssang-b1", "12-ssang-b3", "11-ssang-b2", "12-ssang-b4"];
+    var MATGO_KIND = { gwang: '광', yeol: '열끗', tti: '띠', pi: '피', ssang: '쌍피' };
+    function matgoName(id) {
+      var p = String(id).split('-'), n = p[0], k = MATGO_KIND[p[1]] || p[1];
+      if (p[1] === 'ssang' && p[2] && p[2].charAt(0) === 'b') return '보너스 쌍피 ' + p[2].slice(1);
+      return n + '월 ' + k;
+    }
+    var SLOT777_BG = [[1, "밤의 스카이라인 라운지"], [2, "창가의 늦은 밤"], [3, "위스키와 연기"], [4, "황금빛 바 카운터"], [5, "커튼 너머 무대"], [6, "마리나의 등불"], [7, "카지노 칩"], [8, "벽난로 라운지"], [9, "붉은 캐노피 침실"], [10, "도시의 위스키"], [11, "샴페인 잔과 장갑"], [12, "색소폰의 밤"], [13, "테라스 스카이라인"], [14, "네온 복도"], [15, "레드 벨벳 라운지"], [16, "촛불과 와인"], [17, "소파와 도시"], [18, "붉은 셰이즈"], [19, "골드 바"], [20, "피아노와 마티니"], [21, "샹들리에 홀"], [22, "비 오는 골목"], [23, "카드와 샴페인"], [24, "라운지 체어"], [25, "바의 남자"], [26, "밤의 테라스"], [27, "샴페인 타워"], [28, "그린 테이블"], [29, "골드 바 II"], [30, "달빛 코스모스 정원"], [31, "꽃밭의 크림 고양이"], [32, "달빛 정원의 소녀"], [33, "퍼플 라운지"], [34, "한복 소녀 · 가을 마당"], [35, "도서관의 오후"], [36, "정원 산책"], [37, "창가의 카페"], [38, "마루의 고양이"], [39, "코스모스와 고양이"], [40, "꽃바구니 아기 고양이"], [41, "담장 위 고양이"], [42, "니트 위의 고양이들"], [43, "창가의 가을 고양이"], [44, "코스모스 언덕"], [45, "코스모스와 마을"], [46, "벤치와 코스모스"], [47, "강가의 코스모스"], [48, "우산 든 소녀 · 국화정원"], [49, "연못과 가을정원"], [50, "자전거 바구니 고양이"], [51, "노을 코스모스 들판"], [52, "억새와 코스모스 길"], [53, "코스모스 정원의 정자"], [54, "코스모스 속 고양이"], [55, "저녁 코스모스 고양이"], [56, "산과 코스모스"], [57, "언덕 위 나무"], [58, "바다와 코스모스"], [59, "달빛 코스모스"], [60, "비 온 뒤 코스모스"], [61, "마을 굴뚝 연기"], [62, "낮잠 자는 고양이"], [63, "부채 든 소녀 · 궁궐"], [64, "무릎 위 고양이"], [65, "꽃밭의 흰 고양이"], [66, "등불 코스모스 길"], [67, "낙엽 길의 소녀"], [68, "기와 위 고양이"], [69, "바람개비 코스모스"], [70, "겨울 니트 소녀"]];
+    var LETTER = [["spring", "봄 · 벚꽃", "계절·자연"], ["summer", "여름 · 바다", "계절·자연"], ["autumn", "가을 · 단풍", "계절·자연"], ["winter", "겨울 · 눈 내리는 밤", "계절·자연"], ["snowforest", "겨울 · 눈 쌓인 숲", "계절·자연"], ["moonlight", "별밤 · 은하수", "계절·자연"], ["greenfield", "초록 들판", "계절·자연"], ["sunset", "노을 지는 하늘", "계절·자연"], ["lakeside", "고요한 호수", "계절·자연"], ["cosmos", "가을 · 코스모스", "계절·자연"], ["rose", "장미", "꽃·식물"], ["sunflower", "해바라기", "꽃·식물"], ["wildflower", "들꽃 꽃다발", "꽃·식물"], ["lavender", "라벤더", "꽃·식물"], ["babysbreath", "안개꽃", "꽃·식물"], ["eucalyptus", "유칼립투스", "꽃·식물"], ["tulip", "튤립", "꽃·식물"], ["hydrangea", "수국", "꽃·식물"], ["camellia", "동백꽃", "꽃·식물"], ["dryflower", "드라이플라워 액자", "축하·감사"], ["pastel_mint", "파스텔 민트", "축하·감사"], ["birthday", "생일 · 폭죽과 케이크", "축하·감사"], ["carnation", "카네이션", "축하·감사"], ["tea", "따뜻한 차 한 잔", "축하·감사"], ["wedding", "결혼 · 기념일", "축하·감사"], ["pass", "합격 · 응원", "축하·감사"], ["love", "사랑 · 하트", "축하·감사"], ["congrats", "졸업 · 승진", "축하·감사"], ["kraft", "크라프트 종이", "빈티지·노트"], ["goldfish", "연못 금붕어", "빈티지·노트"], ["strawberry", "딸기 크래프트", "빈티지·노트"], ["note", "줄노트", "빈티지·노트"], ["grid", "모눈노트", "빈티지·노트"], ["polaroid", "폴라로이드 엽서", "빈티지·노트"], ["typewriter", "타자기 빈티지", "빈티지·노트"], ["watercolor", "파스텔 수채화", "빈티지·노트"], ["linen", "린넨 천", "빈티지·노트"], ["hanji_texture", "한지 질감", "빈티지·노트"], ["parchment_wreath", "양피지 꽃 리스", "빈티지·노트"], ["ribbon_doodle", "리본 줄노트", "빈티지·노트"], ["clover_postcard", "우표 클로버 엽서", "빈티지·노트"], ["puppy", "강아지", "동물·일러스트"], ["cat", "고양이", "동물·일러스트"], ["squirrel", "다람쥐", "동물·일러스트"], ["rabbit", "토끼", "동물·일러스트"], ["bear", "곰돌이", "동물·일러스트"], ["chick", "병아리", "동물·일러스트"], ["bluesky_dino", "푸른 하늘 동화", "동물·일러스트"], ["hanji_sheep", "한지 새해 안부", "2027 연하장"], ["ny_sunrise", "해돋이", "2027 연하장"], ["ny_maedeup", "한복 매듭", "2027 연하장"], ["ny_bokjumeoni", "복주머니", "2027 연하장"], ["ny_magpie", "까치와 홍매", "2027 연하장"], ["ny_pine", "청솔", "2027 연하장"], ["ny_hanji", "붓글씨 한지", "2027 연하장"], ["ny_gold", "금빛 모던", "2027 연하장"], ["ny_pastel", "파스텔 복", "2027 연하장"], ["ny_family", "가족 세배", "2027 연하장"], ["ny_formal", "거래처 정중한 연하장", "2027 연하장"], ["anime_sakura", "애니 · 벚꽃 학원", "애니·웹툰"], ["anime_magic", "애니 · 별빛 마법진", "애니·웹툰"], ["anime_cyber", "애니 · 사이버펑크 네온", "애니·웹툰"], ["anime_citypop", "애니 · 90년대 시티팝", "애니·웹툰"], ["anime_chibi", "애니 · SD 치비", "애니·웹툰"], ["anime_shonen", "애니 · 열혈 소년만화", "애니·웹툰"], ["anime_sea", "애니 · 여름 바다", "애니·웹툰"], ["anime_cafe", "애니 · 카페 창가", "애니·웹툰"], ["drama_melo", "드라마 · 멜로 명대사", "드라마·영화"], ["drama_sageuk", "드라마 · 사극 달빛", "드라마·영화"], ["drama_noir", "드라마 · 누아르 빗밤", "드라마·영화"], ["drama_family", "드라마 · 가족 손글씨", "드라마·영화"], ["drama_thriller", "드라마 · 미스터리 포스터", "드라마·영화"], ["drama_film", "드라마 · 레트로 필름", "드라마·영화"], ["drama_office", "드라마 · 야근 사무실", "드라마·영화"], ["drama_autumn", "드라마 · 가을 멜로", "드라마·영화"], ["sport_soccer", "스포츠 · 축구 경기장", "스포츠·응원"], ["sport_baseball", "스포츠 · 야구 야간경기", "스포츠·응원"], ["sport_basketball", "스포츠 · 농구 코트", "스포츠·응원"], ["sport_golf", "스포츠 · 골프 그린", "스포츠·응원"], ["sport_run", "스포츠 · 마라톤 완주", "스포츠·응원"], ["sport_gym", "스포츠 · 헬스 파이팅", "스포츠·응원"], ["sport_esports", "스포츠 · e스포츠", "스포츠·응원"], ["sport_volley", "스포츠 · 배구 코트", "스포츠·응원"]];
+    var PK_BG = [13, 15, 17, 19, 22, 25, 29, 31, 35, 41, 44, 47, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138];
+    var JIG = [[1, "아침 햇살의 모래사장"], [2, "노을빛 바다와 고양이"], [3, "하얀 등대의 해변"], [4, "조개 줍는 산책길"], [5, "코스모스 언덕 너머 바다"], [6, "파라솔 아래 티타임"], [7, "바위 웅덩이의 고양이"], [8, "코스모스 산책로"], [9, "푸른 시간의 등불"], [10, "바람 부는 연날리기"]];
+    var out = {};
+    out.matgo = {
+      name: '한판 맞고',
+      cats: [
+        { id: 'back', name: '카드 뒷면', slots: [{ id: 'back', name: '화투 뒷면' }] },
+        { id: 'card', name: '화투패 ' + MATGO_CARDS.length + '장', slots: MATGO_CARDS.map(function (id) { return { id: 'card:' + id, name: matgoName(id) }; }) },
+        { id: 'bg', name: '배경 50장', slots: rng(1, 50).map(function (n) { return { id: 'bg:' + n, name: '배경 ' + n }; }) }
+      ]
+    };
+    out.poker7 = {
+      name: '한판 7포커',
+      cats: [
+        { id: 'deck', name: '카드 앞면 시트', slots: [{ id: 'deck', name: '14열 × 4행 카드 시트' }] },
+        { id: 'back', name: '카드 뒷면', slots: [{ id: 'back', name: '카드 뒷면 그림' }] },
+        { id: 'bg', name: '배경 ' + PK_BG.length + '장', slots: PK_BG.map(function (n, i) { return { id: 'bg:' + n, name: '배경 ' + (i + 1) }; }) }
+      ]
+    };
+    out.slot777 = {
+      name: '한판 777 슬롯',
+      cats: [
+        { id: 'sym', name: '릴 심볼 17', slots: [{ id: 'sym:S7', name: '777' }, { id: 'sym:DI', name: '다이아몬드' }, { id: 'sym:BE', name: '황금 종' }, { id: 'sym:CL', name: '클로버' }, { id: 'sym:CH', name: '체리' }, { id: 'sym:A', name: '카드 A' }, { id: 'sym:K', name: '카드 K' }, { id: 'sym:Q', name: '카드 Q' }, { id: 'sym:J', name: '카드 J' }, { id: 'sym:T', name: '카드 10' }, { id: 'sym:N', name: '카드 9' }, { id: 'sym:W', name: '와일드' }, { id: 'sym:S', name: '스캐터' }, { id: 'sym:B', name: '보너스' }, { id: 'sym:BAR1', name: 'BAR 1' }, { id: 'sym:BAR2', name: 'BAR 2' }, { id: 'sym:BAR3', name: 'BAR 3' }] },
+        { id: 'bg', name: '배경·미소녀 70장', slots: SLOT777_BG.map(function (x) { return { id: 'bg:' + x[0], name: x[0] + '. ' + x[1] }; }) }
+      ]
+    };
+    out.match3 = {
+      name: 'Match3 낙하형',
+      cats: [
+        { id: 'gem', name: '보석 5종', slots: rng(1, 5).map(function (n) { return { id: 'gem:' + n, name: '보석 ' + n }; }) },
+        { id: 'bg', name: '배경 20장', slots: rng(1, 20).map(function (n) { return { id: 'bg:' + n, name: '배경 ' + n }; }) }
+      ]
+    };
+    out['match3-swap'] = {
+      name: 'Match3 스왑형',
+      cats: [
+        { id: 'gem', name: '보석 5종', slots: rng(1, 5).map(function (n) { return { id: 'gem:' + n, name: '보석 ' + n }; }) },
+        { id: 'bg', name: '배경 60장', slots: rng(1, 60).map(function (n) { return { id: 'bg:' + n, name: '배경 ' + n }; }) }
+      ]
+    };
+    out.jigsaw = {
+      name: '한판 직소',
+      cats: [{ id: 'pic', name: '퍼즐 그림 10장', slots: JIG.map(function (x) { return { id: 'pic:' + x[0], name: x[0] + '. ' + x[1] }; }) }]
+    };
+    out.letter = {
+      name: '한판 편지지',
+      cats: (function () {
+        var groups = [], seen = {};
+        LETTER.forEach(function (x) { if (!seen[x[2]]) { seen[x[2]] = 1; groups.push(x[2]); } });
+        return groups.map(function (g) {
+          return { id: g, name: g, slots: LETTER.filter(function (x) { return x[2] === g; }).map(function (x) { return { id: 'design:' + x[0], name: x[1] }; }) };
+        });
+      })()
+    };
+    out.ladder = {
+      name: '한판 사다리',
+      cats: [{ id: 'board', name: '사다리 판', slots: [{ id: 'board', name: '사다리 판 배경' }] }]
+    };
+    out['block-duel'] = {
+      name: '블록 듀얼',
+      cats: [{ id: 'block', name: '블록 7종', slots: ['I', 'O', 'T', 'S', 'Z', 'J', 'L'].map(function (k) { return { id: 'block:' + k, name: k + ' 블록' }; }) }]
+    };
+    return out;
+  })();
+  function imgSlot(game, slotId) {
+    var g = IMG_SLOTS[game];
+    if (!g) return null;
+    for (var i = 0; i < g.cats.length; i++) {
+      var s = g.cats[i].slots;
+      for (var j = 0; j < s.length; j++) if (s[j].id === slotId) return s[j];
+    }
+    return null;
+  }
+
   /* ── 상태 ───────────────────────────────────────────────── */
   var shared = { games: {} };        /* 게임 id -> { at, activeId, list:[...] } */
   var cfg = { at: 0, adultGames: {} };
+  var perm = { at: 0, map: {} };     /* 정규화 닉네임 -> { nick, adult, img, block, at } */
   var dev = {};                      /* 게임 id -> { activeId, list:[...] } */
   var deviceReady = false;
   var subsDone = false;
@@ -176,6 +276,79 @@
     }
     return true;
   }
+  /* ── 닉네임별 권한 ──────────────────────────────────────────
+     석호(관리자)는 언제나 모든 권한을 가진다. 일반 닉네임은 관리자가 준 권한만 쓴다.
+       adult — 성인용 게임 카드·성인용 배경/그림을 볼 수 있다
+       img   — 관리자 패널에서 자기 기기의 배경·그림을 바꿀 수 있다
+       block — 접속을 막는다 */
+  function normNickKey(n) { return String(n == null ? '' : n).replace(/\s+/g, ' ').trim().toLowerCase(); }
+  function permOf(nick) {
+    var k = normNickKey(nick);
+    if (!k) return null;
+    return perm.map[k] || null;
+  }
+  function seeAdult() { return isAdmin() || !!(permOf(currentNick()) || {}).adult; }
+  function canEditImages() { return isAdmin() || !!(permOf(currentNick()) || {}).img; }
+  function isBlocked() { return !isAdmin() && !!(permOf(currentNick()) || {}).block; }
+  function onPermRec(text) {
+    var r = null;
+    try { r = JSON.parse(text); } catch (e) { return; }
+    if (!r || r.t !== 'perm') return;
+    if ((perm.at || 0) > (r.at || 0)) return;
+    perm = { at: r.at || 0, map: r.map || {} };
+    try { root.localStorage.setItem('gamezone.admin.perm.v1', JSON.stringify(perm)); } catch (e) {}
+    paintAll();
+    applyToGamePage();
+  }
+  function publishPerm() {
+    var b = bus();
+    perm.at = Date.now();
+    try { root.localStorage.setItem('gamezone.admin.perm.v1', JSON.stringify(perm)); } catch (e) {}
+    if (!b) return 0;
+    return b.publish(PERM_TOPIC, { t: 'perm', at: perm.at, map: perm.map }, true);
+  }
+  function setPerm(nick, field, on) {
+    var k = normNickKey(nick);
+    if (!k) return null;
+    var e = perm.map[k] || { nick: String(nick).trim(), at: 0 };
+    e.nick = String(nick).trim();
+    if (field === 'adult' || field === 'img' || field === 'block') {
+      if (on) e[field] = 1; else delete e[field];
+    }
+    e.at = Date.now();
+    perm.map[k] = e;
+    publishPerm();
+    paintAll();
+    applyToGamePage();
+    return e;
+  }
+  function delPerm(nick) {
+    var k = normNickKey(nick);
+    if (!k) return;
+    delete perm.map[k];
+    publishPerm();
+    paintAll();
+    applyToGamePage();
+  }
+  function permList() {
+    var out = [], seen = {};
+    function add(nick, ts) {
+      var k = normNickKey(nick);
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      var e = perm.map[k] || {};
+      out.push({ nick: String(nick).trim(), key: k, adult: !!e.adult, img: !!e.img, block: !!e.block, ts: ts || e.at || 0 });
+    }
+    try {
+      var reg = (root.PortalPresence && root.PortalPresence.nickRegistry && root.PortalPresence.nickRegistry()) || {};
+      Object.keys(reg).forEach(function (uid) { if (reg[uid] && reg[uid].nick) add(reg[uid].nick, reg[uid].ts); });
+      var peers = (root.PortalPresence && root.PortalPresence.peers && root.PortalPresence.peers()) || [];
+      peers.forEach(function (p) { add(p.nick, p.ts); });
+    } catch (e) {}
+    for (var k2 in perm.map) if (perm.map[k2] && perm.map[k2].nick) add(perm.map[k2].nick, perm.map[k2].at);
+    out.sort(function (a, b) { return String(a.nick).localeCompare(String(b.nick)); });
+    return out;
+  }
   function loginDetail(pw) {
     if (!nickOk()) {
       return Promise.resolve({ ok: false, error: 'nick', nick: currentNick() });
@@ -188,6 +361,19 @@
     });
   }
   function login(pw) { return loginDetail(pw).then(function (r) { return !!r.ok; }); }
+  /* 닉네임 가입·변경 창에서 ‘석호’를 넣었을 때 쓰는 확인 — 닉네임 조건 없이 암호만 본다.
+     맞으면 그때 가입을 마치고 grantSession() 으로 관리자 권한까지 함께 켠다. */
+  function adminCheck(pw) {
+    return sha256(String(pw == null ? '' : pw)).then(function (h) { return h === ADMIN_HASH; });
+  }
+  function grantSession() {
+    if (!nickOk()) return false;
+    try { root.localStorage.setItem(SESS_KEY, JSON.stringify({ ok: true, hash: ADMIN_HASH, nick: ADMIN_NICK, at: Date.now() })); }
+    catch (e) { return false; }
+    paintAll();
+    return true;
+  }
+  function isProtectedNick(n) { return String(n == null ? '' : n).trim() === ADMIN_NICK; }
   function logout() {
     try { root.localStorage.removeItem(SESS_KEY); } catch (e) {}
     var w = DOC.getElementById('paPanel'); if (w && w.parentNode) w.parentNode.removeChild(w);
@@ -201,11 +387,14 @@
     dbp = new Promise(function (res, rej) {
       if (!root.indexedDB) return rej(new Error('no-idb'));
       var r;
-      try { r = root.indexedDB.open(DEV_DB, 1); } catch (e) { return rej(e); }
+      try { r = root.indexedDB.open(DEV_DB, DEV_VER); } catch (e) { return rej(e); }
       r.onupgradeneeded = function () {
         var db = r.result;
         if (!db.objectStoreNames.contains(ST_DEV)) db.createObjectStore(ST_DEV, { keyPath: 'game' });
         if (!db.objectStoreNames.contains(ST_SHARED)) db.createObjectStore(ST_SHARED, { keyPath: 'game' });
+        /* v2 — 배경 말고 다른 그림(화투패·카드 뒷면·심볼·퍼즐 그림 등) 슬롯 */
+        if (!db.objectStoreNames.contains(ST_IMG)) db.createObjectStore(ST_IMG, { keyPath: 'key' });
+        if (!db.objectStoreNames.contains(ST_IMGC)) db.createObjectStore(ST_IMGC, { keyPath: 'key' });
       };
       r.onsuccess = function () { res(r.result); };
       r.onerror = function () { rej(r.error || new Error('idb')); };
@@ -280,7 +469,12 @@
     if (!b || subsDone) return;
     subsDone = true;
     b.watch(BG_TOPIC + '#', onBgRec);
+    b.watch(IMG_TOPIC + '#', onImgRec);
+    b.watch(PERM_TOPIC, onPermRec);
     b.watch(CFG_TOPIC, onCfgRec);
+    /* 다시 연결된 뒤에는 슬롯 그림도 한 번 더 확인한다(보존 메시지는 구독 즉시 온다) */
+    for (var k in imgHooks) applyGameImg(k);
+    try { if (window.CustomEvent) root.dispatchEvent(new CustomEvent('gz-bus', { detail: { ready: b.ready() } })); } catch (e) {}
   }
   function publishBg(gameId) {
     var b = bus();
@@ -299,7 +493,7 @@
   /* ── 배경 고르기 ────────────────────────────────────────── */
   function isAdultGame(gameId) { return !!(cfg.adultGames && cfg.adultGames[gameId]); }
   function findBg(gameId) {
-    var adm = isAdmin();
+    var adm = isAdmin(), see = seeAdult();
     var d = dev[gameId];
     if (adm && d && d.activeId) {
       var a = pick(d.list, d.activeId);
@@ -308,7 +502,7 @@
     var s = shared.games[gameId];
     if (s && s.activeId) {
       var a2 = pick(s.list, s.activeId);
-      if (a2 && (adm || (a2.grade || 'general') !== 'adult')) {
+      if (a2 && (see || (a2.grade || 'general') !== 'adult')) {
         return { url: a2.data, grade: a2.grade || 'general', src: 'shared', item: a2 };
       }
     }
@@ -318,8 +512,213 @@
   function listFor(gameId, src) {
     var rec = src === 'device' ? dev[gameId] : shared.games[gameId];
     var arr = (rec && rec.list) ? rec.list.slice() : [];
-    if (src === 'shared' && !isAdmin()) arr = arr.filter(function (x) { return (x.grade || 'general') !== 'adult'; });
+    if (src === 'shared' && !seeAdult()) arr = arr.filter(function (x) { return (x.grade || 'general') !== 'adult'; });
     return arr;
+  }
+
+  /* ── 이미지 슬롯 — 배경 말고 다른 그림(화투패·심볼·퍼즐 그림 등) ──
+     저장 구조는 배경과 같다: 이 기기(IndexedDB 'img') + 공용(보존 메시지, 슬롯마다 한 주제).
+     게임 페이지는 window.PA_APPLY_IMG(map) 으로 받은 {슬롯id: 주소} 를 실제 그림에 적용한다. */
+  var imgShared = {};               /* '게임/슬롯' -> { at, activeId, list } */
+  var imgDev = {};                  /* '게임/슬롯' -> { key, activeId, list } */
+  var imgHooks = {};                /* 게임 id -> [fn] */
+  var IMG_MAX_LIST = 3;             /* 슬롯마다 보관하는 그림 수 */
+
+  function imgKeyOf(g, s) { return g + '/' + s; }
+  function imgTopic(g, s) { return IMG_TOPIC + g + '/' + String(s).replace(/[^A-Za-z0-9_-]/g, '_'); }
+  function imgItems(game, slot) {
+    var key = imgKeyOf(game, slot), out = [];
+    var d = imgDev[key];
+    if (d && d.list) d.list.forEach(function (x) { out.push({ item: x, src: 'device' }); });
+    var sh = imgShared[key];
+    if (sh && sh.list) sh.list.forEach(function (x) { out.push({ item: x, src: 'shared' }); });
+    return out;
+  }
+  function imgFind(game, slot, src) {
+    var key = imgKeyOf(game, slot);
+    var rec = src === 'device' ? imgDev[key] : imgShared[key];
+    if (!rec || !rec.activeId) return null;
+    return pick(rec.list, rec.activeId);
+  }
+  /* 지금 이 화면에 적용할 그림 — 관리자는 이 기기 그림이 먼저, 일반 사용자는 공용(일반용)만 */
+  function imgUrlFor(game, slot) {
+    var see = seeAdult();
+    var a = imgFind(game, slot, 'device');
+    if (a) return a.data;
+    var b = imgFind(game, slot, 'shared');
+    if (b && (see || (b.grade || 'general') !== 'adult')) return b.data;
+    return '';
+  }
+  function imgMapFor(game) {
+    var g = IMG_SLOTS[game], out = {};
+    if (!g) return out;
+    g.cats.forEach(function (c) {
+      c.slots.forEach(function (sl) {
+        var u = imgUrlFor(game, sl.id);
+        if (u) out[sl.id] = u;
+      });
+    });
+    return out;
+  }
+  function applyGameImg(game) {
+    if (!game) return;
+    var map = imgMapFor(game);
+    (imgHooks[game] || []).forEach(function (fn) { try { fn(map); } catch (e) {} });
+    if (PAGE_GAME === game && typeof root.PA_APPLY_IMG === 'function') {
+      try { root.PA_APPLY_IMG(map); } catch (e) {}
+    }
+  }
+  function applyAllImgHooks() {
+    for (var g in imgHooks) applyGameImg(g);
+    if (PAGE_GAME) applyGameImg(PAGE_GAME);
+  }
+  function onImg(game, fn) {
+    if (!game || typeof fn !== 'function') return;
+    (imgHooks[game] = imgHooks[game] || []).push(fn);
+    try { fn(imgMapFor(game)); } catch (e) {}
+  }
+  function onImgRec(text, topic) {
+    var r = null;
+    try { r = JSON.parse(text); } catch (e) { return; }
+    if (!r || r.t !== 'img' || !r.game || !r.slot) return;
+    var key = imgKeyOf(r.game, r.slot);
+    var cur = imgShared[key];
+    if (cur && (cur.at || 0) > (r.at || 0)) return;
+    var rec = { at: r.at || 0, activeId: r.activeId || '', list: r.list || [] };
+    imgShared[key] = rec;
+    idbPut(ST_IMGC, { key: key, at: rec.at, activeId: rec.activeId, list: rec.list }).catch(function () {});
+    applyGameImg(r.game);
+  }
+  /* 공용 중계는 한꺼번에 여러 장을 밀면 일부가 유실된다(시험에서 확인).
+     슬롯마다 0.45초 간격으로 차례로 올리고, 보존 메시지는 한 번 더 올려 도착률을 높힌다. */
+  var imgQ = [], imgQT = null;
+  function publishImg(game, slot) {
+    var b = bus(), key = imgKeyOf(game, slot), rec = imgShared[key];
+    if (!rec) return 0;
+    rec.at = Date.now();
+    if (imgQ.indexOf(key) < 0) imgQ.push(key);
+    pumpImgQ();
+    return b ? 1 : 0;
+  }
+  function pumpImgQ() {
+    if (imgQT) return;
+    imgQT = setTimeout(function () {
+      imgQT = null;
+      var key = imgQ.shift();
+      if (!key) return;
+      var i = key.indexOf('/'), game = key.slice(0, i), slot = key.slice(i + 1), rec = imgShared[key], b = bus();
+      if (b && rec) {
+        b.publish(imgTopic(game, slot), { t: 'img', game: game, slot: slot, at: rec.at, activeId: rec.activeId, list: rec.list }, true);
+        /* 같은 내용을 0.6초 뒤 한 번 더 — 보존 메시지 유실 대비 */
+        setTimeout(function () {
+          var b2 = bus(), r2 = imgShared[key];
+          if (b2 && r2) b2.publish(imgTopic(game, slot), { t: 'img', game: game, slot: slot, at: r2.at, activeId: r2.activeId, list: r2.list }, true);
+        }, 600);
+      }
+      pumpImgQ();
+    }, 450);
+  }
+  function loadImgCache() {
+    return idbAll(ST_IMGC).then(function (arr) {
+      (arr || []).forEach(function (r) { if (r && r.key) imgShared[r.key] = { at: r.at || 0, activeId: r.activeId || '', list: r.list || [] }; });
+      applyAllImgHooks();
+    }).catch(function () {});
+  }
+  function loadImgDevice() {
+    return idbAll(ST_IMG).then(function (arr) {
+      (arr || []).forEach(function (r) { if (r && r.key) imgDev[r.key] = r; });
+      applyAllImgHooks();
+    }).catch(function () {});
+  }
+  function saveImgDevice(key) {
+    var rec = imgDev[key] || { key: key, activeId: '', list: [] };
+    imgDev[key] = rec;
+    return idbPut(ST_IMG, rec).catch(function () {});
+  }
+  /* 공용(보존 메시지)으로 올릴 수 있는 크기로 줄인다 — 공개 브로커는 큰 메시지를 버린다.
+     실측: 약 6만 자는 도착, 16만 자는 유실. 9만 자 아래로 맞춘다. */
+  var IMG_SHARED_MAX_CHARS = 90000;
+  function fitShared(dataUrl) {
+    if (!dataUrl || dataUrl.length <= IMG_SHARED_MAX_CHARS) return Promise.resolve(dataUrl);
+    return new Promise(function (res) {
+      var im = new Image();
+      im.onload = function () {
+        var sides = [900, 760, 640, 540, 460, 380];
+        var quals = [0.7, 0.62, 0.55, 0.48, 0.42];
+        for (var a = 0; a < sides.length; a++) {
+          for (var b = 0; b < quals.length; b++) {
+            try {
+              var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+              var k = Math.min(1, sides[a] / Math.max(w, h));
+              var cv = DOC.createElement('canvas');
+              cv.width = Math.max(1, Math.round(w * k));
+              cv.height = Math.max(1, Math.round(h * k));
+              var cx = cv.getContext('2d');
+              cx.fillStyle = '#000'; cx.fillRect(0, 0, cv.width, cv.height);
+              cx.drawImage(im, 0, 0, cv.width, cv.height);
+              var out = cv.toDataURL('image/jpeg', quals[b]);
+              if (out.length <= IMG_SHARED_MAX_CHARS) return res(out);
+            } catch (e) {}
+          }
+        }
+        res(null);
+      };
+      im.onerror = function () { res(null); };
+      im.src = dataUrl;
+    });
+  }
+  function applyImgSlot(game, slot, img, where, grade) {
+    if (!isAdmin() && canEditImages()) { where = 'device'; grade = 'general'; }
+    if (where === 'shared') {
+      return fitShared(img.data).then(function (fitted) {
+        if (!fitted) return { src: 'shared', count: 0, sent: 0, tooBig: true };
+        return applyImgSlotNow(game, slot, { data: fitted, w: img.w, h: img.h, name: img.name }, where, grade);
+      });
+    }
+    return applyImgSlotNow(game, slot, img, where, grade);
+  }
+  function applyImgSlotNow(game, slot, img, where, grade) {
+    var key = imgKeyOf(game, slot);
+    var item = { id: nowId(), grade: grade, data: img.data, w: img.w, h: img.h, ts: Date.now(), name: img.name || '그림' };
+    if (where === 'device') {
+      var rec = imgDev[key] || { key: key, activeId: '', list: [] };
+      rec.list = (rec.list || []).slice(-(IMG_MAX_LIST - 1)).concat([item]);
+      rec.activeId = item.id;
+      imgDev[key] = rec;
+      return saveImgDevice(key).then(function () {
+        applyGameImg(game);
+        return { src: 'device', count: rec.list.length };
+      });
+    }
+    var s = imgShared[key] || { at: 0, activeId: '', list: [] };
+    s.list = (s.list || []).slice(-(IMG_MAX_LIST - 1)).concat([item]);
+    s.activeId = item.id;
+    imgShared[key] = s;
+    if (imgDev[key] && imgDev[key].activeId) { imgDev[key].activeId = ''; saveImgDevice(key); }
+    var n = publishImg(game, slot);
+    applyGameImg(game);
+    return Promise.resolve({ src: 'shared', count: s.list.length, sent: n });
+  }
+  function clearImgSlot(game, slot) {
+    var key = imgKeyOf(game, slot);
+    if (imgDev[key]) {
+      imgDev[key].activeId = '';
+      saveImgDevice(key);
+    }
+    if (imgShared[key]) {
+      imgShared[key].activeId = '';
+      publishImg(game, slot);
+    }
+    applyGameImg(game);
+  }
+  function delImgItem(game, slot, src, id) {
+    var key = imgKeyOf(game, slot);
+    var rec = src === 'device' ? imgDev[key] : imgShared[key];
+    if (!rec) return;
+    rec.list = (rec.list || []).filter(function (x) { return x.id !== id; });
+    if (rec.activeId === id) rec.activeId = rec.list.length ? rec.list[rec.list.length - 1].id : '';
+    if (src === 'device') saveImgDevice(key); else publishImg(game, slot);
+    applyGameImg(game);
   }
 
   /* ── 그림 줄이기 ────────────────────────────────────────── */
@@ -350,8 +749,9 @@
   function wrapped() { return !!gameWrap.done; }
   function applyToGamePage() {
     if (!PAGE_GAME) return;
+    if (isBlocked()) { showBlocked(); return; }
     var g = GAME[PAGE_GAME];
-    if (isAdultGame(PAGE_GAME) && !isAdmin()) { showAdultBlock(); return; }
+    if (isAdultGame(PAGE_GAME) && !seeAdult()) { showAdultBlock(); return; }
     var url = bgUrlFor(PAGE_GAME);
     if (g.bg === 'cbg') {
       wrapCustomBG();
@@ -407,32 +807,52 @@
     d.innerHTML = '<div style="max-width:330px">'
       + '<div style="font-size:40px;line-height:1">🌙</div>'
       + '<h2 style="margin:12px 0 6px;font-size:20px">성인용으로 지정된 게임이에요</h2>'
-      + '<p style="margin:0 0 16px;font-size:13px;color:#9aa6c4">관리자가 성인용으로 지정한 게임이라 일반 사용자에게는 공개되지 않습니다.<br>관리자로 로그인하면 열 수 있어요.</p>'
+      + '<p style="margin:0 0 16px;font-size:13px;color:#9aa6c4">관리자가 성인용으로 지정한 게임입니다.<br>관리자이거나 관리자에게 <b>성인입장 권한</b>을 받은 닉네임만 열 수 있어요.</p>'
       + '<button type="button" id="paAdultHome" style="font:inherit;font-weight:800;color:#0a0d15;border:0;border-radius:14px;padding:12px 18px;cursor:pointer;background:linear-gradient(140deg,#ffcb4d,#ffe9a8)">포털로 돌아가기</button>'
       + '</div>';
     DOC.body.appendChild(d);
     DOC.getElementById('paAdultHome').addEventListener('click', function () { location.href = '../index.html'; });
   }
 
+  function showBlocked() {
+    if (DOC.getElementById('paBlocked')) return;
+    var d = DOC.createElement('div');
+    d.id = 'paBlocked';
+    d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483300;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(900px 600px at 50% 0%,rgba(255,138,92,.16),transparent 60%),#080b13;color:#eef2ff;font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;text-align:center');
+    d.innerHTML = '<div style="max-width:330px"><div style="font-size:40px;line-height:1">🚫</div>'
+      + '<h2 style="margin:12px 0 6px;font-size:20px">접속이 제한된 닉네임입니다</h2>'
+      + '<p style="margin:0 0 16px;font-size:13px;color:#9aa6c4">관리자가 이 닉네임의 접속을 잠갔습니다.<br>다른 닉네임으로 바꾸면 이용할 수 있어요.</p>'
+      + '</div>';
+    DOC.body.appendChild(d);
+  }
+  function hideBlocked() {
+    var d = DOC.getElementById('paBlocked');
+    if (d && d.parentNode) d.parentNode.removeChild(d);
+  }
+
   /* ── 포털: 카드 배경·성인용 표시·필터 ───────────────────── */
   var filterMode = 'all';   /* all | general | adult */
   function cardOf(gameId) { return DOC.querySelector('[data-gz-card="' + gameId + '"]'); }
   function paintPortal() {
-    var adm = isAdmin();
+    var adm = isAdmin(), see = seeAdult();
+    syncAdultBoot(see);
+    if (isBlocked()) { showBlocked(); return; }
     var btn = DOC.getElementById('gzAdminBtn');
+    var editOk = canEditImages();
     if (btn) {
-      btn.classList.toggle('on', adm);
-      btn.innerHTML = adm ? '🛡️ 관리자 <b>켜짐</b>' : '🛡️ 관리자';
+      btn.classList.toggle('on', adm || editOk);
+      btn.innerHTML = adm ? '🛡️ 관리자 <b>켜짐</b>' : (editOk ? '🖼️ 이미지 편집' : '🛡️ 관리자');
     }
     var st = DOC.getElementById('gzAdminState');
-    if (st) st.textContent = adm ? '관리자 권한 사용 중 — 성인용 공개·배경 관리' : '';
+    if (st) st.textContent = adm ? '관리자 권한 사용 중 — 성인용 공개·배경·그림 관리'
+      : (editOk ? '이미지 변경 권한 — 이 기기의 배경·그림을 바꿀 수 있어요' : '');
     var bar = DOC.getElementById('gzFilter');
     if (bar) bar.hidden = !adm;
     GAMES.forEach(function (g) {
       var card = cardOf(g.id);
       if (!card) return;
       var adultGame = isAdultGame(g.id);
-      var adultView = adultGame && !adm;
+      var adultView = adultGame && !see;
       card.hidden = adultView;
       card.classList.toggle('gz-adult', adultGame);
       var badge = card.querySelector('.gzAdultBadge');
@@ -465,14 +885,34 @@
     });
     applyFilter();
   }
+  /* 성인용 게임 카드는 첫 그림 전부터 숨긴다 — index.html 의 부팅 스크립트가 켜 둔
+     'gz-boot' 을 끄고, 캐시된 성인용 목록을 곧바로 display:none 으로 확정한다.
+     관리자일 때는 이 규칙을 꺼서 성인용 카드도 목록에 보이게 한다. */
+  function syncAdultBoot(adm) {
+    var css = '';
+    for (var k in (cfg.adultGames || {})) {
+      if (!cfg.adultGames[k]) continue;
+      css += '[data-gz-card="' + k + '"]{display:none!important}';
+    }
+    var st = DOC.getElementById('gzAdultBoot');
+    if (!st) {
+      st = DOC.createElement('style');
+      st.id = 'gzAdultBoot';
+      (DOC.head || DOC.documentElement).appendChild(st);
+    }
+    if (st.textContent !== css) st.textContent = css;
+    st.disabled = !!adm;
+    var h = DOC.documentElement;
+    if (h && h.classList && h.classList.contains('gz-boot')) h.classList.remove('gz-boot');
+  }
   function applyFilter() {
-    var adm = isAdmin();
+    var adm = isAdmin(), see = seeAdult();
     GAMES.forEach(function (g) {
       var card = cardOf(g.id);
       if (!card) return;
       var adult = isAdultGame(g.id);
       var show = true;
-      if (!adm) show = !adult;
+      if (!see) show = !adult;
       else if (filterMode === 'general') show = !adult;
       else if (filterMode === 'adult') show = adult;
       card.hidden = !show;
@@ -485,6 +925,7 @@
     }
   }
   function paintAll(gameId) {
+    if (!isBlocked()) hideBlocked();
     if (IS_PORTAL) paintPortal();
     else if (!gameId || gameId === PAGE_GAME) applyToGamePage();
   }
@@ -518,6 +959,24 @@
       '.paHead h3{margin:0;font-size:16px;font-weight:900;letter-spacing:-.01em;flex:1 1 auto}',
       '.paX{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef2ff;font-size:14px;cursor:pointer}',
       '.paLbl{font-size:11.5px;font-weight:800;color:#8b9ac0;margin:12px 0 6px;letter-spacing:.02em}',
+      '.paTabs{display:flex;gap:6px;margin:0 0 10px}',
+      '.paTab{flex:1 1 0;min-height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#cbd6f0;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}',
+      '.paTab.on{background:linear-gradient(140deg,#ffcb4d,#ffe9a8);color:#0a0d15;border-color:transparent}',
+      '.paSel{width:100%;box-sizing:border-box;font:inherit;font-size:13px;font-weight:800;color:#eef2ff;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 10px;outline:none}',
+      '.paNickAdd{display:flex;gap:7px;margin-top:8px}',
+      '.paInpX{flex:1 1 auto;min-width:0;box-sizing:border-box;font:inherit;font-size:14px;font-weight:800;color:#eef2ff;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.18);border-radius:11px;padding:10px 11px;outline:none}',
+      '.paNickAdd .paGo{flex:0 0 auto;min-height:42px;padding:0 16px}',
+      '.paPermList{display:flex;flex-direction:column;gap:8px;margin-top:10px}',
+      '.paPerm{border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.045);border-radius:12px;padding:9px 10px}',
+      '.paPermTop{display:flex;align-items:center;gap:7px;font-size:13.5px}',
+      '.paPermTop b{font-weight:900;color:#eef2ff}',
+      '.paOwner{font-size:10px;font-weight:800;color:#ffcb4d;background:rgba(255,203,77,.14);border-radius:999px;padding:2px 7px}',
+      '.paPermDel{margin-left:auto;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.3);color:#ffb3b3;font-size:12px;cursor:pointer}',
+      '.paPermToggles{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}',
+      '.paPermToggles label{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#cbd6f0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:6px 9px;cursor:pointer}',
+      '.paPermToggles label.on{border-color:#ffcb4d;background:rgba(255,203,77,.14);color:#fff}',
+      '.paPermToggles input{accent-color:#ffcb4d}',
+      '.paReset{flex:1 1 auto;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#ffb3b3;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}',
       '.paChips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}',
       '.paChip{flex:0 0 auto;font:inherit;font-size:12px;font-weight:800;color:#cbd6f0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.13);border-radius:999px;padding:8px 11px;cursor:pointer;white-space:nowrap}',
       '.paChip.on{background:linear-gradient(140deg,#ffcb4d,#ffe9a8);color:#0a0d15;border-color:transparent}',
@@ -604,9 +1063,12 @@
 
   /* ── 관리자 패널 ────────────────────────────────────────── */
   var panelGame = GAMES[0].id;
-  var pending = null;        /* { data, w, h, name } */
+  var panelTab = 'bg';       /* bg | img */
+  var panelSlot = '';        /* 이미지 탭에서 고른 슬롯 id */
+  var pending = null;        /* 배경 { data, w, h, name } */
+  var imgPending = null;     /* 이미지 슬롯 { data, w, h, name } */
   function openPanel() {
-    if (!isAdmin()) { openLogin(); return; }
+    if (!isAdmin() && !canEditImages()) { openLogin(); return; }
     css();
     var old = DOC.getElementById('paPanel');
     if (old && old.parentNode) old.parentNode.removeChild(old);
@@ -626,6 +1088,8 @@
     var w = DOC.getElementById('paPanel');
     if (!w) return;
     var g = GAME[panelGame] || GAMES[0];
+    var adm = isAdmin();
+    if (!adm && panelTab === 'nick') panelTab = 'bg';
     var devRec = dev[g.id] || (dev[g.id] = { game: g.id, activeId: '', list: [] });
     var shRec = shared.games[g.id] || (shared.games[g.id] = { at: 0, activeId: '', list: [] });
     var curDev = pick(devRec.list, devRec.activeId);
@@ -650,11 +1114,20 @@
         + '<span class="d" role="button" aria-label="삭제" data-pa-delsh="' + it.id + '">✕</span></button>');
     });
     if (!items.length) items.push('<div class="paEmpty">아직 올린 배경이 없습니다.<br>아래에서 사진을 골라 [적용]을 누르면 바로 바뀝니다.</div>');
+    var imgHtml = imgPanelHtml(g);
 
     w.innerHTML = '<div class="paSheet">'
-      + '<div class="paHead"><h3>🛡️ 관리자 — 배경·사진 관리</h3><button class="paX" type="button" id="paClose" aria-label="닫기">✕</button></div>'
+      + '<div class="paHead"><h3>' + (adm ? '🛡️ 관리자 — 배경·게임 그림' : '🖼️ 이미지 편집') + '</h3><button class="paX" type="button" id="paClose" aria-label="닫기">✕</button></div>'
+      + '<div class="paTabs">'
+      + '<button type="button" class="paTab' + (panelTab === 'bg' ? ' on' : '') + '" data-pa-tab="bg">🖼️ 배경</button>'
+      + '<button type="button" class="paTab' + (panelTab === 'img' ? ' on' : '') + '" data-pa-tab="img">🎴 게임 그림</button>'
+      + (adm ? '<button type="button" class="paTab' + (panelTab === 'nick' ? ' on' : '') + '" data-pa-tab="nick">👥 닉네임</button>' : '')
+      + '</div>'
+      + '<div id="paGamePick"' + (panelTab === 'nick' ? ' hidden' : '') + '>'
       + '<div class="paLbl">게임 고르기</div>'
       + '<div class="paChips">' + chips + '</div>'
+      + '</div>'
+      + '<div id="paBgPane"' + (panelTab === 'bg' ? '' : ' hidden') + '>'
       + '<div class="paPrev">'
       + (bg ? '<img alt="" src="' + bg.url + '"><span class="tag">' + (bg.grade === 'adult' ? '🌙 성인용' : '일반용') + ' · ' + (bg.src === 'device' ? '나에게' : '모두에게') + '</span>'
         : '<div class="none">' + esc(g.name) + '에 적용 중인 관리자 배경이 없습니다.<br>기본 배경으로 동작해요.</div>')
@@ -664,29 +1137,33 @@
       + '<button class="paGo" id="paApply" type="button"' + (pending ? '' : ' disabled') + '>적용</button>'
       + '</div>'
       + '<div class="paMsg" id="paMsg">' + (pending ? '고른 사진: ' + esc(pending.name) + ' — 적용 대상을 고르고 [적용]을 누르세요' : '') + '</div>'
-      + '<div class="paLbl">적용 대상</div>'
-      + '<div class="paRadio" id="paWhere">'
-      + '<label class="on"><input type="radio" name="paWhere" value="device" checked> 📱 나에게 <span style="font-size:10.5px;color:#8b9ac0">(이 기기만)</span></label>'
-      + '<label><input type="radio" name="paWhere" value="shared"> 🌐 모두에게 <span style="font-size:10.5px;color:#8b9ac0">(공용)</span></label>'
-      + '</div>'
-      + '<div class="paLbl">공개 등급</div>'
-      + '<div class="paRadio" id="paGrade">'
-      + '<label class="on"><input type="radio" name="paGrade" value="general" checked> 일반용 <span style="font-size:10.5px;color:#8b9ac0">(누구나)</span></label>'
-      + '<label><input type="radio" name="paGrade" value="adult"> 🌙 성인용 <span style="font-size:10.5px;color:#8b9ac0">(관리자만)</span></label>'
-      + '</div>'
+      + (adm ? '<div class="paLbl">적용 대상</div>'
+        + '<div class="paRadio" id="paWhere">'
+        + '<label class="on"><input type="radio" name="paWhere" value="device" checked> 📱 나에게 <span style="font-size:10.5px;color:#8b9ac0">(이 기기만)</span></label>'
+        + '<label><input type="radio" name="paWhere" value="shared"> 🌐 모두에게 <span style="font-size:10.5px;color:#8b9ac0">(공용)</span></label>'
+        + '</div>'
+        + '<div class="paLbl">공개 등급</div>'
+        + '<div class="paRadio" id="paGrade">'
+        + '<label class="on"><input type="radio" name="paGrade" value="general" checked> 일반용 <span style="font-size:10.5px;color:#8b9ac0">(누구나)</span></label>'
+        + '<label><input type="radio" name="paGrade" value="adult"> 🌙 성인용 <span style="font-size:10.5px;color:#8b9ac0">(관리자만)</span></label>'
+        + '</div>'
+        : '<div class="paNote">이미지 변경 권한으로는 <b>이 기기(나에게)</b> 그림만 바꿀 수 있습니다.</div>')
       + '<div class="paLbl">보관된 배경 (' + esc(g.name) + ')</div>'
       + '<div class="paGrid">' + items.join('') + '</div>'
-      + '<div class="paAdultRow"><input type="checkbox" id="paAdultGame"' + (isAdultGame(g.id) ? ' checked' : '') + '>'
-      + '<span>이 게임을 <b>성인용</b>으로 지정 — 일반 사용자에게 카드가 숨고 주소로 들어와도 잠깁니다</span></div>'
-      + '<div class="paFoot"><button type="button" id="paLogout">관리자 로그아웃</button></div>'
-      + '<div class="paNote">' + (g.bg === 'portal' ? '이 게임은 종이 화면이라 게임 안에는 배경을 깔지 않고 포털 카드에만 적용됩니다.'
+      + '</div>'
+      + '<div id="paImgPane"' + (panelTab === 'img' ? '' : ' hidden') + '>' + imgHtml + '</div>'
+      + (adm ? '<div id="paNickPane"' + (panelTab === 'nick' ? '' : ' hidden') + '>' + nickPanelHtml() + '</div>' : '')
+      + (adm && panelTab !== 'nick' ? '<div class="paAdultRow"><input type="checkbox" id="paAdultGame"' + (isAdultGame(g.id) ? ' checked' : '') + '>'
+        + '<span>이 게임을 <b>성인용</b>으로 지정 — 일반 사용자에게 카드가 숨고 주소로 들어와도 잠깁니다</span></div>' : '')
+      + '<div class="paFoot"><button type="button" id="paLogout">' + (adm ? '관리자 로그아웃' : '닫기') + '</button></div>'
+      + '<div class="paNote">[🎴 게임 그림] 탭에서는 배경 말고 화투패·카드 뒷면·릴 심볼·퍼즐 그림·편지지 디자인 같은 그림도 바꿀 수 있습니다.<br>' + (g.bg === 'portal' ? '이 게임은 종이 화면이라 게임 안에는 배경을 깔지 않고 포털 카드에만 적용됩니다.'
         : g.bg === 'body' ? '이 게임은 페이지 배경으로 적용됩니다(게임 화면이 덮으면 안 보일 수 있어요).'
           : '게임 안에서는 [내 사진 배경]이 없을 때 관리자 배경이 먼저 보입니다.') + '<br>“나에게”는 이 기기 IndexedDB에만 저장되고, “모두에게”는 공용 보존 메시지로 모든 기기에 전달됩니다.</div>'
       + '</div>';
 
     DOC.getElementById('paClose').addEventListener('click', closePanel);
     Array.prototype.forEach.call(w.querySelectorAll('[data-pa-game]'), function (b) {
-      b.addEventListener('click', function () { panelGame = b.getAttribute('data-pa-game'); pending = null; renderPanel(); });
+      b.addEventListener('click', function () { panelGame = b.getAttribute('data-pa-game'); pending = null; imgPending = null; panelSlot = ''; renderPanel(); });
     });
     var file = DOC.getElementById('paFile');
     file.addEventListener('change', function () {
@@ -751,14 +1228,231 @@
         delBg(g.id, 'shared', b.getAttribute('data-pa-delsh'));
       });
     });
-    DOC.getElementById('paAdultGame').addEventListener('change', function () {
+    var adultChk = DOC.getElementById('paAdultGame');
+    if (adultChk) adultChk.addEventListener('change', function () {
       var on = this.checked;
       if (on) cfg.adultGames[g.id] = 1; else delete cfg.adultGames[g.id];
       publishCfg();
       paintAll();
       say(on ? '이 게임을 성인용으로 지정했습니다 — 일반 사용자에게는 숨겨집니다' : '일반용으로 되돌렸습니다 — 누구나 볼 수 있습니다', 'good');
     });
-    DOC.getElementById('paLogout').addEventListener('click', function () { logout(); });
+    Array.prototype.forEach.call(w.querySelectorAll('[data-pa-tab]'), function (b) {
+      b.addEventListener('click', function () {
+        panelTab = b.getAttribute('data-pa-tab');
+        var sheet = w.querySelector('.paSheet'), top = sheet ? sheet.scrollTop : 0;
+        renderPanel();
+        var s2 = DOC.querySelector('#paPanel .paSheet');
+        if (s2) s2.scrollTop = top;
+      });
+    });
+    wireImgPanel(g);
+    if (adm) wireNickPanel();
+    DOC.getElementById('paLogout').addEventListener('click', function () { if (isAdmin()) logout(); else closePanel(); });
+  }
+  function imgPanelHtml(g) {
+    var def = IMG_SLOTS[g.id];
+    if (!def || !def.cats.length) {
+      return '<div class="paEmpty">' + esc(g.name) + '은(는) 그림 파일을 쓰지 않습니다.<br>[🖼️ 배경] 탭에서 페이지 배경을 바꿀 수 있어요.</div>';
+    }
+    var all = [];
+    def.cats.forEach(function (c) { c.slots.forEach(function (sl) { all.push({ id: sl.id }); }); });
+    if (!panelSlot || !all.some(function (x) { return x.id === panelSlot; })) panelSlot = all[0].id;
+    var opts = def.cats.map(function (c) {
+      return '<optgroup label="' + esc(c.name) + '">' + c.slots.map(function (sl) {
+        return '<option value="' + esc(sl.id) + '"' + (sl.id === panelSlot ? ' selected' : '') + '>' + esc(sl.name) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+    var slotName = '';
+    def.cats.forEach(function (c) { c.slots.forEach(function (sl) { if (sl.id === panelSlot) slotName = sl.name; }); });
+    var cur = null, srcName = '';
+    var d = isAdmin() ? imgFind(g.id, panelSlot, 'device') : null;
+    if (d) { cur = d; srcName = '나에게'; }
+    if (!cur) {
+      var shh = imgFind(g.id, panelSlot, 'shared');
+      if (shh && (isAdmin() || (shh.grade || 'general') !== 'adult')) { cur = shh; srcName = '모두에게'; }
+    }
+    var its = imgItems(g.id, panelSlot).filter(function (x) { return isAdmin() || (x.item.grade || 'general') !== 'adult'; });
+    var grid = its.map(function (x) {
+      var it = x.item;
+      return '<button type="button" class="paItem' + (cur && cur.id === it.id ? ' on' : '') + '" data-pa-img="' + it.id + '" data-pa-imgsrc="' + x.src + '">'
+        + '<img alt="" src="' + it.data + '">'
+        + '<span class="g' + (it.grade === 'adult' ? ' adult' : '') + '">' + (it.grade === 'adult' ? '성인' : '일반') + ' · ' + (x.src === 'device' ? '나' : '모두') + '</span>'
+        + '<span class="d" role="button" aria-label="삭제" data-pa-delimg="' + it.id + '" data-pa-delimgsrc="' + x.src + '">✕</span></button>';
+    }).join('');
+    if (!grid) grid = '<div class="paEmpty">이 그림에 올린 관리자 그림이 없습니다.<br>기본 그림으로 동작해요.</div>';
+    return '<div class="paPrev">'
+      + (cur ? '<img alt="" src="' + cur.data + '"><span class="tag">' + (cur.grade === 'adult' ? '🌙 성인용' : '일반용') + ' · ' + srcName + '</span>'
+        : '<div class="none"><b>' + esc(slotName) + '</b> — 아직 관리자 그림이 없습니다.<br>기본 그림으로 동작해요.</div>')
+      + '</div>'
+      + '<div class="paLbl">바꿀 그림 고르기</div>'
+      + '<select class="paSel" id="paSlotSel">' + opts + '</select>'
+      + '<div class="paRow">'
+      + '<label class="paFile">📷 그림 고르기<input type="file" accept="image/*" id="paImgFile"></label>'
+      + '<button class="paGo" id="paImgApply" type="button"' + (imgPending ? '' : ' disabled') + '>적용</button>'
+      + '</div>'
+      + '<div class="paMsg" id="paImgMsg">' + (imgPending ? '고른 그림: ' + esc(imgPending.name) + ' — 적용 대상을 고르고 [적용]을 누르세요' : '') + '</div>'
+      + (isAdmin() ? '<div class="paLbl">적용 대상</div>'
+        + '<div class="paRadio" id="paImgWhere">'
+        + '<label class="on"><input type="radio" name="paImgWhere" value="device" checked> 📱 나에게 <span style="font-size:10.5px;color:#8b9ac0">(이 기기만)</span></label>'
+        + '<label><input type="radio" name="paImgWhere" value="shared"> 🌐 모두에게 <span style="font-size:10.5px;color:#8b9ac0">(공용)</span></label>'
+        + '</div>'
+        + '<div class="paLbl">공개 등급</div>'
+        + '<div class="paRadio" id="paImgGrade">'
+        + '<label class="on"><input type="radio" name="paImgGrade" value="general" checked> 일반용 <span style="font-size:10.5px;color:#8b9ac0">(누구나)</span></label>'
+        + '<label><input type="radio" name="paImgGrade" value="adult"> 🌙 성인용 <span style="font-size:10.5px;color:#8b9ac0">(관리자만)</span></label>'
+        + '</div>'
+        : '<div class="paNote">이미지 변경 권한으로는 <b>이 기기(나에게)</b> 그림만 바꿀 수 있습니다.</div>')
+      + '<div class="paRow"><button class="paReset" type="button" id="paImgClear">이 그림 초기화 (기본으로)</button></div>'
+      + '<div class="paLbl">보관된 그림 — ' + esc(slotName) + '</div>'
+      + '<div class="paGrid">' + grid + '</div>'
+      + '<div class="paNote">게임을 새로 열면 바로 보입니다. 켜 둔 게임 화면에는 저장과 동시에 다시 그리도록 알려 줍니다.</div>';
+  }
+  function wireImgPanel(g) {
+    var w = DOC.getElementById('paPanel');
+    if (!w) return;
+    var sel = DOC.getElementById('paSlotSel');
+    if (sel) sel.addEventListener('change', function () {
+      panelSlot = sel.value; imgPending = null;
+      var sheet = w.querySelector('.paSheet'), top = sheet ? sheet.scrollTop : 0;
+      renderPanel();
+      var s2 = DOC.querySelector('#paPanel .paSheet');
+      if (s2) s2.scrollTop = top;
+    });
+    var file = DOC.getElementById('paImgFile');
+    if (file) file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      var m = DOC.getElementById('paImgMsg');
+      if (m) { m.className = 'paMsg'; m.textContent = '그림 준비 중…'; }
+      compress(f).then(function (out) {
+        imgPending = { data: out.data, w: out.w, h: out.h, name: (f.name || '그림').slice(0, 30) };
+        var b = DOC.getElementById('paImgApply');
+        if (b) b.disabled = false;
+        var m2 = DOC.getElementById('paImgMsg');
+        if (m2) { m2.className = 'paMsg'; m2.textContent = '고른 그림: ' + imgPending.name + ' (' + out.w + '×' + out.h + ') — 적용 대상을 고르고 [적용]을 누르세요'; }
+      }).catch(function () {
+        var m3 = DOC.getElementById('paImgMsg');
+        if (m3) { m3.className = 'paMsg bad'; m3.textContent = '이 그림은 브라우저가 열지 못했어요 (HEIC 등) — JPG로 바꿔 주세요'; }
+      });
+    });
+    Array.prototype.forEach.call(w.querySelectorAll('#paImgWhere label, #paImgGrade label'), function (lb) {
+      lb.addEventListener('click', function () {
+        var box = lb.parentNode;
+        Array.prototype.forEach.call(box.querySelectorAll('label'), function (x) { x.classList.remove('on'); });
+        lb.classList.add('on');
+      });
+    });
+    var ap = DOC.getElementById('paImgApply');
+    if (ap) ap.addEventListener('click', function () {
+      var m = DOC.getElementById('paImgMsg');
+      if (!imgPending) { if (m) { m.className = 'paMsg bad'; m.textContent = '먼저 그림을 골라 주세요'; } return; }
+      var where = (w.querySelector('input[name=paImgWhere]:checked') || {}).value || 'device';
+      var grade = (w.querySelector('input[name=paImgGrade]:checked') || {}).value || 'general';
+      var img = imgPending;
+      imgPending = null;
+      var slot = panelSlot;
+      if (m) { m.className = 'paMsg'; m.textContent = '저장 중…'; }
+      applyImgSlot(g.id, slot, img, where, grade).then(function (r) {
+        renderPanel();
+        var m2 = document.getElementById('paImgMsg');
+        if (m2) {
+          if (r.tooBig) { m2.className = 'paMsg bad'; m2.textContent = '그림이 너무 커서 모두에게 올릴 수 없습니다 — 더 작은 사진을 고르거나 [나에게]로 적용해 주세요'; }
+          else if (where === 'shared' && !r.sent) { m2.className = 'paMsg bad'; m2.textContent = '공용 저장소에 연결하지 못했습니다 — 잠시 뒤 다시 시도해 주세요'; }
+          else { m2.className = 'paMsg good'; m2.textContent = (where === 'device' ? '나에게' : '모두에게') + ' 적용했습니다'; }
+        }
+        var s2 = document.querySelector('#paPanel .paSheet');
+        if (s2) s2.scrollTop = s2.scrollHeight;
+      });
+    });
+    var cl = DOC.getElementById('paImgClear');
+    if (cl) cl.addEventListener('click', function () {
+      clearImgSlot(g.id, panelSlot);
+      renderPanel();
+      var m = document.getElementById('paImgMsg');
+      if (m) { m.className = 'paMsg good'; m.textContent = '기본 그림으로 되돌렸습니다'; }
+    });
+    Array.prototype.forEach.call(w.querySelectorAll('[data-pa-delimg]'), function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        delImgItem(g.id, panelSlot, b.getAttribute('data-pa-delimgsrc'), b.getAttribute('data-pa-delimg'));
+        renderPanel();
+      });
+    });
+    Array.prototype.forEach.call(w.querySelectorAll('[data-pa-img]'), function (b) {
+      b.addEventListener('click', function (e) {
+        if (e.target && e.target.getAttribute && e.target.getAttribute('data-pa-delimg')) return;
+        var src = b.getAttribute('data-pa-imgsrc'), id = b.getAttribute('data-pa-img');
+        var key = imgKeyOf(g.id, panelSlot);
+        var rec = src === 'device' ? imgDev[key] : imgShared[key];
+        if (!rec) return;
+        rec.activeId = id;
+        if (src === 'device') saveImgDevice(key); else publishImg(g.id, panelSlot);
+        applyGameImg(g.id);
+        renderPanel();
+        var m = document.getElementById('paImgMsg');
+        if (m) { m.className = 'paMsg good'; m.textContent = (src === 'device' ? '나에게' : '모두에게') + ' 이 그림으로 적용했습니다'; }
+      });
+    });
+  }
+  function nickPanelHtml() {
+    var list = permList();
+    var rows = list.map(function (p) {
+      var owner = normNickKey(p.nick) === normNickKey(ADMIN_NICK);
+      return '<div class="paPerm" data-permnick-row="' + esc(p.key) + '">'
+        + '<div class="paPermTop"><b>' + esc(p.nick) + '</b>'
+        + (owner ? '<span class="paOwner">관리자 · 항상 모든 권한</span>' : '')
+        + (owner ? '' : '<button class="paPermDel" type="button" data-permdel="' + esc(p.key) + '" aria-label="권한 삭제">✕</button>')
+        + '</div>'
+        + '<div class="paPermToggles">'
+        + '<label class="' + (p.adult ? 'on' : '') + '"><input type="checkbox" data-permkey="' + esc(p.key) + '" data-permfield="adult"' + (p.adult ? ' checked' : '') + (owner ? ' disabled' : '') + '> 🌙 성인입장</label>'
+        + '<label class="' + (p.img ? 'on' : '') + '"><input type="checkbox" data-permkey="' + esc(p.key) + '" data-permfield="img"' + (p.img ? ' checked' : '') + (owner ? ' disabled' : '') + '> 🖼️ 이미지변경</label>'
+        + '<label class="' + (p.block ? 'on' : '') + '"><input type="checkbox" data-permkey="' + esc(p.key) + '" data-permfield="block"' + (p.block ? ' checked' : '') + (owner ? ' disabled' : '') + '> 🚫 접속차단</label>'
+        + '</div></div>';
+    }).join('');
+    if (!rows) rows = '<div class="paEmpty">아직 명부에 등록된 닉네임이 없습니다.</div>';
+    return '<div class="paLbl">닉네임별 권한 — 켜면 그 닉네임으로 접속한 사람에게 바로 적용됩니다</div>'
+      + '<div class="paNickAdd"><input class="paInpX" id="paNickNew" maxlength="10" placeholder="닉네임 직접 입력" autocomplete="off"><button class="paGo" id="paNickAdd" type="button">추가</button></div>'
+      + '<div class="paPermList">' + rows + '</div>'
+      + '<div class="paNote">🌙 성인입장 — 성인용 게임 카드·성인용 배경/그림이 보입니다.<br>🖼️ 이미지변경 — 이 기기의 배경·게임 그림을 바꾸는 화면이 열립니다(공용 반영은 관리자만).<br>🚫 접속차단 — 그 닉네임으로는 포털·게임을 쓸 수 없습니다. <b>석호</b>는 언제나 모든 권한을 가집니다.</div>';
+  }
+  function wireNickPanel() {
+    var w = DOC.getElementById('paPanel');
+    if (!w) return;
+    Array.prototype.forEach.call(w.querySelectorAll('[data-permkey]'), function (cb) {
+      cb.addEventListener('change', function () {
+        var key = cb.getAttribute('data-permkey'), field = cb.getAttribute('data-permfield');
+        var e = perm.map[key];
+        var nick = (e && e.nick) || key;
+        setPerm(nick, field, cb.checked);
+        var lb = cb.parentNode;
+        if (lb && lb.classList) lb.classList.toggle('on', cb.checked);
+        var m = DOC.getElementById('paPermMsg');
+        if (m) { m.className = 'paMsg good'; m.textContent = nick + ' — ' + (field === 'adult' ? '성인입장' : field === 'img' ? '이미지변경' : '접속차단') + (cb.checked ? ' 켬' : ' 끔'); }
+      });
+    });
+    Array.prototype.forEach.call(w.querySelectorAll('[data-permdel]'), function (b) {
+      b.addEventListener('click', function () {
+        var key = b.getAttribute('data-permdel');
+        var e = perm.map[key];
+        delPerm((e && e.nick) || key);
+        renderPanel();
+      });
+    });
+    var add = DOC.getElementById('paNickAdd'), inp = DOC.getElementById('paNickNew');
+    function addNick() {
+      var v = inp ? String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 10) : '';
+      if (!v) return;
+      var e = perm.map[normNickKey(v)] || { nick: v, at: 0 };
+      e.nick = v; e.at = Date.now();
+      perm.map[normNickKey(v)] = e;
+      publishPerm();
+      renderPanel();
+      var m = DOC.getElementById('paPermMsg');
+      if (m) { m.className = 'paMsg good'; m.textContent = v + ' 님을 권한 명단에 올렸습니다 — 원하는 권한을 켜 주세요'; }
+    }
+    if (add) add.addEventListener('click', addNick);
+    if (inp) inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addNick(); } });
   }
   function listForDev(gameId) { return listFor(gameId, 'device'); }
   function say(msg, cls) {
@@ -768,6 +1462,16 @@
     m.textContent = msg;
   }
   function applyBg(gameId, img, where, grade) {
+    if (!isAdmin() && canEditImages()) { where = 'device'; grade = 'general'; }
+    if (where === 'shared') {
+      return fitShared(img.data).then(function (fitted) {
+        if (!fitted) { say('그림이 너무 커서 모두에게 올릴 수 없습니다 — 더 작은 사진을 골라 주세요', 'bad'); return null; }
+        return applyBgNow(gameId, { data: fitted, w: img.w, h: img.h, name: img.name }, where, grade);
+      });
+    }
+    return applyBgNow(gameId, img, where, grade);
+  }
+  function applyBgNow(gameId, img, where, grade) {
     var item = { id: nowId(), grade: grade, data: img.data, w: img.w, h: img.h, ts: Date.now(), name: img.name || '사진' };
     if (where === 'device') {
       var rec = dev[gameId] || { game: gameId, activeId: '', list: [] };
@@ -813,7 +1517,7 @@
     css();
     var btn = DOC.getElementById('gzAdminBtn');
     if (btn) btn.addEventListener('click', function () {
-      if (isAdmin()) openPanel(); else openLogin();
+      if (isAdmin() || canEditImages()) openPanel(); else openLogin();
     });
     var bar = DOC.getElementById('gzFilter');
     if (bar) {
@@ -844,9 +1548,16 @@
     var c = JSON.parse(root.localStorage.getItem('gamezone.admin.cfg.v2') || 'null');
     if (c && c.adultGames) cfg = { at: c.at || 0, adultGames: c.adultGames };
   } catch (e) {}
+  try {
+    var pm = JSON.parse(root.localStorage.getItem('gamezone.admin.perm.v1') || 'null');
+    if (pm && pm.map) perm = { at: pm.at || 0, map: pm.map };
+  } catch (e) {}
   loadDevice().then(function () {
     if (IS_PORTAL) paintPortal(); else applyToGamePage();
   });
+  /* 이미지 슬롯 — 이 기기 저장분과 공용 캐시를 먼저 읽어 두면 화면이 깜빡이지 않는다 */
+  loadImgDevice();
+  loadImgCache();
   /* 공용 저장소 구독 — 포털·게임 모두 */
   (function waitBus(n) {
     if (bus()) { subscribe(); return; }
@@ -879,6 +1590,31 @@
     adultGames: function () { return cfg.adultGames || {}; },
     findBg: findBg,
     bgUrlFor: bgUrlFor,
+    /* ── 이미지 슬롯(배경 말고 다른 그림) ── */
+    imgSlots: IMG_SLOTS,
+    imgSlot: imgSlot,
+    imgMap: imgMapFor,
+    imgUrlFor: imgUrlFor,
+    imgItems: imgItems,
+    onImg: onImg,
+    applyImgSlot: applyImgSlot,
+    clearImgSlot: clearImgSlot,
+    delImgItem: delImgItem,
+    applyImages: applyGameImg,
+    /* ── 닉네임 ‘석호’ 가입 창에서 쓰는 관리자 확인 ── */
+    isProtectedNick: isProtectedNick,
+    adminCheck: adminCheck,
+    grantSession: grantSession,
+    /* ── 닉네임별 권한 ── */
+    perms: function () { return perm.map; },
+    permOf: permOf,
+    permList: permList,
+    setPerm: setPerm,
+    delPerm: delPerm,
+    publishPerm: publishPerm,
+    seeAdult: seeAdult,
+    canEditImages: canEditImages,
+    isBlocked: isBlocked,
     sharedRecord: function (id) { return shared.games[id] || null; },
     deviceRecord: function (id) { return dev[id] || null; },
     refresh: paintAll,

@@ -3024,6 +3024,21 @@ h1 em {
       var g = G, elapsed = nowP - startPerf;
       cx.clearRect(0, 0, W, H);
 
+      /* 관리자 그림 — 사다리 판 배경 (있으면 은은하게 깔고 그 위에 판을 그린다) */
+      if (window.PA_LADDER_BG) {
+        try {
+          var pim = window.PA_LADDER_BG;
+          var sc = Math.max(W / pim.width, H / pim.height);
+          var dw = pim.width * sc, dh = pim.height * sc;
+          cx.save();
+          roundRect(0, 0, W, H, 18);
+          cx.clip();
+          cx.globalAlpha = 0.55;
+          cx.drawImage(pim, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          cx.restore();
+        } catch (e) {}
+      }
+
       /* 배경 */
       var bg = cx.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, 'rgba(18,26,44,0.55)');
@@ -3364,5 +3379,18 @@ h1 em {
 <script>window.GZ_CFG = { game: 'ladder' };</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 사다리 판 배경 */
+(function () {
+  if (!window.PortalAdmin) return;
+  window.PA_APPLY_IMG = function (map) {
+    var u = map['board'] || '';
+    if (!u) { window.PA_LADDER_BG = null; return; }
+    var im = new Image();
+    im.onload = function () { window.PA_LADDER_BG = im; };
+    im.src = u;
+  };
+})();
+</script>
 </body>
 </html>

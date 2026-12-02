@@ -5317,5 +5317,56 @@ window.SlotBest = (function () {
 <script>window.GZ_CFG = Object.assign(window.GZ_CFG || {}, { game: 'slot777', quiet: 1 });</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 릴 심볼·배경(미소녀 포함) */
+(function () {
+  if (!window.PortalAdmin) return;
+  var savedSym = {}, origBg = {};
+  function refreshBg() {
+    try {
+      var s = JSON.parse(localStorage.getItem('hanpan777.save.v3') || 'null');
+      var id = s && s.collect && s.collect.applied;
+      if (!id) return;
+      var it = (window.SLOT_BG || []).filter(function (x) { return x.id === id; })[0];
+      var layer = document.getElementById('bgLayer');
+      if (it && layer) layer.style.backgroundImage = 'url("' + (it.data || it.bg) + '")';
+    } catch (e) {}
+  }
+  window.PA_APPLY_IMG = function (map) {
+    try {
+      var seen = {};
+      for (var k in map) {
+        seen[k] = 1;
+        var u = map[k];
+        if (k.indexOf('sym:') === 0) {
+          var id = k.slice(4), sym = document.getElementById('sym-' + id);
+          if (sym) {
+            if (!(id in savedSym)) savedSym[id] = sym.innerHTML;
+            sym.innerHTML = '<image href="' + u + '" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>';
+          }
+        } else if (k.indexOf('bg:') === 0) {
+          var n = +k.slice(3);
+          var it = (window.SLOT_BG || []).filter(function (x) { return x.id === n; })[0];
+          if (it) {
+            if (!(n in origBg)) origBg[n] = it.data;
+            it.data = u;
+          }
+        }
+      }
+      for (var sid in savedSym) {
+        if (seen['sym:' + sid]) continue;
+        var s2 = document.getElementById('sym-' + sid);
+        if (s2) s2.innerHTML = savedSym[sid];
+      }
+      for (var n2 in origBg) {
+        if (seen['bg:' + n2]) continue;
+        var it2 = (window.SLOT_BG || []).filter(function (x) { return x.id === +n2; })[0];
+        if (it2) it2.data = origBg[n2];
+      }
+      refreshBg();
+    } catch (e) {}
+  };
+})();
+</script>
 </body>
 </html>

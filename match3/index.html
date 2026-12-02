@@ -5701,8 +5701,49 @@ if ($('roomLinkInput')) $('roomLinkInput').addEventListener('focus', function(){
     try{ $('roomLinkInput').select(); }catch(e){}
 });
 
-/* 디버그/검증용 핸들 (게임 동작에는 관여하지 않음) */
+var PA_ORIG = { gem: {}, bg: {} };
+  /* 디버그/검증용 핸들 (게임 동작에는 관여하지 않음) */
 window.__drop = {
+    /* 🛡️ 관리자 그림 — 보석(젬)·배경 슬롯. portal_admin.js 가 지금 적용할 map 을 넘겨준다. */
+    applyImages: function (map) {
+      try {
+        var seen = {};
+        for (var k in map) {
+          var u = map[k]; seen[k] = 1;
+          if (k.indexOf('gem:') === 0) {
+            var ci = +k.slice(4) - 1;
+            if (ci >= 0 && ci < TILE_SRC.length) {
+              if (!(ci in PA_ORIG.gem)) PA_ORIG.gem[ci] = TILE_SRC[ci];
+              TILE_SRC[ci] = u;
+              var im = new Image();
+              im.onload = (function (i2) { return function () { gemCache[i2] = this; images[i2] = this; }; })(ci);
+              im.src = u;
+            }
+          } else if (k.indexOf('bg:') === 0) {
+            var bi = +k.slice(3) - 1;
+            if (bi >= 0 && bi < BG_COUNT) {
+              if (!(bi in PA_ORIG.bg)) PA_ORIG.bg[bi] = BG_SRC[bi];
+              BG_SRC[bi] = u; bgData[bi] = u;
+            }
+          }
+        }
+        for (var gi in PA_ORIG.gem) {
+          if (seen['gem:' + (+gi + 1)]) continue;
+          TILE_SRC[gi] = PA_ORIG.gem[gi];
+          gemCache[gi] = makeGem(+gi); images[gi] = null;
+        }
+        for (var bj in PA_ORIG.bg) {
+          if (seen['bg:' + (+bj + 1)]) continue;
+          BG_SRC[bj] = PA_ORIG.bg[bj]; bgData[bj] = PA_ORIG.bg[bj];
+        }
+        if (typeof applyBackground === 'function') applyBackground();
+        window.PA_IMG_STATE = {
+          game: 'match3', keys: Object.keys(map),
+          gems: images.map(function (im) { return !!(im && im.naturalWidth > 0); }),
+          bg0: bgData[0] || '', cur: currentBg
+        };
+      } catch (e) {}
+    },
     get state(){ return state; },
     get guard(){ return fsGuard; },
     get mode(){ return mode; },
@@ -5863,5 +5904,18 @@ if (window.CustomBG) {
 <script>window.GZ_CFG = { game: 'match3' };</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 보석·배경 (게임 안 applyImages 로 넘긴다) */
+(function () {
+  if (!window.PortalAdmin) return;
+  window.PA_APPLY_IMG = function (map) {
+    try { if (window.__drop && window.__drop.applyImages) window.__drop.applyImages(map); } catch (e) {}
+  };
+  /* 게임이 준비되기 전에 먼저 도착한 map 을 기억했다가 한 번 더 적용 */
+  setTimeout(function () {
+    try { window.PA_APPLY_IMG(window.PortalAdmin.imgMap('match3')); } catch (e) {}
+  }, 1400);
+})();
+</script>
 </body>
 </html>

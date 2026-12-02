@@ -348,7 +348,10 @@
     if (c && c.map && typeof c.map === 'object') {
       for (var u in c.map) {
         var e = c.map[u];
-        if (e && e.nick) REG[u] = { nick: cleanNick(e.nick), ts: Number(e.ts) || 0 };
+        if (e && e.nick) {
+          REG[u] = { nick: cleanNick(e.nick), ts: Number(e.ts) || 0 };
+          if (e.ph) REG[u].ph = String(e.ph);
+        }
       }
     }
   })();
@@ -360,7 +363,14 @@
       var e = map[u];
       if (!e || !e.nick) continue;
       var ts = Number(e.ts) || 0;
-      if (!REG[u] || ts > REG[u].ts) { REG[u] = { nick: cleanNick(e.nick), ts: ts }; changed = true; }
+      var cur = REG[u];
+      if (!cur || ts > cur.ts) {
+        REG[u] = { nick: cleanNick(e.nick), ts: ts };
+        if (e.ph) REG[u].ph = String(e.ph);
+        changed = true;
+      } else if (e.ph && !cur.ph) {
+        cur.ph = String(e.ph); changed = true;   /* 예전 명부에 비밀번호가 없던 계정 — 한 번 채워 둔다 */
+      }
     }
     if (changed) regSave();
     return changed;
@@ -370,10 +380,25 @@
     regSave();
     Bus.publish(NICK_TOPIC, { t: 'nicks', v: 1, at: REG_AT, map: REG }, true);
   }
-  function regSet(uid, nick) {
+  function regSet(uid, nick, ph) {
     if (!uid || !nick) return;
+    var prev = REG[uid] || {};
     REG[uid] = { nick: cleanNick(nick), ts: Date.now() };
+    if (ph) REG[uid].ph = String(ph);
+    else if (prev.ph) REG[uid].ph = prev.ph;
     regPublish();
+  }
+  /* 이름으로 등록 계정 찾기 — 가장 먼저 등록한 사람 */
+  function regByNick(nick, exceptUid) {
+    var owner = nickOwner(nick, exceptUid);
+    if (!owner) return null;
+    return { uid: owner, entry: REG[owner] || null };
+  }
+  function hashPw(pw) {
+    try {
+      if (root.PortalAdmin && root.PortalAdmin.sha256) return root.PortalAdmin.sha256(String(pw == null ? '' : pw));
+    } catch (e) {}
+    return Promise.resolve('');
   }
   function regDel(uid) {
     if (!uid || !REG[uid]) return;
@@ -710,73 +735,227 @@
       + '<div class="gzcard">'
       + '<div class="gzemoji">🎮</div>'
       + '<h3>' + (first ? '닉네임을 정해 주세요' : '닉네임 바꾸기') + '</h3>'
-      + '<p>' + (first ? '가입은 이 한 칸이면 끝이에요.<br>포털에 들어오면 친구들이 누가 접속 중인지 볼 수 있어요.'
-        : '포털과 게임에서 이 이름으로 보여요.') + '</p>'
+      + '<p>' + (first ? '닉네임과 비밀번호를 정하면 끝이에요.<br>다음부터는 같은 닉네임으로 다시 로그인할 수 있어요.'
+        : '포털과 게임에서 이 이름으로 보여요.<br>이미 있는 닉네임이면 그 계정으로 로그인됩니다.') + '</p>'
       + '<input class="gzinput" id="gzNickIn" maxlength="10" placeholder="예: 석호" autocomplete="off">'
       + '<div class="gzerr" id="gzErr"></div>'
+      + '<div id="gzPwBox" hidden style="margin-top:10px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.16)">'
+      + '<div id="gzPwTitle" style="font-size:11.5px;font-weight:700;color:#ffd9a0;line-height:1.6;margin:0 0 8px"></div>'
+      + '<input class="gzinput" id="gzPwIn" type="password" autocomplete="current-password" placeholder="비밀번호">'
+      + '<div class="gzerr" id="gzPwErr"></div>'
+      + '<button class="gzgo" id="gzPwGo" type="button">확인</button>'
+      + '<button class="gzskip" id="gzPwNo" type="button">취소</button>'
+      + '</div>'
       + '<button class="gzgo" id="gzNickGo" type="button">' + (first ? '시작하기' : '저장') + '</button>'
       + (first ? '<button class="gzskip" id="gzSkip" type="button">나중에 (접속 표시 없이 할게요)</button>' : '')
       + '</div>';
     document.body.appendChild(w);
-    var inp = $('#gzNickIn', w), err = $('#gzErr', w);
+    var inp = $('#gzNickIn', w), err = $('#gzErr', w), goBtn = $('#gzNickGo', w);
+    var box = $('#gzPwBox', w), pwIn = $('#gzPwIn', w), pwErr = $('#gzPwErr', w),
+      pwGo = $('#gzPwGo', w), pwNo = $('#gzPwNo', w), pwTitle = $('#gzPwTitle', w);
     if (ME) inp.value = ME.nick;
     setTimeout(function () { try { inp.focus(); inp.select(); } catch (e) {} }, 60);
+
+    function resetPw() { box.hidden = true; pwIn.value = ''; pwErr.textContent = ''; pwGo.disabled = false; }
+
+    /* 비밀번호 한 칸짜리 확인 창 — 로그인·새 비밀번호·관리자 암호에 함께 쓴다 */
+    function askPw(opt) {
+      box.hidden = false;
+      pwTitle.innerHTML = opt.title;
+      pwIn.placeholder = opt.placeholder || '비밀번호';
+      pwIn.setAttribute('autocomplete', opt.autocomplete || 'current-password');
+      pwGo.textContent = opt.btn || '확인';
+      pwErr.textContent = '';
+      pwErr.style.color = '#ff9a9a';
+      pwIn.value = '';
+      try { pwIn.focus(); } catch (e) {}
+      function run() {
+        if (pwGo.disabled) return;
+        var pw = String(pwIn.value || '');
+        var min = opt.min || 1;
+        if (pw.length < min) { pwErr.textContent = opt.minMsg || ('비밀번호를 ' + min + '자 이상 넣어 주세요.'); pwIn.focus(); return; }
+        pwGo.disabled = true;
+        pwErr.style.color = '#9fb0d6';
+        pwErr.textContent = '확인 중…';
+        opt.submit(pw, function () { resetPw(); }, function (msg) {
+          pwGo.disabled = false;
+          pwErr.style.color = '#ff9a9a';
+          pwErr.textContent = msg;
+          try { pwIn.select(); } catch (e) {}
+        });
+      }
+      pwGo.onclick = run;
+      pwIn.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); run(); } };
+      pwNo.onclick = function () {
+        resetPw();
+        goBtn.disabled = false;
+        err.style.color = '#ff9a9a';
+        err.textContent = '취소했습니다 — 이 닉네임으로는 로그인되지 않았어요.';
+        try { inp.focus(); } catch (e) {}
+      };
+    }
+
+    function closeModal() {
+      var ww = document.getElementById('gzModal');
+      if (ww && ww.parentNode) ww.parentNode.removeChild(ww);
+    }
+
+    function finishLogin(nick, uid, prot) {
+      ME = { uid: uid, nick: nick, since: Date.now() };
+      saveMe(); startPresence(); paint();
+      try { if (prot && root.PortalAdmin && root.PortalAdmin.grantSession) root.PortalAdmin.grantSession(); } catch (e) {}
+      var pend = jget(LS_ALERT);
+      if (pend && ME) { lsDel(LS_ALERT); showInvite(pend); }
+      closeModal();
+    }
+
+    /* 이미 등록된 닉네임 — 비밀번호가 맞아야 그 계정으로 로그인된다 */
+    function loginStep(v, ownerUid) {
+      var e = REG[ownerUid] || {};
+      var prot = root.PortalAdmin && root.PortalAdmin.isProtectedNick && root.PortalAdmin.isProtectedNick(v);
+      askPw({
+        title: prot ? '‘석호’는 관리자 닉네임이에요.<br>관리자 암호를 넣어 주세요.'
+          : '<b>' + esc(e.nick || v) + '</b> 닉네임은 이미 등록돼 있어요.<br>비밀번호를 넣으면 그 계정으로 로그인됩니다.',
+        placeholder: prot ? '관리자 암호' : '비밀번호',
+        btn: prot ? '관리자로 로그인' : '로그인',
+        submit: function (pw, ok, fail) {
+          function done(good) {
+            if (!good) { fail(prot ? '관리자 암호가 맞지 않습니다.' : '비밀번호가 맞지 않습니다.'); return; }
+            finishLogin(e.nick || v, ownerUid, prot);
+            ok();
+          }
+          if (prot) {
+            root.PortalAdmin.adminCheck(pw).then(function (good) {
+              if (good && !e.ph) regSet(ownerUid, e.nick || v, root.PortalAdmin.adminHash);
+              done(good);
+            }, function () { fail('확인하지 못했어요. 다시 눌러 주세요.'); });
+            return;
+          }
+          hashPw(pw).then(function (h) {
+            if (e.ph) { done(h === e.ph); return; }
+            /* 예전에 비밀번호 없이 만들어진 이름 — 이번 비밀번호로 잠근다 */
+            regSet(ownerUid, e.nick || v, h);
+            done(true);
+          });
+        }
+      });
+    }
+
+    /* 새 닉네임 — 쓸 비밀번호를 정한다 */
+    function signupStep(v) {
+      askPw({
+        title: '새 닉네임이에요.<br>다음에 다시 로그인할 때 쓸 <b>비밀번호</b>를 정해 주세요.',
+        placeholder: '비밀번호 (4자 이상)',
+        btn: '가입하고 시작',
+        min: 4,
+        minMsg: '비밀번호는 4자 이상으로 정해 주세요.',
+        autocomplete: 'new-password',
+        submit: function (pw, ok, fail) {
+          hashPw(pw).then(function (h) { signUp(v, h); ok(); },
+            function () { fail('비밀번호를 준비하지 못했어요. 다시 눌러 주세요.'); });
+        }
+      });
+    }
+
+    function signUp(v, ph) {
+      err.style.color = '#9fb0d6';
+      err.textContent = '가입하는 중…';
+      var prev = ME ? { uid: ME.uid, nick: ME.nick } : null;
+      if (ME) {
+        ME.nick = v; saveMe(); sendBeat(); paint(); regSet(ME.uid, v, ph);
+      } else {
+        ME = { uid: randUid(), nick: v, since: Date.now() };
+        saveMe(); startPresence(); paint(); regSet(ME.uid, v, ph);
+      }
+      /* 닉네임 ‘석호’ + 암호 확인을 마친 경우 — 관리자 세션도 함께 켠다 */
+      try {
+        if (root.PortalAdmin && root.PortalAdmin.isProtectedNick && root.PortalAdmin.isProtectedNick(v)) {
+          root.PortalAdmin.grantSession();
+        }
+      } catch (e) {}
+      /* 올린 뒤 한 번 더 본다 — 동시에 같은 이름을 올린 사람이 있으면 늦은 쪽이 물러난다 */
+      setTimeout(function () {
+        var own = REG[ME && ME.uid];
+        var other = nickOwner(v, ME && ME.uid);
+        if (other && own && REG[other] && REG[other].ts < own.ts) {
+          if (prev) { ME.nick = prev.nick; saveMe(); sendBeat(); paint(); regSet(prev.uid, prev.nick); }
+          else { regDel(ME.uid); lsDel(LS_KEY); ME = null; paint(); }
+          var w2 = $('#gzModal');
+          if (!w2) { renameModal(!prev); }
+          var e2 = $('#gzErr');
+          if (e2) { e2.style.color = '#ff9a9a'; e2.textContent = '방금 같은 닉네임을 먼저 등록한 사람이 있어요. 다른 이름으로 다시 정해 주세요.'; }
+          return;
+        }
+        var pend = jget(LS_ALERT);
+        if (pend && ME) { lsDel(LS_ALERT); showInvite(pend); }
+        closeModal();
+      }, 900);
+    }
+
+    /* 명부(보존 메시지)가 도착할 때까지 잠깐 기다린다 — 안 기다리면 같은 이름이 동시에 통과한다 */
+    function whenReady(fn) {
+      var waited = 0;
+      (function check() {
+        if (!REG_READY && waited < 2000 && Bus.started) { waited += 200; setTimeout(check, 200); return; }
+        fn();
+      })();
+    }
 
     function submit() {
       var v = cleanNick(inp.value);
       if (v.length < 2) { err.textContent = '두 글자 이상으로 적어 주세요.'; inp.focus(); return; }
       if (v.length > 10) { err.textContent = '열 글자까지 쓸 수 있어요.'; inp.focus(); return; }
-      var goBtn = $('#gzNickGo', w);
       if (goBtn.disabled) return;
+      var PA = root.PortalAdmin;
+      var prot = !!(PA && PA.isProtectedNick && PA.isProtectedNick(v));
       goBtn.disabled = true;
-      err.style.color = '#9fb0d6';
-      err.textContent = '닉네임 중복을 확인하고 있어요…';
-
-      function fail(msg) {
-        err.style.color = '#ff9a9a';
-        err.textContent = msg;
-        goBtn.disabled = false;
-        goBtn.textContent = first ? '시작하기' : '저장';
-        try { inp.focus(); inp.select(); } catch (e) {}
+      /* 닉네임 ‘석호’ — 확인을 누르면 곧바로 관리자 암호를 묻는다 */
+      if (prot) {
+        askPw({
+          title: '‘석호’는 관리자 닉네임이에요.<br>관리자 암호를 넣어야 이 이름으로 로그인됩니다.',
+          placeholder: '관리자 암호',
+          btn: '관리자로 로그인',
+          submit: function (pw, ok, fail) {
+            PA.adminCheck(pw).then(function (good) {
+              if (!good) { fail('관리자 암호가 맞지 않습니다.'); return; }
+              whenReady(function () {
+                var owner = nickOwner(v, ME && ME.uid);
+                if (owner) finishLogin((REG[owner] && REG[owner].nick) || v, owner, true);
+                else signUp(v, PA.adminHash);
+              });
+              ok();
+            }, function () { fail('확인하지 못했어요. 다시 눌러 주세요.'); });
+          }
+        });
+        return;
       }
-
-      /* 명부(보존 메시지)를 기다렸다가 확인한다 — 안 기다리면 같은 이름이 동시에 통과한다 */
-      var waited = 0;
-      (function check() {
-        if (!REG_READY && waited < 2000 && Bus.started) { waited += 200; setTimeout(check, 200); return; }
+      err.style.color = '#9fb0d6';
+      err.textContent = '닉네임 명부를 확인하고 있어요…';
+      whenReady(function () {
+        err.textContent = '';
         var owner = nickOwner(v, ME && ME.uid);
         if (owner) {
-          fail('이미 사용 중인 닉네임이에요. 다른 이름으로 정해 주세요.');
+          if (REG[owner]) { loginStep(v, owner); return; }
+          /* 접속 중인 사람에게만 보이는 이름 — 명부(비밀번호 포함)가 도착할 때까지 잠깐 기다린다 */
+          var tries = 0;
+          (function waitReg() {
+            if (REG[owner]) { loginStep(v, owner); return; }
+            if (tries++ > 12) {
+              err.style.color = '#ff9a9a';
+              err.textContent = '닉네임 명부를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+              goBtn.disabled = false;
+              return;
+            }
+            setTimeout(waitReg, 300);
+          })();
           return;
         }
-        var prev = ME ? { uid: ME.uid, nick: ME.nick } : null;
-        if (ME) {
-          ME.nick = v; saveMe(); sendBeat(); paint(); regSet(ME.uid, v);
-        } else {
-          ME = { uid: randUid(), nick: v, since: Date.now() };
-          saveMe(); startPresence(); paint(); regSet(ME.uid, v);
-        }
-        /* 올린 뒤 한 번 더 본다 — 동시에 같은 이름을 올린 사람이 있으면 늦은 쪽이 물러난다 */
-        setTimeout(function () {
-          var own = REG[ME && ME.uid];
-          var other = nickOwner(v, ME && ME.uid);
-          if (other && own && REG[other] && REG[other].ts < own.ts) {
-            if (prev) { ME.nick = prev.nick; saveMe(); sendBeat(); paint(); regSet(prev.uid, prev.nick); }
-            else { regDel(ME.uid); lsDel(LS_KEY); ME = null; paint(); }
-            var w2 = $('#gzModal');
-            if (!w2) { renameModal(!prev); }
-            var e2 = $('#gzErr');
-            if (e2) { e2.style.color = '#ff9a9a'; e2.textContent = '방금 같은 닉네임을 먼저 등록한 사람이 있어요. 다른 이름으로 다시 정해 주세요.'; }
-            return;
-          }
-          var pend = jget(LS_ALERT);
-          if (pend && ME) { lsDel(LS_ALERT); showInvite(pend); }
-          var ww = document.getElementById('gzModal');
-          if (ww && ww.parentNode) ww.parentNode.removeChild(ww);
-        }, 900);
-      })();
+        if (ME) { signUp(v); return; }     /* 닉네임 변경 — 기존 비밀번호를 그대로 둔다 */
+        signupStep(v);
+      });
     }
-    $('#gzNickGo', w).addEventListener('click', submit);
+
+    goBtn.addEventListener('click', submit);
     var sk = $('#gzSkip', w);
     if (sk) sk.addEventListener('click', function () { if (w.parentNode) w.parentNode.removeChild(w); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
@@ -1031,6 +1210,9 @@
 
   /* 게임 페이지에서도 초대 토스트는 받을 수 있게 문서 클릭 위임은 걸지 않는다 */
   injectCss();
+  /* 로그인 전에도 닉네임 명부를 미리 받아 둔다 — 가입 창에서 '이미 있는 이름'인지,
+     비밀번호가 무엇인지 바로 확인하려면 명부가 필요하다. */
+  try { Bus.watch(NICK_TOPIC, onNicks); } catch (e) {}
   if (IS_PORTAL) wirePortal();
   if (ME) startPresence();
   else if (!IS_PORTAL && !QUIET) setTimeout(function () { if (!ME) renameModal(true); }, 2500);
@@ -1048,6 +1230,22 @@
       topics: function () { return Bus.topics.slice(); }
     },
     nickTaken: function (nick) { return !!nickOwner(nick, ME && ME.uid); },
+    nickAccount: function (nick) { return regByNick(nick, ME && ME.uid); },
+    hashPw: hashPw,
+    /* 닉네임+비밀번호 로그인 — 남이 등록한 이름은 비밀번호가 맞아야 한다 */
+    loginAccount: function (nick, pw) {
+      var acc = regByNick(nick, null);
+      if (!acc) return Promise.resolve({ ok: false, error: 'none' });
+      return hashPw(pw).then(function (h) {
+        if (acc.entry && acc.entry.ph && h !== acc.entry.ph) return { ok: false, error: 'pw' };
+        ME = { uid: acc.uid, nick: (acc.entry && acc.entry.nick) || cleanNick(nick), since: Date.now() };
+        saveMe();
+        if (!acc.entry.ph && h) regSet(acc.uid, ME.nick, h);   /* 옛 계정 — 이번 비밀번호로 잠근다 */
+        startPresence(); paint();
+        var w = $('#gzModal'); if (w && w.parentNode) w.parentNode.removeChild(w);
+        return { ok: true, nick: ME.nick, uid: ME.uid };
+      });
+    },
     nickOwner: function (nick) { return nickOwner(nick, ME && ME.uid); },
     nickRegistry: function () { return REG; },
     nickReady: function () { return REG_READY; },

@@ -4994,6 +4994,7 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
   };
   var ptr = { down: false, id: null, startX: 0, startY: 0, x: 0, y: 0, cell: -1, moved: false };
   var imgCache = {}, imgOrder = [], IMG_CACHE_MAX = 3;
+  (HJ.PA_ART = HJ.PA_ART || []).push(function () { imgCache = {}; imgOrder = []; });
   var lastHud = 0, lastSave = 0, prevT = 0, resultOpen = false;
 
   /* ---------------- 작은 도구 ---------------- */
@@ -5050,6 +5051,8 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
       (sp ? ' data-seam="' + sp + '"' : '') + '></canvas></div>';
   }
   var artCache = {};
+  /* 🛡️ 관리자 그림 — ART 가 바뀌면 캐시를 비워 새 그림을 쓰게 한다 */
+  (HJ.PA_ART = HJ.PA_ART || []).push(function () { artCache = {}; });
   function artImage(stage, cb) {
     var im = artCache[stage];
     if (!im) {
@@ -6194,6 +6197,8 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
   var C = HJ.Classic = { active: false };
   var api = null, el = {}, S = null;
   var imgCache = {}, imgOrder = [], IMG_MAX = 3;
+  /* 🛡️ 관리자 그림 — ART 가 바뀌면 캐시를 비워 새 그림을 쓰게 한다 */
+  (HJ.PA_ART = HJ.PA_ART || []).push(function () { imgCache = {}; imgOrder = []; });
 
   var cur = { stage: 1, rank: 'easy' };
   var U = {
@@ -7983,5 +7988,28 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
 <script>window.GZ_CFG = { game: 'jigsaw' };</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 퍼즐 그림 10장 */
+(function () {
+  if (!window.PortalAdmin) return;
+  var orig = {};
+  window.PA_APPLY_IMG = function (map) {
+    try {
+      var seen = {};
+      for (var k in map) {
+        if (k.indexOf('pic:') !== 0) continue;
+        var n = +k.slice(4);
+        seen[n] = 1;
+        if (!(n in orig)) orig[n] = window.ART[n] || '';
+        window.ART[n] = map[k];
+      }
+      for (var n2 in orig) if (!seen[n2]) window.ART[n2] = orig[n2];
+      var clears = (window.HJ && HJ.PA_ART) || [];
+      for (var i = 0; i < clears.length; i++) { try { clears[i](); } catch (e) {} }
+      if (window.HJ && HJ.App && HJ.App.refreshArt) { try { HJ.App.refreshArt(); } catch (e) {} }
+    } catch (e) {}
+  };
+})();
+</script>
 </body>
 </html>

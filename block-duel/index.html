@@ -2588,6 +2588,22 @@ const Render = {
     const s = cell - gap * 2;
     const r = mini ? 1 : Math.max(2, cell * 0.24);
     const x = px + gap, y = py + gap;
+    /* 🛡️ 관리자 그림 — 블록 그림이 있으면 색 대신 그림을 그린다 */
+    if (!mini && window.PA_BLOCK_IMG && v !== 8) {
+      const pi = window.PA_BLOCK_IMG[PIECE_TYPES[v - 1]];
+      if (pi && pi.complete && pi.naturalWidth) {
+        ctx.save();
+        roundRect(ctx, x, y, s, s, r);
+        ctx.clip();
+        ctx.drawImage(pi, x, y, s, s);
+        ctx.restore();
+        ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+        ctx.lineWidth = Math.max(1, cell * 0.045);
+        roundRect(ctx, x, y, s, s, r);
+        ctx.stroke();
+        return;
+      }
+    }
     ctx.fillStyle = color;
     roundRect(ctx, x, y, s, s, r);
     ctx.fill();
@@ -6971,5 +6987,25 @@ window.FS = FS;          /* 검사·디버깅용 */
 <script>window.GZ_CFG = { game: 'block-duel' };</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 블록 7종 그림 */
+(function () {
+  if (!window.PortalAdmin) return;
+  var imgs = {}, orig = {};
+  window.PA_APPLY_IMG = function (map) {
+    var seen = {};
+    for (var k in map) {
+      if (k.indexOf('block:') !== 0) continue;
+      var t = k.slice(6);
+      seen[t] = 1;
+      var im = new Image();
+      im.onload = (function (tt) { return function () { imgs[tt] = this; }; })(t);
+      im.src = map[k];
+    }
+    for (var t2 in imgs) if (!seen[t2]) delete imgs[t2];
+    window.PA_BLOCK_IMG = imgs;
+  };
+})();
+</script>
 </body>
 </html>

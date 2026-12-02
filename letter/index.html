@@ -4521,5 +4521,30 @@ window.__LETTER_TEST__ = {
 <script>window.GZ_CFG = Object.assign(window.GZ_CFG || {}, { game: 'letter', quiet: 1 });</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 편지지 디자인 83종 */
+(function () {
+  if (!window.PortalAdmin) return;
+  var orig = {};
+  window.PA_APPLY_IMG = function (map) {
+    try {
+      var seen = {};
+      for (var k in map) {
+        if (k.indexOf('design:') !== 0) continue;
+        var id = k.slice(7);
+        seen[id] = 1;
+        if (!(id in orig)) orig[id] = ART[id] || '';
+        ART[id] = map[k];
+      }
+      for (var id2 in orig) if (!seen[id2]) ART[id2] = orig[id2];
+      var T = window.__LETTER_TEST__;
+      if (T) {
+        try { if (T.renderThumbs) T.renderThumbs(); } catch (e) {}
+        try { if (T.redraw) T.redraw(); } catch (e) {}
+      }
+    } catch (e) {}
+  };
+})();
+</script>
 </body>
 </html>
