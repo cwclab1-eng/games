@@ -30,7 +30,8 @@
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },
     'match3-swap': { name: 'Match3 스왑형', icon: '💠', host: true },
-    'slot777': { name: '한판 777 슬롯', icon: '🎰', solo: true }
+    'slot777': { name: '한판 777 슬롯', icon: '🎰', solo: true },
+    strike1945: { name: '한판 1945', icon: '✈️', host: true }
   };
 
   var LS_KEY = 'gamezone.profile.v1';
@@ -378,7 +379,9 @@
     match3: function () { return onlineConnected(); },
     'match3-swap': function () { return onlineConnected(); },
     /* 7포커는 판이 시작되면 게임이 body.inMatch 를 켜고 끈다 */
-    poker7: function () { return document.body.classList.contains('inMatch'); }
+    poker7: function () { return document.body.classList.contains('inMatch'); },
+    /* 한판 1945 는 전투 화면에서 body.in-game 을 켠다 */
+    strike1945: function () { return document.body.classList.contains('in-game'); }
   };
 
   function detectPlaying() {
