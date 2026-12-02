@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>한판 1945 — 한국 상공 20 스테이지 슈팅</title>
-<meta name="description" content="한판 1945 — 경복궁부터 독도까지 한국 유명 관광지 20 스테이지를 나는 세로 종스크롤 슈팅. 1인 출격과 온라인 2인 협동, 기체 5종, 보스 20종.">
+<meta name="description" content="한판 1945 — 경복궁부터 독도까지 한국 유명 관광지 20 스테이지를 나는 세로 종스크롤 슈팅. 부위별 점수를 깎아 파츠를 파괴하는 미소녀 보스 9명, 1인 출격과 온라인 2인 협동, 기체 5종, 보스창(도감).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%E2%9C%88%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -255,6 +255,61 @@
   .help p{margin:0}
   .help b{color:#ffe7a1}
 
+  /* ── 보스 부위 HUD ── */
+  .bossParts{position:absolute;left:10px;top:calc(84px + env(safe-area-inset-top));width:112px;display:flex;flex-direction:column;gap:3px;
+    padding:6px 7px 7px;border-radius:11px;background:rgba(6,12,22,.44);border:1px solid rgba(255,170,110,.22);
+    backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
+  .bossParts .bptitle{font-size:8.5px;font-weight:900;letter-spacing:.14em;color:#ffb98f;display:flex;justify-content:space-between;align-items:center}
+  .bossParts .bptitle em{font-style:normal;font-size:8px;color:#8fe6b6;letter-spacing:0}
+  .bprow{display:flex;flex-direction:column;gap:2px;font-size:9px;font-weight:800;color:#ffe0cd;letter-spacing:.01em}
+  .bprow .bpline{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+  .bprow b{font-weight:900}
+  .bprow i{font-style:normal;font-size:8.5px;color:#ffbfa2;font-variant-numeric:tabular-nums}
+  .bprow .bpbar{height:4px;border-radius:2px;background:rgba(0,0,0,.55);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+  .bprow .bpbar span{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ffd166,#ff7a5c);transition:width .12s linear}
+  .bprow.done{opacity:.6}
+  .bprow.done b{text-decoration:line-through}
+  .bprow.done i{color:#8fe6b6}
+  .bprow.done .bpbar span{background:#4ee6a8}
+  .bprow.core b{color:#fff3c4}
+  .bprow.core .bpbar span{background:linear-gradient(90deg,#fff3c4,#ff8a5c)}
+  #partBanner{position:absolute;left:0;right:0;top:27%;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;
+    opacity:0;transform:scale(.92);transition:opacity .16s,transform .24s}
+  #partBanner.show{opacity:1;transform:scale(1)}
+  #partBanner b{font-size:26px;font-weight:900;color:#fff;letter-spacing:-.02em;
+    text-shadow:0 0 26px rgba(255,120,40,.95),0 4px 16px rgba(0,0,0,.95)}
+  #partBanner span{font-size:11.5px;font-weight:900;color:#ffe7a1;text-shadow:0 2px 10px rgba(0,0,0,.95)}
+  #partBanner.core b{color:#fff6d8;text-shadow:0 0 30px rgba(255,230,140,1),0 4px 16px rgba(0,0,0,.95)}
+  /* ── 보스 도감 ── */
+  .bossgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .bosscard{display:flex;flex-direction:column;text-align:left;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0a1220}
+  .bosscard:active{transform:scale(.985)}
+  .bosscard .bsthumb{position:relative;aspect-ratio:3/4;overflow:hidden;background:radial-gradient(circle at 50% 40%,#182136,#070a12)}
+  .bosscard .bsthumb img{width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block}
+  .bosscard.locked .bsthumb img{filter:brightness(0) opacity(.55)}
+  .bosscard.locked .bsthumb::after{content:'🔒';position:absolute;inset:0;display:grid;place-items:center;font-size:26px;opacity:.8}
+  .bosscard .bsthumb::before{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(4,8,16,.92))}
+  .bosscard .bmarks{position:absolute;z-index:2;left:6px;top:6px;display:flex;gap:4px}
+  .bosscard .bmark{font-size:9.5px;font-weight:900;border-radius:999px;padding:3px 7px;background:rgba(78,230,168,.9);color:#03211a}
+  .bosscard .bmark.super{background:rgba(255,90,77,.92);color:#2a0500}
+  .bosscard .bstage{position:absolute;z-index:2;right:6px;top:6px;font-size:9.5px;font-weight:900;color:#ffe7a1;background:rgba(0,0,0,.55);border-radius:999px;padding:3px 7px}
+  .bosscard .binfo{padding:7px 9px 9px;display:flex;flex-direction:column;gap:2px}
+  .bosscard .binfo b{font-size:12px;font-weight:900}
+  .bosscard .binfo i{font-style:normal;font-size:10px;color:#7f90b3}
+  .bosscard .binfo em{font-style:normal;font-size:10px;color:#5f6f92}
+  .bosscard.locked .binfo{opacity:.75}
+  .gbcanvas{width:100%;height:min(44vh,340px);display:block;border-radius:14px;background:#070a12;border:1px solid var(--line)}
+  .gbtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .gbtab{min-height:36px;border-radius:10px;font-size:11px;font-weight:800;color:#cfdcf5;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.1)}
+  .gbtab.on{color:#1b1204;background:linear-gradient(180deg,#ffe08a,#f5b93a);border-color:rgba(255,230,150,.7)}
+  .gbtab:disabled{opacity:.4}
+  .gbparts{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#c3d1ea;background:rgba(255,255,255,.03);
+    border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:9px 11px}
+  .gbparts .gp{display:flex;justify-content:space-between}
+  .gbparts .gp span{color:#ffe7a1;font-weight:800}
+  .gbparts .gp em{font-style:normal;font-variant-numeric:tabular-nums;color:#9fb0d0}
+
   #toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
     z-index:9999;padding:11px 16px;border-radius:14px;background:rgba(12,20,34,.95);border:1px solid rgba(255,255,255,.16);
     font-size:12.5px;font-weight:700;color:#eaf1ff;box-shadow:0 12px 30px rgba(0,0,0,.55);max-width:86vw;text-align:center;
@@ -289,11 +344,14 @@
         <button id="btnBg" class="tool">📷 내 사진 배경</button>
         <button id="btnSound" class="tool">🔊 소리 켜짐</button>
         <button id="btnFull" class="tool">📺 전체화면</button>
+        <button id="btnGallery" class="tool" style="grid-column:1/-1">👑 보스창 · 획득한 미소녀 보스</button>
         <button id="btnHelp" class="tool" style="grid-column:1/-1">❓ 조작법</button>
       </div>
 
       <div class="tipbox">
-        <b>경복궁 → 남산 → 한강 → … → 독도</b>까지 20개 관광지 상공을 날며 20종 보스를 격추합니다.
+        <b>경복궁 → 남산 → 한강 → … → 독도</b>까지 20개 관광지 상공을 날며 <b>미소녀 보스</b>와 싸웁니다.
+        보스는 <b>신발·장갑·하의·상의</b> 네 부위로 나뉘어 있고, 맞힌 부위의 점수가 0이 되면 그 부위가 파괴됩니다.
+        모두 파괴해 코어를 맞히면 격파 — 격파한 보스는 <b>보스창</b>에 기록됩니다.
         5·10·15·20 스테이지는 <b>초대형 보스</b>. 친구와는 <b>방 코드</b> 하나로 같은 하늘에서 함께 싸웁니다.
       </div>
 
@@ -343,6 +401,15 @@
     </div>
   </section>
 
+  <!-- ═══════════ 보스 도감 ═══════════ -->
+  <section class="screen hidden" id="scr-gallery">
+    <div class="shead"><button class="sback" data-back="home" aria-label="뒤로">◀</button><h2>보스창 · 미소녀 보스 도감</h2></div>
+    <div class="sbody">
+      <div class="tipbox" style="margin:0 0 2px">부위를 모두 파괴해 <b>격파한 보스</b>가 컬러로 열립니다. 카드를 누르면 크게 보고, <b>정상 ↔ 파츠 파괴</b> 모습을 바꿔 볼 수 있습니다.</div>
+      <div class="bossgrid" id="bossList"></div>
+    </div>
+  </section>
+
   <!-- ═══════════ 게임 ═══════════ -->
   <section class="screen hidden" id="scr-game">
     <div id="stageWrap">
@@ -354,6 +421,8 @@
           <div id="hudLives"></div>
         </div>
         <div class="boss hidden" id="bossBar"><div class="bname">BOSS</div><div class="btrack"><i></i></div></div>
+        <div class="bossParts hidden" id="bossParts"></div>
+        <div id="partBanner" class="hidden"></div>
         <div id="stageBanner" class="hidden"></div>
         <div id="warn" class="hidden"></div>
       </div>
@@ -368,6 +437,7 @@
 
 </div>
 <div id="toast" class="hidden"></div>
+<div id="ovl2" class="overlay hidden"></div>
 <script>
 /* ===== core.js ===== */
 /* =============================================================================
@@ -404,32 +474,146 @@
   /* ── 20 스테이지 — 한국 유명 관광지 ──────────────────────── */
   /* bg: 배경 파일 이름, super: 5·10·15·20 의 초대형 보스 */
   var STAGES = [
-    { n: 1,  name: '경복궁',        area: '서울 종로',   emoji: '🏯', boss: '수문장 골렘',    super: false, bossKind: 'fan',    tone: '#ffd166' },
-    { n: 2,  name: '남산서울타워',  area: '서울 용산',   emoji: '🗼', boss: '타워 드론',      super: false, bossKind: 'aimed',  tone: '#8ee6ff' },
-    { n: 3,  name: '한강 여의도',   area: '서울 영등포', emoji: '🌉', boss: '강철 고래',      super: false, bossKind: 'spiral', tone: '#67d6ff' },
-    { n: 4,  name: '인천대교',      area: '인천 연수',   emoji: '🌁', boss: '대교 파수꾼',    super: false, bossKind: 'ring',   tone: '#a9c6ff' },
-    { n: 5,  name: '경포대',        area: '강원 강릉',   emoji: '🏖️', boss: '경포 해룡',      super: true,  bossKind: 'sweep',  tone: '#5ce1c4' },
-    { n: 6,  name: '설악산 울산바위', area: '강원 속초', emoji: '⛰️', boss: '암벽 독수리',    super: false, bossKind: 'aimed',  tone: '#c9d4e6' },
-    { n: 7,  name: '남이섬',        area: '강원 춘천',   emoji: '🌲', boss: '섬의 수호자',    super: false, bossKind: 'fan',    tone: '#7fe08a' },
-    { n: 8,  name: '도담삼봉',      area: '충북 단양',   emoji: '🪨', boss: '삼봉 전함',      super: false, bossKind: 'ring',   tone: '#8fd3a8' },
-    { n: 9,  name: '하회마을',      area: '경북 안동',   emoji: '🏘️', boss: '탈 형제기',      super: false, bossKind: 'spiral', tone: '#ffb86b' },
-    { n: 10, name: '불국사',        area: '경북 경주',   emoji: '⛩️', boss: '석가탑 크루저',  super: true,  bossKind: 'sweep',  tone: '#e8d7a8' },
-    { n: 11, name: '호미곶',        area: '경북 포항',   emoji: '🌅', boss: '새벽의 손',      super: false, bossKind: 'fan',    tone: '#ff9f7a' },
-    { n: 12, name: '광안대교',      area: '부산 수영',   emoji: '🌃', boss: '광안 쌍둥이',    super: false, bossKind: 'spiral', tone: '#ff7ad1' },
-    { n: 13, name: '해운대',        area: '부산 해운대', emoji: '🏝️', boss: '해운대 와이번',  super: false, bossKind: 'aimed',  tone: '#62e6ff' },
-    { n: 14, name: '거가대교',      area: '경남 거제',   emoji: '🌊', boss: '심해 교각',      super: false, bossKind: 'ring',   tone: '#7fb6ff' },
-    { n: 15, name: '돌산대교',      area: '전남 여수',   emoji: '🌉', boss: '밤바다 리바이어던', super: true, bossKind: 'sweep', tone: '#ffcf6b' },
-    { n: 16, name: '순천만 습지',   area: '전남 순천',   emoji: '🌾', boss: '갈대의 지배자',  super: false, bossKind: 'fan',    tone: '#d8e58a' },
-    { n: 17, name: '죽녹원',        area: '전남 담양',   emoji: '🎋', boss: '대나무 골렘',    super: false, bossKind: 'spiral', tone: '#78d97a' },
-    { n: 18, name: '전주 한옥마을', area: '전북 전주',   emoji: '🏮', boss: '기와 장군',      super: false, bossKind: 'ring',   tone: '#ffb0a0' },
-    { n: 19, name: '성산일출봉',    area: '제주 서귀포', emoji: '🌋', boss: '성산 화염룡',    super: false, bossKind: 'aimed',  tone: '#ff8a5c' },
-    { n: 20, name: '독도',          area: '경북 울릉',   emoji: '🏝️', boss: '독도 수호신',    super: true,  bossKind: 'sweep',  tone: '#9ad7ff' }
+    { n: 1,  name: '경복궁',        area: '서울 종로',   emoji: '🏯', boss: '수문장 세라',       char: 'sera',   super: false, bossKind: 'fan',    tone: '#ffd166' },
+    { n: 2,  name: '남산서울타워',  area: '서울 용산',   emoji: '🗼', boss: '타워 커맨더 소라',  char: 'sora',   super: false, bossKind: 'aimed',  tone: '#8ee6ff' },
+    { n: 3,  name: '한강 여의도',   area: '서울 영등포', emoji: '🌉', boss: '수상 드론 소라',    char: 'sora',   super: false, bossKind: 'spiral', tone: '#67d6ff' },
+    { n: 4,  name: '인천대교',      area: '인천 연수',   emoji: '🌁', boss: '대교 파수꾼 소라',  char: 'sora',   super: false, bossKind: 'ring',   tone: '#a9c6ff' },
+    { n: 5,  name: '경포대',        area: '강원 강릉',   emoji: '🏖️', boss: '해룡 여왕 마리나',  char: 'marina', super: true,  bossKind: 'sweep',  tone: '#5ce1c4' },
+    { n: 6,  name: '설악산 울산바위', area: '강원 속초', emoji: '⛰️', boss: '대나무 수호자 채',  char: 'chae',   super: false, bossKind: 'aimed',  tone: '#c9d4e6' },
+    { n: 7,  name: '남이섬',        area: '강원 춘천',   emoji: '🌲', boss: '섬의 수호자 채',    char: 'chae',   super: false, bossKind: 'fan',    tone: '#7fe08a' },
+    { n: 8,  name: '도담삼봉',      area: '충북 단양',   emoji: '🪨', boss: '삼봉 수호자 채',    char: 'chae',   super: false, bossKind: 'ring',   tone: '#8fd3a8' },
+    { n: 9,  name: '하회마을',      area: '경북 안동',   emoji: '🏘️', boss: '한옥 검희 린',      char: 'rin',    super: false, bossKind: 'spiral', tone: '#ffb86b' },
+    { n: 10, name: '불국사',        area: '경북 경주',   emoji: '⛩️', boss: '석가탑 수호녀 설',  char: 'seol',   super: true,  bossKind: 'sweep',  tone: '#e8d7a8' },
+    { n: 11, name: '호미곶',        area: '경북 포항',   emoji: '🌅', boss: '새벽의 와이번 유나', char: 'yuna',  super: false, bossKind: 'fan',    tone: '#ff9f7a' },
+    { n: 12, name: '광안대교',      area: '부산 수영',   emoji: '🌃', boss: '광안 와이번 유나',  char: 'yuna',   super: false, bossKind: 'spiral', tone: '#ff7ad1' },
+    { n: 13, name: '해운대',        area: '부산 해운대', emoji: '🏝️', boss: '해운대 와이번 유나', char: 'yuna',  super: false, bossKind: 'aimed',  tone: '#62e6ff' },
+    { n: 14, name: '거가대교',      area: '경남 거제',   emoji: '🌊', boss: '심해 와이번 유나',  char: 'yuna',   super: false, bossKind: 'ring',   tone: '#7fb6ff' },
+    { n: 15, name: '돌산대교',      area: '전남 여수',   emoji: '🌉', boss: '밤바다 여왕 루나',  char: 'luna',   super: true,  bossKind: 'sweep',  tone: '#ffcf6b' },
+    { n: 16, name: '순천만 습지',   area: '전남 순천',   emoji: '🌾', boss: '갈대 수호자 채',    char: 'chae',   super: false, bossKind: 'fan',    tone: '#d8e58a' },
+    { n: 17, name: '죽녹원',        area: '전남 담양',   emoji: '🎋', boss: '대나무 검희 채',    char: 'chae',   super: false, bossKind: 'spiral', tone: '#78d97a' },
+    { n: 18, name: '전주 한옥마을', area: '전북 전주',   emoji: '🏮', boss: '기와 검희 린',      char: 'rin',    super: false, bossKind: 'ring',   tone: '#ffb0a0' },
+    { n: 19, name: '성산일출봉',    area: '제주 서귀포', emoji: '🌋', boss: '화염 수문장 세라',  char: 'sera',   super: false, bossKind: 'aimed',  tone: '#ff8a5c' },
+    { n: 20, name: '독도',          area: '경북 울릉',   emoji: '🏝️', boss: '독도 수호신 도희',  char: 'dohui',  super: true,  bossKind: 'sweep',  tone: '#9ad7ff' }
   ];
 
   function stageInfo(n) {
     if (n < 1) n = 1;
     if (n > 20) n = 20;
     return STAGES[n - 1];
+  }
+
+  /* ══════════ 미소녀 보스 · 부위 파괴 ══════════
+     보스는 4개 부위(신발·장갑·하의·상의)로 나뉜다. 각 부위에는 '점수'만큼의 내구도가 있고,
+     탄이 맞은 자리의 부위만 그만큼 깎인다. 0이 되면 그 부위가 파괴되어 비키니 차림이 드러나고,
+     모두 파괴되면 코어가 열린다. 코어를 한 번 더 맞히면 격파.
+     · PART_DEFS.base 는 1스테이지 기준 점수(신발 500 · 장갑 600 · 하의 800 · 상의 1,000).
+     · 스테이지가 오를수록 모든 부위 점수가 비례해 오른다(SUPER 는 ×1.25).
+     · 탄의 피해 1 = 부위 점수 SCORE_PER_DMG(5)점. */
+  var PART_DEFS = [
+    { id: 'boots', name: '신발', base: 500 },
+    { id: 'glove', name: '장갑', base: 600 },
+    { id: 'skirt', name: '하의', base: 800 },
+    { id: 'top',   name: '상의', base: 1000 }
+  ];
+  var SCORE_PER_DMG = 6;
+
+  /* 보스 일러스트의 부위 영역(이미지 기준 0~1 정규좌표). 그리는 영역과 맞는 영역이 같은 값을 쓴다. */
+  var PART_BOUNDS = {
+    boots: [[0.26, 0.78, 0.74, 1.00]],
+    glove: [[0.02, 0.30, 0.30, 0.58], [0.70, 0.30, 0.98, 0.58]],
+    skirt: [[0.22, 0.44, 0.78, 0.82]],
+    top:   [[0.26, 0.12, 0.74, 0.46]]
+  };
+
+  /* 미소녀 보스 9명 — 테마별 5명 + 초대형 전용 4명 */
+  var BOSS_CHARS = {
+    sera:   { name: '수문장 세라',   tag: '경복궁 수문장',        tone: '#ffcf6b' },
+    sora:   { name: '커맨더 소라',   tag: '타워 드론 커맨더',      tone: '#8ee6ff' },
+    yuna:   { name: '와이번 유나',   tag: '해안 와이번 기사',      tone: '#ff9bd2' },
+    chae:   { name: '수호자 채',     tag: '대나무 숲의 수호자',    tone: '#9ce58a' },
+    rin:    { name: '검희 린',       tag: '한옥의 검희',          tone: '#ffb0a0' },
+    marina: { name: '여왕 마리나',   tag: '경포 해룡 여왕',        tone: '#5ce1c4' },
+    seol:   { name: '수호녀 설',     tag: '석가탑 수호녀',        tone: '#ffe9b0' },
+    luna:   { name: '여왕 루나',     tag: '밤바다 여왕',          tone: '#9db8ff' },
+    dohui:  { name: '수호신 도희',   tag: '독도 수호신',          tone: '#bfe6ff' }
+  };
+  var BOSS_CHAR_IDS = ['sera', 'sora', 'yuna', 'chae', 'rin', 'marina', 'seol', 'luna', 'dohui'];
+
+  /* 부위 점수 배율 — 1스테이지 1.00 → 20스테이지 3.66 (초대형 ×1.25) */
+  function partScale(stage) {
+    var st = Math.max(1, Math.min(20, stage | 0));
+    return 1 + (st - 1) * 0.14;
+  }
+
+  /* 한 스테이지 보스의 부위별 점수 [{id,name,max}] — 10점 단위로 반올림한다 */
+  function partScores(stage, sup) {
+    var k = partScale(stage) * (sup ? 1.25 : 1);
+    var out = [];
+    for (var i = 0; i < PART_DEFS.length; i++) {
+      var d = PART_DEFS[i];
+      out.push({ id: d.id, name: d.name, max: Math.max(10, Math.round(d.base * k / 10) * 10) });
+    }
+    return out;
+  }
+
+  function partsTotal(parts) {
+    var s = 0;
+    for (var i = 0; i < parts.length; i++) s += parts[i].max || parts[i].remain || 0;
+    return s;
+  }
+
+  /* 보스 그림이 그려지는 사각형(월드 좌표) — 맞는 판정도 이 사각형 안에서 한다 */
+  function bossBox(b) {
+    var h = (b.r || 56) * 3.2;
+    var w = h * 0.75;
+    return { x: b.x - w / 2, y: b.y + 0.05 * h - h / 2, w: w, h: h };
+  }
+
+  /* 한 점(x,y)이 어느 부위인가 — 파괴된 부위는 건너뛰고, 몸통 안이면 가장 가까운 부위로 준다 */
+  function partAtPoint(b, x, y) {
+    if (!b || !b.parts) return -1;
+    var box = bossBox(b);
+    var u = (x - box.x) / box.w, v = (y - box.y) / box.h;
+    if (u < -0.02 || u > 1.02 || v < -0.02 || v > 1.02) return -1;
+    var order = ['boots', 'glove', 'skirt', 'top'];
+    for (var oi = 0; oi < order.length; oi++) {
+      var id = order[oi];
+      var idx = -1;
+      for (var i = 0; i < b.parts.length; i++) if (b.parts[i].id === id) idx = i;
+      if (idx < 0 || b.parts[idx].destroyed) continue;
+      var rects = (BOSS_CHARS[b.charId] && BOSS_CHARS[b.charId].bounds && BOSS_CHARS[b.charId].bounds[id]) || PART_BOUNDS[id];
+      for (var r = 0; r < rects.length; r++) {
+        var q = rects[r];
+        if (u >= q[0] && u <= q[2] && v >= q[1] && v <= q[3]) return idx;
+      }
+    }
+    /* 부위 사각형 밖(머리·머리카락)이면 — 몸통 안쪽일 때만 가장 가까운 살아있는 부위 */
+    if (u < 0.12 || u > 0.88 || v < 0.03 || v > 0.99) return -1;
+    var best = -1, bd = 1e9;
+    for (var j = 0; j < b.parts.length; j++) {
+      var p = b.parts[j];
+      if (p.destroyed) continue;
+      var rs = (BOSS_CHARS[b.charId] && BOSS_CHARS[b.charId].bounds && BOSS_CHARS[b.charId].bounds[p.id]) || PART_BOUNDS[p.id];
+      for (var t = 0; t < rs.length; t++) {
+        var rr = rs[t];
+        var cx = (rr[0] + rr[2]) / 2, cy = (rr[1] + rr[3]) / 2;
+        var d = (u - cx) * (u - cx) + (v - cy) * (v - cy);
+        if (d < bd) { bd = d; best = j; }
+      }
+    }
+    return best;
+  }
+
+  /* 부위 영역의 정규 중심 — 화면 표시·테스트 조준에 쓴다.
+     장갑처럼 두 조각(양손)인 부위는 첫 조각(왼손)의 중심을 준다. */
+  function partCenter(b, idx) {
+    var p = b && b.parts && b.parts[idx];
+    if (!p) return null;
+    var rs = (BOSS_CHARS[b.charId] && BOSS_CHARS[b.charId].bounds && BOSS_CHARS[b.charId].bounds[p.id]) || PART_BOUNDS[p.id];
+    var box = bossBox(b);
+    var rr = rs[0];
+    var u = (rr[0] + rr[2]) / 2, v = (rr[1] + rr[3]) / 2;
+    return { x: box.x + u * box.w, y: box.y + v * box.h, u: u, v: v };
   }
 
   /* ── 기체 5종 ─────────────────────────────────────────────
@@ -667,15 +851,20 @@
     var st = Math.max(1, Math.min(20, stage | 0));
     var info = stageInfo(st);
     var sup = !!info.super;
-    /* 초대형 보스는 기본 체력도 높고 스테이지마다 더 가파르게 오른다.
-       아케이드 매운맛 개편으로 일반 ≈1.9배 · 초대형 ≈1.6배로 올렸다(1: 160→300, 20: 1939→3115). */
-    var base = sup ? 780 : 300;
-    var grow = sup ? 0.158 : 0.24;
+    /* 체력은 곧 '부위 점수의 합'이다. 1스테이지 2,900점(500+600+800+1,000)에서
+       20스테이지 초대형 약 13,000점까지 오른다. 코어는 전체의 5%. */
+    var parts = partScores(st, sup);
+    var total = partsTotal(parts);
+    var core = Math.max(50, Math.round(total * 0.05 / 10) * 10);
     return {
       name: info.boss,
+      char: info.char || 'sera',
       kind: info.bossKind,
       super: sup,
-      hp: Math.round(base * (1 + (st - 1) * grow)),
+      hp: total + core,
+      partsScore: total,
+      core: core,
+      parts: parts,
       r: sup ? 78 : 56,
       phases: sup ? 4 : 3,
       score: (sup ? 9000 : 4200) + st * 320
@@ -896,14 +1085,117 @@
 
   Game.prototype.spawnBoss = function () {
     var sp = bossSpec(this.stage);
+    var parts = [];
+    for (var i = 0; i < sp.parts.length; i++) {
+      var p = sp.parts[i];
+      parts.push({ id: p.id, name: p.name, max: p.max, remain: p.max, destroyed: false });
+    }
     this.boss = {
       x: W / 2, y: -90, hp: sp.hp, maxHp: sp.hp, r: sp.r, name: sp.name, kind: sp.kind,
-      super: sp.super, phases: sp.phases, phase: 0, t: 0, fireT: 0.9, spin: 0,
+      charId: sp.char, super: sp.super, phases: sp.phases, phase: 0, t: 0, fireT: 0.9, spin: 0,
       score: sp.score, alive: true, entering: true, vx: 78 + this.stage * 3.4, flash: 0,
-      sweep: -1, sweepT: 0, mode: 0, modeT: 0, hitFlash: 0, volley: 0
+      yHome: 150 + (sp.super ? 46 : 8),
+      sweep: -1, sweepT: 0, mode: 0, modeT: 0, hitFlash: 0, volley: 0,
+      parts: parts, core: { max: sp.core, remain: sp.core, destroyed: false },
+      coreOpen: false, destroyedCount: 0, partFlash: -1, partFlashT: 0
     };
-    this.ev('boss', { name: sp.name, super: sp.super });
+    this.ev('boss', { name: sp.name, super: sp.super, char: sp.char });
     this.shake = 6;
+  };
+
+  /* ── 보스 부위 피해 ───────────────────────────────────
+     부위별 remain 을 깎고 0이 되면 파괴한다. 파괴된 부위는 다시 깎이지 않는다(불변식). */
+  Game.prototype.syncBossHp = function (b) {
+    var s = 0, i;
+    for (i = 0; i < b.parts.length; i++) s += b.parts[i].remain;
+    s += b.coreOpen ? b.core.remain : b.core.max;
+    b.hp = s;
+    return s;
+  };
+
+  Game.prototype.damagePart = function (b, idx, pts, killer) {
+    var p = b && b.parts && b.parts[idx];
+    if (!p || p.destroyed || !(pts > 0)) return false;
+    p.remain = Math.max(0, p.remain - pts);
+    if (p.remain <= 0.0001) {
+      p.remain = 0;
+      this.destroyPart(b, idx, killer);
+    }
+    this.syncBossHp(b);
+    return true;
+  };
+
+  Game.prototype.destroyPart = function (b, idx, killer) {
+    var p = b.parts[idx];
+    if (!p || p.destroyed) return;
+    p.destroyed = true;
+    p.remain = 0;
+    b.destroyedCount = 0;
+    for (var i = 0; i < b.parts.length; i++) if (b.parts[i].destroyed) b.destroyedCount++;
+    var bonus = Math.round(p.max * 0.2);
+    var s = killer || this.mainShip();
+    if (s) s.score += bonus;
+    var c = partCenter(b, idx) || { x: b.x, y: b.y };
+    b.partFlash = idx;
+    b.partFlashT = 0.55;
+    this.ev('partdestroy', {
+      i: idx, id: p.id, name: p.name, bonus: bonus,
+      x: Math.round(c.x), y: Math.round(c.y), left: b.destroyedCount
+    });
+    this.shake = Math.max(this.shake, 9);
+    this.hitstop = Math.max(this.hitstop, 0.055);
+    if (b.destroyedCount >= b.parts.length && !b.coreOpen && !b.core.destroyed) {
+      b.coreOpen = true;
+      this.ev('coreopen', { x: Math.round(b.x), y: Math.round(partCenter(b, 0).y - 40) });
+      this.shake = Math.max(this.shake, 11);
+    }
+    this.syncBossHp(b);
+  };
+
+  /* 코어 일격 — 부위를 모두 파괴한 뒤 한 번 더 맞히면 격파된다 */
+  Game.prototype.damageCore = function (b, pts) {
+    if (!b || !b.coreOpen || b.core.destroyed) return false;
+    b.core.remain = Math.max(0, b.core.remain - pts);
+    if (b.core.remain <= 0.0001) {
+      b.core.remain = 0;
+      b.core.destroyed = true;
+      this.syncBossHp(b);
+      this.killBoss();
+      return true;
+    }
+    this.syncBossHp(b);
+    return true;
+  };
+
+  /* 한 발이 보스에게 닿았을 때 — 부위/코어 판정. 결과 {kind:'part'|'core', idx} 또는 null */
+  Game.prototype.bossHitTest = function (b, x, y) {
+    if (!b || !b.alive || b.entering) return null;
+    if (b.coreOpen) {
+      var c = corePoint(b);
+      var dx = x - c.x, dy = y - c.y;
+      if (dx * dx + dy * dy <= 28 * 28) return { kind: 'core', idx: -1 };
+    }
+    var idx = partAtPoint(b, x, y);
+    if (idx < 0) return null;
+    return { kind: 'part', idx: idx };
+  };
+
+  /* 코어는 가슴께(그림의 42% 높이)에 열린다 */
+  function corePoint(b) {
+    var box = bossBox(b);
+    return { x: b.x, y: box.y + 0.42 * box.h };
+  }
+
+  /* 폭발·불바다처럼 위치가 없는 피해 — 살아있는 부위에 똑같이 나눠 넣는다 */
+  Game.prototype.damageBossAll = function (pts, killer) {
+    var b = this.boss;
+    if (!b || !b.alive || b.entering || !(pts > 0)) return;
+    if (b.coreOpen) { this.damageCore(b, pts); return; }
+    var alive = [];
+    for (var i = 0; i < b.parts.length; i++) if (!b.parts[i].destroyed) alive.push(i);
+    if (!alive.length) return;
+    var per = pts / alive.length;
+    for (var j = 0; j < alive.length; j++) this.damagePart(b, alive[j], per, killer);
   };
 
   /* ── 기체 ─────────────────────────────────────────────── */
@@ -1062,8 +1354,8 @@
         }
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= bossBombDamage(this.boss, 0.075, 95); this.boss.hitFlash = 0.25;
-        if (this.boss.hp <= 0) this.killBoss();
+        this.damageBossAll(bossBombDamage(this.boss, 0.10, 600), s);
+        this.boss.hitFlash = 0.25;
       }
     } else if (kind === 'emp') {
       /* EMP 방어막 — 적탄을 전부 흡수·소멸시키고 아군 모두 잠깐 보호 */
@@ -1078,8 +1370,8 @@
         if (e.hp <= 0) this.killEnemy(e, s);
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= bossBombDamage(this.boss, 0.02, 25); this.boss.hitFlash = 0.2;
-        if (this.boss.hp <= 0) this.killBoss();
+        this.damageBossAll(bossBombDamage(this.boss, 0.02, 40), s);
+        this.boss.hitFlash = 0.2;
       }
       this.empT = 1.6;
     } else if (kind === 'napalm') {
@@ -1093,8 +1385,8 @@
         if (e.hp <= 0) this.killEnemy(e, s);
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= bossBombDamage(this.boss, 0.03, 30); this.boss.hitFlash = 0.2;
-        if (this.boss.hp <= 0) this.killBoss();
+        this.damageBossAll(bossBombDamage(this.boss, 0.04, 60), s);
+        this.boss.hitFlash = 0.2;
       }
     } else {
       /* carpet / storm — 화면 전체 적탄 소거 + 전체 피해 */
@@ -1107,9 +1399,8 @@
         if (e.hp <= 0) this.killEnemy(e, s);
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= bossBombDamage(this.boss, kind === 'storm' ? 0.035 : 0.045, kind === 'storm' ? 30 : 40);
+        this.damageBossAll(bossBombDamage(this.boss, kind === 'storm' ? 0.05 : 0.045, kind === 'storm' ? 60 : 80), s);
         this.boss.hitFlash = 0.2;
-        if (this.boss.hp <= 0) this.killBoss();
       }
       this.carpetT = kind === 'storm' ? 0.9 : 1.2;
     }
@@ -1131,8 +1422,7 @@
       if (e.hp <= 0) this.killEnemy(e, this.ships[0]);
     }
     if (this.boss && this.boss.alive) {
-      this.boss.hp -= Math.max(7, (this.boss.maxHp || 0) * 0.006) * dt;
-      if (this.boss.hp <= 0) this.killBoss();
+      this.damageBossAll(Math.max(40, (this.boss.maxHp || 0) * 0.02) * dt, this.ships[0]);
     }
   };
 
@@ -1289,12 +1579,13 @@
     b.t += dt;
     if (b.hitFlash > 0) b.hitFlash -= dt;
     if (b.flash > 0) b.flash -= dt;
+    if (b.partFlashT > 0) b.partFlashT -= dt;
     if (b.entering) {
       b.y += 120 * dt;
-      if (b.y >= 150) { b.y = 150; b.entering = false; b.fireT = 0.55; }
+      if (b.y >= (b.yHome || 150)) { b.y = (b.yHome || 150); b.entering = false; b.fireT = 0.55; }
       return;
     }
-    var ph = phaseOf(b);
+    var ph = b.parts ? Math.min(b.phases - 1, b.destroyedCount || 0) : phaseOf(b);
     if (ph !== b.phase) {
       b.phase = ph;
       b.fireT = Math.min(b.fireT, 0.3);
@@ -1306,7 +1597,7 @@
     b.x += b.vx * dt;
     if (b.x < b.r + 14) { b.x = b.r + 14; b.vx = Math.abs(b.vx); }
     if (b.x > W - b.r - 14) { b.x = W - b.r - 14; b.vx = -Math.abs(b.vx); }
-    b.y = 150 + Math.sin(b.t * 1.25) * 26;
+    b.y = (b.yHome || 150) + Math.sin(b.t * 1.25) * 18;
     b.spin += dt;
 
     /* 레이저 예고 → 발사 — 사격 주기와 무관하게 흘러간다 */
@@ -1482,13 +1773,27 @@
       }
       if (!hit && this.boss && this.boss.alive && !this.boss.entering) {
         var bo = this.boss;
-        if (!b.bossHit && circleHit(b.x, b.y, b.r, bo.x, bo.y, bo.r)) {
-          bo.hp -= b.dmg;
-          bo.hitFlash = 0.12;
-          this.ev('bosshit', { x: b.x, y: b.y });
-          if (b.splash) this.splashDamage(b, bo);
-          if (b.pierce > 0) { b.bossHit = 1; b.pierce--; } else hit = true;
-          if (bo.hp <= 0) this.killBoss();
+        var res = this.bossHitTest(bo, b.x, b.y);
+        if (res) {
+          if (!b.partHits) b.partHits = {};
+          var key = res.kind === 'core' ? 'core' : ('p' + res.idx);
+          if (!b.partHits[key]) {
+            b.partHits[key] = 1;
+            var pts = b.dmg * SCORE_PER_DMG;
+            if (res.kind === 'core') {
+              this.damageCore(bo, pts);
+              this.ev('corehit', { x: Math.round(b.x), y: Math.round(b.y) });
+            } else {
+              this.damagePart(bo, res.idx, pts, this.ships[b.owner]);
+              this.ev('bosshit', {
+                x: Math.round(b.x), y: Math.round(b.y),
+                part: bo.parts[res.idx].id, pts: Math.round(pts)
+              });
+              if (b.splash) this.damagePart(bo, res.idx, pts * 0.25, this.ships[b.owner]);
+            }
+            bo.hitFlash = 0.12;
+            if (b.pierce > 0) b.pierce--; else hit = true;
+          }
         }
       }
       if (hit) { b.alive = false; this.pbul.splice(i, 1); }
@@ -1570,9 +1875,9 @@
     if (this.boss && this.boss.alive && this.boss !== skip) {
       var bo = this.boss;
       dx = bo.x - b.x; dy = bo.y - b.y; d = Math.sqrt(dx * dx + dy * dy);
-      if (d < r + bo.r) {
-        bo.hp -= b.dmg * 0.25;
-        if (bo.hp <= 0) this.killBoss();
+      if (d < r + bo.r * 1.4) {
+        var idx = partAtPoint(bo, b.x, b.y);
+        if (idx >= 0) this.damagePart(bo, idx, b.dmg * 0.25 * SCORE_PER_DMG, this.ships[b.owner]);
       }
     }
     this.ev('blast', { x: b.x, y: b.y, r: r });
@@ -1694,7 +1999,13 @@
       bmax: this.boss ? this.boss.maxHp : -1,
       bx: this.boss ? Math.round(this.boss.x) : -1,
       by: this.boss ? Math.round(this.boss.y) : -1,
-      ph: this.boss ? this.boss.phase : -1
+      ph: this.boss ? this.boss.phase : -1,
+      bk: this.boss ? this.boss.kind : '',
+      bs: this.boss ? (this.boss.super ? 1 : 0) : 0,
+      bch: this.boss ? (this.boss.charId || '') : '',
+      bp: this.boss && this.boss.parts ? this.boss.parts.map(function (p) { return Math.round(p.remain); }) : null,
+      bc: this.boss ? this.boss.core.remain : -1,
+      bco: this.boss ? (this.boss.coreOpen ? 1 : 0) : 0
     };
   };
 
@@ -1755,6 +2066,10 @@
     RNG: RNG, Game: Game, stageInfo: stageInfo, stageScale: stageScale, enemyShotSpeed: enemyShotSpeed,
     ECOLORS: ECOLORS, PKINDS: PKINDS, ecolIdx: ecolIdx, kindIdx: kindIdx,
     buildSchedule: buildSchedule, bossSpec: bossSpec, phaseOf: phaseOf,
+    PART_DEFS: PART_DEFS, PART_BOUNDS: PART_BOUNDS, SCORE_PER_DMG: SCORE_PER_DMG,
+    BOSS_CHARS: BOSS_CHARS, BOSS_CHAR_IDS: BOSS_CHAR_IDS,
+    partScale: partScale, partScores: partScores, partsTotal: partsTotal,
+    bossBox: bossBox, partAtPoint: partAtPoint, partCenter: partCenter, corePoint: corePoint,
     shotsFor: shotsFor, dps: dps, circleHit: circleHit, WAVE_KINDS: WAVE_KINDS,
     p1Dps: p1Dps, p1Clear: p1Clear, bossBombDamage: bossBombDamage
   };
@@ -3057,7 +3372,7 @@
   /* ── 저장 ─────────────────────────────────────────────── */
   var KEY = 'strike1945.save.v1';
   /* 2026-12-02 — 1~20 스테이지를 처음부터 전부 열어 둔다(해금 개념 없음) */
-  var DEF = { unlocked: 20, best: {}, ship: 'f15', sound: true, stage: 1, cleared: {} };
+  var DEF = { unlocked: 20, best: {}, ship: 'f15', sound: true, stage: 1, cleared: {}, gallery: {} };
   var _save = null;
   UI.save = function () {
     if (_save) return _save;
@@ -3084,6 +3399,23 @@
     if (score > b) s.best[stage] = score;
     UI.unlock(Math.min(20, stage + 1));
     UI.flush();
+  };
+  /* 보스 격파 → 보스창에 영구 기록 (내 폰에만) */
+  UI.markBoss = function (stage) {
+    var s = UI.save();
+    if (!s.gallery) s.gallery = {};
+    s.gallery[stage] = true;
+    UI.flush();
+    return s.gallery[stage];
+  };
+  UI.bossOwned = function (stage) {
+    var s = UI.save();
+    return !!(s.gallery && s.gallery[stage]);
+  };
+  UI.bossOwnedCount = function () {
+    var s = UI.save(), n = 0;
+    for (var k in (s.gallery || {})) if (s.gallery[k]) n++;
+    return n;
   };
   UI.bestScore = function (stage) {
     var s = UI.save();
@@ -3196,7 +3528,7 @@
   UI.SFX = SFX;
 
   /* ── 화면 전환 ─────────────────────────────────────────── */
-  var SCREENS = ['home', 'ship', 'stage', 'room', 'game'];
+  var SCREENS = ['home', 'ship', 'stage', 'gallery', 'room', 'game'];
   var cur = 'home';
   UI.screen = function () { return cur; };
   UI.go = function (scr) {
@@ -3206,7 +3538,7 @@
       if (n) n.classList.toggle('hidden', s !== scr);
     });
     try { window.scrollTo(0, 0); } catch (e) {}
-    var title = { home: '한판 1945', ship: '기체 선택', stage: '스테이지 선택', room: '온라인 2인 협동', game: '전투' };
+    var title = { home: '한판 1945', ship: '기체 선택', stage: '스테이지 선택', gallery: '보스창', room: '온라인 2인 협동', game: '전투' };
     document.title = scr === 'home' ? '한판 1945 — 한국 상공 20 스테이지 슈팅' : '한판 1945 · ' + title[scr];
     if (scr !== 'game') SFX.stopMusic();
     if (root.PortalPresence) {
@@ -3487,6 +3819,31 @@
       var p = Math.max(0, Math.min(1, hp / max));
       box.querySelector('.btrack i').style.width = (p * 100).toFixed(1) + '%';
       box.classList.toggle('low', p < 0.3);
+    },
+    /* 보스 부위별 남은 점수 HUD — 신발 320/500 · 상의 1,000 처럼 한눈에 */
+    parts: function (parts, coreOpen, core) {
+      var box = $('#bossParts');
+      if (!box) return;
+      if (!parts || !parts.length) { box.classList.add('hidden'); box.innerHTML = ''; box.__sig = ''; return; }
+      var sig = parts.map(function (p) { return p.destroyed ? 'd' : Math.ceil(p.remain); }).join(',') + '|' + (coreOpen ? 1 : 0) + '|' + (core ? Math.ceil(core.remain) : -1);
+      if (box.__sig === sig) return;
+      box.__sig = sig;
+      box.classList.remove('hidden');
+      var h = '<div class="bptitle"><span>파츠</span><em>' + (coreOpen ? '코어 노출' : '부위 파괴') + '</em></div>';
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        var pct = Math.max(0, Math.min(100, p.max ? p.remain / p.max * 100 : 0));
+        h += '<div class="bprow' + (p.destroyed ? ' done' : '') + '">' +
+          '<div class="bpline"><b>' + esc(p.name) + '</b><i>' + (p.destroyed ? '파괴 ✓' : nf(Math.ceil(p.remain)) + '/' + nf(p.max)) + '</i></div>' +
+          '<div class="bpbar"><span style="width:' + pct.toFixed(1) + '%"></span></div></div>';
+      }
+      if (coreOpen && core) {
+        var cpct = core.max ? core.remain / core.max * 100 : 0;
+        h += '<div class="bprow core">' +
+          '<div class="bpline"><b>코어</b><i>' + (core.destroyed ? '격파 ✓' : '일격!') + '</i></div>' +
+          '<div class="bpbar"><span style="width:' + Math.max(0, cpct).toFixed(1) + '%"></span></div></div>';
+      }
+      box.innerHTML = h;
     }
   };
 
@@ -3529,15 +3886,151 @@
     if (info.error) $('#roomStatus').textContent = info.error;
   };
 
+  /* ══════════ 보스창(도감) ══════════ */
+  UI.bossSrc = function (charId, dmg) {
+    var k = 'boss/' + charId + (dmg ? '_dmg' : '') + '.webp';
+    var A = root.STRIKE_ASSETS;
+    return (A && A[k]) || ((UI.assetBase || '') + k);
+  };
+
+  UI.paintGallery = function () {
+    var box = $('#bossList');
+    if (!box) return;
+    box.innerHTML = '';
+    S.STAGES.forEach(function (st) {
+      var owned = UI.bossOwned(st.n);
+      var ch = S.BOSS_CHARS[st.char] || { name: st.boss };
+      var b = el('button', 'bosscard' + (owned ? '' : ' locked'));
+      b.type = 'button';
+      b.setAttribute('data-boss', st.n);
+      b.innerHTML =
+        '<div class="bsthumb"><img src="' + UI.bossSrc(st.char) + '" alt="" loading="lazy" decoding="async">' +
+        '<div class="bmarks">' + (owned ? '<span class="bmark">획득</span>' : '') +
+        (st.super ? '<span class="bmark super">초대형</span>' : '') + '</div>' +
+        '<span class="bstage">' + (st.n < 10 ? '0' : '') + st.n + '</span></div>' +
+        '<div class="binfo"><b>' + esc(owned ? st.boss : '???') + '</b>' +
+        '<i>' + esc(st.name) + ' · ' + esc(st.area) + '</i>' +
+        '<em>' + (owned ? esc(ch.tag || '') + ' · 감상 가능' : '격파하면 열립니다') + '</em></div>';
+      b.addEventListener('click', function () {
+        if (!UI.bossOwned(st.n)) { UI.toast('아직 획득하지 못한 보스입니다 — ' + st.n + ' 스테이지에서 부위를 모두 파괴해 격파하세요'); return; }
+        UI.openBossView(st.n);
+      });
+      box.appendChild(b);
+    });
+  };
+
+  var gbRAF = 0;
+  UI.openBossView = function (n) {
+    var st = S.stageInfo(n);
+    if (!UI.bossOwned(n)) return;
+    var charId = st.char;
+    var ch = S.BOSS_CHARS[charId] || { name: st.boss, tag: '' };
+    if (root.Render) root.Render.preloadBoss(charId);
+    var flags = [false, false, false, false];
+    var sp = S.bossSpec(n);
+    var parts = sp.parts;
+    var html =
+      '<h2 style="font-size:20px">' + esc(ch.name) + '</h2>' +
+      '<p class="ovlsub">STAGE ' + (n < 10 ? '0' : '') + n + ' · ' + esc(st.name) + ' · ' + esc(st.area) +
+      (st.super ? ' · <b style="color:#ff8f86">초대형</b>' : '') + '</p>' +
+      '<canvas id="gbCanvas" class="gbcanvas"></canvas>' +
+      '<div class="gbtabs" id="gbTabs"></div>' +
+      '<div class="gbparts" id="gbParts"></div>' +
+      '<div class="ovlrow"><button class="ob primary" data-gb="save">📷 이미지 저장</button>' +
+      '<button class="ob" data-gb="close">닫기</button></div>' +
+      '<p class="ovlnote">부위를 눌러 파츠 파괴 단계를 바꿔 볼 수 있습니다(왼쪽부터 신발·장갑·하의·상의).</p>';
+    var o = overlay(html, 'gallery', '#ovl2');
+    var cv = $('#gbCanvas');
+
+    function draw() {
+      if (!cv || !$('#ovl2') || $('#ovl2').classList.contains('hidden') || !$('#gbCanvas')) { gbRAF = 0; return; }
+      var t = (root.performance && root.performance.now ? root.performance.now() : Date.now()) / 1000;
+      if (root.Render) root.Render.previewBoss(cv, charId, flags, t, { bg: true, flat: true });
+      gbRAF = requestAnimationFrame(draw);
+    }
+    if (gbRAF) cancelAnimationFrame(gbRAF);
+    gbRAF = requestAnimationFrame(draw);
+
+    function paintTabs() {
+      var tbox = $('#gbTabs');
+      if (!tbox) return;
+      var list = [{ k: -1, l: '정상' }];
+      for (var i = 0; i < S.PART_DEFS.length; i++) list.push({ k: i, l: S.PART_DEFS[i].name });
+      list.push({ k: -2, l: '전체 파괴' });
+      tbox.innerHTML = list.map(function (it) {
+        var on = it.k === -1 ? !flags.some(Boolean)
+          : it.k === -2 ? flags.every(Boolean)
+            : !!flags[it.k];
+        return '<button class="gbtab' + (on ? ' on' : '') + '" data-gbpart="' + it.k + '">' + it.l + '</button>';
+      }).join('');
+      Array.prototype.forEach.call(tbox.querySelectorAll('[data-gbpart]'), function (btn) {
+        btn.addEventListener('click', function () {
+          var k = +btn.getAttribute('data-gbpart');
+          if (k === -1) flags = [false, false, false, false];
+          else if (k === -2) flags = [true, true, true, true];
+          else flags[k] = !flags[k];
+          paintTabs();
+        });
+      });
+    }
+    function paintParts() {
+      var pb = $('#gbParts');
+      if (!pb) return;
+      pb.innerHTML = '<div class="gp"><span>부위 내구도(이 스테이지 기준)</span><em>합계 ' + nf(sp.partsScore) + '점</em></div>' +
+        parts.map(function (p) {
+          return '<div class="gp"><span>' + esc(p.name) + '</span><em>' + nf(p.max) + '점</em></div>';
+        }).join('') +
+        '<div class="gp"><span>코어</span><em>' + nf(sp.core) + '점</em></div>';
+    }
+    paintTabs();
+    paintParts();
+
+    o.querySelectorAll('[data-gb]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = b.getAttribute('data-gb');
+        if (a === 'save') {
+          try {
+            var url = root.Render && root.Render.bossImageDataURL(charId, flags);
+            if (!url) { UI.toast('그림을 아직 불러오지 못했습니다 — 잠시 뒤 다시'); return; }
+            var a2 = document.createElement('a');
+            a2.href = url;
+            a2.download = '한판1945_보스_' + (n < 10 ? '0' : '') + n + '_' + (ch.name || st.boss) + '.jpg';
+            document.body.appendChild(a2); a2.click(); document.body.removeChild(a2);
+            UI.toast('보스 그림을 저장했습니다');
+          } catch (e) { UI.toast('저장하지 못했습니다'); }
+        } else {
+          UI.hideOverlay();
+          UI.paintGallery();
+        }
+      });
+    });
+  };
+
+  /* 게임 중 부위 파괴 배너 */
+  var pbT = null;
+  UI.partBanner = function (title, sub, isCore, ms) {
+    var b = $('#partBanner');
+    if (!b) return;
+    b.className = 'show' + (isCore ? ' core' : '');
+    b.innerHTML = '<b>' + esc(title) + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '');
+    clearTimeout(pbT);
+    pbT = setTimeout(function () { b.classList.remove('show'); }, ms || 1500);
+  };
+
   /* ── 오버레이 ─────────────────────────────────────────── */
-  function overlay(html, cls) {
-    var o = $('#ovl');
+  function overlay(html, cls, sel) {
+    var o = $(sel || '#ovl');
     o.className = 'overlay' + (cls ? ' ' + cls : '');
     o.innerHTML = '<div class="ovlbox">' + html + '</div>';
     o.classList.remove('hidden');
     return o;
   }
-  UI.hideOverlay = function () { $('#ovl').classList.add('hidden'); };
+  UI.hideOverlay = function () {
+    if (gbRAF) { cancelAnimationFrame(gbRAF); gbRAF = 0; }
+    $('#ovl').classList.add('hidden');
+    var o2 = $('#ovl2');
+    if (o2) o2.classList.add('hidden');
+  };
 
   UI.pauseOverlay = function (opts) {
     var o = overlay(
@@ -3583,6 +4076,8 @@
       '<p><b>💣 폭탄</b> — 화면의 적탄을 모두 지우고 주변 적에게 큰 피해. 오른쪽 아래 버튼.</p>' +
       '<p><b>⚡ 차지샷</b> — 버튼을 꾹 누르면 모이고, 떼면 굵은 빔이 나갑니다.</p>' +
       '<p><b>⌨️ PC</b> — 방향키/WASD 이동 · Space 폭탄 · Shift 차지(누르고 있다 떼기) · Esc 일시정지.</p>' +
+      '<p><b>🎯 파츠 파괴 보스</b> — 미소녀 보스는 신발·장갑·하의·상의 4부위로 나뉩니다. 맞힌 부위의 점수가 깎이고 0이 되면 그 부위가 파괴됩니다. 모두 파괴하면 코어가 열리고, 코어를 한 번 더 맞히면 격파. 아래쪽(신발)부터 부순 뒤 위로 올라가는 게 쉽습니다.</p>' +
+      '<p><b>👑 보스창</b> — 보스를 격파하면 타이틀의 보스창에 그 보스가 기록됩니다. 정상·파츠 파괴 모습을 크게 감상하고 이미지로 저장할 수 있습니다.</p>' +
       '<p><b>🎁 아이템</b> — P 화력 · B 폭탄 · ❤️ 수리 · ★ 훈장(점수)</p>' +
       '<p><b>🛩 기체 5대</b> — 출격 전에 고릅니다. 기체마다 주무기·차지샷·폭탄이 다릅니다(F-15K·T-50·KF-21·F-4E·KUH-1).</p>' +
       '<p><b>🔗 이어받기</b> — 스테이지를 깨면 화력·폭탄·목숨·점수가 그대로 다음 스테이지로 이어집니다.</p>' +
@@ -3634,6 +4129,109 @@
   var particles = [], texts = [];
   var flash = 0, shakeX = 0, shakeY = 0;
 
+  var S = root.STRIKE || (root.STRIKE = {});
+  var PART_IDS = ['boots', 'glove', 'skirt', 'top'];
+
+  /* ── 미소녀 보스 일러스트 ──────────────────────────────
+     보스마다 '정상' 그림과 '파츠 파괴' 그림 두 장을 쓴다.
+     부위가 파괴되면 그 부위 사각형만 잘라 파괴 그림으로 갈아 끼운다(레이어 크롭). */
+  var bossImgs = {};
+  function bossAsset(id, dmg) {
+    var key = 'boss/' + id + (dmg ? '_dmg' : '') + '.webp';
+    var A = root.STRIKE_ASSETS;
+    return (A && A[key]) || ((R.assetBase || '') + key);
+  }
+  R.preloadBoss = function (charId) {
+    if (!charId) return;
+    var rec = bossImgs[charId];
+    if (!rec) { rec = bossImgs[charId] = { base: new Image(), dmg: new Image(), b: false, d: false }; }
+    if (!rec.base.src) {
+      rec.base.onload = function () { rec.b = true; };
+      rec.base.onerror = function () { rec.b = false; };
+      rec.base.src = bossAsset(charId, false);
+    }
+    if (!rec.dmg.src) {
+      rec.dmg.onload = function () { rec.d = true; };
+      rec.dmg.onerror = function () { rec.d = false; };
+      rec.dmg.src = bossAsset(charId, true);
+    }
+  };
+  R.preloadAllBosses = function () {
+    var ids = (S.BOSS_CHAR_IDS || []);
+    for (var i = 0; i < ids.length; i++) R.preloadBoss(ids[i]);
+  };
+  R.bossReady = function (charId) {
+    var r = bossImgs[charId];
+    return !!(r && r.b);
+  };
+
+  function partRects(charId, id) {
+    var ch = S.BOSS_CHARS && S.BOSS_CHARS[charId];
+    return (ch && ch.bounds && ch.bounds[id]) || (S.PART_BOUNDS && S.PART_BOUNDS[id]) || [];
+  }
+
+  /* 보스 그림 한 장을 (x,y,w,h) 에 그린다. destroyed 는 부위별 불리언 배열. */
+  function drawGirlSprite(c, charId, x, y, w, h, destroyed, t, opts) {
+    var rec = bossImgs[charId];
+    if (!rec || !rec.b) return false;
+    opts = opts || {};
+    c.save();
+    c.translate(x + w / 2, y + h / 2);
+    var sway = opts.still ? 0 : Math.sin((t || 0) * 1.15) * 0.012;
+    c.rotate(sway);
+    var bob = opts.still ? 0 : Math.sin((t || 0) * 2.05) * 2.2;
+    c.translate(0, bob);
+    if (!opts.flat) {
+      /* 바닥 그림자 */
+      var g = c.createRadialGradient(0, h * 0.455, h * 0.01, 0, h * 0.455, w * 0.34);
+      g.addColorStop(0, 'rgba(0,0,0,.42)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.ellipse(0, h * 0.46, w * 0.34, h * 0.024, 0, 0, Math.PI * 2); c.fill();
+    }
+    try { if (opts.flash) c.filter = 'brightness(1.35) saturate(1.1)'; } catch (e) {}
+    c.drawImage(rec.base, -w / 2, -h / 2, w, h);
+    try { c.filter = 'none'; } catch (e) {}
+
+    for (var i = 0; i < PART_IDS.length; i++) {
+      if (!destroyed || !destroyed[i]) continue;
+      var id = PART_IDS[i];
+      var rects = partRects(charId, id);
+      if (!rects.length || !rec.d) continue;
+      c.save();
+      c.beginPath();
+      for (var r = 0; r < rects.length; r++) {
+        var q = rects[r];
+        c.rect(-w / 2 + q[0] * w, -h / 2 + q[1] * h, (q[2] - q[0]) * w, (q[3] - q[1]) * h);
+      }
+      c.clip();
+      c.drawImage(rec.dmg, -w / 2, -h / 2, w, h);
+      c.restore();
+      /* 뜯긴 장갑 자국 — 윗변에만 뜨거운 빛을 짧게 (게임 화면에서만) */
+      if (!opts.flat) {
+      c.save();
+      c.strokeStyle = 'rgba(255,214,150,.7)';
+      c.lineWidth = Math.max(1, w * 0.006);
+      c.shadowColor = 'rgba(255,170,70,.8)';
+      c.shadowBlur = w * 0.05;
+      for (var r2 = 0; r2 < rects.length; r2++) {
+        var q2 = rects[r2];
+        var x0 = -w / 2 + q2[0] * w, y0 = -h / 2 + q2[1] * h;
+        var x1 = -w / 2 + q2[2] * w;
+        var a = 0.28 + Math.sin((t || 0) * 6 + i) * 0.14;
+        c.globalAlpha = a;
+        c.beginPath();
+        c.moveTo(x0, y0); c.lineTo(x1, y0);
+        c.stroke();
+      }
+      c.restore();
+      }
+    }
+    c.restore();
+    return true;
+  }
+  R.drawBossSprite = drawGirlSprite;
+
   R.init = function (canvas) {
     cv = canvas;
     ctx = cv.getContext('2d');
@@ -3662,6 +4260,7 @@
     var key = 'bg/s' + n + '.jpg';
     var A = root.STRIKE_ASSETS;
     var src = (A && A[key]) || ((R.assetBase || '') + key);
+    if (S.stageInfo) R.preloadBoss(S.stageInfo(stage).char);
     if (src === bgSrc) return;
     bgSrc = src;
     bgReady = false;
@@ -4018,6 +4617,12 @@
   }
 
   /* ── 보스 ─────────────────────────────────────────────── */
+  function hexA(hex, a) {
+    if (!hex || hex.charAt(0) !== '#' || hex.length < 7) return 'rgba(255,216,168,' + a + ')';
+    var r = parseInt(hex.substr(1, 2), 16), g = parseInt(hex.substr(3, 2), 16), b = parseInt(hex.substr(5, 2), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
   function bossPalette(kind) {
     if (kind === 'spiral') return { hull: '#2b2350', plate: '#403579', trim: '#b6a4ff', core: '#c9b6ff' };
     if (kind === 'ring') return { hull: '#173a33', plate: '#245c50', trim: '#63e6be', core: '#a6ffe6' };
@@ -4027,6 +4632,69 @@
   }
 
   function drawBoss(b, t) {
+    /* 미소녀 보스 — 그림이 준비됐으면 일러스트로 그리고, 아니면 메카 폴백 */
+    if (b.charId && b.parts && bossImgs[b.charId] && bossImgs[b.charId].b) {
+      var box = S.bossBox(b);
+      var destroyed = [];
+      for (var di = 0; di < b.parts.length; di++) {
+        destroyed[PART_IDS.indexOf(b.parts[di].id)] = !!b.parts[di].destroyed;
+      }
+      var ch = S.BOSS_CHARS && S.BOSS_CHARS[b.charId];
+      var tone = (ch && ch.tone) || '#ffd8a8';
+      /* 뒤광 */
+      ctx.save();
+      var ag = ctx.createRadialGradient(b.x, box.y + box.h * 0.42, box.w * 0.12, b.x, box.y + box.h * 0.42, box.w * 0.9);
+      ag.addColorStop(0, hexA(tone, 0.22));
+      ag.addColorStop(0.55, hexA(tone, 0.08));
+      ag.addColorStop(1, hexA(tone, 0));
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(b.x, box.y + box.h * 0.42, box.w * 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      drawGirlSprite(ctx, b.charId, box.x, box.y, box.w, box.h, destroyed, t, { flash: b.hitFlash > 0 && b.hitFlash > 0.02 });
+
+      /* 부위가 부서진 순간의 섬광 */
+      if (b.partFlash >= 0 && b.partFlashT > 0) {
+        var pidx = b.partFlash;
+        var c0 = S.partCenter(b, pidx);
+        if (c0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(0.8, b.partFlashT * 1.6);
+          var fg = ctx.createRadialGradient(c0.x, c0.y, 2, c0.x, c0.y, box.w * 0.34);
+          fg.addColorStop(0, 'rgba(255,255,255,.95)');
+          fg.addColorStop(0.4, 'rgba(255,214,150,.7)');
+          fg.addColorStop(1, 'rgba(255,150,60,0)');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.arc(c0.x, c0.y, box.w * 0.34, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      /* 코어 — 부위를 모두 부수면 가슴께에 열린다 */
+      var cp = S.corePoint(b);
+      if (b.coreOpen && !b.core.destroyed) {
+        var pu = 0.72 + Math.sin(t * 7) * 0.28;
+        ctx.save();
+        var cg = ctx.createRadialGradient(cp.x, cp.y, 1, cp.x, cp.y, 40 * pu);
+        cg.addColorStop(0, 'rgba(255,255,255,.98)');
+        cg.addColorStop(0.3, 'rgba(255,232,150,.95)');
+        cg.addColorStop(0.7, 'rgba(255,140,60,.45)');
+        cg.addColorStop(1, 'rgba(255,90,40,0)');
+        ctx.fillStyle = cg;
+        ctx.beginPath(); ctx.arc(cp.x, cp.y, 40 * pu, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,240,190,.9)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(cp.x, cp.y, 18 + Math.sin(t * 9) * 4, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      } else if (!b.coreOpen) {
+        ctx.save();
+        ctx.globalAlpha = 0.35 + Math.sin(t * 4) * 0.15;
+        ctx.fillStyle = hexA(tone, 0.9);
+        ctx.beginPath(); ctx.arc(cp.x, cp.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
     var P = bossPalette(b.kind);
     var R0 = b.r;
     var k = R0 / 58;                       /* 기준 크기 대비 배율 */
@@ -4362,6 +5030,44 @@
     updateFx(dt);
   };
 
+  /* 보스 감상용 그림 — 도감·미리보기. destroyed 는 [부위별 true/false] */
+  R.previewBoss = function (canvas, charId, destroyed, t, opts) {
+    if (!canvas || !charId) return false;
+    opts = opts || {};
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = canvas.clientWidth || 280, h = canvas.clientHeight || 360;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    var c = canvas.getContext('2d');
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, canvas.width, canvas.height);
+    R.preloadBoss(charId);
+    var sw = h * 0.75 * (opts.zoom || 0.98);
+    var sh = h * (opts.zoom || 0.98);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (opts.bg) {
+      var g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#141b2b'); g.addColorStop(1, '#070a12');
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }
+    return drawGirlSprite(c, charId, (w - sw) / 2, (h - sh) / 2, sw, sh, destroyed, t || 0, { still: false, flat: !!opts.flat });
+  };
+
+  /* 기기에 저장할 큰 그림(JPEG data URL) */
+  R.bossImageDataURL = function (charId, destroyed, q) {
+    var W2 = 768, H2 = 1024;
+    var can = document.createElement('canvas');
+    can.width = W2; can.height = H2;
+    var c = can.getContext('2d');
+    var g = c.createRadialGradient(W2 / 2, H2 * 0.4, 40, W2 / 2, H2 * 0.5, W2 * 0.9);
+    g.addColorStop(0, '#1c2436'); g.addColorStop(1, '#05070d');
+    c.fillStyle = g; c.fillRect(0, 0, W2, H2);
+    drawGirlSprite(c, charId, 0, 0, W2, H2, destroyed, 0, { still: true, flat: true });
+    try { return can.toDataURL('image/jpeg', q || 0.92); } catch (e) { return ''; }
+  };
+
   /* 보스 예고 빨간 테두리 */
   R.renderWarnEdge = function (t) {
     ctx.save();
@@ -4482,6 +5188,16 @@
     });
     room.on('start', function (d) { guestStart(d); });
     room.on('snap', function (d) { RV.set(d, Date.now()); });
+    /* 참가자의 조종 입력을 방장 시뮬레이션의 2P 기체에 반영한다(폭탄 포함) */
+    room.on('input', function (d) {
+      if (App.role !== 'host' || !App.game || !App.game.ships[1]) return;
+      var s2 = App.game.ships[1];
+      if (!s2.alive) return;
+      if (d.b) App.game.bomb(1);
+      s2.ai = false;
+      s2.tx = clamp(d.x | 0, 18, 372);
+      s2.ty = clamp(d.y | 0, 60, 818);
+    });
     room.on('clear', function (d) { guestResult(true, d); });
     room.on('over', function (d) { guestResult(false, d); });
     room.open().then(function (ok) {
@@ -4621,6 +5337,7 @@
         if (me) UI.hud.lives(me[3], me[7], me[4], 0, true);
         if (s.bhp >= 0 && s.bmax > 0) UI.hud.boss(s.bhp / 10, s.bmax, S.stageInfo(s.st).boss);
         else UI.hud.boss(0, 0);
+        UI.hud.parts(guestParts(s), s.bco ? 1 : 0, s.bco ? { remain: s.bc, max: S.bossSpec(s.st).core, destroyed: s.bc <= 0 } : null);
       }
       return;
     }
@@ -4630,6 +5347,20 @@
     UI.hud.lives(main.lives, main.bombs, main.power, main.combo, g.ships.length > 1);
     if (g.boss) UI.hud.boss(g.boss.hp, g.boss.maxHp, g.boss.name);
     else UI.hud.boss(0, 0);
+    UI.hud.parts(g.boss ? g.boss.parts : null, g.boss && g.boss.coreOpen, g.boss ? g.boss.core : null);
+  }
+
+  /* 게스트 화면 — 방장 스냅샷의 부위별 남은 점수로 같은 HUD를 그린다 */
+  function guestParts(s) {
+    if (!s || !s.bp) return null;
+    var sp = S.bossSpec(s.st);
+    var out = [];
+    for (var i = 0; i < sp.parts.length; i++) {
+      var def = sp.parts[i];
+      var remain = s.bp[i] == null ? def.max : s.bp[i];
+      out.push({ id: def.id, name: def.name, max: def.max, remain: remain, destroyed: remain <= 0 });
+    }
+    return out;
   }
 
   /* ═════════════ 이벤트 → 소리·연출 ═════════════ */
@@ -4642,7 +5373,10 @@
       switch (e.type) {
         case 'shoot': if (i % 3 === 0) SFX.shot(e.i); break;
         case 'hit': SFX.hit(); R.smoke(e.x, e.y, 6); break;
-        case 'bosshit': SFX.bossHit(); R.smoke(e.x, e.y, 8); break;
+        case 'bosshit':
+          SFX.bossHit(); R.smoke(e.x, e.y, 8);
+          R.text(e.x, e.y - 8, '-' + (e.pts || 0), '#ffd9a8');
+          break;
         case 'explode':
           R.boom(e.x, e.y, e.r, e.color);
           SFX.boom(e.r > 18);
@@ -4683,6 +5417,26 @@
         case 'phase': R.addFlash(0.2); SFX.warn(); break;
         case 'sweepwarn': SFX.warn(); UI.warn('⚠ 레이저!', 1200); break;
         case 'sweepbeam': SFX.boom(true); R.addFlash(0.3); break;
+        case 'partdestroy':
+          /* 부위 파괴 — 폭발·배너·보너스 점수 */
+          for (var pi = 0; pi < 4; pi++) {
+            (function (kk) {
+              setTimeout(function () {
+                R.boom(e.x + (Math.random() - 0.5) * 60 + (kk - 1.5) * 22, e.y + (Math.random() - 0.5) * 50, 16 + Math.random() * 16, '#ffd166');
+              }, kk * 80);
+            })(pi);
+          }
+          SFX.boom(true);
+          R.addFlash(0.28);
+          UI.partBanner('💥 ' + e.name + ' 파괴!', '+' + UI.nf(e.bonus) + '점 · 남은 파츠 ' + (4 - e.left) + '/4', false, 1700);
+          break;
+        case 'coreopen':
+          SFX.boom(true); R.addFlash(0.3);
+          UI.partBanner('코어 노출!', '코어를 한 번 더 맞히면 격파', true, 1900);
+          break;
+        case 'corehit':
+          SFX.bossHit(); R.addFlash(0.2);
+          break;
         case 'clear': onClear(e); break;
         case 'over': onOver(e); break;
       }
@@ -4696,6 +5450,7 @@
     SFX.stopMusic();
     var stageScore = e.stageScore == null ? e.score : e.stageScore;
     UI.markClear(App.stage, stageScore);
+    UI.markBoss(App.stage);      /* 보스창(도감)에 격파 기록 */
     var carry = App.game ? App.game.carryOut() : null;
     var best = UI.bestScore(App.stage);
     if (App.mode === 'online' && App.role === 'host' && App.room) {
@@ -5020,10 +5775,15 @@
     }
     var boss = null;
     if (s.bhp >= 0) {
+      var gsp = S.bossSpec(s.st);
+      var gp = guestParts(s) || [];
       boss = {
-        x: s.bx, y: s.by, hp: s.bhp / 10, maxHp: s.bmax, r: s.bs ? 66 : 46,
-        kind: s.bk || 'fan', super: !!s.bs, phase: s.ph, spin: App.t, t: App.t,
-        hitFlash: 0, entering: s.by < 140
+        x: s.bx, y: s.by, hp: s.bhp / 10, maxHp: s.bmax, r: s.bs ? 78 : 56,
+        kind: s.bk || 'fan', charId: s.bch || S.stageInfo(s.st).char, super: !!s.bs, phase: s.ph, spin: App.t, t: App.t,
+        hitFlash: 0, entering: s.by < 120,
+        parts: gp.map(function (p) { return { id: p.id, name: p.name, max: p.max, remain: p.remain, destroyed: p.destroyed }; }),
+        coreOpen: !!s.bco, core: { max: gsp.core, remain: s.bc < 0 ? gsp.core : s.bc, destroyed: s.bco && s.bc <= 0 },
+        destroyedCount: gp.filter(function (p) { return p.destroyed; }).length
       };
     }
     R.render({
@@ -5078,6 +5838,12 @@
       UI.paintHome();
     });
     $('#btnFull').addEventListener('click', UI.toggleFull);
+    $('#btnGallery').addEventListener('click', function () {
+      SFX.unlock();
+      UI.paintGallery();
+      UI.go('gallery');
+      UI.toast('획득한 보스 ' + UI.bossOwnedCount() + '/20 — 부위를 모두 파괴해 격파하면 열립니다', 2600);
+    });
     $('#btnHelp').addEventListener('click', function () { UI.helpOverlay(UI.hideOverlay); });
     $('#btnWing').addEventListener('click', function () {
       var s = UI.save();
@@ -5217,8 +5983,34 @@
           boss: g ? !!g.boss : !!(RV.cur && RV.cur.bhp >= 0),
           bossHp: g && g.boss ? g.boss.hp : (RV.cur ? RV.cur.bhp : -1),
           time: g ? g.time : 0,
+          parts: g && g.boss && g.boss.parts ? g.boss.parts.map(function (p) {
+            return { id: p.id, name: p.name, remain: Math.round(p.remain), max: p.max, destroyed: !!p.destroyed };
+          }) : null,
+          coreOpen: !!(g && g.boss && g.boss.coreOpen),
+          coreRemain: g && g.boss ? Math.round(g.boss.core.remain) : -1,
           ships: g ? g.ships.map(function (s2) { return { x: Math.round(s2.x), y: Math.round(s2.y), hp: s2.hp, lives: s2.lives, power: s2.power, alive: s2.alive }; }) : []
         };
+      },
+      /* 테스트용 — 보스 좌우 이동을 멈추고, 내 기체를 특정 부위 아래로 보낸다 */
+      freezeBoss: function (on) {
+        var b = App.game && App.game.boss;
+        if (!b) return false;
+        b.vx = on ? 0 : Math.abs(b.vx || 80);
+        return true;
+      },
+      aimPart: function (id) {
+        var g = App.game, b = g && g.boss;
+        if (!b || !b.parts) return null;
+        for (var i = 0; i < b.parts.length; i++) {
+          if (b.parts[i].id !== id) continue;
+          var c = S.partCenter(b, i);
+          if (!c) return null;
+          var s0 = g.ships[0];
+          s0.tx = Math.max(18, Math.min(372, c.x));
+          s0.ty = 720;
+          return { x: Math.round(c.x), y: Math.round(c.y) };
+        }
+        return null;
       },
       killBoss: function () { if (App.game && App.game.boss) { App.game.boss.hp = 1; } },
       winStage: function () {
