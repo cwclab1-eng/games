@@ -363,8 +363,8 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
           <h4>기본 조작</h4>
           <div>· 왼손 스틱: 이동 · 위로 점프 · 아래로 앉기 · 뒤로 당기면 가드</div>
           <div>· <span class="kbd">가드</span> 버튼을 누르고 있어도 가드</div>
-          <div>· <span class="kbd">약</span> 약공격 / <span class="kbd">강</span> 강공격(발)</div>
-          <div>· 아래 + <span class="kbd">강</span> = 하단 스윕 · 앞 + <span class="kbd">강</span> = 강펀치</div>
+          <div>· <span class="kbd">약</span> 약공격 / <span class="kbd">앞+약</span> 중공격(발) / <span class="kbd">강</span> 강공격(발)</div>
+          <div>· 아래+<span class="kbd">강</span> = 하단 스윕 · 앞+<span class="kbd">강</span> = 강펀치</div>
           <div>· <span class="kbd">약</span>+<span class="kbd">강</span> 동시 = 잡기(가드 불가)</div>
           <div>· 공중에서는 자동으로 공중 기본기</div>
         </div>
@@ -386,7 +386,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
         </div>
         <div class="panel">
           <h4>부위 파괴 공략 — 4부위를 모두 부수면 승리</h4>
-          <div>· <b>서서 약</b> → 상의 &nbsp;·&nbsp; <b>앞 + 약</b> → 신발</div>
+          <div>· <b>서서 약</b> → 상의 &nbsp;·&nbsp; <b>앞 + 약(중)</b> → 신발</div>
           <div>· <b>서서 강</b> → 신발 &nbsp;·&nbsp; <b>앞 + 강</b> → 상의</div>
           <div>· <b>앉아 강</b>(스윕) → 하의 &nbsp;·&nbsp; <b>점프 앞 + 강</b> → 액세서리</div>
           <div>· <b>잡기</b>(약+강) → 상대의 가장 약한 부위 집중</div>
@@ -434,7 +434,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="c5f495e7";
+const MF_VERSION="c8e968df";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 ===== */
 (function () {
@@ -585,8 +585,8 @@ const MF_VERSION="c5f495e7";
         hits: [{ start: 4, end: 5, dmg: 30, partDmg: 14, part: 'top', level: 'high', hitstun: 12, blockstun: 11, push: 6, hitstop: 8, box: { x0: 34, x1: 112, y0: 150, y1: 235 } }] }),
       stHP: mv({ id: 'stHP', name: '서서 강P', startup: 9, recovery: 16, pose: 'punch',
         hits: [{ start: 9, end: 11, dmg: 80, partDmg: 26, part: 'top', level: 'high', hitstun: 19, blockstun: 18, push: 14, hitstop: 12, box: { x0: 36, x1: 134, y0: 145, y1: 245 } }] }),
-      stLK: mv({ id: 'stLK', name: '서서 약K', startup: 6, recovery: 8, pose: 'kick',
-        hits: [{ start: 6, end: 8, dmg: 35, partDmg: 15, part: 'shoes', level: 'high', hitstun: 13, blockstun: 12, push: 8, hitstop: 8, box: { x0: 34, x1: 122, y0: 90, y1: 190 } }] }),
+      stLK: mv({ id: 'stLK', name: '서서 중K', startup: 7, recovery: 10, pose: 'kick',
+        hits: [{ start: 7, end: 9, dmg: 55, partDmg: 20, part: 'shoes', level: 'high', hitstun: 16, blockstun: 13, push: 10, hitstop: 10, box: { x0: 34, x1: 128, y0: 90, y1: 200 } }] }),
       stHK: mv({ id: 'stHK', name: '서서 강K', startup: 12, recovery: 20, pose: 'kick',
         hits: [{ start: 12, end: 15, dmg: 90, partDmg: 30, part: 'shoes', level: 'high', hitstun: 24, blockstun: 20, push: 22, hitstop: 12, knockdown: true, box: { x0: 34, x1: 152, y0: 110, y1: 240 } }] }),
       crLP: mv({ id: 'crLP', name: '앉아 약P', startup: 5, recovery: 7, pose: 'punch',
