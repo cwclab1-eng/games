@@ -21,7 +21,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = '/workspace'
 GH = os.path.join(ROOT, 'work', 'gh_games')
-SHOTS = os.path.join(GH, '_admin_shots')
+SHOTS = os.path.join(GH, os.environ.get('ADMIN_SHOTS_DIR') or '_admin_shots')
 TMP = os.path.join(GH, '_tests', '_tmp')
 os.makedirs(SHOTS, exist_ok=True)
 os.makedirs(TMP, exist_ok=True)
