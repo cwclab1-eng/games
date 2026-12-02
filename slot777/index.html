@@ -4806,7 +4806,7 @@ window.SlotBest = (function () {
     $('galHint').textContent = galTier === 1
       ? '티켓으로 한 장씩 엽니다. 연 배경은 탭 = 게임 배경, 📱 = 폰 바탕화면 저장.'
       : galTier === 4
-        ? (g.ok ? '뻥튀기 1~8단계의 고양이·코스모스 8장 — 티켓으로 엽니다.' : '🔒 ' + g.text + '를 달성하면 이 등급이 열립니다.')
+        ? (g.ok ? '뻥튀기 1~8단계의 한복 소녀·고양이·코스모스 8장 — 티켓으로 엽니다.' : '🔒 ' + g.text + '를 달성하면 이 등급이 열립니다.')
         : (g.ok ? '해금 조건 통과! 티켓으로 한 장씩 엽니다.' : '🔒 ' + g.text + '를 달성하면 이 등급이 열립니다.');
     var html = '';
     BG.filter(function (b) { return b.tier === galTier; }).forEach(function (b) {
