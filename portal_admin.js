@@ -609,12 +609,14 @@
       if (!key) return;
       var i = key.indexOf('/'), game = key.slice(0, i), slot = key.slice(i + 1), rec = imgShared[key], b = bus();
       if (b && rec) {
-        b.publish(imgTopic(game, slot), { t: 'img', game: game, slot: slot, at: rec.at, activeId: rec.activeId, list: rec.list }, true);
-        /* 같은 내용을 0.6초 뒤 한 번 더 — 보존 메시지 유실 대비 */
-        setTimeout(function () {
-          var b2 = bus(), r2 = imgShared[key];
-          if (b2 && r2) b2.publish(imgTopic(game, slot), { t: 'img', game: game, slot: slot, at: r2.at, activeId: r2.activeId, list: r2.list }, true);
-        }, 600);
+        /* 같은 내용을 몇 번 더 올린다 — 공개 브로커가 보존 메시지를 가끔 흘린다 */
+        [0, 600, 1800, 4000].forEach(function (d) {
+          setTimeout(function () {
+            var bb = bus(), r2 = imgShared[key];
+            if (!bb || !r2) return;
+            bb.publish(imgTopic(game, slot), { t: 'img', game: game, slot: slot, at: r2.at, activeId: r2.activeId, list: r2.list }, true);
+          }, d);
+        });
       }
       pumpImgQ();
     }, 450);

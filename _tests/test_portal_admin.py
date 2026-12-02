@@ -638,8 +638,9 @@ def main():
             admin.wait_for_timeout(2600)
             ck('공용 이미지 — 공용 기록 생성',
                admin.evaluate("(function(){var r=window.PortalAdmin.imgItems('poker7','back');return r.some(function(x){return x.src==='shared'})})()") is True)
+            admin.wait_for_timeout(2200)   # 보존 메시지 재게시(0.6·1.8초)까지 기다린다
             user_a.goto(q('poker7/index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=1400)
+            wait_bus(user_a, extra=2000)
             ck('일반 사용자 — 공용 카드 뒷면 그림 반영',
                'data:image/jpeg' in (user_a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--pa-cardback')") or ''))
             user_a.screenshot(path=os.path.join(shots_img, '10-일반사용자-공용-카드뒷면.png'))

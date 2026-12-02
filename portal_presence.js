@@ -428,8 +428,29 @@
     try { m = JSON.parse(text); } catch (e) { return; }
     if (!m || m.t !== 'nicks' || !m.map) return;
     REG_READY = true;
-    REG_AT = Math.max(REG_AT, Number(m.at) || 0);
-    regMerge(m.map);
+    var at = Number(m.at) || 0;
+    if (at >= REG_AT) {
+      /* 전체 명부 스냅샷 — 지운 이름도 그대로 반영한다(관리자가 시험 닉네임을 지울 수 있게) */
+      var next = {};
+      for (var u in m.map) {
+        var e = m.map[u];
+        if (!e || !e.nick) continue;
+        next[u] = { nick: cleanNick(e.nick), ts: Number(e.ts) || 0 };
+        if (e.ph) next[u].ph = String(e.ph);
+        else if (REG[u] && REG[u].ph && normNick(REG[u].nick) === normNick(next[u].nick)) next[u].ph = REG[u].ph;
+      }
+      /* 스냅샷을 만든 뒤에 이 기기에서 더한 이름(ts가 더 큼)은 살려 둔다 */
+      for (var u2 in REG) {
+        var mine = REG[u2];
+        if (mine && !next[u2] && (mine.ts || 0) > at) next[u2] = mine;
+      }
+      REG = next;
+      REG_AT = at;
+      regSave();
+    } else {
+      REG_AT = Math.max(REG_AT, at);
+      regMerge(m.map);
+    }
     /* 내가 아직 명부에 없으면(이 기기 첫 접속) 지금 이름으로 한 번 올린다 */
     if (ME && ME.uid && !REG[ME.uid]) regSet(ME.uid, ME.nick);
     if (typeof onRegChange === 'function') onRegChange();
