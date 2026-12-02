@@ -74,7 +74,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 #screen-select{background:linear-gradient(160deg,#140a24,#08060f 60%);}
 .sel-head{display:flex; align-items:center; justify-content:space-between; padding:8px 16px 4px; flex:0 0 auto;}
 .sel-head h2{margin:0; font-size:18px; letter-spacing:1px;}
-.sel-body{flex:1 1 auto; display:flex; gap:10px; padding:0 14px 4px; min-height:0; overflow:hidden;}
+.sel-body{flex:1 1 auto; display:flex; gap:10px; padding:0 14px 0; min-height:0; overflow:hidden;}
 .cards{flex:1; display:flex; gap:12px;}
 .card{flex:1; position:relative; border-radius:16px; overflow:hidden; border:2px solid rgba(255,255,255,.12);
   background:#151022; transition:transform .12s, border-color .12s;}
@@ -96,8 +96,8 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 .line b{color:#fff;}
 .vs-mini{display:flex; align-items:center; gap:8px; font-size:12px; color:#bdb3d6;}
 .vs-mini img{width:44px; height:58px; object-fit:cover; object-position:top; border-radius:8px; border:1px solid var(--line);}
-.sel-foot{flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; padding:2px 14px 8px; gap:10px;}
-.sel-foot .hint{font-size:10.5px; color:#9a92b2;}
+.sel-foot{flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-end; padding:2px 14px 12px; gap:10px;}
+.sel-foot .hint{font-size:10.5px; color:#9a92b2; line-height:1.45; padding-bottom:2px;}
 .sel-foot .btn{padding:8px 16px; font-size:14px;}
 
 /* ---------- VS ---------- */
@@ -274,14 +274,11 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
           <div class="line"><span>라운드 시간</span><b>99초</b></div>
           <div class="line"><span>부위 파괴</span><b>4부위 → 즉시 KO</b></div>
         </div>
-        <div class="panel" id="sel-detail" style="flex:1;min-height:0;overflow:hidden">
-          <h3>선택 정보</h3>
-          <div id="sel-info" style="font-size:10.5px;line-height:1.55;color:#cfc6e2"></div>
-        </div>
+
       </div>
     </div>
     <div class="sel-foot">
-      <div class="hint">상대는 자동으로 정해집니다 · 4부위를 모두 부수면 완전 격파!</div>
+      <div class="hint" id="sel-hint">상대는 자동으로 정해집니다 · 4부위를 모두 부수면 완전 격파!</div>
       <div style="display:flex;gap:8px"><button class="btn ghost" id="sel-back">← 타이틀</button><button class="btn pri" id="sel-start">대전 시작 ⚔️</button></div>
     </div>
   </div>
@@ -437,7 +434,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="45acf3ca";
+const MF_VERSION="c5f495e7";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 ===== */
 (function () {
@@ -1815,6 +1812,7 @@ const MF_VERSION="45acf3ca";
   };
 
   MF.render = {
+    reset() { R.parts.length = 0; R.floats.length = 0; },
     init(canvas) {
       const ctx = canvas.getContext('2d');
       R.ctx = ctx;
@@ -2322,10 +2320,10 @@ const MF_VERSION="45acf3ca";
     if (right) rr(ctx, bx + bw - gw, by + 32, gw, 3, 2); else rr(ctx, bx, by + 32, gw, 3, 2);
     ctx.fill();
 
-    /* 라운드 승수 점 */
+    /* 라운드 승수 점 — 이름 줄 안쪽 끝 */
     for (let i = 0; i < m.roundsToWin; i++) {
-      const cx = right ? bx + bw - 4 - i * 13 : bx + 4 + i * 13;
-      ctx.beginPath(); ctx.arc(cx, by + 44, 4, 0, Math.PI * 2);
+      const cx = right ? bx + 8 + i * 13 : bx + bw - 8 - i * 13;
+      ctx.beginPath(); ctx.arc(cx, by + 10, 4, 0, Math.PI * 2);
       ctx.fillStyle = i < (right ? m.wins[1] : m.wins[0]) ? (right ? '#ff5a6e' : '#4aa3ff') : 'rgba(255,255,255,.18)';
       ctx.fill();
     }
@@ -2336,25 +2334,23 @@ const MF_VERSION="45acf3ca";
     const startX = right ? x - 8 : x + 8;
     parts.forEach((k, i) => {
       const p = f.parts[k];
-      const px = right ? startX - 20 - i * 24 : startX + i * 24;
-      const py = by + 36;
+      const px = right ? startX - 22 - i * 27 : startX + i * 27;
+      const py = by + 34;
       const stage = MF.partStage(p);
-      ctx.globalAlpha = p.broken ? .32 : 1;
-      ctx.font = '12px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fff';
-      ctx.fillText(icons[k], px + 8, py + 10);
+      ctx.globalAlpha = p.broken ? .35 : 1;
+      drawPartIcon(ctx, k, px, py - 2, 18, p.broken ? '#6f6780' : (f.data.critEffect.part === k ? '#ffd166' : '#d6e9ff'));
+      ctx.globalAlpha = 1;
       /* 내구 막대 3칸 */
       const seg = p.broken ? 0 : Math.ceil(p.v / p.max * 3);
       for (let s2 = 0; s2 < 3; s2++) {
         ctx.fillStyle = s2 < seg ? (p.broken ? '#555' : (f.data.critEffect.part === k ? '#ffd166' : '#9fd0ff')) : 'rgba(255,255,255,.14)';
-        ctx.fillRect(px + s2 * 6, py + 13, 5, 3);
+        ctx.fillRect(px + 1 + s2 * 6, py + 17, 5, 3);
       }
       ctx.globalAlpha = 1;
       if (p.broken) {
         ctx.strokeStyle = '#ff5a6e'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(px + 1, py); ctx.lineTo(px + 15, py + 13); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(px + 15, py); ctx.lineTo(px + 1, py + 13); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px + 2, py - 1); ctx.lineTo(px + 16, py + 15); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px + 16, py - 1); ctx.lineTo(px + 2, py + 15); ctx.stroke();
       }
       if (f.data.critEffect.part === k && !p.broken) {
         ctx.fillStyle = '#ffd166'; ctx.font = '800 8px Pretendard,sans-serif';
@@ -2364,9 +2360,59 @@ const MF_VERSION="45acf3ca";
       /* 찢김 깜빡임 */
       if (stage === 2 && !p.broken && (Math.floor(m.frame / 20) % 2 === 0)) {
         ctx.strokeStyle = 'rgba(255,90,110,.9)'; ctx.lineWidth = 1;
-        ctx.strokeRect(px - 1, py - 2, 19, 18);
+        ctx.strokeRect(px + 1, py - 3, 16, 20);
       }
     });
+  }
+
+
+  /* 부위 아이콘 — 이모지 대신 직접 그려 어느 기기에서도 같게 */
+  function drawPartIcon(ctx, key, x, y, s2, color) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    if (key === 'accessory') {
+      // 리본: 양쪽 고리 + 가운데 매듭
+      ctx.moveTo(x + s2 * .5, y + s2 * .5);
+      ctx.lineTo(x + s2 * .05, y + s2 * .18); ctx.lineTo(x + s2 * .05, y + s2 * .62); ctx.closePath();
+      ctx.moveTo(x + s2 * .5, y + s2 * .5);
+      ctx.lineTo(x + s2 * .95, y + s2 * .18); ctx.lineTo(x + s2 * .95, y + s2 * .62); ctx.closePath();
+      ctx.fill();
+      ctx.beginPath(); ctx.arc(x + s2 * .5, y + s2 * .5, s2 * .13, 0, Math.PI * 2); ctx.fill();
+    } else if (key === 'top') {
+      // 상의: 몸통 + 소매
+      ctx.moveTo(x + s2 * .30, y + s2 * .12);
+      ctx.lineTo(x + s2 * .70, y + s2 * .12);
+      ctx.lineTo(x + s2 * .95, y + s2 * .32);
+      ctx.lineTo(x + s2 * .82, y + s2 * .48);
+      ctx.lineTo(x + s2 * .70, y + s2 * .38);
+      ctx.lineTo(x + s2 * .70, y + s2 * .92);
+      ctx.lineTo(x + s2 * .30, y + s2 * .92);
+      ctx.lineTo(x + s2 * .30, y + s2 * .38);
+      ctx.lineTo(x + s2 * .18, y + s2 * .48);
+      ctx.lineTo(x + s2 * .05, y + s2 * .32);
+      ctx.closePath(); ctx.fill();
+    } else if (key === 'bottom') {
+      // 하의: 허리 + 두 다리
+      ctx.moveTo(x + s2 * .22, y + s2 * .10);
+      ctx.lineTo(x + s2 * .78, y + s2 * .10);
+      ctx.lineTo(x + s2 * .70, y + s2 * .92);
+      ctx.lineTo(x + s2 * .54, y + s2 * .92);
+      ctx.lineTo(x + s2 * .50, y + s2 * .48);
+      ctx.lineTo(x + s2 * .46, y + s2 * .92);
+      ctx.lineTo(x + s2 * .30, y + s2 * .92);
+      ctx.closePath(); ctx.fill();
+    } else {
+      // 신발: 옆모습 부츠
+      ctx.moveTo(x + s2 * .18, y + s2 * .22);
+      ctx.lineTo(x + s2 * .52, y + s2 * .22);
+      ctx.lineTo(x + s2 * .52, y + s2 * .62);
+      ctx.lineTo(x + s2 * .92, y + s2 * .66);
+      ctx.lineTo(x + s2 * .92, y + s2 * .86);
+      ctx.lineTo(x + s2 * .18, y + s2 * .86);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
   }
 
   function drawCombo(ctx, x, y, hits, dmg, color, right) {
@@ -2940,15 +2986,12 @@ const MF_VERSION="45acf3ca";
 
   MF.ui.showSelectInfo = function () {
     const c = MF.CHARS[MF.ui.selected];
-    const el = document.getElementById('sel-info');
-    if (!el) return;
-    el.innerHTML =
-      '<div style="font-weight:900;font-size:12px;color:#fff">' + c.name + ' <span style="color:' + c.color + '">' + c.style + '</span> · 급소 <span style="color:#ffd166">' + MF.PART_LABEL[c.critEffect.part] + '</span></div>' +
-      '<div style="color:#ffd9e5;margin:2px 0 3px">“' + c.tagline + '”</div>' +
-      '<div class="line"><span>체력 / 부위</span><b>' + c.stats.hp + ' / ' + c.stats.parts + '</b></div>' +
-      '<div class="line"><span>리치 / 스피드</span><b>' + c.stats.reach + ' / ' + c.stats.speed + '</b></div>' +
-      '<div class="line"><span>급소 효과</span><b>' + c.critEffect.text + '</b></div>' +
-      '<div style="margin-top:3px;font-size:10px;color:#ffd166">' + MF.MOVE_LIST[c.id].map(m => m.k + ' ' + m.n).join(' · ') + '</div>';
+    const h = document.getElementById('sel-hint');
+    if (!h) return;
+    h.innerHTML = '<b style="color:#fff">' + c.name + '</b> · ' + c.style +
+      ' · 급소 <b style="color:#ffd166">' + MF.PART_LABEL[c.critEffect.part] + '</b>(' + c.critEffect.text + ')' +
+      ' · HP ' + c.stats.hp + ' / 부위 ' + c.stats.parts + '<br>' +
+      '<span style="color:#ffd166">' + MF.MOVE_LIST[c.id].map(m => m.k + ' ' + m.n).join(' · ') + '</span>';
   };
 
   MF.ui.showSelect = function () {
@@ -3161,10 +3204,10 @@ const MF_VERSION="45acf3ca";
         rounds: MF.ui.rounds
       };
       MF.game.lastOpts = opts;
-      const keys = ['char/' + opts.p1 + '/idle', 'char/' + opts.p1 + '/punch', 'char/' + opts.p1 + '/kick',
-        'char/' + opts.p2 + '/idle', 'char/' + opts.p2 + '/punch', 'char/' + opts.p2 + '/kick',
-        'char/' + opts.p1 + '/hurt', 'char/' + opts.p2 + '/hurt', 'char/' + opts.p1 + '/aura', 'char/' + opts.p2 + '/aura',
-        'stage/dojo', 'stage/palace'];
+      const a1 = MF.CHARS[opts.p1].art, a2 = MF.CHARS[opts.p2].art;
+      const keys = Object.keys(a1).map(k => a1[k]).concat(Object.keys(a2).map(k => a2[k]));
+      ['stage/dojo', 'stage/palace'].forEach(k => keys.push(k));
+      MF.render.reset();
       await MF.art.preload(keys);
 
       const m = MF.createMatch(opts);
