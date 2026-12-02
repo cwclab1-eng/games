@@ -448,7 +448,7 @@
     },
     t50: {
       id: 't50', name: '블랙이글 T-50', sub: '초고속 기동 · 초고속 연사', emoji: '✈️',
-      speed: 430, fireGap: 0.052, dmg: 0.62, hp: 3, hitR: 4,
+      speed: 430, fireGap: 0.052, dmg: 0.64, hp: 3, hitR: 4,
       stats: { atk: 2, speed: 5, rate: 5, def: 2, bomb: 3 },
       weapon: '초당 최고 발사속도의 집탄 발칸',
       chargeTxt: '빠르게 차오르는 예리한 집중 빔',
@@ -470,7 +470,7 @@
     },
     f4e: {
       id: 'f4e', name: '팬텀 F-4E', sub: '헤비 바머 · 광역 폭격', emoji: '💣',
-      speed: 240, fireGap: 0.26, dmg: 1.9, hp: 5, hitR: 7,
+      speed: 240, fireGap: 0.26, dmg: 1.76, hp: 5, hitR: 7,
       stats: { atk: 5, speed: 1, rate: 2, def: 5, bomb: 5 },
       weapon: '스플래시 폭발 유탄포 — 주변 적까지 함께 폭발',
       chargeTxt: '육중한 대형 폭발탄 — 맞은 자리 주변을 날린다',
@@ -512,7 +512,7 @@
       out.push(b);
     }
     function missile(ox, dmg) {
-      out.push({ ox: ox, oy: 2, vx: 0, vy: -400, dmg: dmg * s.dmg, kind: 'missile' });
+      out.push({ ox: ox, oy: 2, vx: 0, vy: -560, dmg: dmg * s.dmg, kind: 'missile' });
     }
 
     if (s.id === 't50') {
@@ -561,17 +561,18 @@
         add(-24, -6, 0.9, 'shell', { splash: splash }, -8, 560); add(24, 6, 0.9, 'shell', { splash: splash }, -8, 560);
       }
     } else if (s.id === 'kuh1') {
-      /* 다연장 추적 유도탄 — 적을 따라간다 */
-      if (p === 1) { missile(-12, 0.7); missile(12, 0.7); }
-      else if (p === 2) { missile(0, 0.75); missile(-16, 0.7); missile(16, 0.7); }
+      /* 다연장 추적 유도탄 — 적을 따라간다.
+         P1이 너무 세지 않도록 초반 유도탄 화력을 낮추고 파워업으로 키운다. */
+      if (p === 1) { missile(-12, 0.5); missile(12, 0.5); }
+      else if (p === 2) { missile(0, 0.62); missile(-16, 0.56); missile(16, 0.56); }
       else if (p === 3) {
         missile(0, 0.8); missile(-15, 0.75); missile(15, 0.75);
         add(-6, 0, 0.4); add(6, 0, 0.4);
       } else if (p === 4) {
-        missile(0, 0.85); missile(-14, 0.8); missile(14, 0.8); missile(-24, 0.7); missile(24, 0.7);
+        missile(0, 0.95); missile(-14, 0.88); missile(14, 0.88); missile(-24, 0.78); missile(24, 0.78);
       } else {
-        missile(0, 0.95); missile(-13, 0.85); missile(13, 0.85);
-        missile(-23, 0.75); missile(23, 0.75);
+        missile(0, 1.02); missile(-13, 0.92); missile(13, 0.92);
+        missile(-23, 0.82); missile(23, 0.82);
         add(-6, 0, 0.45, 'laser'); add(6, 0, 0.45, 'laser');
       }
     } else {
@@ -603,31 +604,32 @@
   /* ── 적 정의 ────────────────────────────────────────────── */
   var ENEMIES = {
     small: { hp: 1.6, r: 13, score: 100, speed: 155, fire: 0,    drop: 0.06, color: '#ff6b6b', kind: 'straight' },
-    weave: { hp: 2.4, r: 14, score: 140, speed: 130, fire: 2.4,  drop: 0.08, color: '#ffa94d', kind: 'sine' },
+    weave: { hp: 2.4, r: 14, score: 140, speed: 130, fire: 1.7,  drop: 0.08, color: '#ffa94d', kind: 'sine' },
     dive:  { hp: 1.8, r: 13, score: 160, speed: 210, fire: 0,    drop: 0.07, color: '#ff8787', kind: 'dive' },
-    gun:   { hp: 4.2, r: 16, score: 260, speed: 95,  fire: 1.5,  drop: 0.18, color: '#c77dff', kind: 'hover' },
-    tank:  { hp: 9.0, r: 21, score: 520, speed: 62,  fire: 2.2,  drop: 0.35, color: '#63e6be', kind: 'slow' },
+    gun:   { hp: 4.2, r: 16, score: 260, speed: 95,  fire: 1.15, drop: 0.18, color: '#c77dff', kind: 'hover' },
+    tank:  { hp: 9.0, r: 21, score: 520, speed: 62,  fire: 1.65, drop: 0.35, color: '#63e6be', kind: 'slow' },
     rock:  { hp: 3.0, r: 15, score: 120, speed: 120, fire: 0,    drop: 0.05, color: '#adb5bd', kind: 'straight' }
   };
 
   /* 스테이지 배율 — 뒤로 갈수록 단단하고 빨라지고 자주 쏜다.
+     · 2026-12 아케이드 매운맛 개편: 1스테이지부터 HP·속도·사격 빈도를 크게 올렸다.
      · 매 스테이지 조금씩 오르는 위에 6·11·16 스테이지에서 한 단씩 더 오르는 계단을 얹었다.
-     · fire 는 '사격 간격 배율' — 작을수록 더 자주 쏜다. */
+     · fire 는 '사격 간격 배율' — 작을수록 더 자주 쏜다. 1스테이지 0.62(1.6배) → 20스테이지 0.45(2.2배). */
   function stageScale(stage) {
     var st = Math.max(1, Math.min(20, stage | 0));
     var s = st - 1;
-    var tier = (st >= 6 ? 0.08 : 0) + (st >= 11 ? 0.14 : 0) + (st >= 16 ? 0.22 : 0);
+    var tier = (st >= 6 ? 0.10 : 0) + (st >= 11 ? 0.18 : 0) + (st >= 16 ? 0.30 : 0);
     return {
-      hp: 1 + s * 0.105 + tier,
-      speed: 1 + s * 0.026 + (st >= 11 ? 0.06 : 0) + (st >= 16 ? 0.08 : 0),
-      fire: 1 - Math.min(0.58, s * 0.0305)
+      hp: 1.30 + s * 0.150 + tier,
+      speed: 1.10 + s * 0.032 + (st >= 11 ? 0.07 : 0) + (st >= 16 ? 0.09 : 0),
+      fire: 0.62 - Math.min(0.17, s * 0.00895)
     };
   }
 
   /* 적탄 속도 — 스테이지가 오를수록 빠르다(11·16 스테이지에서 한 단 더) */
   function enemyShotSpeed(stage) {
     var st = Math.max(1, Math.min(20, stage | 0));
-    return 195 + (st - 1) * 7 + (st >= 11 ? 12 : 0) + (st >= 16 ? 14 : 0);
+    return 225 + (st - 1) * 9 + (st >= 11 ? 10 : 0) + (st >= 16 ? 12 : 0);
   }
 
   /* ── 스테이지 편성표 (seed 로 고정) ────────────────────── */
@@ -637,22 +639,22 @@
     var r = new RNG((seed || 1) * 7919 + st * 104729);
     var waves = [];
     var t = 1.0;
-    var n = 8 + Math.min(8, Math.floor(st / 2.5));       /* 8 ~ 16 웨이브 */
-    /* 웨이브 구간은 32초에서 24초로 — 뒤로 갈수록 촘촘해진다 */
-    var span = 32 - Math.min(8, (st - 1) * 0.44);
+    var n = 10 + Math.min(8, Math.floor(st / 2.4));      /* 10 ~ 18 웨이브 (이전 8~16) */
+    /* 웨이브 구간은 31초에서 24초로 — 뒤로 갈수록 촘촘해진다 */
+    var span = 31 - Math.min(7, (st - 1) * 0.37);
     var gapBase = span / n;
-    var minGap = 2.4 - Math.min(1.3, (st - 1) * 0.07);   /* 2.4 → 1.1초 */
-    var bonus = Math.floor((st - 1) / 5);                /* 한 웨이브당 +0~3대 */
+    var minGap = 2.2 - Math.min(1.2, (st - 1) * 0.063);  /* 2.2 → 1.0초 */
+    var bonus = Math.floor((st - 1) / 3);                /* 한 웨이브당 +0~6대 */
     for (var i = 0; i < n; i++) {
-      var kind = WAVE_KINDS[(i * 3 + st) % WAVE_KINDS.length];
+      var kind = WAVE_KINDS[(i * 2 + st) % WAVE_KINDS.length];
       var row = { t: t, kind: kind, x: 0, n: 0, sp: 0, seed: r.int(1, 999999) };
-      if (kind === 'v') { row.n = 5 + bonus; row.x = r.range(90, 300); }
-      else if (kind === 'line') { row.n = 6 + bonus; row.x = r.range(70, 320); }
-      else if (kind === 'stream') { row.n = 7 + bonus; row.x = r.range(60, 330); row.gap = 0.28; }
-      else if (kind === 'weave') { row.n = 5 + bonus; row.x = r.range(80, 310); }
-      else if (kind === 'divers') { row.n = 4 + Math.floor(bonus / 2); row.x = r.range(80, 310); row.gap = 0.34; }
-      else if (kind === 'guns') { row.n = 3 + (st >= 9 ? 1 : 0) + (st >= 16 ? 1 : 0); row.x = r.range(90, 300); row.gap = 0.5; }
-      else { row.n = 2 + (st >= 12 ? 1 : 0) + (st >= 18 ? 1 : 0); row.x = r.range(110, 280); row.gap = 0.7; }
+      if (kind === 'v') { row.n = 7 + bonus; row.x = r.range(90, 300); }
+      else if (kind === 'line') { row.n = 8 + bonus; row.x = r.range(70, 320); }
+      else if (kind === 'stream') { row.n = 9 + bonus; row.x = r.range(60, 330); row.gap = 0.24; }
+      else if (kind === 'weave') { row.n = 7 + bonus; row.x = r.range(80, 310); }
+      else if (kind === 'divers') { row.n = 5 + Math.floor(bonus * 0.7); row.x = r.range(80, 310); row.gap = 0.3; }
+      else if (kind === 'guns') { row.n = 3 + Math.floor(bonus / 2); row.x = r.range(90, 300); row.gap = 0.45; }
+      else { row.n = 2 + Math.floor(bonus / 3); row.x = r.range(110, 280); row.gap = 0.6; }
       waves.push(row);
       t += Math.max(minGap, gapBase + r.range(-0.35, 0.55));
     }
@@ -665,9 +667,10 @@
     var st = Math.max(1, Math.min(20, stage | 0));
     var info = stageInfo(st);
     var sup = !!info.super;
-    /* 초대형 보스는 기본 체력도 높고 스테이지마다 더 가파르게 오른다 */
-    var base = sup ? 480 : 160;
-    var grow = sup ? 0.16 : 0.225;
+    /* 초대형 보스는 기본 체력도 높고 스테이지마다 더 가파르게 오른다.
+       아케이드 매운맛 개편으로 일반 ≈1.9배 · 초대형 ≈1.6배로 올렸다(1: 160→300, 20: 1939→3115). */
+    var base = sup ? 780 : 300;
+    var grow = sup ? 0.158 : 0.24;
     return {
       name: info.boss,
       kind: info.bossKind,
@@ -689,6 +692,13 @@
   function circleHit(ax, ay, ar, bx, by, br) {
     var dx = ax - bx, dy = ay - by, rr = ar + br;
     return dx * dx + dy * dy <= rr * rr;
+  }
+
+  /* 폭탄이 보스에게 주는 피해 — 보스가 단단해질수록 폭탄도 비례해 강해진다
+     (후반 보스전에서 폭탄이 장식이 되지 않게) */
+  function bossBombDamage(b, frac, floor) {
+    if (!b) return floor;
+    return Math.max(floor, (b.maxHp || 0) * frac);
   }
 
   /* ── 게임 ─────────────────────────────────────────────── */
@@ -857,7 +867,7 @@
         id: self.nextId++, type: type, x: x, y: y,
         hp: d.hp * sc.hp, maxHp: d.hp * sc.hp, r: d.r, score: d.score,
         vx: 0, vy: d.speed * sc.speed, kind: d.kind,
-        t: 0, fireT: 0.7 + self.rng.next() * 0.6, fireGap: d.fire * sc.fire,
+        t: 0, fireT: 0.45 + self.rng.next() * 0.45, fireGap: d.fire * sc.fire,
         color: d.color, drop: d.drop, homeY: 0, dir: 1, charged: 0, alive: true
       };
       if (extra) for (var k in extra) e[k] = extra[k];
@@ -888,9 +898,9 @@
     var sp = bossSpec(this.stage);
     this.boss = {
       x: W / 2, y: -90, hp: sp.hp, maxHp: sp.hp, r: sp.r, name: sp.name, kind: sp.kind,
-      super: sp.super, phases: sp.phases, phase: 0, t: 0, fireT: 1.2, spin: 0,
-      score: sp.score, alive: true, entering: true, vx: 48 + this.stage * 2, flash: 0,
-      sweep: -1, sweepT: 0, mode: 0, modeT: 0, hitFlash: 0
+      super: sp.super, phases: sp.phases, phase: 0, t: 0, fireT: 0.9, spin: 0,
+      score: sp.score, alive: true, entering: true, vx: 78 + this.stage * 3.4, flash: 0,
+      sweep: -1, sweepT: 0, mode: 0, modeT: 0, hitFlash: 0, volley: 0
     };
     this.ev('boss', { name: sp.name, super: sp.super });
     this.shake = 6;
@@ -904,9 +914,11 @@
         s.deadT -= dt;
         if (s.deadT <= 0 && this.state === 'play') {
           if (s.lives > 0) {
-            s.alive = true; s.hp = s.maxHp; s.inv = 2.4; s.x = W / 2; s.y = H - 120;
+            s.alive = true; s.hp = s.maxHp; s.inv = 2.9; s.x = W / 2; s.y = H - 120;
             s.tx = s.x; s.ty = s.y; s.power = Math.max(1, s.power - 1);
             s.bombs = Math.max(0, s.bombs);
+            /* 부활 지점 주변 적탄을 지운다 — 겹쳐서 연속 피격되는 억까 방지 */
+            this.clearBulletsNear(s.x, s.y, 120);
           }
         }
         continue;
@@ -978,7 +990,7 @@
   };
 
   Game.prototype.fireDrones = function (s) {
-    var d = SHIPS.kuh1.dmg * 0.55;
+    var d = SHIPS.kuh1.dmg * 0.26;
     var pos = this.dronePositions(s);
     for (var i = 0; i < pos.length; i++) {
       this.pbul.push({
@@ -1050,7 +1062,7 @@
         }
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= 95; this.boss.hitFlash = 0.25;
+        this.boss.hp -= bossBombDamage(this.boss, 0.075, 95); this.boss.hitFlash = 0.25;
         if (this.boss.hp <= 0) this.killBoss();
       }
     } else if (kind === 'emp') {
@@ -1066,7 +1078,7 @@
         if (e.hp <= 0) this.killEnemy(e, s);
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= 25; this.boss.hitFlash = 0.2;
+        this.boss.hp -= bossBombDamage(this.boss, 0.02, 25); this.boss.hitFlash = 0.2;
         if (this.boss.hp <= 0) this.killBoss();
       }
       this.empT = 1.6;
@@ -1081,7 +1093,7 @@
         if (e.hp <= 0) this.killEnemy(e, s);
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= 30; this.boss.hitFlash = 0.2;
+        this.boss.hp -= bossBombDamage(this.boss, 0.03, 30); this.boss.hitFlash = 0.2;
         if (this.boss.hp <= 0) this.killBoss();
       }
     } else {
@@ -1095,7 +1107,8 @@
         if (e.hp <= 0) this.killEnemy(e, s);
       }
       if (this.boss && this.boss.alive) {
-        this.boss.hp -= kind === 'storm' ? 30 : 40; this.boss.hitFlash = 0.2;
+        this.boss.hp -= bossBombDamage(this.boss, kind === 'storm' ? 0.035 : 0.045, kind === 'storm' ? 30 : 40);
+        this.boss.hitFlash = 0.2;
         if (this.boss.hp <= 0) this.killBoss();
       }
       this.carpetT = kind === 'storm' ? 0.9 : 1.2;
@@ -1118,7 +1131,7 @@
       if (e.hp <= 0) this.killEnemy(e, this.ships[0]);
     }
     if (this.boss && this.boss.alive) {
-      this.boss.hp -= 7 * dt;
+      this.boss.hp -= Math.max(7, (this.boss.maxHp || 0) * 0.006) * dt;
       if (this.boss.hp <= 0) this.killBoss();
     }
   };
@@ -1133,10 +1146,10 @@
         var tgt = this.nearestEnemy(b.x, b.y);
         if (tgt) {
           var ang = Math.atan2(tgt.y - b.y, tgt.x - b.x);
-          b.vx += Math.cos(ang) * 1500 * dt;
-          b.vy += Math.sin(ang) * 1500 * dt;
+          b.vx += Math.cos(ang) * 3600 * dt;
+          b.vy += Math.sin(ang) * 3600 * dt;
           var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-          var max = 620;
+          var max = 700;
           if (sp > max) { b.vx = b.vx / sp * max; b.vy = b.vy / sp * max; }
         }
       }
@@ -1232,32 +1245,39 @@
     function shot(x, y, vx, vy, r, color) {
       self.ebul.push({ x: x, y: y, vx: vx, vy: vy, r: r, t: 0, color: color });
     }
+    /* 플레이어를 겨냥한 부채꼴 — 에임 샷 */
+    function aimed(x, y, spread, n, speed, r, color) {
+      var tgt = self.nearestShip(x, y);
+      var base = tgt ? Math.atan2(tgt.y - y, tgt.x - x) : Math.PI / 2;
+      for (var k = 0; k < n; k++) {
+        var a = base + (k - (n - 1) / 2) * spread;
+        shot(x, y, Math.cos(a) * speed, Math.sin(a) * speed, r, color);
+      }
+    }
     if (e.type === 'weave') {
-      /* 뒤로 갈수록 한 발 → 두 발 → 세 발로 늘어난다 */
-      if (st >= 15) {
-        shot(e.x, e.y + 10, -72, sp * 0.84, 6, '#ffb4b4');
-        shot(e.x, e.y + 10, 0, sp * 0.92, 6, '#ffb4b4');
-        shot(e.x, e.y + 10, 72, sp * 0.84, 6, '#ffb4b4');
-      } else if (st >= 9) {
-        shot(e.x, e.y + 10, -48, sp * 0.86, 6, '#ffb4b4');
-        shot(e.x, e.y + 10, 48, sp * 0.86, 6, '#ffb4b4');
-      } else {
-        shot(e.x, e.y + 10, 0, sp * 0.85, 6, '#ffb4b4');
+      /* 1스테이지부터 3방향 부채꼴 — 15스테이지부터 5방향, 8스테이지부터 조준탄이 섞인다 */
+      var n = st >= 15 ? 5 : 3;
+      var open = st >= 15 ? 0.26 : 0.22;
+      var v = sp * 0.88;
+      for (var i = 0; i < n; i++) {
+        var a = Math.PI / 2 + (i - (n - 1) / 2) * open;
+        shot(e.x, e.y + 10, Math.cos(a) * v, Math.sin(a) * v, 6, '#ffb4b4');
       }
+      if (st >= 8) aimed(e.x, e.y + 10, 0.05, 1, sp * 1.05, 5, '#ffb4b4');
     } else if (e.type === 'gun') {
-      var tgt = this.nearestShip(e.x, e.y);
-      var ang = tgt ? Math.atan2(tgt.y - e.y, tgt.x - e.x) : Math.PI / 2;
-      var cnt = 3 + (st >= 7 ? 2 : 0) + (st >= 13 ? 2 : 0) + (st >= 18 ? 2 : 0);
-      for (var k = -(cnt - 1) / 2; k <= (cnt - 1) / 2; k++) {
-        var a = ang + k * 0.15;
-        shot(e.x, e.y + 8, Math.cos(a) * sp, Math.sin(a) * sp, 6, '#d0a2ff');
-      }
+      /* 조준 부채꼴 3~11발, 3번째 사격마다 빠른 저격탄 */
+      var cnt = 3 + (st >= 3 ? 2 : 0) + (st >= 8 ? 2 : 0) + (st >= 13 ? 2 : 0);
+      aimed(e.x, e.y + 8, 0.13, cnt, sp, 6, '#d0a2ff');
+      e.volley = (e.volley || 0) + 1;
+      if (e.volley % 3 === 0) aimed(e.x, e.y + 8, 0, 1, sp * 1.45, 5, '#ffd166');
     } else if (e.type === 'tank') {
-      var n = 8 + (st >= 6 ? 2 : 0) + (st >= 12 ? 2 : 0) + (st >= 17 ? 2 : 0);
-      for (var j = 0; j < n; j++) {
-        var a2 = (j / n) * Math.PI * 2 + e.t;
+      /* 360도 링 10~18발 + 6스테이지부터 조준 연사 혼합 */
+      var m = 10 + (st >= 5 ? 2 : 0) + (st >= 10 ? 2 : 0) + (st >= 16 ? 2 : 0);
+      for (var j = 0; j < m; j++) {
+        var a2 = (j / m) * Math.PI * 2 + e.t;
         shot(e.x, e.y, Math.cos(a2) * sp * 0.7, Math.sin(a2) * sp * 0.7, 7, '#8ff0d3');
       }
+      if (st >= 6) aimed(e.x, e.y, 0.14, 3, sp * 0.95, 6, '#8ff0d3');
     }
   };
 
@@ -1270,86 +1290,126 @@
     if (b.hitFlash > 0) b.hitFlash -= dt;
     if (b.flash > 0) b.flash -= dt;
     if (b.entering) {
-      b.y += 78 * dt;
-      if (b.y >= 150) { b.y = 150; b.entering = false; }
+      b.y += 120 * dt;
+      if (b.y >= 150) { b.y = 150; b.entering = false; b.fireT = 0.55; }
       return;
     }
     var ph = phaseOf(b);
     if (ph !== b.phase) {
       b.phase = ph;
-      b.fireT = 0.5;
+      b.fireT = Math.min(b.fireT, 0.3);
+      b.volley = 0;
       this.ev('phase', { phase: ph });
-      this.shake = Math.max(this.shake, 4);
+      this.shake = Math.max(this.shake, 5);
     }
-    /* 좌우로 크게 흔들며 이동 */
+    /* 좌우로 빠르게 흔들며 이동 — 뒤 스테이지일수록 더 빠르다 */
     b.x += b.vx * dt;
-    if (b.x < b.r + 16) { b.x = b.r + 16; b.vx = Math.abs(b.vx); }
-    if (b.x > W - b.r - 16) { b.x = W - b.r - 16; b.vx = -Math.abs(b.vx); }
-    b.y = 150 + Math.sin(b.t * 0.9) * 18;
+    if (b.x < b.r + 14) { b.x = b.r + 14; b.vx = Math.abs(b.vx); }
+    if (b.x > W - b.r - 14) { b.x = W - b.r - 14; b.vx = -Math.abs(b.vx); }
+    b.y = 150 + Math.sin(b.t * 1.25) * 26;
     b.spin += dt;
+
+    /* 레이저 예고 → 발사 — 사격 주기와 무관하게 흘러간다 */
+    if (b.sweep > 0) {
+      b.sweep -= dt;
+      if (b.sweep <= 0) this.bossBeam(b);
+    }
+
     b.fireT -= dt;
     if (b.fireT > 0) return;
 
     var st = this.stage;
     var pat = this.bossPattern(b);
-    var sp = enemyShotSpeed(st) * 0.95;
-    var fm = Math.max(0.55, 1 - (st - 1) * 0.024);          /* 탄마 간격 배율 — 뒤로 갈수록 짧다 */
-    var step = Math.floor((st - 1) / 5);                    /* 0~3 — 뒤로 갈수록 한 발씩 더 */
+    var sp = enemyShotSpeed(st) * 1.02;
+    var fm = Math.max(0.40, 1 - (st - 1) * 0.030);          /* 탄마 간격 배율 — 1:1.0 → 20:0.43 */
+    var step = Math.floor((st - 1) / 5);                    /* 0~3 — 뒤로 갈수록 탄이 더 많다 */
+    var main = this.mainShip();
+    var bx = b.x, by = b.y;
+    var i, k, a;
+
     if (pat === 'fan') {
-      b.fireT = 1.45 * fm;
-      var n = (b.super ? 9 : 7) + step;
-      var base = Math.atan2((this.mainShip().y - b.y), (this.mainShip().x - b.x));
-      for (var i = 0; i < n; i++) {
-        var a = base + (i - (n - 1) / 2) * 0.17;
-        this.ebul.push({ x: b.x, y: b.y + 20, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, t: 0, color: '#ffcf6b' });
+      b.fireT = 1.30 * fm;
+      var n = (b.super ? 14 : 10) + step * 2;               /* 부채꼴 10~20발 */
+      var base = Math.atan2(main.y - by, main.x - bx);
+      if (base > -0.45) base = -0.45;                       /* 위쪽 반원 안으로만 */
+      if (base < -2.7) base = -2.7;
+      for (i = 0; i < n; i++) {
+        a = base + (i - (n - 1) / 2) * 0.115;
+        this.ebul.push({ x: bx, y: by + 22, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, t: 0, color: '#ffcf6b' });
       }
     } else if (pat === 'spiral') {
-      b.fireT = 0.12 * Math.max(0.72, fm);
+      b.fireT = 0.085 * Math.max(0.72, fm);
       var arms = (b.super ? 3 : 2) + (st >= 15 ? 1 : 0);
-      for (var k = 0; k < arms; k++) {
-        var ang = b.spin * 3.1 + k * (Math.PI * 2 / arms);
-        this.ebul.push({ x: b.x, y: b.y, vx: Math.cos(ang) * sp * 0.78, vy: Math.sin(ang) * sp * 0.78, r: 6, t: 0, color: '#b6a4ff' });
+      for (k = 0; k < arms; k++) {
+        a = b.spin * 3.4 + k * (Math.PI * 2 / arms);
+        this.ebul.push({ x: bx, y: by, vx: Math.cos(a) * sp * 0.72, vy: Math.sin(a) * sp * 0.72, r: 6, t: 0, color: '#b6a4ff' });
+      }
+      if (st >= 10) {
+        /* 반대로 도는 두 번째 나선 — 2중 교차 나선 */
+        for (k = 0; k < arms; k++) {
+          a = -b.spin * 2.6 + k * (Math.PI * 2 / arms) + 0.5;
+          this.ebul.push({ x: bx, y: by, vx: Math.cos(a) * sp * 0.6, vy: Math.sin(a) * sp * 0.6, r: 6, t: 0, color: '#b6a4ff' });
+        }
       }
     } else if (pat === 'aimed') {
-      b.fireT = 0.9 * fm;
-      var spread = st >= 12 ? [-1, 0, 1] : [-1, 1];
-      for (var t2 = 0; t2 < this.ships.length; t2++) {
-        var sh = this.ships[t2];
+      b.fireT = 0.52 * fm;
+      var spread = st >= 12 ? 5 : 3;
+      for (var si = 0; si < this.ships.length; si++) {
+        var sh = this.ships[si];
         if (!sh.alive) continue;
-        var aa = Math.atan2(sh.y - b.y, sh.x - b.x);
-        for (var q = 0; q < spread.length; q++) {
-          var off = spread[q] * 0.09;
-          this.ebul.push({ x: b.x, y: b.y + 16, vx: Math.cos(aa + off) * sp * 1.15, vy: Math.sin(aa + off) * sp * 1.15, r: 6, t: 0, color: '#ff9b9b' });
+        var aa = Math.atan2(sh.y - by, sh.x - bx);
+        for (k = 0; k < spread; k++) {
+          a = aa + (k - (spread - 1) / 2) * 0.075;
+          this.ebul.push({ x: bx, y: by + 16, vx: Math.cos(a) * sp * 1.12, vy: Math.sin(a) * sp * 1.12, r: 6, t: 0, color: '#ff9b9b' });
         }
+      }
+      b.volley = (b.volley || 0) + 1;
+      if (b.volley % 2 === 0) {                             /* 두 번에 한 번 빠른 저격탄 */
+        a = Math.atan2(main.y - by, main.x - bx);
+        this.ebul.push({ x: bx, y: by + 8, vx: Math.cos(a) * sp * 1.6, vy: Math.sin(a) * sp * 1.6, r: 5, t: 0, color: '#ff6b6b' });
       }
     } else if (pat === 'ring') {
-      b.fireT = 1.9 * fm;
-      var m = (b.super ? 20 : 14) + Math.min(8, step * 2);
-      for (var j = 0; j < m; j++) {
-        var ar = (j / m) * Math.PI * 2 + b.spin;
-        this.ebul.push({ x: b.x, y: b.y, vx: Math.cos(ar) * sp * 0.68, vy: Math.sin(ar) * sp * 0.68, r: 7, t: 0, color: '#8ff0d3' });
+      b.fireT = 1.15 * fm;
+      var m = (b.super ? 26 : 18) + step * 2;               /* 360도 링 18~32발 */
+      for (i = 0; i < m; i++) {
+        a = (i / m) * Math.PI * 2 + b.spin;
+        this.ebul.push({ x: bx, y: by, vx: Math.cos(a) * sp * 0.66, vy: Math.sin(a) * sp * 0.66, r: 7, t: 0, color: '#8ff0d3' });
+      }
+      /* 360도 링 + 조준 연사 — 고리 사이로 조준탄이 함께 날아온다 */
+      var am = Math.atan2(main.y - by, main.x - bx);
+      for (k = -1; k <= 1; k++) {
+        a = am + k * 0.13;
+        this.ebul.push({ x: bx, y: by, vx: Math.cos(a) * sp * 1.05, vy: Math.sin(a) * sp * 1.05, r: 6, t: 0, color: '#ff9b9b' });
       }
     } else if (pat === 'sweep') {
-      /* 레이저 훑기: 0.7초 예고 뒤 좌→우 또는 우→좌로 빔 */
+      /* 초대형 전용 — 0.5초 예고 뒤 좌우 레이저, 그 사이에도 부채꼴 */
+      b.fireT = 2.55 * fm;
       if (b.sweep < 0) {
-        b.sweep = 0.7; b.sweepDir = b.x > W / 2 ? -1 : 1;
+        b.sweep = 0.5; b.sweepDir = b.x > W / 2 ? -1 : 1;
         this.ev('sweepwarn', { dir: b.sweepDir });
-        b.fireT = 1.6 * fm;
+      }
+      var nc = (b.super ? 8 : 6) + step;
+      var bc = Math.atan2(main.y - by, main.x - bx);
+      for (i = 0; i < nc; i++) {
+        a = bc + (i - (nc - 1) / 2) * 0.16;
+        this.ebul.push({ x: bx, y: by + 20, vx: Math.cos(a) * sp * 0.95, vy: Math.sin(a) * sp * 0.95, r: 7, t: 0, color: '#ff8a5c' });
       }
     }
-    if (b.sweep > 0) {
-      b.sweep -= dt;
-      if (b.sweep <= 0 && b.fireT > 0) {
-        /* 빔 발사 */
-        this.ev('sweepbeam', { dir: b.sweepDir });
-        var y0 = b.y + 40;
-        for (var s2 = 0; s2 < 22; s2++) {
-          var xx = (b.sweepDir > 0 ? -20 : W + 20) + (b.sweepDir > 0 ? 1 : -1) * s2 * 20;
-          this.ebul.push({ x: xx, y: y0 + s2 * 12, vx: 0, vy: sp * 1.5, r: 9, t: 0, color: '#ff8a5c' });
-        }
-        b.sweep = -1;
-      }
+  };
+
+  /* 초대형 보스의 좌우 레이저 — 예고 뒤 화면을 비스듬한 탄막으로 훑는다 */
+  Game.prototype.bossBeam = function (b) {
+    this.ev('sweepbeam', { dir: b.sweepDir });
+    var sp = enemyShotSpeed(this.stage) * 1.45;
+    var y0 = b.y + 40;
+    var n = 22;
+    var dir = b.sweepDir;
+    for (var i = 0; i < n; i++) {
+      var xx = (dir > 0 ? -20 : W + 20) + (dir > 0 ? 1 : -1) * i * (W + 40) / n;
+      this.ebul.push({ x: xx, y: y0 + i * 9, vx: 0, vy: sp, r: 9, t: 0, color: '#ff8a5c' });
     }
+    b.sweep = -1;
+    this.shake = Math.max(this.shake, 8);
   };
 
   Game.prototype.mainShip = function () {
@@ -1369,6 +1429,16 @@
     var idx = b.phase % seq.length;
     if (b.super && b.phase === seq.length - 1) idx = seq.length - 1;
     return seq[idx];
+  };
+
+  /* 주어진 지점 주변의 적탄을 지운다 — 부활·피격 직후 억까 방지 */
+  Game.prototype.clearBulletsNear = function (x, y, r) {
+    var rr = r * r;
+    for (var i = this.ebul.length - 1; i >= 0; i--) {
+      var b = this.ebul[i];
+      var dx = b.x - x, dy = b.y - y;
+      if (dx * dx + dy * dy <= rr) this.ebul.splice(i, 1);
+    }
   };
 
   /* ── 아이템 ─────────────────────────────────────────── */
@@ -1396,23 +1466,28 @@
       for (j = 0; j < this.enemies.length && !hit; j++) {
         e = this.enemies[j];
         if (!e.alive) continue;
+        /* 관통 레이저는 한 적을 한 번만 뚫는다(겹칠 때 매 프레임 타격 방지) */
+        if (b.pierce > 0) {
+          if (!b.hitOnce) b.hitOnce = {};
+          if (b.hitOnce[e.id]) continue;
+        }
         if (circleHit(b.x, b.y, b.r, e.x, e.y, e.r)) {
           e.hp -= b.dmg;
           this.ev('hit', { x: b.x, y: b.y, big: b.r > 10 });
           if (b.splash) this.splashDamage(b, e);
           if (e.hp <= 0) this.killEnemy(e, this.ships[b.owner]);
-          hit = !(b.pierce > 0);
-          if (b.pierce > 0) b.pierce--;
+          if (b.pierce > 0) { b.hitOnce[e.id] = 1; b.pierce--; }
+          else hit = true;
         }
       }
       if (!hit && this.boss && this.boss.alive && !this.boss.entering) {
         var bo = this.boss;
-        if (circleHit(b.x, b.y, b.r, bo.x, bo.y, bo.r)) {
+        if (!b.bossHit && circleHit(b.x, b.y, b.r, bo.x, bo.y, bo.r)) {
           bo.hp -= b.dmg;
           bo.hitFlash = 0.12;
           this.ev('bosshit', { x: b.x, y: b.y });
           if (b.splash) this.splashDamage(b, bo);
-          if (b.pierce > 0) b.pierce--; else hit = true;
+          if (b.pierce > 0) { b.bossHit = 1; b.pierce--; } else hit = true;
           if (bo.hp <= 0) this.killBoss();
         }
       }
@@ -1541,7 +1616,9 @@
     s.combo = 0;
     this.ev('shipHit', { i: s.i, hp: s.hp });
     this.shake = Math.max(this.shake, 5);
-    s.inv = 1.5;
+    s.inv = 1.8;
+    /* 맞은 직후 바로 겹쳐 맞지 않게 주변 적탄을 조금 지운다 */
+    this.clearBulletsNear(s.x, s.y, 46);
     if (s.hp <= 0) {
       s.alive = false;
       s.deadT = 1.6;
@@ -1621,13 +1698,65 @@
     };
   };
 
+  /* ── 기체 균형 측정 ─────────────────────────────────────
+     기체별 '초기(P1) 실전 화력'을 같은 조건에서 재는 함수. 단위 테스트와 밸런스 점검이 같이 쓴다.
+     · p1Dps   : 큰 표적(반지름 50) 한 기를 6초 동안 때린 초당 피해(보스전 DPS)
+     · p1Clear : 한 줄로 늘어선 잡몹 5기를 모두 부수는 데 걸리는 시간(초)
+     두 함수 모두 기체가 표적을 따라가며 쏘므로 조준 실력과 무관한 값이 나온다. */
+  function targetGame(ship, power, dummy) {
+    var g = new Game({ stage: 1, ship: ship, seed: 9173 });
+    g.spawnLogic = function () {};
+    g.spawnBoss = function () {};
+    var s = g.ships[0];
+    s.x = W / 2; s.y = H - 150; s.tx = s.x; s.ty = s.y;
+    s.inv = 1e9; s.power = Math.max(1, Math.min(5, power || 1));
+    for (var i = 0; i < dummy.length; i++) {
+      var d = dummy[i];
+      g.enemies.push({
+        id: g.nextId++, type: 'gun', x: d[0], y: d[1], hp: d[2], maxHp: d[2],
+        r: d[3], score: 0, vx: 0, vy: 0, kind: 'slow',
+        t: 0, fireT: 1e9, fireGap: 0, color: '#c77dff', drop: 0, alive: true
+      });
+    }
+    return g;
+  }
+
+  /* 표적을 따라가며 쏘는 한 프레임 */
+  function stepAim(g) {
+    var s = g.ships[0];
+    var t = g.nearestEnemy(s.x, s.y);
+    if (t) s.tx = Math.max(40, Math.min(W - 40, t.x));
+    g.update(1 / 60);
+  }
+
+  function p1Dps(ship, power, seconds) {
+    var g = targetGame(ship, power, [[W / 2, 300, 1e9, 50]]);
+    var e = g.enemies[0], hp0 = e.hp;
+    var secs = seconds || 6;
+    for (var f = 0; f < Math.round(secs * 60); f++) stepAim(g);
+    return (hp0 - e.hp) / secs;
+  }
+
+  function p1Clear(ship, power, hpEach) {
+    var hp = hpEach || 12;
+    var d = [];
+    for (var i = 0; i < 5; i++) d.push([65 + i * 65, 280, hp, 13]);
+    var g = targetGame(ship, power, d);
+    for (var f2 = 0; f2 < 60 * 40; f2++) {
+      stepAim(g);
+      if (!g.enemies.length) return (f2 + 1) / 60;
+    }
+    return 40;
+  }
+
   return {
     W: W, H: H,
     STAGES: STAGES, SHIPS: SHIPS, SHIP_IDS: SHIP_IDS, ENEMIES: ENEMIES,
     RNG: RNG, Game: Game, stageInfo: stageInfo, stageScale: stageScale, enemyShotSpeed: enemyShotSpeed,
     ECOLORS: ECOLORS, PKINDS: PKINDS, ecolIdx: ecolIdx, kindIdx: kindIdx,
     buildSchedule: buildSchedule, bossSpec: bossSpec, phaseOf: phaseOf,
-    shotsFor: shotsFor, dps: dps, circleHit: circleHit, WAVE_KINDS: WAVE_KINDS
+    shotsFor: shotsFor, dps: dps, circleHit: circleHit, WAVE_KINDS: WAVE_KINDS,
+    p1Dps: p1Dps, p1Clear: p1Clear, bossBombDamage: bossBombDamage
   };
 });
 
@@ -4103,17 +4232,19 @@
     ctx.restore();
   }
 
-  function drawEnemyBullet(b) {
+  function drawEnemyBullet(b, cheap) {
     ctx.save();
     var c = b.color || '#ffb4b4';
-    ctx.shadowColor = c; ctx.shadowBlur = 8;
+    if (!cheap) { ctx.shadowColor = c; ctx.shadowBlur = 8; }
     ctx.fillStyle = c;
     ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.8, 0, Math.PI * 2); ctx.fill();
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(20,6,14,.55)'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.8, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.3, 0, Math.PI * 2); ctx.fill();
+    if (!cheap) {
+      ctx.strokeStyle = 'rgba(20,6,14,.55)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.8, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.3, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -4179,8 +4310,11 @@
     if (f.boss) drawBoss(f.boss, t);
     /* 아군 탄 */
     if (f.pbul) for (i = 0; i < f.pbul.length; i++) drawPlayerBullet(f.pbul[i]);
-    /* 적탄 */
-    if (f.ebul) for (i = 0; i < f.ebul.length; i++) drawEnemyBullet(f.ebul[i]);
+    /* 적탄 — 화면에 탄이 아주 많을 때는 그림자를 건너뛰어 프레임을 지킨다 */
+    if (f.ebul) {
+      var dense = f.ebul.length > 140;
+      for (i = 0; i < f.ebul.length; i++) drawEnemyBullet(f.ebul[i], dense);
+    }
     /* 기체 */
     if (f.ships) {
       for (i = 0; i < f.ships.length; i++) {
