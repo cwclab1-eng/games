@@ -190,6 +190,10 @@
     <span class="eyebrow"><span class="dot"></span>PLAY NOW</span>
     <h1>링크 하나로 <em>바로 한 판</em></h1>
     <p class="lede">설치 없이 브라우저에서 실행돼요. 닉네임만 정하면 <b>누가 접속 중인지 · 누가 대전 중인지</b>가 실시간으로 보이고, 목록에서 친구 이름을 누르면 바로 <b>대전 신청</b>이 갑니다.</p>
+    <div class="admbar">
+      <button class="admbtn" id="gzAdminBtn" type="button">🛡️ 관리자</button>
+      <span class="admstate" id="gzAdminState"></span>
+    </div>
   </header>
 
   <section class="gzsect" id="gzMe" hidden>
@@ -214,9 +218,16 @@
     <div class="bb-go" aria-hidden="true">게시판 가기 →</div>
   </a>
 
+  <div class="gzfilter" id="gzFilter" hidden>
+    <span class="lb">공개 범위</span>
+    <button type="button" data-pa-filter="all" class="on">전체</button>
+    <button type="button" data-pa-filter="general">일반용</button>
+    <button type="button" data-pa-filter="adult">🌙 성인용</button>
+  </div>
+
   <main class="grid">
 
-    <div class="card strike">
+    <div class="card strike" data-gz-card="strike1945">
       <a class="stretch" href="./strike1945/index.html" aria-label="한판 1945 열기 — 온라인 2인 협동 · 한국 유명 관광지 20 스테이지 종스크롤 슈팅"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">✈️</div>
@@ -240,7 +251,7 @@
       </div>
     </div>
 
-    <div class="card matgo">
+    <div class="card matgo" data-gz-card="matgo">
       <a class="stretch" href="./matgo/index.html" aria-label="한판 맞고 열기 — 온라인 1:1 대전 · AI 대전"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">🎴</div>
@@ -263,7 +274,7 @@
     </div>
 
 
-    <div class="card poker">
+    <div class="card poker" data-gz-card="poker7">
       <a class="stretch" href="./poker7/index.html" aria-label="한판 7포커 열기 — 온라인 2~4인 대전 · 한국식 세븐포커 · AI 3난이도 · 목소리 스튜디오"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">🃏</div>
@@ -288,7 +299,7 @@
     </div>
 
 
-    <div class="card slot">
+    <div class="card slot" data-gz-card="slot777">
       <a class="stretch" href="./slot777/index.html" aria-label="한판 777 슬롯 열기 — 3D 황금 머신 · 5릴 25라인 · 클래식 3릴 · 프리스핀 · 잭팟 휠 · 카드 높음/낮음 뻥튀기 · 미소녀 8단계"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">🎰</div>
@@ -312,7 +323,7 @@
       </div>
     </div>
 
-    <div class="card block">
+    <div class="card block" data-gz-card="block-duel">
       <a class="stretch" href="./block-duel/index.html" aria-label="블록 듀얼 열기 — 온라인 1:1 대전 · AI 대전"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">🧱</div>
@@ -334,7 +345,7 @@
       </div>
     </div>
 
-    <div class="card match">
+    <div class="card match" data-gz-card="match3">
       <a class="stretch" href="./match3/index.html" aria-label="Match3 낙하형 열기 — 3매치 퍼즐"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">💎</div>
@@ -356,7 +367,7 @@
       </div>
     </div>
 
-    <div class="card matchswap">
+    <div class="card matchswap" data-gz-card="match3-swap">
       <a class="stretch" href="./match3-swap/index.html" aria-label="Match3 퍼즐 스왑형 열기 — 스테이지별 목표 점수 · 3매치 퍼즐 · AI 1:1 대전 · 온라인 1:1 대전"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">💎</div>
@@ -380,7 +391,7 @@
       </div>
     </div>
 
-    <div class="card jigsaw">
+    <div class="card jigsaw" data-gz-card="jigsaw">
       <a class="stretch" href="./jigsaw/index.html" aria-label="한판 직소 열기 — 그림 퍼즐 · 온라인 1:1 대전"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">🧩</div>
@@ -405,7 +416,7 @@
     </div>
 
 
-    <div class="card ladder">
+    <div class="card ladder" data-gz-card="ladder">
       <a class="stretch" href="./ladder/index.html" aria-label="한판 사다리 열기 — 6인 온라인 사다리타기"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">
@@ -429,7 +440,7 @@
       </div>
     </div>
 
-    <div class="card letter">
+    <div class="card letter" data-gz-card="letter">
       <a class="stretch" href="./letter/index.html" aria-label="한판 편지지 열기 — 디자인 샘플 83종(애니·드라마·스포츠·연하장) · 말로 쓰기와 말로 꾸미기 · 이미지 저장"></a>
       <div class="top">
         <div class="icon" aria-hidden="true">💌</div>
@@ -480,5 +491,6 @@
 </script>
 <script>window.GZ_CFG = { ui: 'portal' };</script>
 <script src="./portal_presence.js"></script>
+<script src="./portal_admin.js"></script>
 </body>
 </html>

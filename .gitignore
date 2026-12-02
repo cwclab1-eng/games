@@ -1,3 +1,6 @@
 .DS_Store
 deploy.sh
 .gitignore
+_tests/_tmp/
+_tests/__pycache__/
+_admin_shots/

@@ -20,6 +20,7 @@
   var CFG = root.GZ_CFG || {};
   var GAME_ID = CFG.game || '';
   var IS_PORTAL = CFG.ui ? (CFG.ui === 'portal') : !GAME_ID;
+  var QUIET = !!CFG.quiet;        /* 게임 페이지에서 닉네임 입력창·초대 UI 없이 접속 표시·관리자 배경만 쓸 때 */
   var LOC = GAME_ID || 'portal';
 
   var GAMES = {
@@ -36,9 +37,22 @@
 
   var LS_KEY = 'gamezone.profile.v1';
   var LS_ALERT = 'gamezone.inviteAlert.v1';
+  var LS_REG = 'gamezone.nickreg.v1';
   var BEAT_MS = 3000;
   var DEAD_MS = 11000;
   var TOPIC = 'gamezone/v1/cwclab1/presence';
+  /* 닉네임 명부 — 브로커에 보존(retained)되는 한 줄짜리 기록. 같은 닉네임을 두 사람이 쓰지 못하게 한다. */
+  var NICK_TOPIC = 'gamezone/v1/cwclab1/nicks';
+  /* 시험용 이름공간 — 주소에 ?pans=시험이름 을 주면 그 탭에서만 쓰는 주제로 바꿔
+     실제 사용자들의 접속·닉네임 명부를 건드리지 않는다. */
+  var NS = '';
+  try {
+    var nsm = /[?&]pans=([A-Za-z0-9]{1,12})/.exec(location.search);
+    if (nsm) NS = '-' + nsm[1].toLowerCase();
+    if (NS) { try { sessionStorage.setItem('gz.ns', NS); } catch (e) {} }
+    else { try { NS = sessionStorage.getItem('gz.ns') || ''; } catch (e) { NS = ''; } }
+  } catch (e) { NS = ''; }
+  if (NS) { TOPIC += NS; NICK_TOPIC += NS; }
   var BROKERS = [
     { name: 'TBMQ', url: 'wss://demo.tbmq.io/mqtt', user: 'demo' },
     { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
@@ -152,9 +166,9 @@
       setTimeout(function () { if (self.waiters[id]) { delete self.waiters[id]; reject(new Error('suback')); } }, 7000);
     });
   };
-  MqClient.prototype.publish = function (topic, text) {
+  MqClient.prototype.publish = function (topic, text, retain) {
     if (!this.ready || !this.ws || this.ws.readyState !== 1) return false;
-    try { this.ws.send(mqPkt(3, 0, mqStr(topic).concat(Array.prototype.slice.call(utf8(text))))); return true; }
+    try { this.ws.send(mqPkt(3, retain ? 1 : 0, mqStr(topic).concat(Array.prototype.slice.call(utf8(text))))); return true; }
     catch (e) { return false; }
   };
   MqClient.prototype.startKa = function () {
@@ -210,6 +224,9 @@
   /* ── 버스(브로커 4곳 + 같은 브라우저 탭) ─────────────────── */
   var Bus = {
     clients: [], started: false, bc: null, name: 'gamezone-presence-v1',
+    topics: [TOPIC, NICK_TOPIC],     /* 구독하는 주제(portal_admin 도 여기에 더한다) */
+    hands: [],                        /* { pattern, fn } */
+    last: {},                         /* topic -> 마지막 메시지 문자열 */
     join: function () {
       var self = this;
       if (self.started) return; self.started = true;
@@ -225,7 +242,10 @@
         var c = new MqClient({
           url: b.url, user: b.user || '',
           clientId: 'gz' + (ME ? ME.uid.slice(-5) : randCode(5)) + i + randCode(3),
-          onMsg: function (topic, text) { if (topic === TOPIC) onText(text); },
+          onMsg: function (topic, text) {
+            if (topic === TOPIC) { onText(text); return; }
+            self.route(topic, text);
+          },
           onClose: function () { setTimeout(function () { try { self.revive(c); } catch (e) {} }, 2500); }
         });
         c.bi = i;
@@ -238,9 +258,40 @@
     up: function (c) {
       var self = this;
       c.connect().then(function () {
-        c.subscribe(TOPIC).catch(function () {});
+        self.topics.forEach(function (t) { c.subscribe(t).catch(function () {}); });
         self.flush();
       }, function () { c.dead = false; setTimeout(function () { self.up(c); }, 8000); });
+    },
+    /* 주제 구독 + 받은 메시지 처리 — 보존(retained) 메시지는 구독 즉시 한 번 온다 */
+    watch: function (pattern, fn) {
+      if (!pattern || typeof fn !== 'function') return;
+      var seen = false;
+      for (var i = 0; i < this.hands.length; i++) {
+        if (this.hands[i].pattern === pattern && this.hands[i].fn === fn) { seen = true; break; }
+      }
+      if (!seen) this.hands.push({ pattern: pattern, fn: fn });
+      if (this.topics.indexOf(pattern) < 0) {
+        this.topics.push(pattern);
+        this.clients.forEach(function (c) { if (c.ready) c.subscribe(pattern).catch(function () {}); });
+      }
+      if (this.started === false) this.join();
+      for (var k in this.last) {
+        if (topicMatch(pattern, k)) { try { fn(this.last[k], k); } catch (e) {} }
+      }
+    },
+    route: function (topic, text) {
+      this.last[topic] = text;
+      for (var i = 0; i < this.hands.length; i++) {
+        if (!topicMatch(this.hands[i].pattern, topic)) continue;
+        try { this.hands[i].fn(text, topic); } catch (e) {}
+      }
+    },
+    publish: function (topic, obj, retain) {
+      var text = typeof obj === 'string' ? obj : JSON.stringify(obj);
+      var n = 0;
+      this.clients.forEach(function (c) { if (c.ready && c.publish(topic, text, retain)) n++; });
+      this.last[topic] = text;
+      return n;
     },
     revive: function (c) {
       if (c.ready) return;
@@ -262,6 +313,16 @@
     ready: function () { return this.clients.filter(function (c) { return c.ready; }).length; }
   };
 
+  function topicMatch(pattern, topic) {
+    if (pattern === topic) return true;
+    if (!pattern) return false;
+    if (pattern.charAt(pattern.length - 1) === '#') return topic.indexOf(pattern.slice(0, -1)) === 0;
+    var ps = pattern.split('/'), ts = topic.split('/');
+    if (ps.length !== ts.length) return false;
+    for (var i = 0; i < ps.length; i++) if (ps[i] !== '+' && ps[i] !== ts[i]) return false;
+    return true;
+  }
+
   /* ── 회원 정보 ──────────────────────────────────────────── */
   var ME = jget(LS_KEY);
   if (ME && (!ME.uid || !ME.nick)) ME = null;
@@ -273,6 +334,81 @@
   function cleanNick(v) {
     return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 10);
   }
+  /* 비교용 이름 — 앞뒤 공백·연속 공백을 없애고 대소문자를 구분하지 않는다 */
+  function normNick(v) { return cleanNick(v).replace(/\s+/g, ' ').toLowerCase(); }
+
+  /* ── 닉네임 명부 (같은 닉네임 사용 금지) ─────────────────────
+     { uid: { nick, ts } } — 가장 먼저 등록한 사람이 그 이름의 주인이다.
+     명부는 MQTT 보존 메시지로 4개 브로커에 남아, 앱을 껐다 켜거나 다른 폰으로 접속해도 유지된다. */
+  var REG = {};
+  var REG_AT = 0;          /* 명부를 마지막으로 받은/보낸 시각 */
+  var REG_READY = false;   /* 보존 명부를 한 번이라도 받았는가 */
+  (function () {
+    var c = jget(LS_REG);
+    if (c && c.map && typeof c.map === 'object') {
+      for (var u in c.map) {
+        var e = c.map[u];
+        if (e && e.nick) REG[u] = { nick: cleanNick(e.nick), ts: Number(e.ts) || 0 };
+      }
+    }
+  })();
+  function regSave() { try { jset(LS_REG, { map: REG, at: REG_AT }); } catch (e) {} }
+  function regMerge(map) {
+    if (!map || typeof map !== 'object') return false;
+    var changed = false;
+    for (var u in map) {
+      var e = map[u];
+      if (!e || !e.nick) continue;
+      var ts = Number(e.ts) || 0;
+      if (!REG[u] || ts > REG[u].ts) { REG[u] = { nick: cleanNick(e.nick), ts: ts }; changed = true; }
+    }
+    if (changed) regSave();
+    return changed;
+  }
+  function regPublish() {
+    REG_AT = Date.now();
+    regSave();
+    Bus.publish(NICK_TOPIC, { t: 'nicks', v: 1, at: REG_AT, map: REG }, true);
+  }
+  function regSet(uid, nick) {
+    if (!uid || !nick) return;
+    REG[uid] = { nick: cleanNick(nick), ts: Date.now() };
+    regPublish();
+  }
+  function regDel(uid) {
+    if (!uid || !REG[uid]) return;
+    delete REG[uid];
+    regPublish();
+  }
+  /* 이 이름의 주인(다른 uid) — 없으면 ''. 가장 먼저 등록한 사람이 주인이다. */
+  function nickOwner(nick, exceptUid) {
+    var n = normNick(nick);
+    if (!n) return '';
+    var best = '', bestTs = Infinity;
+    for (var u in REG) {
+      if (u === exceptUid) continue;
+      if (normNick(REG[u].nick) !== n) continue;
+      if (REG[u].ts < bestTs) { bestTs = REG[u].ts; best = u; }
+    }
+    for (var k in PEERS) {                       /* 아직 명부에 안 올라온 접속자도 막는다 */
+      if (k === exceptUid || k === best) continue;
+      if (normNick(PEERS[k].nick) !== n) continue;
+      if (!best) { best = k; bestTs = 0; }
+    }
+    return best;
+  }
+  function onNicks(text) {
+    var m = null;
+    try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || m.t !== 'nicks' || !m.map) return;
+    REG_READY = true;
+    REG_AT = Math.max(REG_AT, Number(m.at) || 0);
+    regMerge(m.map);
+    /* 내가 아직 명부에 없으면(이 기기 첫 접속) 지금 이름으로 한 번 올린다 */
+    if (ME && ME.uid && !REG[ME.uid]) regSet(ME.uid, ME.nick);
+    if (typeof onRegChange === 'function') onRegChange();
+  }
+  var onRegChange = null;
 
   /* ── 메시지 처리 ────────────────────────────────────────── */
   function onText(text) {
@@ -298,8 +434,7 @@
       if (m.uid && PEERS[m.uid]) { delete PEERS[m.uid]; paint(); }
       return;
     }
-    if (m.t === 'who') { if (ME) sendBeat(); return; }
-    if (m.t === 'invite') {
+    if (m.t === 'who') { if (ME) sendBeat(); return; }    if (m.t === 'invite') {
       if (!ME || m.to !== ME.uid) return;
       showInvite(m);
       return;
@@ -590,15 +725,56 @@
     function submit() {
       var v = cleanNick(inp.value);
       if (v.length < 2) { err.textContent = '두 글자 이상으로 적어 주세요.'; inp.focus(); return; }
-      if (ME) {
-        ME.nick = v; saveMe(); sendBeat(); paint();
-      } else {
-        ME = { uid: randUid(), nick: v, since: Date.now() };
-        saveMe(); startPresence(); paint();
-        var pend = jget(LS_ALERT);
-        if (pend) { lsDel(LS_ALERT); showInvite(pend); }
+      if (v.length > 10) { err.textContent = '열 글자까지 쓸 수 있어요.'; inp.focus(); return; }
+      var goBtn = $('#gzNickGo', w);
+      if (goBtn.disabled) return;
+      goBtn.disabled = true;
+      err.style.color = '#9fb0d6';
+      err.textContent = '닉네임 중복을 확인하고 있어요…';
+
+      function fail(msg) {
+        err.style.color = '#ff9a9a';
+        err.textContent = msg;
+        goBtn.disabled = false;
+        goBtn.textContent = first ? '시작하기' : '저장';
+        try { inp.focus(); inp.select(); } catch (e) {}
       }
-      if (w.parentNode) w.parentNode.removeChild(w);
+
+      /* 명부(보존 메시지)를 기다렸다가 확인한다 — 안 기다리면 같은 이름이 동시에 통과한다 */
+      var waited = 0;
+      (function check() {
+        if (!REG_READY && waited < 2000 && Bus.started) { waited += 200; setTimeout(check, 200); return; }
+        var owner = nickOwner(v, ME && ME.uid);
+        if (owner) {
+          fail('이미 사용 중인 닉네임이에요. 다른 이름으로 정해 주세요.');
+          return;
+        }
+        var prev = ME ? { uid: ME.uid, nick: ME.nick } : null;
+        if (ME) {
+          ME.nick = v; saveMe(); sendBeat(); paint(); regSet(ME.uid, v);
+        } else {
+          ME = { uid: randUid(), nick: v, since: Date.now() };
+          saveMe(); startPresence(); paint(); regSet(ME.uid, v);
+        }
+        /* 올린 뒤 한 번 더 본다 — 동시에 같은 이름을 올린 사람이 있으면 늦은 쪽이 물러난다 */
+        setTimeout(function () {
+          var own = REG[ME && ME.uid];
+          var other = nickOwner(v, ME && ME.uid);
+          if (other && own && REG[other] && REG[other].ts < own.ts) {
+            if (prev) { ME.nick = prev.nick; saveMe(); sendBeat(); paint(); regSet(prev.uid, prev.nick); }
+            else { regDel(ME.uid); lsDel(LS_KEY); ME = null; paint(); }
+            var w2 = $('#gzModal');
+            if (!w2) { renameModal(!prev); }
+            var e2 = $('#gzErr');
+            if (e2) { e2.style.color = '#ff9a9a'; e2.textContent = '방금 같은 닉네임을 먼저 등록한 사람이 있어요. 다른 이름으로 다시 정해 주세요.'; }
+            return;
+          }
+          var pend = jget(LS_ALERT);
+          if (pend && ME) { lsDel(LS_ALERT); showInvite(pend); }
+          var ww = document.getElementById('gzModal');
+          if (ww && ww.parentNode) ww.parentNode.removeChild(ww);
+        }, 900);
+      })();
     }
     $('#gzNickGo', w).addEventListener('click', submit);
     var sk = $('#gzSkip', w);
@@ -799,6 +975,13 @@
   function startPresence() {
     if (!ME) return;
     Bus.join();
+    Bus.watch(NICK_TOPIC, onNicks);
+    /* 예전에 정한 이름은 명부에 아직 없다 — 아무도 안 쓰고 있으면 이때 한 번 등록해 둔다 */
+    setTimeout(function claimExisting() {
+      if (!ME || !ME.uid || REG[ME.uid]) return;
+      if (!REG_READY && Bus.ready() > 0) { setTimeout(claimExisting, 1200); return; }
+      if (!nickOwner(ME.nick, ME.uid)) regSet(ME.uid, ME.nick);
+    }, 1500);
     sendBeat();
     setTimeout(sendBeat, 700);
     setTimeout(sendBeat, 2000);
@@ -850,7 +1033,7 @@
   injectCss();
   if (IS_PORTAL) wirePortal();
   if (ME) startPresence();
-  else if (!IS_PORTAL) setTimeout(function () { if (!ME) renameModal(true); }, 2500);
+  else if (!IS_PORTAL && !QUIET) setTimeout(function () { if (!ME) renameModal(true); }, 2500);
   if (GAME_ID) { prefillNick(); setTimeout(prefillNick, 600); setTimeout(prefillNick, 1800); }
 
   root.PortalPresence = {
@@ -858,6 +1041,16 @@
     version: 1,
     me: function () { return ME; },
     peers: function () { return peopleIn(null); },
+    bus: {
+      watch: function (t, fn) { Bus.watch(t, fn); },
+      publish: function (t, o, retain) { return Bus.publish(t, o, retain); },
+      ready: function () { return Bus.ready(); },
+      topics: function () { return Bus.topics.slice(); }
+    },
+    nickTaken: function (nick) { return !!nickOwner(nick, ME && ME.uid); },
+    nickOwner: function (nick) { return nickOwner(nick, ME && ME.uid); },
+    nickRegistry: function () { return REG; },
+    nickReady: function () { return REG_READY; },
     setStatus: function (st) {
       STATUS = st === 'playing' ? 'playing' : 'online';
       STATUS_LOCK = Date.now();
@@ -875,13 +1068,21 @@
     invite: inviteUser,
     gameUrl: gameUrl,
     login: function (nick) {
-      if (ME) return ME;
       var v = cleanNick(nick);
       if (v.length < 2) return null;
+      if (ME) return ME;
+      if (nickOwner(v, null)) return null;     /* 다른 사람이 쓰는 이름이면 거절 */
       ME = { uid: randUid(), nick: v, since: Date.now() };
-      saveMe(); startPresence(); paint();
+      saveMe(); startPresence(); paint(); regSet(ME.uid, v);
       if (IS_PORTAL) { var w = $('#gzModal'); if (w && w.parentNode) w.parentNode.removeChild(w); }
       return ME;
+    },
+    rename: function (nick) {
+      var v = cleanNick(nick);
+      if (!ME || v.length < 2) return false;
+      if (nickOwner(v, ME.uid)) return false;
+      ME.nick = v; saveMe(); sendBeat(); paint(); regSet(ME.uid, v);
+      return true;
     }
   };
 })(window);
