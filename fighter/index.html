@@ -451,7 +451,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="5c5364d0";
+const MF_VERSION="1272d8e2";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (2단계) ===== */
 (function () {
@@ -2840,7 +2840,7 @@ const MF_VERSION="5c5364d0";
         }
         R.floats.push({ x, y: y - 24, txt: String(e.dmg || ''), life: 32, c: e.type === 'counter' ? '#ffd166' : '#fff', size: e.power >= 2 ? 19 : 15 });
         const z = MF.ZONE[e.zone] || MF.ZONE.mid;
-        R.floats.push({ x, y: y + 18, txt: z.icon + ' ' + z.label + (e.scope === 'all' ? ' 전체' : ''), life: 34, c: zc, size: 13, sub: true });
+        R.floats.push({ x, y: y + 18, txt: e.scope === 'all' ? z.icon + ' 전체공격' : z.icon + ' ' + z.label + ' 공격', life: 34, c: zc, size: 13, sub: true });
         m.shake = Math.max(m.shake, e.power >= 2 ? 8 : 4);
         if (MF.vibrate) MF.vibrate(e.power >= 2 ? 14 : 8);
       } else if (e.type === 'block') {
