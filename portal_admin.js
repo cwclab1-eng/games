@@ -79,7 +79,8 @@
        jigsaw  pic:<1~10>
        letter  design:<디자인 id>
        ladder  board
-       block-duel block:<I|O|T|S|Z|J|L> */
+       block-duel block:<I|O|T|S|Z|J|L>
+       strike1945 boss:<보스 id>(정상) / dmg:<보스 id>(파괴 후) */
   var IMG_SLOTS = (function () {
     function rng(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
     var MATGO_CARDS = ["1-gwang-0", "1-tti-1", "1-pi-2", "1-pi-3", "2-yeol-0", "2-tti-1", "2-pi-2", "2-pi-3", "3-gwang-0", "3-tti-1", "3-pi-2", "3-pi-3", "4-yeol-0", "4-tti-1", "4-pi-2", "4-pi-3", "5-yeol-0", "5-tti-1", "5-pi-2", "5-pi-3", "6-yeol-0", "6-tti-1", "6-pi-2", "6-pi-3", "7-yeol-0", "7-tti-1", "7-pi-2", "7-pi-3", "8-gwang-0", "8-yeol-1", "8-pi-2", "8-pi-3", "9-yeol-0", "9-tti-1", "9-pi-2", "9-pi-3", "10-yeol-0", "10-tti-1", "10-pi-2", "10-pi-3", "11-gwang-0", "11-ssang-3", "11-pi-1", "11-pi-2", "12-gwang-0", "12-yeol-1", "12-tti-2", "12-ssang-3", "11-ssang-b1", "12-ssang-b3", "11-ssang-b2", "12-ssang-b4"];
@@ -93,6 +94,10 @@
     var LETTER = [["spring", "봄 · 벚꽃", "계절·자연"], ["summer", "여름 · 바다", "계절·자연"], ["autumn", "가을 · 단풍", "계절·자연"], ["winter", "겨울 · 눈 내리는 밤", "계절·자연"], ["snowforest", "겨울 · 눈 쌓인 숲", "계절·자연"], ["moonlight", "별밤 · 은하수", "계절·자연"], ["greenfield", "초록 들판", "계절·자연"], ["sunset", "노을 지는 하늘", "계절·자연"], ["lakeside", "고요한 호수", "계절·자연"], ["cosmos", "가을 · 코스모스", "계절·자연"], ["rose", "장미", "꽃·식물"], ["sunflower", "해바라기", "꽃·식물"], ["wildflower", "들꽃 꽃다발", "꽃·식물"], ["lavender", "라벤더", "꽃·식물"], ["babysbreath", "안개꽃", "꽃·식물"], ["eucalyptus", "유칼립투스", "꽃·식물"], ["tulip", "튤립", "꽃·식물"], ["hydrangea", "수국", "꽃·식물"], ["camellia", "동백꽃", "꽃·식물"], ["dryflower", "드라이플라워 액자", "축하·감사"], ["pastel_mint", "파스텔 민트", "축하·감사"], ["birthday", "생일 · 폭죽과 케이크", "축하·감사"], ["carnation", "카네이션", "축하·감사"], ["tea", "따뜻한 차 한 잔", "축하·감사"], ["wedding", "결혼 · 기념일", "축하·감사"], ["pass", "합격 · 응원", "축하·감사"], ["love", "사랑 · 하트", "축하·감사"], ["congrats", "졸업 · 승진", "축하·감사"], ["kraft", "크라프트 종이", "빈티지·노트"], ["goldfish", "연못 금붕어", "빈티지·노트"], ["strawberry", "딸기 크래프트", "빈티지·노트"], ["note", "줄노트", "빈티지·노트"], ["grid", "모눈노트", "빈티지·노트"], ["polaroid", "폴라로이드 엽서", "빈티지·노트"], ["typewriter", "타자기 빈티지", "빈티지·노트"], ["watercolor", "파스텔 수채화", "빈티지·노트"], ["linen", "린넨 천", "빈티지·노트"], ["hanji_texture", "한지 질감", "빈티지·노트"], ["parchment_wreath", "양피지 꽃 리스", "빈티지·노트"], ["ribbon_doodle", "리본 줄노트", "빈티지·노트"], ["clover_postcard", "우표 클로버 엽서", "빈티지·노트"], ["puppy", "강아지", "동물·일러스트"], ["cat", "고양이", "동물·일러스트"], ["squirrel", "다람쥐", "동물·일러스트"], ["rabbit", "토끼", "동물·일러스트"], ["bear", "곰돌이", "동물·일러스트"], ["chick", "병아리", "동물·일러스트"], ["bluesky_dino", "푸른 하늘 동화", "동물·일러스트"], ["hanji_sheep", "한지 새해 안부", "2027 연하장"], ["ny_sunrise", "해돋이", "2027 연하장"], ["ny_maedeup", "한복 매듭", "2027 연하장"], ["ny_bokjumeoni", "복주머니", "2027 연하장"], ["ny_magpie", "까치와 홍매", "2027 연하장"], ["ny_pine", "청솔", "2027 연하장"], ["ny_hanji", "붓글씨 한지", "2027 연하장"], ["ny_gold", "금빛 모던", "2027 연하장"], ["ny_pastel", "파스텔 복", "2027 연하장"], ["ny_family", "가족 세배", "2027 연하장"], ["ny_formal", "거래처 정중한 연하장", "2027 연하장"], ["anime_sakura", "애니 · 벚꽃 학원", "애니·웹툰"], ["anime_magic", "애니 · 별빛 마법진", "애니·웹툰"], ["anime_cyber", "애니 · 사이버펑크 네온", "애니·웹툰"], ["anime_citypop", "애니 · 90년대 시티팝", "애니·웹툰"], ["anime_chibi", "애니 · SD 치비", "애니·웹툰"], ["anime_shonen", "애니 · 열혈 소년만화", "애니·웹툰"], ["anime_sea", "애니 · 여름 바다", "애니·웹툰"], ["anime_cafe", "애니 · 카페 창가", "애니·웹툰"], ["drama_melo", "드라마 · 멜로 명대사", "드라마·영화"], ["drama_sageuk", "드라마 · 사극 달빛", "드라마·영화"], ["drama_noir", "드라마 · 누아르 빗밤", "드라마·영화"], ["drama_family", "드라마 · 가족 손글씨", "드라마·영화"], ["drama_thriller", "드라마 · 미스터리 포스터", "드라마·영화"], ["drama_film", "드라마 · 레트로 필름", "드라마·영화"], ["drama_office", "드라마 · 야근 사무실", "드라마·영화"], ["drama_autumn", "드라마 · 가을 멜로", "드라마·영화"], ["sport_soccer", "스포츠 · 축구 경기장", "스포츠·응원"], ["sport_baseball", "스포츠 · 야구 야간경기", "스포츠·응원"], ["sport_basketball", "스포츠 · 농구 코트", "스포츠·응원"], ["sport_golf", "스포츠 · 골프 그린", "스포츠·응원"], ["sport_run", "스포츠 · 마라톤 완주", "스포츠·응원"], ["sport_gym", "스포츠 · 헬스 파이팅", "스포츠·응원"], ["sport_esports", "스포츠 · e스포츠", "스포츠·응원"], ["sport_volley", "스포츠 · 배구 코트", "스포츠·응원"]];
     var PK_BG = [13, 15, 17, 19, 22, 25, 29, 31, 35, 41, 44, 47, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138];
     var JIG = [[1, "아침 햇살의 모래사장"], [2, "노을빛 바다와 고양이"], [3, "하얀 등대의 해변"], [4, "조개 줍는 산책길"], [5, "코스모스 언덕 너머 바다"], [6, "파라솔 아래 티타임"], [7, "바위 웅덩이의 고양이"], [8, "코스모스 산책로"], [9, "푸른 시간의 등불"], [10, "바람 부는 연날리기"]];
+    /* 한판 1945 — 20스테이지 보스 20명. 정상/파괴 후 그림을 따로 올린다. */
+    var SB = [['sera', '수문장 세라'], ['sora', '타워 커맨더 소라'], ['mina', '드론라이더 미나'], ['yuri', '파수꾼 유리'], ['marina', '해룡 여왕 마리나'], ['chae', '대나무 수호자 채'], ['haneul', '궁수 하늘'], ['arin', '뱃사공 아린'], ['rin', '한옥 검희 린'], ['seol', '석가탑 수호녀 설'], ['yuna', '와이번 유나'], ['daon', '저격수 다온'], ['bora', '서퍼 보라'], ['iseul', '잠수부 이슬'], ['luna', '밤바다 여왕 루나'], ['gaon', '사냥꾼 가온'], ['siwon', '검객 시원'], ['narae', '무희 나래'], ['yeonhwa', '무녀 연화'], ['dohui', '수호신 도희']];
+    function sbName(n, x) { return (n < 10 ? '0' : '') + n + '. ' + x[1]; }
+    function sbKey(n, dmg) { return 'boss_' + (n < 10 ? '0' : '') + n + (dmg ? '_dmg' : '_normal'); }
     var out = {};
     out.matgo = {
       name: '한판 맞고',
@@ -152,6 +157,13 @@
     out['block-duel'] = {
       name: '블록 듀얼',
       cats: [{ id: 'block', name: '블록 7종', slots: ['I', 'O', 'T', 'S', 'Z', 'J', 'L'].map(function (k) { return { id: 'block:' + k, name: k + ' 블록' }; }) }]
+    };
+    out.strike1945 = {
+      name: '한판 1945',
+      cats: [
+        { id: 'boss', name: '보스 20종 · 정상', slots: SB.map(function (x, i) { return { id: 'boss:' + x[0], name: sbName(i + 1, x), key: sbKey(i + 1, false), src: 'boss2/' + x[0] + '.webp' }; }) },
+        { id: 'dmg', name: '보스 20종 · 파괴 후', slots: SB.map(function (x, i) { return { id: 'dmg:' + x[0], name: sbName(i + 1, x) + ' (파괴)', key: sbKey(i + 1, true), src: 'boss2/' + x[0] + '_dmg.webp' }; }) }
+      ]
     };
     return out;
   })();
@@ -1671,9 +1683,195 @@
         + '</div>'
         : '<div class="paNote">이미지 변경 권한으로는 <b>이 기기(나에게)</b> 그림만 바꿀 수 있습니다.</div>')
       + '<div class="paRow"><button class="paReset" type="button" id="paImgClear">이 그림 초기화 (기본으로)</button></div>'
+      + aiGenHtml(g, panelSlot)
       + '<div class="paLbl">보관된 그림 — ' + esc(slotName) + '</div>'
       + '<div class="paGrid">' + grid + '</div>'
       + '<div class="paNote">게임을 새로 열면 바로 보입니다. 켜 둔 게임 화면에는 저장과 동시에 다시 그리도록 알려 줍니다.</div>';
+  }
+
+  /* ── ✨ 무료 AI로 그림 생성 (피클 크레딧 0) ─────────────────────
+     슬롯에 쓸 그림을 무료 이미지 생성 서비스로 만든다. 브라우저가 직접 호출하므로
+     서버·API 키·크레딧이 들지 않는다.
+       · Pollinations.ai — 키 없이 바로. 빠르지만 짧은 시간에 여러 장이면 402/429 로 막힌다.
+       · AI Horde      — 익명 키 0000000000. 대기열이 있어 40~50초쯤 걸리지만 제한이 없다.
+       · 자동          — Pollinations 먼저, 막히면 AI Horde 로 넘어간다.
+     만든 그림은 사진 업로드와 똑같이 [적용 대상(나에게/모두에게)]·[공개 등급(일반용/성인용)]을 따른다. */
+  var aiGen = { engine: 'auto', busy: false, data: '', w: 0, h: 0 };
+  var AI_KO = [
+    ['운동복', 'sporty athletic tracksuit'], ['트레이닝복', 'tracksuit'], ['한복', 'elegant hanbok dress'],
+    ['비키니', 'bikini swimsuit'], ['수영복', 'swimsuit'], ['교복', 'school uniform'], ['드레스', 'evening dress'],
+    ['갑옷', 'fantasy armor'], ['정장', 'business suit'], ['코트', 'long coat'], ['원피스', 'one-piece dress'],
+    ['해변', 'sunny beach'], ['바다', 'ocean'], ['밤', 'night'], ['숲', 'forest'], ['성', 'castle'],
+    ['고양이', 'cat'], ['강아지', 'puppy'], ['벚꽃', 'cherry blossom'], ['노을', 'sunset glow'],
+    ['겨울', 'winter snow'], ['가을', 'autumn leaves'], ['우주', 'outer space'], ['도시', 'city skyline'],
+    ['미소녀', 'beautiful young woman'], ['여성', 'woman'], ['초상화', 'portrait'], ['전신', 'full body']
+  ];
+  /* 한글 주요 키워드를 영문 프롬프트로 보강한다 — 한국어만 넣어도 그림이 제대로 나오게. */
+  function aiPromptOf(text, slotName) {
+    var t = (text || '').trim(), add = [];
+    for (var i = 0; i < AI_KO.length; i++) {
+      if (t.indexOf(AI_KO[i][0]) >= 0) { add.push(AI_KO[i][1]); t = t.split(AI_KO[i][0]).join(' '); }
+    }
+    t = t.replace(/[\uAC00-\uD7A3]+/g, ' ').replace(/\s+/g, ' ').trim();
+    var parts = [];
+    if (t) parts.push(t);
+    if (add.length) parts.push(add.join(', '));
+    parts.push('high quality, detailed, soft studio lighting, no text, no watermark');
+    return parts.join(', ');
+  }
+  function aiEngineOf() {
+    var s = DOC.getElementById('paAiEngine');
+    return (s && s.value) || 'auto';
+  }
+  function aiStatus(msg, kind) {
+    var m = DOC.getElementById('paAiMsg');
+    if (m) { m.className = 'paMsg' + (kind ? ' ' + kind : ''); m.textContent = msg; }
+  }
+  function aiBusy(on) {
+    aiGen.busy = on;
+    var b = DOC.getElementById('paAiGo');
+    if (b) { b.disabled = on; b.textContent = on ? '⏳ 생성 중…' : '✨ 생성하기'; }
+  }
+  function blobToDataUrl(blob) {
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result || '')); };
+      fr.onerror = function () { rej(new Error('그림을 읽지 못했습니다')); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function aiPollinations(prompt) {
+    var seed = Math.floor(Math.random() * 1e9);
+    var u = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt) +
+      '?width=768&height=1024&nologo=true&seed=' + seed;
+    return fetch(u, { method: 'GET', mode: 'cors', cache: 'no-store' }).then(function (r) {
+      if (!r.ok) { var e = new Error('Pollinations ' + r.status); e.status = r.status; throw e; }
+      return r.blob();
+    }).then(blobToDataUrl);
+  }
+  function aiHordePoll(id, tries) {
+    tries = tries || 0;
+    if (tries > 60) return Promise.reject(new Error('AI Horde 시간 초과'));
+    return fetch('https://aihorde.net/api/v2/generate/check/' + id).then(function (r) { return r.json(); }).then(function (st) {
+      if (st && st.done) {
+        return fetch('https://aihorde.net/api/v2/generate/status/' + id).then(function (r) { return r.json(); }).then(function (s) {
+          var g = (s && s.generations && s.generations[0]) || null;
+          if (!g || !g.img) throw new Error('AI Horde 결과 없음');
+          return 'data:image/webp;base64,' + g.img;
+        });
+      }
+      var wait = st && st.wait_time ? Math.min(6000, Math.max(1500, st.wait_time * 120)) : 2500;
+      aiStatus('AI Horde 대기 중… (앞에 ' + ((st && st.queue_position) || 0) + '건)');
+      return new Promise(function (res) { setTimeout(res, wait); }).then(function () { return aiHordePoll(id, tries + 1); });
+    });
+  }
+  function aiHorde(prompt) {
+    var body = {
+      prompt: prompt + ' ### negative prompt: text, watermark, logo, low quality, blurry, deformed',
+      params: { width: 512, height: 768, steps: 26, n: 1, sampler_name: 'k_euler' },
+      nsfw: false, censor_nsfw: true, models: ['stable_diffusion']
+    };
+    return fetch('https://aihorde.net/api/v2/generate/async', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': '0000000000',
+        'Client-Agent': 'hanpan-portal-admin:1.0:portal'
+      },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.id) throw new Error((j && j.message) || 'AI Horde 요청 실패');
+      return aiHordePoll(j.id);
+    });
+  }
+  function aiShow(data) {
+    aiGen.data = data;
+    var box = DOC.getElementById('paAiPrevBox'), im = DOC.getElementById('paAiPrev');
+    if (im && data) im.src = data;
+    if (box) box.hidden = !data;
+    if (data) {
+      var probe = new Image();
+      probe.onload = function () { aiGen.w = probe.naturalWidth || 0; aiGen.h = probe.naturalHeight || 0; };
+      probe.src = data;
+    }
+  }
+  function aiRun(g) {
+    if (aiGen.busy) return;
+    var text = ((DOC.getElementById('paAiText') || {}).value || '').trim();
+    if (!text) { aiStatus('만들 그림을 먼저 적어 주세요 (예: 운동복 입은 미소녀)', 'bad'); return; }
+    var sl = imgSlot(g.id, panelSlot) || {};
+    var prompt = aiPromptOf(text, sl.name);
+    var engine = aiEngineOf();
+    aiBusy(true);
+    aiShow('');
+    var box = DOC.getElementById('paAiPrevBox');
+    if (box) box.hidden = true;
+    aiStatus('생성 중… (' + (engine === 'horde' ? 'AI Horde' : 'Pollinations') + ') — 보통 10~50초 걸립니다');
+    var run;
+    if (engine === 'horde') {
+      run = aiHorde(prompt);
+    } else if (engine === 'pollinations') {
+      run = aiPollinations(prompt);
+    } else {
+      run = aiPollinations(prompt).catch(function (e) {
+        aiStatus('Pollinations가 붙잡혔습니다(' + (e && e.status ? e.status : '오류') + ') — AI Horde로 넘어갑니다');
+        return aiHorde(prompt);
+      });
+    }
+    run.then(function (data) {
+      aiBusy(false);
+      aiShow(data);
+      aiStatus('생성 완료 — [이 슬롯에 적용]을 누르면 지금 고른 적용 대상·등급으로 저장됩니다', 'good');
+    }).catch(function (e) {
+      aiBusy(false);
+      aiStatus('생성 실패: ' + (e && e.message ? e.message : '알 수 없는 오류') + ' — 잠시 뒤 다시 시도해 주세요', 'bad');
+    });
+  }
+  function aiApply(g) {
+    if (!aiGen.data) { aiStatus('먼저 그림을 생성해 주세요', 'bad'); return; }
+    var where = (DOC.querySelector('#paImgWhere input:checked') || {}).value || 'device';
+    var grade = (DOC.querySelector('#paImgGrade input:checked') || {}).value || 'general';
+    var w = aiGen.w || 512, h = aiGen.h || 768;
+    aiStatus('적용 중…');
+    applyImgSlot(g.id, panelSlot, { data: aiGen.data, w: w, h: h, name: 'AI 그림' }, where, grade).then(function (r) {
+      var msg = (where === 'device' ? '나에게' : '모두에게') + ' AI 그림을 적용했습니다';
+      if (r && r.tooBig) msg = '그림이 커서 모두에게 올릴 수 없습니다 — [나에게]로 적용해 주세요';
+      renderPanel();
+      var m = DOC.getElementById('paImgMsg');
+      if (m) { m.className = 'paMsg ' + (r && r.tooBig ? 'bad' : 'good'); m.textContent = msg; }
+      var m2 = DOC.getElementById('paAiMsg');
+      if (m2) { m2.className = 'paMsg good'; m2.textContent = msg; }
+    }).catch(function () { aiStatus('적용하지 못했습니다', 'bad'); });
+  }
+  function aiGenHtml(g, slot) {
+    return '<div class="paLbl">✨ 무료 AI로 그림 생성</div>'
+      + '<div class="paRow"><input class="paInpX" id="paAiText" maxlength="160" autocomplete="off" '
+      + 'placeholder="예: 운동복 입은 미소녀 / 석양 해변 배경"></div>'
+      + '<div class="paRow"><select class="paSel" id="paAiEngine">'
+      + '<option value="auto">자동 (Pollinations → AI Horde)</option>'
+      + '<option value="pollinations">Pollinations (빠름 · 45초 쿨타임)</option>'
+      + '<option value="horde">AI Horde (무제한 · 약 40~50초)</option>'
+      + '</select></div>'
+      + '<div class="paRow"><button class="paGo" id="paAiGo" type="button">✨ 생성하기</button></div>'
+      + '<div class="paMsg" id="paAiMsg">피클 크레딧을 쓰지 않는 무료 생성입니다. 한글 키워드(운동복·한복·비키니·해변·밤·숲…)는 영어 프롬프트로 자동 보강합니다.</div>'
+      + '<div id="paAiPrevBox"' + (aiGen.data ? '' : ' hidden') + '>'
+      + '<img id="paAiPrev" alt=""' + (aiGen.data ? ' src="' + aiGen.data + '"' : '') + ' style="width:100%;border-radius:12px;margin-top:6px">'
+      + '<div class="paRow"><button class="paGo" id="paAiApply" type="button">이 슬롯에 적용</button></div>'
+      + '</div>';
+  }
+  function wireAiGen(g) {
+    var sel = DOC.getElementById('paAiEngine');
+    if (sel) {
+      sel.value = aiGen.engine;
+      sel.addEventListener('change', function () { aiGen.engine = sel.value; });
+    }
+    var go = DOC.getElementById('paAiGo');
+    if (go) {
+      if (aiGen.busy) { go.disabled = true; go.textContent = '⏳ 생성 중…'; }
+      go.addEventListener('click', function () { aiRun(g); });
+    }
+    var ap = DOC.getElementById('paAiApply');
+    if (ap) ap.addEventListener('click', function () { aiApply(g); });
   }
   function wireImgPanel(g) {
     var w = DOC.getElementById('paPanel');
@@ -1762,6 +1960,7 @@
         if (m) { m.className = 'paMsg good'; m.textContent = (src === 'device' ? '나에게' : '모두에게') + ' 이 그림으로 적용했습니다'; }
       });
     });
+    wireAiGen(g);
   }
   function nickPanelHtml() {
     var list = permList();
@@ -2026,6 +2225,8 @@
     imgItems: imgItems,
     onImg: onImg,
     applyImgSlot: applyImgSlot,
+    aiPrompt: function (text, slotName) { return aiPromptOf(text, slotName); },
+    aiState: function () { return { engine: aiGen.engine, busy: aiGen.busy, has: !!aiGen.data, w: aiGen.w, h: aiGen.h }; },
     clearImgSlot: clearImgSlot,
     delImgItem: delImgItem,
     applyImages: applyGameImg,

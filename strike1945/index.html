@@ -4081,6 +4081,9 @@
 
   /* ══════════ 보스창(도감) ══════════ */
   UI.bossSrc = function (charId, dmg) {
+    var o = (root.Render && root.Render.bossOverride) || {};
+    var ov = dmg ? o['dmg:' + charId] : o['boss:' + charId];
+    if (ov) return ov;
     var k = 'boss2/' + charId + (dmg ? '_dmg' : '') + '.webp';
     var A = root.STRIKE_ASSETS;
     return (A && A[k]) || ((UI.assetBase || '') + k);
@@ -4350,7 +4353,16 @@
      · 부위 단계: 지금 노리는 부위만 focus 사각형으로 오려 렌즈에 크게 보여 준다.
      · 전신 공개: 4부위를 모두 부순 뒤 파괴 그림을 렌즈 가득 드러낸다. */
   var bossImgs = {};
+  /* 포털 관리자(석호)가 바꾼 그림 — 'boss:<id>' 정상 / 'dmg:<id>' 파괴 후.
+     비어 있으면 게임에 든 기본 그림(boss2/*.webp)을 쓴다. */
+  R.bossOverride = {};
+  function bossOverrideUrl(id, dmg) {
+    var o = R.bossOverride || {};
+    return (dmg ? o['dmg:' + id] : o['boss:' + id]) || '';
+  }
   function bossAsset(id, dmg) {
+    var ov = bossOverrideUrl(id, dmg);
+    if (ov) return ov;
     var key = 'boss2/' + id + (dmg ? '_dmg' : '') + '.webp';
     var A = root.STRIKE_ASSETS;
     return (A && A[key]) || ((R.assetBase || '') + key);
@@ -4374,10 +4386,32 @@
     var ids = (S.BOSS_CHAR_IDS || []);
     for (var i = 0; i < ids.length; i++) R.preloadBoss(ids[i]);
   };
+  /* window.PA_APPLY_IMG(map) 의 보스 슬롯만 골라 반영한다.
+     주소가 바뀐 보스는 캐시를 버리고 새 그림을 받아, 진행 중인 보스전·보스창에도 바로 적용된다. */
+  R.applyBossImages = function (map) {
+    map = map || {};
+    var next = {}, k;
+    for (k in map) {
+      if (!map[k]) continue;
+      if (k.indexOf('boss:') === 0 || k.indexOf('dmg:') === 0) next[k] = map[k];
+    }
+    var prev = R.bossOverride || {}, changed = {};
+    for (k in next) if (next[k] !== prev[k]) changed[k.slice(k.indexOf(':') + 1)] = 1;
+    for (k in prev) if (prev[k] && !next[k]) changed[k.slice(k.indexOf(':') + 1)] = 1;
+    R.bossOverride = next;
+    for (var id in changed) {
+      if (!id) continue;
+      delete bossImgs[id];
+      R.preloadBoss(id);
+    }
+    return changed;
+  };
   R.bossReady = function (charId) {
     var r = bossImgs[charId];
     return !!(r && r.b);
   };
+  /* 지금 이 보스에 실제로 쓰이는 그림 주소(관리자 그림 포함) — 시험·점검용 */
+  R.bossSource = function (charId, dmg) { return bossAsset(charId, !!dmg); };
 
   function imgFor(rec, mode) {
     if (!rec) return null;
@@ -6473,6 +6507,17 @@
       if (App.room) { try { App.room.close(); } catch (e) {} }
     });
   }
+
+  /* ═════════════ 포털 관리자(석호) 이미지 변경 ═════════════
+     관리자 페이지에서 한판 1945 를 고르면 보스 20종의 정상/파괴 후 그림을
+     'boss:<보스 id>' · 'dmg:<보스 id>' 슬롯으로 넘겨 준다 — 그대로 보스전과 보스창에 적용한다. */
+  root.PA_APPLY_IMG = function (map) {
+    try { R.applyBossImages(map); } catch (e) {}
+    try {
+      if (UI.paintGallery) UI.paintGallery();
+      R.preloadAllBosses();
+    } catch (e) {}
+  };
 
   /* ═════════════ 시작 ═════════════ */
   function boot() {

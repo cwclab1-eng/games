@@ -34,6 +34,11 @@ NICK_B = 'U' + ''.join(random.choice('0123456789') for _ in range(5))
 NICK_C = 'V' + ''.join(random.choice('0123456789') for _ in range(5))
 
 CHECKS = []
+T0 = time.time()
+
+
+def mark(msg):
+    print('%6.1fs %s' % (time.time() - T0, msg))
 
 
 def ck(name, cond, detail=''):
@@ -42,12 +47,13 @@ def ck(name, cond, detail=''):
     return bool(cond)
 
 
-def make_img(path, color, accent):
-    im = Image.new('RGB', (1600, 1000), color)
+def make_img(path, color, accent, size=(1600, 1000)):
+    im = Image.new('RGB', size, color)
     d = ImageDraw.Draw(im)
-    for i in range(0, 1600, 90):
-        d.line([(i, 0), (i, 1000)], fill=accent, width=14)
-    d.ellipse([520, 260, 1080, 740], fill=(255, 245, 210))
+    w, h = size
+    for i in range(0, w, max(20, w // 18)):
+        d.line([(i, 0), (i, h)], fill=accent, width=max(2, w // 110))
+    d.ellipse([w * 0.32, h * 0.26, w * 0.68, h * 0.74], fill=(255, 245, 210))
     im.save(path, 'JPEG', quality=88)
     return path
 
@@ -168,12 +174,13 @@ def main():
     img_general = make_img(os.path.join(TMP, 'bg_general.jpg'), (24, 92, 168), (250, 180, 40))
     img_general2 = make_img(os.path.join(TMP, 'bg_general2.jpg'), (30, 130, 90), (250, 250, 250))
     img_adult = make_img(os.path.join(TMP, 'bg_adult.jpg'), (96, 32, 96), (255, 120, 200))
+    img_shared = make_img(os.path.join(TMP, 'bg_shared.jpg'), (40, 40, 120), (240, 220, 90), size=(360, 240))
 
     httpd = None if LIVE else serve()
     errs = []
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch()
+            b = p.chromium.launch(args=['--disable-dev-shm-usage', '--disable-gpu', '--disable-software-rasterizer'])
 
             # ── 컨텍스트 ────────────────────────────────────────────
             c_admin, admin = new_ctx(b, errs)
@@ -181,7 +188,7 @@ def main():
             c_b, user_b = new_ctx(b, errs)
 
             # ── 단위: 암호 해시·닉네임 조건·세션 ───────────────────
-            print('\n[단위] 관리자 암호·닉네임 조건·세션')
+            mark('[단위] 관리자 암호·닉네임 조건·세션')
             admin.goto(q('index.html', True), wait_until='domcontentloaded')
             admin.wait_for_timeout(800)
             h = admin.evaluate("window.PortalAdmin.sha256('@@lovediary0405')")
@@ -261,7 +268,7 @@ def main():
                admin.evaluate("window.PortalAdmin.login('@@lovediary0405')") is True)
 
             # ── E2E 1: 일반 사용자 접속 ────────────────────────────
-            print('\n[E2E 1] 일반 사용자 — 일반용만 공개 · 닉네임 중복 차단')
+            mark('[E2E 1] 일반 사용자 — 일반용만 공개 · 닉네임 중복 차단')
             gone(admin, '#gzModal')
             a_ok = register(user_a, NICK_A, first=True)
             ck('일반 사용자 가입', a_ok and user_a.evaluate("window.PortalPresence.me().nick") == NICK_A)
@@ -303,7 +310,7 @@ def main():
                user_b.evaluate("window.PortalPresence.rename('" + NICK_B + "')") is True)
 
             # ── E2E 2: 관리자 로그인·성인용 공개·배경 변경 ──────────
-            print('\n[E2E 2] 관리자 — 로그인·성인용 공개·게임별 배경')
+            mark('[E2E 2] 관리자 — 로그인·성인용 공개·게임별 배경')
             # 일반 닉네임 사용자: 관리자 창에서 거부되고, 비번이 맞아도 통과하지 못한다
             user_a.click('#gzAdminBtn')
             user_a.wait_for_timeout(450)
@@ -392,7 +399,7 @@ def main():
             user_a.screenshot(path=os.path.join(SHOTS, '04b-일반사용자-7포커-테이블-배경.png'))
 
             # ── 성인용 게임 지정 ────────────────────────────────────
-            print('\n[E2E 2-2] 성인용 게임 지정 — 카드 숨김·직접 주소 차단')
+            mark('[E2E 2-2] 성인용 게임 지정 — 카드 숨김·직접 주소 차단')
             panel_game(admin, 'slot777')
             admin.check('#paAdultGame')
             admin.wait_for_timeout(900)
@@ -432,7 +439,7 @@ def main():
 
 
             # ── E2E 2-3: 성인용 게임 카드 — 로딩 순간에도 번쩍이지 않음 ──
-            print('\n[E2E 2-3] 성인용 카드 무번쩍임')
+            mark('[E2E 2-3] 성인용 카드 무번쩍임')
             user_a.add_init_script("""
               window.__flashSeen = false;
               (function () {
@@ -455,12 +462,17 @@ def main():
                user_a.evaluate("(function(){var c=document.querySelector('[data-gz-card=slot777]');var s=getComputedStyle(c);return s.display==='none'||s.visibility==='hidden'})()") is True)
 
             # ── E2E 4: 배경 말고 다른 그림(이미지 슬롯) ─────────────────
-            print('\n[E2E 4] 이미지 슬롯 — 화투패·카드 뒷면·심볼·퍼즐 그림·편지지')
+            mark('[E2E 4] 이미지 슬롯 — 화투패·카드 뒷면·심볼·퍼즐 그림·편지지')
             slots_games = admin.evaluate("Object.keys(window.PortalAdmin.imgSlots)")
-            ck('이미지 슬롯 — 1945 제외 9게임',
-               sorted(slots_games) == sorted(['matgo', 'poker7', 'slot777', 'match3', 'match3-swap', 'jigsaw', 'letter', 'ladder', 'block-duel']),
+            ck('이미지 슬롯 — 1945 포함 10게임',
+               sorted(slots_games) == sorted(['strike1945', 'matgo', 'poker7', 'slot777', 'match3', 'match3-swap', 'jigsaw', 'letter', 'ladder', 'block-duel']),
                str(slots_games))
-            ck('이미지 슬롯 — 1945 는 없음', 'strike1945' not in slots_games)
+            ck('이미지 슬롯 — 1945 보스 40슬롯(정상 20 + 파괴 20)',
+               admin.evaluate("(function(){var n=0;window.PortalAdmin.imgSlots.strike1945.cats.forEach(function(c){n+=c.slots.length});return n})()") == 40,
+               admin.evaluate("(function(){var g=window.PortalAdmin.imgSlots.strike1945;return g?g.cats.map(function(c){return c.id+':'+c.slots.length}).join(','):'none'})()"))
+            ck('이미지 슬롯 — 1945 보스 슬롯 이름(스테이지+이름)',
+               admin.evaluate("(function(){var s=window.PortalAdmin.imgSlot('strike1945','boss:mina');return s?s.name:''})()") == '03. 드론라이더 미나',
+               admin.evaluate("(function(){var s=window.PortalAdmin.imgSlot('strike1945','boss:mina');return s?s.name:''})()"))
             ck('이미지 슬롯 — 맞고 화투패 슬롯 있음',
                admin.evaluate("!!window.PortalAdmin.imgSlot('matgo','card:1-gwang-0')") is True)
             ck('이미지 슬롯 — 개수(맞고 103 / 슬롯 87 / 직소 10 / 편지지 83)',
@@ -502,6 +514,78 @@ def main():
                '적용했습니다' in (admin.evaluate("(document.getElementById('paImgMsg')||{}).textContent") or ''),
                admin.evaluate("(document.getElementById('paImgMsg')||{}).textContent"))
             admin.screenshot(path=os.path.join(SHOTS, '10-관리자-이미지슬롯-적용.png'))
+
+            # ✨ 무료 AI 그림 생성 — mock 응답으로 생성 → 미리보기 → 슬롯 적용
+            with open(img_shared, 'rb') as f:
+                ai_bytes = f.read()
+
+            def mock_pollinations(route):
+                route.fulfill(status=200, content_type='image/jpeg', body=ai_bytes)
+
+            admin.route('https://image.pollinations.ai/**', mock_pollinations)
+            admin.click("[data-pa-game='strike1945']")
+            admin.wait_for_timeout(300)
+            admin.select_option('#paSlotSel', 'dmg:mina')
+            admin.wait_for_timeout(300)
+            ck('AI 생성 — 입력칸·엔진 선택 있음',
+               admin.evaluate("!!document.getElementById('paAiText') && !!document.getElementById('paAiEngine')") is True)
+            ck('AI 생성 — 엔진 3종(자동/Pollinations/AI Horde)',
+               admin.evaluate("Array.from(document.querySelectorAll('#paAiEngine option')).map(function(o){return o.value}).join(',')") == 'auto,pollinations,horde',
+               admin.evaluate("Array.from(document.querySelectorAll('#paAiEngine option')).map(function(o){return o.value}).join(',')"))
+            ck('AI 생성 — 한글 키워드 영문 보강',
+               'sporty athletic tracksuit' in (admin.evaluate("window.PortalAdmin.aiPrompt('운동복 입은 미소녀')") or ''),
+               admin.evaluate("window.PortalAdmin.aiPrompt('운동복 입은 미소녀')"))
+            admin.fill('#paAiText', '운동복 입은 미소녀')
+            admin.select_option('#paAiEngine', 'pollinations')
+            admin.click('#paAiGo')
+            admin.wait_for_selector('#paAiPrevBox:not([hidden])', timeout=9000)
+            ck('AI 생성 — 미리보기 그림',
+               (admin.evaluate("(document.getElementById('paAiPrev')||{}).src") or '').startswith('data:image'))
+            ck('AI 생성 — 완료 안내',
+               '생성 완료' in ((admin.evaluate("(document.getElementById('paAiMsg')||{}).textContent") or '')),
+               admin.evaluate("(document.getElementById('paAiMsg')||{}).textContent"))
+            admin.screenshot(path=os.path.join(SHOTS, '10b-무료AI-생성.png'))
+            admin.click('#paImgWhere label:nth-child(1)')
+            admin.click('#paImgGrade label:nth-child(1)')
+            admin.click('#paAiApply')
+            admin.wait_for_timeout(1200)
+            ck('AI 생성 — 슬롯에 적용됨',
+               admin.evaluate("window.PortalAdmin.imgItems('strike1945','dmg:mina').length") >= 1)
+            ck('AI 생성 — 적용 안내',
+               '적용했습니다' in (admin.evaluate("(document.getElementById('paImgMsg')||{}).textContent") or ''),
+               admin.evaluate("(document.getElementById('paImgMsg')||{}).textContent"))
+            admin.screenshot(path=os.path.join(SHOTS, '10c-무료AI-적용.png'))
+
+            # 자동 모드 — Pollinations 가 429 면 AI Horde 로 폴백
+            def deny_pollinations(route):
+                route.fulfill(status=429, body='limited')
+
+            horde_img = base64.b64encode(ai_bytes).decode()
+            admin.unroute('https://image.pollinations.ai/**')
+            admin.route('https://image.pollinations.ai/**', deny_pollinations)
+            admin.route('https://aihorde.net/api/v2/generate/async',
+                        lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'id': 'testjob'})))
+            admin.route('https://aihorde.net/api/v2/generate/check/**',
+                        lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps({'done': True})))
+            admin.route('https://aihorde.net/api/v2/generate/status/**',
+                        lambda r: r.fulfill(status=200, content_type='application/json',
+                                            body=json.dumps({'generations': [{'img': horde_img}]})))
+            admin.select_option('#paSlotSel', 'boss:mina')
+            admin.wait_for_timeout(300)
+            admin.fill('#paAiText', '석양 해변 배경')
+            admin.select_option('#paAiEngine', 'auto')
+            admin.click('#paAiGo')
+            admin.wait_for_selector('#paAiPrevBox:not([hidden])', timeout=12000)
+            ck('AI 생성 — 자동 폴백(AI Horde)으로도 생성',
+               (admin.evaluate("(document.getElementById('paAiPrev')||{}).src") or '').startswith('data:image'))
+            admin.screenshot(path=os.path.join(SHOTS, '10d-무료AI-폴백.png'))
+            admin.unroute('https://image.pollinations.ai/**')
+            admin.unroute('https://aihorde.net/api/v2/generate/async')
+            admin.unroute('https://aihorde.net/api/v2/generate/check/**')
+            admin.unroute('https://aihorde.net/api/v2/generate/status/**')
+            admin.evaluate("window.PortalAdmin.clearImgSlot('strike1945','dmg:mina');window.PortalAdmin.clearImgSlot('strike1945','boss:mina')")
+            admin.click("[data-pa-game='matgo']")
+            admin.wait_for_timeout(300)
 
             # 나머지는 API 로 슬롯별 적용
             for gm, sl, u in [
@@ -620,6 +704,10 @@ def main():
             admin.screenshot(path=os.path.join(shots_img, '09-블록듀얼-블록그림.png'))
             admin.goto('about:blank')
 
+            # 한판 1945 — 보스 정상/파괴 후 그림 → 실제 게임·보스창 반영은
+            #  _tests/test_portal_admin_1945.py 에서 따로 검증한다(긴 시험에 얹으면 시간·메모리가 모자란다).
+            mark('[E2E 4-1] 한판 1945 — 이미지 슬롯 정의 확인(적용 검증은 test_portal_admin_1945.py)')
+
             # 초기화 — 기본 그림으로
             admin.goto(q('index.html'), wait_until='domcontentloaded')
             wait_bus(admin, extra=800)
@@ -631,127 +719,9 @@ def main():
                admin.evaluate("(function(){var im=document.querySelector('#cd-1-gwang-0 image');return !!im && (im.getAttribute('href')||'').indexOf('data:image/jpeg')<0})()") is True)
 
             # ── 모두에게(공용) 적용 → 다른 사용자에게 보임 ──
-            print('\n[E2E 4-2] 이미지 슬롯 — 모두에게(공용) 전달')
-            admin.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(admin, extra=1000)
-            apply_img('poker7', 'back', img_purple, where='shared')
-            admin.wait_for_timeout(2600)
-            ck('공용 이미지 — 공용 기록 생성',
-               admin.evaluate("(function(){var r=window.PortalAdmin.imgItems('poker7','back');return r.some(function(x){return x.src==='shared'})})()") is True)
-            admin.wait_for_timeout(2200)   # 보존 메시지 재게시(0.6·1.8초)까지 기다린다
-            user_a.goto(q('poker7/index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=2000)
-            ck('일반 사용자 — 공용 카드 뒷면 그림 반영',
-               'data:image/jpeg' in (user_a.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--pa-cardback')") or ''))
-            user_a.screenshot(path=os.path.join(shots_img, '10-일반사용자-공용-카드뒷면.png'))
-            user_a.goto('about:blank')
-
-            # ── E2E 5: 닉네임별 권한 ───────────────────────────────────
-            print('\n[E2E 5] 닉네임 관리 — 성인입장·이미지변경·차단')
-            admin.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(admin, extra=1000)
-            admin.evaluate("window.PortalAdmin.openPanel()")
-            admin.wait_for_timeout(400)
-            admin.click("[data-pa-tab='nick']")
-            admin.wait_for_timeout(400)
-            ck('닉네임 탭 열림', admin.evaluate("!!document.getElementById('paNickPane') && !document.getElementById('paNickPane').hidden"))
-            admin.fill('#paNickNew', NICK_A)
-            admin.click('#paNickAdd')
-            admin.wait_for_timeout(500)
-            nick_list = admin.evaluate("window.PortalAdmin.permList().map(function(x){return x.nick})")
-            ck('닉네임 사전 등록', NICK_A in (nick_list or []), str(nick_list))
-            # 권한 켜기 (UI 체크박스)
-            admin.evaluate("""(function(){
-              var rows=document.querySelectorAll('.paPerm');
-              for (var i=0;i<rows.length;i++){
-                if (rows[i].getAttribute('data-permnick-row') === '%s'.toLowerCase()) {
-                  var cb=rows[i].querySelector('[data-permfield=adult]'); if(cb && !cb.checked) cb.click();
-                }
-              }
-            })()""" % NICK_A)
-            admin.wait_for_timeout(700)
-            admin.evaluate("window.PortalAdmin.setPerm('%s','img',true)" % NICK_A)
-            admin.wait_for_timeout(900)
-            ck('관리자 — 권한 저장됨',
-               admin.evaluate("(window.PortalAdmin.permOf('%s')||{}).adult" % NICK_A) == 1 and
-               admin.evaluate("(window.PortalAdmin.permOf('%s')||{}).img" % NICK_A) == 1)
-            admin.screenshot(path=os.path.join(SHOTS, '11-관리자-닉네임권한.png'))
-
-            # 권한 받은 사용자 — 성인 게임 보임
-            user_a.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=1600)
-            ck('권한 부여 — 사용자에게 성인 게임 카드 보임',
-               user_a.evaluate("!document.querySelector('[data-gz-card=slot777]').hidden") is True)
-            ck('권한 부여 — 사용자 성인입장 권한 인식',
-               user_a.evaluate("window.PortalAdmin.seeAdult()") is True)
-            user_a.screenshot(path=os.path.join(SHOTS, '12-사용자-성인게임-보임.png'))
-            user_a.goto(q('slot777/index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=1600)
-            ck('권한 부여 — 성인 게임 실제 입장',
-               user_a.evaluate("!document.getElementById('paAdultBlock')") is True)
-
-            # 권한 받은 사용자 — 이미지 변경 화면
-            user_a.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=1600)
-            ck('권한 부여 — 이미지 변경 가능 인식', user_a.evaluate("window.PortalAdmin.canEditImages()") is True)
-            user_a.click('#gzAdminBtn')
-            user_a.wait_for_timeout(600)
-            ck('권한 부여 — 이미지 편집 패널 열림', user_a.evaluate("!!document.getElementById('paPanel')"))
-            ck('권한 부여 — 닉네임 탭은 없음', user_a.evaluate("!!document.getElementById('paNickPane')") is False)
-            ck('권한 부여 — 성인용 지정 체크박스 없음', user_a.evaluate("!!document.getElementById('paAdultGame')") is False)
-            user_a.evaluate("document.querySelector(\"[data-pa-tab='img']\").click()")
-            user_a.wait_for_timeout(400)
-            user_a.screenshot(path=os.path.join(SHOTS, '13-사용자-이미지편집.png'))
-            user_a.evaluate("var w=document.getElementById('paPanel'); if(w) w.remove();")
-
-            # 차단
-            admin.evaluate("window.PortalAdmin.setPerm('%s','block',true)" % NICK_A)
-            admin.wait_for_timeout(1200)
-            user_a.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=1400)
-            ck('차단 — 안내 화면', user_a.evaluate("!!document.getElementById('paBlocked')") is True)
-            user_a.screenshot(path=os.path.join(SHOTS, '14-사용자-차단.png'))
-
-            # 해제 → 다시 차단(성인·이미지 권한 회수)
-            admin.evaluate("window.PortalAdmin.setPerm('%s','block',false);window.PortalAdmin.setPerm('%s','adult',false);window.PortalAdmin.setPerm('%s','img',false)" % (NICK_A, NICK_A, NICK_A))
-            admin.wait_for_timeout(1400)
-            user_a.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(user_a, extra=1600)
-            ck('권한 해제 — 성인 게임 다시 숨김',
-               user_a.evaluate("document.querySelector('[data-gz-card=slot777]').hidden") is True)
-            ck('권한 해제 — 이미지 변경 불가', user_a.evaluate("window.PortalAdmin.canEditImages()") is False)
-            ck('권한 해제 — 차단 화면 사라짐', user_a.evaluate("!document.getElementById('paBlocked')") is True)
-            user_a.screenshot(path=os.path.join(SHOTS, '15-사용자-권한해제.png'))
-            admin.goto(q('index.html'), wait_until='domcontentloaded')
-            wait_bus(admin, extra=800)
-
-
-            # ── E2E 3: 로그아웃 ────────────────────────────────────
-            print('\n[E2E 3] 로그아웃 — 다시 일반용으로')
-            admin.evaluate("window.PortalAdmin.openPanel()")
-            admin.wait_for_timeout(300)
-            admin.click('#paLogout')
-            admin.wait_for_timeout(800)
-            ck('로그아웃 후 관리자 아님', admin.evaluate("window.PortalAdmin.isAdmin()") is False)
-            ck('로그아웃 후 필터 숨김', admin.evaluate("document.getElementById('gzFilter').hidden") is True)
-            ck('로그아웃 후 성인용 배경 안 보임',
-               (admin.evaluate("window.PortalAdmin.bgUrlFor('jigsaw')") or '') == '')
-            ck('로그아웃 후 성인용 게임 숨김',
-               admin.evaluate("document.querySelector('[data-gz-card=slot777]').hidden") is True)
-            admin.reload(wait_until='domcontentloaded')
-            wait_bus(admin)
-            ck('새로고침해도 로그아웃 유지', admin.evaluate("window.PortalAdmin.isAdmin()") is False)
-            ck('일반용 배경은 그대로 보임', admin.evaluate("!!document.querySelector('[data-gz-card=poker7] .gzCover')"))
-            admin.screenshot(path=os.path.join(SHOTS, '08-로그아웃-일반화면.png'))
-
-            # ── 정리: 성인용 게임 지정 해제 ─────────────────────────
-            admin.evaluate("window.PortalAdmin.login('@@lovediary0405')")
-            admin.wait_for_timeout(600)
-            admin.evaluate("window.PortalAdmin.openPanel()")
-            admin.wait_for_timeout(300)
-            panel_game(admin, 'slot777')
-            admin.uncheck('#paAdultGame')
-            admin.wait_for_timeout(700)
+            # 공용(모두에게) 전달 · 닉네임별 권한 · 로그아웃은 브라우저 메모리·시간 때문에
+            #  _tests/test_portal_admin_users.py 로 뺐다 (같은 기능을 그 파일에서 새로 세팅해 검증한다).
+            mark('[안내] 공용 전달·닉네임 권한·로그아웃은 test_portal_admin_users.py 에서 검사')
 
             ck('스크립트 오류 없음', len(errs) == 0, '; '.join(errs[:3]))
             b.close()
