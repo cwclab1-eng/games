@@ -725,7 +725,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="b0873697";
+const MF_VERSION="6c55e17a";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -7366,6 +7366,10 @@ const MF_VERSION="b0873697";
     }
     const codeEl = $('ol-code');
     if (codeEl) codeEl.textContent = st.code || '----';
+    const inEl = $('ol-codein');
+    if (inEl) inEl.style.display = (st.phase && st.phase !== 'idle' && st.connected) ? 'none' : '';
+    const joinBtn = $('ol-join');
+    if (joinBtn) joinBtn.style.display = (st.phase && st.phase !== 'idle' && st.connected) ? 'none' : '';
     const stat = $('ol-status');
     if (stat) {
       stat.innerHTML = (MF.online.note ? MF.online.note + '<br>' : '') +
