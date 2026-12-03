@@ -451,7 +451,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="0f626a3f";
+const MF_VERSION="e04c549c";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (2단계) ===== */
 (function () {
@@ -2310,7 +2310,7 @@ const MF_VERSION="0f626a3f";
 
   /* 정상 아트와 파괴 아트가 실제로 달라지는 자리 — 20×30 격자 비교.
      (두 그림은 같은 자세·같은 구도라 세로를 맞추고 가운데 정렬하면 겹친다)
-     격자값이 큰 곳 = 찢긴 갑옷·드러난 살. 그 자리에서 경계가 시작되고, 그 자리에만 천 끝을 그린다. */
+     격자값이 큰 곳 = 찢긴 갑옷·드러난 살. 의상을 걷어 내는 경계가 그 자리에서 시작된다. */
   function dmgInfo(f, part) {
     const key = f.charId + '|' + part;
     if (infoCache[key]) return infoCache[key];
@@ -2318,10 +2318,10 @@ const MF_VERSION="0f626a3f";
     const mid = { x: 0.5, y: (band[0] + band[1]) / 2 };
     const base = MF.art.get(f.data.art.idle);
     const dmg = MF.art.get(f.data.gallery[part]);
-    if (!(base && dmg && base.naturalWidth && dmg.naturalWidth)) return { seed: mid, grid: null, GW: 0, GH: 0, hot: 12 };
+    if (!(base && dmg && base.naturalWidth && dmg.naturalWidth)) return { seed: mid };
 
     const GW = 20, GH = 30;
-    let grid = null, seed = mid;
+    let seed = mid;
     try {
       const cv = document.createElement('canvas');
       cv.width = GW; cv.height = GH;
@@ -2342,7 +2342,7 @@ const MF_VERSION="0f626a3f";
         }
       }
       /* 3×3 평균 — 한두 픽셀 어긋난 자잘한 차이는 눅이고 큰 변화만 남긴다 */
-      grid = new Float32Array(GW * GH);
+      const grid = new Float32Array(GW * GH);
       for (let y = 0; y < GH; y++) {
         for (let x = 0; x < GW; x++) {
           let s = 0, n = 0;
@@ -2365,11 +2365,10 @@ const MF_VERSION="0f626a3f";
         }
       }
       if (bx >= 0 && best > 3) seed = { x: (bx + 0.5) / GW, y: (by + 0.5) / GH };
-    } catch (e) { grid = null; }
+    } catch (e) { /* 픽셀을 못 읽으면 밴드 가운데에서 시작한다 */ }
 
-    const info = { seed, grid, GW, GH, hot: 12 };
-    infoCache[key] = info;
-    return info;
+    infoCache[key] = { seed };
+    return infoCache[key];
   }
 
   /* 찢긴 경계의 들쭉날쭉함 — 캐릭터·부위마다 고정(프레임마다 흔들리지 않게) */
@@ -2428,7 +2427,6 @@ const MF_VERSION="0f626a3f";
   /* ================= 렌더 진입 ================= */
   MF.render = {
     reset() { R.parts.length = 0; R.floats.length = 0; },
-    debugLayer(part, kind) { const f = MF.game.match.p1; return partLayer(f, part, MF.art.get(poseKey(f)), kind); },
     init(canvas) {
       const ctx = canvas.getContext('2d');
       R.ctx = ctx;
@@ -2628,7 +2626,7 @@ const MF_VERSION="0f626a3f";
     ctx.drawImage(img, -w / 2, top, w, h * squashY);
 
     /* ---- 실시간 점진 파괴 레이어 ---- */
-    drawFighterDamage(ctx, f, img, w, h, h * squashY, top);
+    drawFighterDamage(ctx, f, img, w, h * squashY, top);
 
     /* 피격 백색 플래시 */
     if (f.hitFlash > 0) {
@@ -2655,7 +2653,7 @@ const MF_VERSION="0f626a3f";
   /* 부위 의상을 걷어 내고 파괴된 모습을 드러낸다.
      정상 아트 위에, 손상된 부위의 찢긴 경계 안쪽만 파괴 아트로 갈아 끼운다.
      그을림·불티·검게 탄 표현은 쓰지 않으므로 얼굴과 피부는 그대로 남는다. */
-  function drawFighterDamage(ctx, f, img, w, hf, hs, top) {
+  function drawFighterDamage(ctx, f, img, w, hs, top) {
     if (!f.dmgR) return;
     /* 파괴 아트는 정지 자세와 같은 그림이라, 정지 자세에서만 겹쳐 그린다 */
     if (poseKey(f) !== f.data.art.idle) return;
