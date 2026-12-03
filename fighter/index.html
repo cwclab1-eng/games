@@ -451,7 +451,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="1272d8e2";
+const MF_VERSION="0f626a3f";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (2단계) ===== */
 (function () {
@@ -2290,11 +2290,13 @@ const MF_VERSION="1272d8e2";
     shakeX: 0, shakeY: 0, lastEventT: {}, bg: { key: '', canvas: null }
   };
 
-  /* ================= 실시간 점진 파괴 ================= */
-  const patchCache = {};
-  const tintCache = {};
-  const maskCache = {};
-  let tintCount = 0, maskCount = 0;
+  /* ================= 실시간 점진 파괴 — 부위별 의상 삭제 ================= */
+  /* 1945 보스처럼, 손상된 부위의 정상 의상을 걷어 내고 그 자리에 파괴된 모습 아트를 드러낸다.
+     · 그을림·불티·새까맣게 탄 표현은 쓰지 않는다(얼굴·피부가 어두워지지 않는다).
+     · 부위마다 찢긴 경계가 밀려가며 파괴 아트가 드러나고, 올이 풀린 천 끝은
+       아트가 실제로 달라지는 자리에만 그려서 멀쩡한 갑옷 위에 선이 지나가지 않게 한다. */
+  const infoCache = {};
+  const tearCache = {};
 
   function hashSeed(str) {
     let h = 2166136261;
@@ -2306,127 +2308,121 @@ const MF_VERSION="1272d8e2";
     return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   }
 
-  /* 부위별 찢김 다각형 — 캐릭터·부위마다 고정(프레임마다 흔들리지 않게) */
-  function partPatches(charId, part) {
-    const key = charId + '|' + part;
-    if (patchCache[key]) return patchCache[key];
-    const rnd = lcg(hashSeed(key));
+  /* 정상 아트와 파괴 아트가 실제로 달라지는 자리 — 20×30 격자 비교.
+     (두 그림은 같은 자세·같은 구도라 세로를 맞추고 가운데 정렬하면 겹친다)
+     격자값이 큰 곳 = 찢긴 갑옷·드러난 살. 그 자리에서 경계가 시작되고, 그 자리에만 천 끝을 그린다. */
+  function dmgInfo(f, part) {
+    const key = f.charId + '|' + part;
+    if (infoCache[key]) return infoCache[key];
     const band = MF.PART_BAND[part] || [0.3, 0.6];
-    const n = T.DMG_TEARS || 10;
-    const arr = [];
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      const cx = (rnd() - 0.5) * 0.34;
-      const cy = band[0] + (band[1] - band[0]) * (0.06 + t * 0.88);
-      const rx = 0.055 + rnd() * 0.06;
-      const ry = (band[1] - band[0]) * (0.12 + rnd() * 0.13);
-      const pts = [];
-      const m = 11;
-      for (let k = 0; k < m; k++) {
-        const a2 = (k / m) * Math.PI * 2;
-        const rad = 0.70 + rnd() * 0.5;
-        pts.push([Math.cos(a2) * rad, Math.sin(a2) * rad]);
+    const mid = { x: 0.5, y: (band[0] + band[1]) / 2 };
+    const base = MF.art.get(f.data.art.idle);
+    const dmg = MF.art.get(f.data.gallery[part]);
+    if (!(base && dmg && base.naturalWidth && dmg.naturalWidth)) return { seed: mid, grid: null, GW: 0, GH: 0, hot: 12 };
+
+    const GW = 20, GH = 30;
+    let grid = null, seed = mid;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = GW; cv.height = GH;
+      const c2 = cv.getContext('2d', { willReadFrequently: true });
+      const grab = im => {
+        c2.clearRect(0, 0, GW, GH);
+        const iw = GH * (im.naturalWidth / im.naturalHeight);
+        c2.drawImage(im, (GW - iw) / 2, 0, iw, GH);
+        return c2.getImageData(0, 0, GW, GH).data;
+      };
+      const A = grab(base), B = grab(dmg);
+      const raw = new Float32Array(GW * GH);
+      for (let y = 0; y < GH; y++) {
+        for (let x = 0; x < GW; x++) {
+          const i = (y * GW + x) * 4;
+          if (A[i + 3] < 40 || B[i + 3] < 40) continue;
+          raw[y * GW + x] = (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2])) / 3;
+        }
       }
-      arr.push({ cx, cy, rx, ry, pts, t });
-    }
-    arr.sort((x, y) => x.t - y.t);
-    patchCache[key] = arr;
+      /* 3×3 평균 — 한두 픽셀 어긋난 자잘한 차이는 눅이고 큰 변화만 남긴다 */
+      grid = new Float32Array(GW * GH);
+      for (let y = 0; y < GH; y++) {
+        for (let x = 0; x < GW; x++) {
+          let s = 0, n = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const yy = y + dy, xx = x + dx;
+              if (yy < 0 || yy >= GH || xx < 0 || xx >= GW) continue;
+              s += raw[yy * GW + xx]; n++;
+            }
+          }
+          grid[y * GW + x] = s / Math.max(1, n);
+        }
+      }
+      const y0 = Math.max(0, Math.floor(band[0] * GH)), y1 = Math.min(GH, Math.ceil(band[1] * GH));
+      let best = 0, bx = -1, by = -1;
+      for (let y = y0; y < y1; y++) {
+        for (let x = 0; x < GW; x++) {
+          const v = grid[y * GW + x];
+          if (v > best) { best = v; bx = x; by = y; }
+        }
+      }
+      if (bx >= 0 && best > 3) seed = { x: (bx + 0.5) / GW, y: (by + 0.5) / GH };
+    } catch (e) { grid = null; }
+
+    const info = { seed, grid, GW, GH, hot: 12 };
+    infoCache[key] = info;
+    return info;
+  }
+
+  /* 찢긴 경계의 들쭉날쭉함 — 캐릭터·부위마다 고정(프레임마다 흔들리지 않게) */
+  function tearNoise(f, part) {
+    const key = f.charId + '|' + part;
+    if (tearCache[key]) return tearCache[key];
+    const N = 24, rnd = lcg(hashSeed(key + '|tear'));
+    const arr = [];
+    for (let i = 0; i < N; i++) arr.push(rnd());
+    tearCache[key] = arr;
     return arr;
   }
 
-  /* 그을림 레이어 — 스프라이트 실루엣만 어둡게 */
-  function scorchLayer(f, img) {
-    const key = f.charId + '|' + poseKey(f);
-    if (tintCache[key]) return tintCache[key];
-    const h0 = 180;
-    const w0 = Math.max(24, Math.round(h0 * img.width / img.height));
-    const cv = document.createElement('canvas');
-    cv.width = w0; cv.height = h0;
-    const x = cv.getContext('2d');
-    x.drawImage(img, 0, 0, w0, h0);
-    x.globalCompositeOperation = 'source-atop';
-    const g = x.createLinearGradient(0, 0, 0, h0);
-    g.addColorStop(0, 'rgba(46,26,16,.9)');
-    g.addColorStop(.5, 'rgba(26,13,8,.94)');
-    g.addColorStop(1, 'rgba(12,7,4,.97)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, w0, h0);
-    if (tintCount++ > 300) { Object.keys(tintCache).forEach(k => delete tintCache[k]); tintCount = 1; }
-    tintCache[key] = cv;
-    return cv;
+  /* 손상률 r 만큼 걷어 낸 영역 — 찢긴 자리에서 시작해 부위 밴드를 가로지르며 밀려간다 */
+  function revealShape(f, part, w, hs, top, r) {
+    const band = MF.PART_BAND[part] || [0.3, 0.6];
+    const info = dmgInfo(f, part);
+    const mid = (band[0] + band[1]) / 2;
+    const down = info.seed.y <= mid;                    /* 찢긴 자리가 위쪽이면 위에서 아래로 */
+    const bx0 = -w * 0.66, bx1 = w * 0.66;
+    const y0 = top + band[0] * hs, y1 = top + band[1] * hs;
+    const bh = y1 - y0;
+    const noise = tearNoise(f, part);
+    const amp = bh * (0.07 + 0.10 * (1 - Math.abs(r - 0.5) * 2));
+    const ph = (hashSeed(f.charId + '|' + part + '|ph') % 1000) / 1000 * Math.PI * 2;
+    const front = down ? y0 + bh * r : y1 - bh * r;
+    const N = 20;
+    const pts = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const n = noise[i % noise.length];
+      const x = bx0 + (bx1 - bx0) * Math.min(1, Math.max(0, u + (n - 0.5) * 0.045));
+      const wave = Math.sin(u * Math.PI * 2 * 2.3 + ph) * 0.5 + Math.sin(u * Math.PI * 2 * 5.7 + ph * 1.9) * 0.25;
+      const off = amp * (wave + (n - 0.5) * 0.5);
+      const py = front + (down ? off : -off);
+      pts.push([x, py]);
+    }
+    return { pts, bx0, bx1, y0, y1, front, down, r, bh };
   }
 
-  /* 부위 레이어 — 지금 자세의 실루엣으로 잘라 둔 캔버스
-     hole: 파인 그늘 / reveal: 파괴 아트 질감 / detail: 크랙·불티 */
-  function partLayer(f, part, img, kind) {
-    const key = kind + '|' + f.charId + '|' + poseKey(f) + '|' + part;
-    if (maskCache[key]) return maskCache[key];
-    const h0 = 300;
-    const w0 = Math.max(24, Math.round(h0 * img.width / img.height));
-    const cv = document.createElement('canvas');
-    cv.width = w0; cv.height = h0;
-    const x = cv.getContext('2d');
-    const band = MF.PART_BAND[part] || [0.3, 0.6];
-    if (kind === 'reveal') {
-      const dmgImg = MF.art.get(f.data.gallery[part]);
-      if (!dmgImg) return null;
-      x.drawImage(dmgImg, 0, 0, w0, h0);
-    } else if (kind === 'burnt') {
-      /* 완파된 부위 — 새까맣게 타 버린 자리 */
-      const g0 = x.createLinearGradient(0, band[0] * h0, 0, band[1] * h0);
-      g0.addColorStop(0, 'rgba(14,7,6,.97)');
-      g0.addColorStop(0.55, 'rgba(28,13,10,.95)');
-      g0.addColorStop(1, 'rgba(46,22,16,.92)');
-      x.fillStyle = g0;
-      x.fillRect(0, 0, w0, h0);
-    } else if (kind === 'hole') {
-      /* 파괴된 모습 아트를 깔고 어둡게 태운 뒤, 실루엣으로 자른다 */
-      const dmgImg = MF.art.get(f.data.gallery[part]);
-      if (dmgImg) x.drawImage(dmgImg, 0, 0, w0, h0);
-      x.globalCompositeOperation = 'source-atop';
-      const g1 = x.createLinearGradient(0, band[0] * h0, 0, band[1] * h0);
-      g1.addColorStop(0, 'rgba(30,14,10,.72)');
-      g1.addColorStop(0.5, 'rgba(46,22,16,.66)');
-      g1.addColorStop(1, 'rgba(70,38,28,.58)');
-      x.fillStyle = g1;
-      x.fillRect(0, 0, w0, h0);
-      x.globalCompositeOperation = 'source-over';
+  /* 걷어 낸 영역의 클립 경로 — 밴드와 찢긴 경계 사이 */
+  function revealPath(c, s, X, Y) {
+    c.beginPath();
+    const pts = s.pts;
+    if (s.down) {
+      c.moveTo(X(s.bx0), Y(s.y0));
+      c.lineTo(X(s.bx1), Y(s.y0));
     } else {
-      /* 크랙 */
-      const rnd = lcg(hashSeed(f.charId + part + 'crack'));
-      x.strokeStyle = 'rgba(10,5,4,.85)';
-      x.lineWidth = Math.max(1, w0 * 0.014);
-      for (let i = 0; i < 6; i++) {
-        let cx = (0.3 + rnd() * 0.4) * w0;
-        let cy = band[0] * h0 + rnd() * (band[1] - band[0]) * h0 * 0.6;
-        x.beginPath();
-        x.moveTo(cx, cy);
-        for (let j = 0; j < 4; j++) {
-          cy += (band[1] - band[0]) * h0 * (0.06 + rnd() * 0.09);
-          cx += (rnd() - 0.5) * w0 * 0.16;
-          x.lineTo(cx, cy);
-        }
-        x.stroke();
-      }
-      /* 불티 */
-      const rnd2 = lcg(hashSeed(f.charId + part + 'ember'));
-      for (let i = 0; i < 8; i++) {
-        const ex = w0 * (0.32 + rnd2() * 0.36);
-        const ey = band[0] * h0 + (band[1] - band[0]) * h0 * (0.06 + rnd2() * 0.88);
-        const rr2 = w0 * (0.012 + rnd2() * 0.016);
-        const g2 = x.createRadialGradient(ex, ey, 0, ex, ey, rr2 * 3.2);
-        g2.addColorStop(0, 'rgba(255,240,190,.95)');
-        g2.addColorStop(.38, 'rgba(255,150,60,.6)');
-        g2.addColorStop(1, 'rgba(255,90,30,0)');
-        x.fillStyle = g2;
-        x.beginPath(); x.arc(ex, ey, rr2 * 3.2, 0, Math.PI * 2); x.fill();
-      }
+      c.moveTo(X(s.bx0), Y(s.y1));
+      c.lineTo(X(s.bx1), Y(s.y1));
     }
-    x.globalCompositeOperation = 'destination-in';
-    x.drawImage(img, 0, 0, w0, h0);
-    if (maskCount++ > 400) { Object.keys(maskCache).forEach(k => delete maskCache[k]); maskCount = 1; }
-    maskCache[key] = cv;
-    return cv;
+    for (let i = pts.length - 1; i >= 0; i--) c.lineTo(X(pts[i][0]), Y(pts[i][1]));
+    c.closePath();
   }
 
   /* ================= 렌더 진입 ================= */
@@ -2632,7 +2628,7 @@ const MF_VERSION="1272d8e2";
     ctx.drawImage(img, -w / 2, top, w, h * squashY);
 
     /* ---- 실시간 점진 파괴 레이어 ---- */
-    drawFighterDamage(ctx, f, img, w, h * squashY, top);
+    drawFighterDamage(ctx, f, img, w, h, h * squashY, top);
 
     /* 피격 백색 플래시 */
     if (f.hitFlash > 0) {
@@ -2656,71 +2652,57 @@ const MF_VERSION="1272d8e2";
     }
   }
 
-  /* 부위 손상률에 따라 찢긴 구멍·그을림·크랙·불티를 실시간으로 얹는다 */
-  function drawFighterDamage(ctx, f, img, w, h, top) {
+  /* 부위 의상을 걷어 내고 파괴된 모습을 드러낸다.
+     정상 아트 위에, 손상된 부위의 찢긴 경계 안쪽만 파괴 아트로 갈아 끼운다.
+     그을림·불티·검게 탄 표현은 쓰지 않으므로 얼굴과 피부는 그대로 남는다. */
+  function drawFighterDamage(ctx, f, img, w, hf, hs, top) {
     if (!f.dmgR) return;
-    const any = MF.PART_ORDER.some(k => f.dmgR[k] > 0.015);
-    if (!any) return;
-    const frame = R.frame;
-
+    /* 파괴 아트는 정지 자세와 같은 그림이라, 정지 자세에서만 겹쳐 그린다 */
+    if (poseKey(f) !== f.data.art.idle) return;
+    const hx0 = -w / 2, hy0 = top, hw = w, hh = hs;
     MF.PART_ORDER.forEach(part => {
       const r = f.dmgR[part];
-      if (r <= 0.015) return;
-      const band = MF.PART_BAND[part] || [0.3, 0.6];
-      const by0 = top + band[0] * h, by1 = top + band[1] * h;
-      const patches = partPatches(f.charId, part);
-      const hole = partLayer(f, part, img, r >= 0.92 ? 'burnt' : 'hole');
-      const show = r * patches.length;
-
+      if (r <= 0.02) return;
+      const dmgImg = MF.art.get(f.data.gallery[part]);
+      if (!dmgImg) return;
+      const s = revealShape(f, part, w, hs, top, r);
+      const dw = hw * (dmgImg.width / dmgImg.height) / (img.width / img.height);
+      const X = x => x, Y = y => y;
       ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.beginPath();
-      ctx.rect(-w * 0.62, by0, w * 1.24, by1 - by0);
+      revealPath(ctx, s, X, Y);
       ctx.clip();
-
-      /* 1) 그을림 */
-      const sc = scorchLayer(f, img);
-      if (sc) {
-        ctx.globalAlpha = Math.min(0.34, 0.05 + r * 0.24);
-        ctx.drawImage(sc, -w / 2, top, w, h);
-        ctx.globalAlpha = 1;
-      }
-
-      /* 2) 찢긴 구멍 — 손상률이 오를수록 조각이 늘어난다 */
-      for (let i = 0; i < patches.length; i++) {
-        const k = show - i;
-        if (k <= 0) break;
-        const a = Math.min(1, k * 1.2);
-        const p = patches[i];
-        ctx.save();
-        ctx.beginPath();
-        for (let j = 0; j < p.pts.length; j++) {
-          const px = (p.cx + p.pts[j][0] * p.rx) * w;
-          const py = top + (p.cy + p.pts[j][1] * p.ry) * h;
-          if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.clip();
-        if (hole) {
-          ctx.globalAlpha = 0.96 * a;
-          ctx.drawImage(hole, -w / 2, top, w, h);
-        }
-        ctx.globalAlpha = 1;
-        ctx.restore();
-      }
-
-      /* 3) 크랙·불티 */
-      if (r > 0.16) {
-        const det = partLayer(f, part, img, 'detail');
-        if (det) {
-          const tw = 0.78 + 0.22 * Math.abs(Math.sin(frame * 0.07 + part.length));
-          ctx.globalAlpha = Math.min(0.95, (r - 0.08) * 1.4) * tw;
-          ctx.drawImage(det, -w / 2, top, w, h);
-          ctx.globalAlpha = 1;
-        }
-      }
+      ctx.drawImage(dmgImg, hx0 + (hw - dw) / 2, hy0, dw, hh);
       ctx.restore();
+      /* 손상률이 한 칸 오를 때마다 뜯긴 천 조각이 툭툭 떨어진다 */
+      const step = Math.min(10, Math.floor(r * 10));
+      if (!f._dmgStep) f._dmgStep = {};
+      const prev = f._dmgStep[part] || 0;
+      if (step > prev) {
+        f._dmgStep[part] = step;
+        tornClothFly(ctx, s, Math.min(3, step - prev + 1));
+      }
     });
+  }
+
+  /* 뜯긴 천 조각 — 찢긴 경계에서 몇 조각이 떨어져 나간다(불티 아님) */
+  function tornClothFly(ctx, s, n) {
+    if (!ctx.getTransform) return;
+    let m;
+    try { m = ctx.getTransform(); } catch (e) { return; }
+    const pts = s.pts;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[Math.floor(Math.random() * pts.length)];
+      const q = new DOMPoint(p0[0], p0[1]).matrixTransform(m);
+      const x = q.x / R.dpr, y = q.y / R.dpr;
+      R.parts.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 90 / 60, vy: (-0.6 - Math.random() * 1.2),
+        life: 24 + Math.random() * 16, max: 40,
+        r: 2 + Math.random() * 2, w: 4 + Math.random() * 4, hh: 2 + Math.random() * 2.5,
+        c: ['#f7f1e6', '#e6dbcb', '#d2c6b6'][i % 3],
+        g: 0.10, front: true, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 0.4
+      });
+    }
   }
 
   /* 공격 궤적 — 발차기·주먹의 손맛을 보이게 */
@@ -2851,9 +2833,18 @@ const MF_VERSION="1272d8e2";
         const z = MF.ZONE[e.zone] || MF.ZONE.mid;
         R.floats.push({ x, y: y + 16, txt: '가드 ' + z.label, life: 26, c: '#9fd0ff', size: 12, sub: true });
       } else if (e.type === 'destroy') {
+        /* 부위가 뜯겨 나간 순간 — 찢긴 천 조각이 흩날린다 */
         for (let i = 0; i < 18; i++) {
           const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 7;
-          R.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 26 + Math.random() * 20, max: 46, r: 2 + Math.random() * 4, c: ['#ffd166', '#ff8f6b', '#fff'][i % 3], g: .18, front: true, rot: Math.random() * 6 });
+          const cloth = i % 3 !== 0;
+          R.parts.push({
+            x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2.4,
+            life: 26 + Math.random() * 20, max: 46,
+            r: cloth ? 2.2 + Math.random() * 2.6 : 1.4 + Math.random() * 1.4,
+            w: cloth ? 4 + Math.random() * 5 : 0, hh: cloth ? 2 + Math.random() * 3 : 0,
+            c: cloth ? ['#f6efe4', '#e3d8c9', '#cfc4b6'][i % 3] : '#fff6de',
+            g: cloth ? .10 : .18, front: true, rot: Math.random() * 6, spin: (Math.random() - .5) * .35
+          });
         }
         R.floats.push({ x, y: y - 12, txt: MF.PART_LABEL[e.part] + ' 파괴', life: 40, c: '#ff9f6b', size: 14, sub: true });
         m.shake = Math.max(m.shake, 12);
@@ -2879,9 +2870,15 @@ const MF_VERSION="1272d8e2";
       ctx.save();
       ctx.globalAlpha = Math.min(1, p.life / 12);
       ctx.fillStyle = p.c;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.w) {
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot || 0) + (p.spin || 0) * (p.max - p.life));
+        ctx.fillRect(-p.w / 2, -p.hh / 2, p.w, p.hh);
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
     if (R.parts.length > 400) R.parts.splice(0, R.parts.length - 400);
@@ -3233,10 +3230,16 @@ const MF_VERSION="1272d8e2";
       const baseY = py + panelH / 2 + cy * s - 6;
       ctx.drawImage(img, W / 2 - w / 2, baseY - h, w, h);
     }
+    /* 뜯긴 천 조각 — 패널 둘레에 조용히 흩날린다(불티 아님) */
     for (let i = 0; i < 18; i++) {
-      const a = i * 2.4, r = 40 + i * 8;
-      ctx.fillStyle = i % 2 ? 'rgba(255,209,102,.8)' : 'rgba(255,255,255,.5)';
-      ctx.fillRect(W / 2 + Math.cos(a) * r, py + panelH / 2 + Math.sin(a) * r * .68, 3 + (i % 3) * 3, 2 + (i % 4) * 2);
+      const a = i * 2.4, r = 60 + i * 9;
+      ctx.save();
+      ctx.translate(W / 2 + Math.cos(a) * r * 1.25, py + panelH / 2 + Math.sin(a) * r * .62);
+      ctx.rotate(a * 0.7);
+      ctx.globalAlpha = i % 2 ? 0.5 : 0.32;
+      ctx.fillStyle = i % 3 ? '#f3ece0' : '#cdbfae';
+      ctx.fillRect(0, 0, 3 + (i % 3) * 3, 2 + (i % 4) * 2);
+      ctx.restore();
     }
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,209,102,.85)'; ctx.lineWidth = 2;
