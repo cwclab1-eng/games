@@ -22,8 +22,10 @@
   const OV_LOCAL = 'data/overrides.json';
   // v1.0.6 — 담당은 정석호 님 지시대로 **정석호** 이름을 그대로 쓰고, 배분표(name)에도 실어
   //   관리자가 담당을 고쳐 공유할 수 있게 한다. (v1.0.5 의 "뒤 3자리" 규칙은 폐지)
-  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'place', 'team', 'gu', 'course', 'name', 'seq'];
-  const OV_NUM_FIELDS = { odd: 1, no_from: 1, no_to: 1, seq: 1 };
+  // v1.0.9 — 특이사항(note)까지 공용 배분표에 실어 보낸다(안드로이드 앱 v1.0.9 와 같은 형식).
+  // v1.0.11 — 개별 배달점(본번-부번) 단위로 바뀌면서 부번(sub)까지 배분표에 싣는다.
+  const OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'sub', 'place', 'team', 'gu', 'course', 'name', 'seq', 'note'];
+  const OV_NUM_FIELDS = { odd: 1, no_from: 1, no_to: 1, sub: 1, seq: 1 };
 
   let shared = { format: 'guro-post-scanner-overrides', version: 1, updated: '', keys: {}, added: [], deleted: [] };
   let draft = { keys: {}, added: [], deleted: [] };
@@ -164,7 +166,7 @@
       road: roads[a[0]] || '', dong: dongs[a[1]] || '', zip: zip5(a[2]), odd: a[3] || 0,
       no_from: a[4], no_to: a[5], place: places[a[6]] || '',
       team: teams[a[7]] || '', gu: gus[a[8]] || '', course: courses[a[9]] || '',
-      name: names[a[10]] || '', seq: a[11] || 0
+      name: names[a[10]] || '', seq: a[11] || 0, sub: a[12] || 0   // v1.0.11 — 부번
     }));
   }
 
@@ -182,7 +184,7 @@
       ix('roads', r.road || ''), ix('dongs', r.dong || ''), parseInt(r.zip || 0, 10) || 0,
       r.odd || 0, r.no_from || 0, r.no_to || 0, ix('places', r.place || ''),
       ix('teams', r.team || ''), ix('gus', r.gu || ''), ix('courses', r.course || ''),
-      ix('names', r.name || ''), r.seq || 0
+      ix('names', r.name || ''), r.seq || 0, r.sub || 0
     ]);
     return Object.assign({ meta: BUILTIN.meta || {} }, dict, { rows: out });
   }
@@ -206,6 +208,7 @@
         road,
         no_from: a == null ? 0 : Math.min(a, b == null ? a : b),
         no_to: a == null ? 0 : Math.max(a, b == null ? a : b),
+        sub: Math.max(0, numOr(r.sub, 0)),          // v1.0.11 — 부번(0 = 부번 없음·구간 행)
         dong: String(r.dong || '').replace(/\s+/g, ''),
         jibun_from: numOr(r.jibun_from, 0),
         jibun_to: numOr(r.jibun_to, 0),
@@ -214,7 +217,8 @@
         team, gu: guCode(team, r.gu), course: String(r.course || '').trim(),
         name: nameForGu(guCode(team, r.gu), r.name),
         seq: numOr(r.seq, 0),
-        place: String(r.place || '').trim() || (r.dong || '')
+        place: String(r.place || '').trim() || (r.dong || ''),
+        note: String(r.note || '').trim()      // v1.0.9 — 특이사항(없으면 빈 값)
       });
     });
     return out;
@@ -226,11 +230,45 @@
     idx.zips = new Set(list.map((r) => r.zip).filter(Boolean));
     // 우편번호 5자리 → 행 목록 (고속 경로: 우편번호만으로 팀이 정해지면 바로 완료)
     idx.zipRows = new Map();
+    // v1.0.11 — 33,445배달점/873도로에서도 빠르게 찾도록 도로·본번 색인을 만든다.
+    //   byRoad: 도로명 → 행들, byRoadMain: '도로명|본번' → 행들(부번 형제들)
+    idx.byRoad = new Map();
+    idx.byRoadMain = new Map();
+    idx.byDong = new Map();
     list.forEach((r) => {
-      if (!r.zip) return;
-      const a = idx.zipRows.get(r.zip);
-      if (a) a.push(r); else idx.zipRows.set(r.zip, [r]);
+      if (r.zip) {
+        const a = idx.zipRows.get(r.zip);
+        if (a) a.push(r); else idx.zipRows.set(r.zip, [r]);
+      }
+      if (r.road) {
+        const b = idx.byRoad.get(r.road);
+        if (b) b.push(r); else idx.byRoad.set(r.road, [r]);        const k = r.road + '|' + r.no_from;
+        const c = idx.byRoadMain.get(k);
+        if (c) c.push(r); else idx.byRoadMain.set(k, [r]);
+      }
+      if (r.dong) {
+        const d = idx.byDong.get(r.dong);
+        if (d) d.push(r); else idx.byDong.set(r.dong, [r]);
+      }
     });
+    // 도로·동 이름 색인 — 첫 글자/둘째 글자 + 길이로 좁혀 놓으면 873개 도로에서도
+    // 글자 한두 개 오독은 그대로 잡으면서 후보 찾기가 몇 배 빨라진다.
+    idx.nameIdx = { first: new Map(), second: new Map(), lens: [] };
+    const lens = new Set();
+    const addIdx = (name, kind) => {
+      if (!name) return;
+      const L = name.length;
+      lens.add(L);
+      const push = (map, key) => {
+        const a = map.get(key);
+        if (a) a.push({ name, kind, len: L, dist: 0 }); else map.set(key, [{ name, kind, len: L, dist: 0 }]);
+      };
+      push(idx.nameIdx.first, name[0] + '|' + L);
+      if (L > 1) push(idx.nameIdx.second, name[1] + '|' + L);
+    };
+    idx.roads.forEach((n) => addIdx(n, 'road'));
+    idx.dongs.forEach((n) => addIdx(n, 'dong'));
+    idx.nameIdx.lens = Array.from(lens).sort((a, b) => a - b);
   }
 
   // ── 배분표 3단 구조 ─────────────────────────────────────
@@ -242,7 +280,20 @@
     return BASE;
   }
   function rowKey(r) {
-    return `${r.road}|${r.no_from}|${r.no_to}|${r.odd || 0}`;
+    return `${r.road}|${r.no_from}|${r.no_to}|${r.odd || 0}|${r.sub || 0}`;
+  }
+  // 본번-부번 표기 — 부번이 0이면 본번만("15"), 있으면 "15-13"
+  function bunji(r) {
+    const a = Number(r && r.no_from) || 0;
+    const s = Number(r && r.sub) || 0;
+    return s ? `${a}-${s}` : String(a);
+  }
+  function bunjiRange(r) {
+    if (r && r.no_to && r.no_to !== r.no_from) {
+      const s = Number(r.sub) || 0;
+      return bunji(r) + (s ? '' : `~${r.no_to}`);
+    }
+    return bunji(r);
   }
   function emptyPatch() { return { keys: {}, added: [], deleted: [] }; }
 
@@ -257,7 +308,8 @@
         OV_FIELDS.forEach((f) => {
           if (v[f] === undefined || v[f] === null) return;
           const s = String(v[f]);
-          if (s.length > 60) return;
+          // 특이사항은 메모처럼 길게(여러 줄) 쓸 수 있다 — 나머지 칸은 지금까지처럼 60자
+          if (s.length > (f === 'note' ? 400 : 60)) return;
           clean[f] = OV_NUM_FIELDS[f] ? (parseInt(s, 10) || 0) : s.trim();
         });
         const key = String(k).slice(0, 90);
@@ -281,15 +333,39 @@
     return out;
   }
 
+  // v1.0.11 — 예전(구간) 배분표 키를 개별 배달점으로 옮긴다.
+  //   v1.0.10 까지의 키는 "도로명|시작|끝|홀짝" 이었다(배달점 키는 "도로명|본번|끝|홀짝|부번").
+  //   현장에서 만들어 둔 공용·내 수정분이 새 자료에서도 그대로 먹도록, 구간 키는
+  //   그 구간에 들어가는 개별 배달점 전부에 적용한다.
+  function isLegacyKey(k) {
+    return typeof k === 'string' && k.split('|').length === 4;
+  }
+  function legacyHits(k, r) {
+    const f = String(k).split('|');
+    if (f.length !== 4) return false;
+    if (f[0] !== r.road) return false;
+    const a = parseInt(f[1], 10), b = parseInt(f[2], 10), odd = parseInt(f[3], 10) || 0;
+    if (isNaN(a) || isNaN(b)) return false;
+    const n = Number(r.no_from) || 0;
+    if (n < Math.min(a, b) || n > Math.max(a, b)) return false;
+    if (odd === 1) return n % 2 === 1;
+    if (odd === 2) return n % 2 === 0;
+    return true;
+  }
+
   function applyPatch(baseList, patch) {
     const p = normPatch(patch);
     const dead = new Set(p.deleted);
+    const legacyKeys = Object.keys(p.keys).filter(isLegacyKey);
+    const legacyDel = p.deleted.filter(isLegacyKey);
     const out = [];
     baseList.forEach((r) => {
       const k = rowKey(r);
       if (dead.has(k)) return;
+      if (legacyDel.some((lk) => legacyHits(lk, r))) return;
       const c = Object.assign({}, r);
       if (p.keys[k]) Object.assign(c, p.keys[k]);
+      legacyKeys.forEach((lk) => { if (legacyHits(lk, r)) Object.assign(c, p.keys[lk]); });
       c.gu = guCode(c.team, c.gu);            // 예전 "1구" 표기가 들어와도 5자리 코드로 맞춘다
       c.name = nameForGu(c.gu, c.name);       // 담당은 이름 그대로(정석호), 비었을 때만 집배구 뒤 3자리
       out.push(c);
@@ -469,6 +545,24 @@
     return prev[n];
   }
 
+  /**
+   * 같은 길이 두 이름이 "한 글자만 다른가" — 다르면 1, 같으면 0, 아니면 99.
+   * v1.0.11 — 한글 자리를 기호·숫자로(또는 그 반대로) '고쳐 읽지' 않는다.
+   *   "구로중앙로 25-3" 의 '-' 를 "구로중앙로25길" 의 '길' 로 보정해 버리면
+   *   엉뚱한 도로로 안내하게 된다(실제로 그런 오답이 났다).
+   */
+  function oneCharOff(a, b) {
+    if (a.length !== b.length) return 99;
+    let d = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      const ha = /[\uAC00-\uD7A3]/.test(a[i]), hb = /[\uAC00-\uD7A3]/.test(b[i]);
+      if (ha !== hb) return 99;
+      if (++d > 1) return 99;
+    }
+    return d;
+  }
+
   // 한글 글자 사이의 닮은 정도 — OCR 오타 후보가 여러 개일 때 더 비슷한 글자를 고른다(v1.0.8)
   //  예) '고척로27머길' 은 '고척로27마길'·'고척로27가길' 과 모두 1글자 차이 — 초성·중성·종성이 같은 '마길'을 고른다.
   function jamoOf(ch) {
@@ -521,25 +615,37 @@
     const c = compactText(text);
     if (!c) return [];
     const raw = [];
-    const scanList = (list, kind) => {
-      for (const name of list) {
-        const L = name.length;
-        if (!L) continue;
-        for (let i = 0; i + L <= c.length; i++) {
-          const win = c.substr(i, L);
-          if (!/[\uAC00-\uD7A3]/.test(win)) continue;
+    const ni = idx.nameIdx;
+    if (!ni || !ni.lens.length) return raw;
+    // v1.0.11 — 길이·첫글자/둘째글자 색인으로 후보를 좁힌다.
+    //   같은 길이의 창끼리 비교하므로 1글자 차이는 곧 '한 글자 치환'이다 —
+    //   한 글자만 달라도 앞 두 글자 중 하나는 반드시 같아서 이 색인으로 빠짐없이 잡힌다.
+    for (const L of ni.lens) {
+      if (L > c.length) continue;
+      const limit = L <= 3 ? 0 : 1;
+      for (let i = 0; i + L <= c.length; i++) {
+        const win = c.substr(i, L);
+        if (!/[\uAC00-\uD7A3]/.test(win)) continue;
+        const seen = new Set();
+        const tryName = (o) => {
+          if (seen.has(o.name)) return;
+          seen.add(o.name);
           let d = 0;
-          if (win !== name) {
-            if (L <= 3) continue;              // 짧은 이름은 오타 보정하지 않는다
-            d = lev(win, name);
-            if (d > 1) continue;
+          if (win !== o.name) {
+            if (limit === 0) return;           // 짧은 이름은 오타 보정하지 않는다
+            d = oneCharOff(win, o.name);
+            if (d > 1) return;
           }
-          raw.push({ kind, name, dist: d, at: i, len: L });
+          raw.push({ kind: o.kind, name: o.name, dist: d, at: i, len: L });
+        };
+        const a = ni.first.get(win[0] + '|' + L);
+        if (a) a.forEach(tryName);
+        if (L > 1) {
+          const b = ni.second.get(win[1] + '|' + L);
+          if (b) b.forEach(tryName);
         }
       }
-    };
-    scanList(idx.roads, 'road');
-    if (idx.dongs.length) scanList(idx.dongs, 'dong');
+    }
     // 긴 이름 먼저(도로명 안의 번지가 다른 도로명에 먹히지 않게) → 같은 길이면 정확 일치 먼저
     // → 오타 보정 후보가 여럿이면 더 닮은 글자(한글 초·중·종성) → 앞쪽 위치
     raw.forEach((r) => { if (r.dist > 0) r.sim = nameSim(c.substr(r.at, r.len), r.name); });
@@ -566,31 +672,49 @@
   function scoreCandidate(cand, zips) {
     const zipHit = (r) => !!(zips && r.zip && zips.has(r.zip));
     if (cand.kind === 'road') {
-      const same = rows.filter((r) => r.road === cand.name);
+      const same = (idx.byRoad && idx.byRoad.get(cand.name)) || [];
       if (!same.length) return null;
       if (cand.num) {
-        const inRange = same.filter((r) => cand.num.main >= r.no_from && cand.num.main <= r.no_to && parityOk(r, cand.num.main));
+        const main = cand.num.main;
+        const sub = (cand.num.sub == null || cand.num.sub < 0) ? -1 : cand.num.sub;
+        // ① 본번-부번 **정확 일치**가 가장 먼저다 (v1.0.11 — 개별 배달점 단위)
+        const fam = idx.byRoadMain.get(cand.name + '|' + main);
+        if (fam && fam.length) {
+          let hit = null;
+          if (sub >= 0) hit = fam.find((r) => (Number(r.sub) || 0) === sub) || null;
+          if (!hit) hit = fam.find((r) => !(Number(r.sub) || 0)) || null;   // 부번 없는 대표 배달점
+          if (!hit) hit = pickGuRow(fam);
+          const exactSub = sub >= 0 && (Number(hit.sub) || 0) === sub;
+          return {
+            row: hit, type: 'road',
+            // 부번까지 맞으면 가장 높은 점수, 본번만 맞으면 조금 낮게
+            score: (exactSub ? 120 : (fam.length === 1 ? 118 : 108)) - cand.dist * 8 + (zipHit(hit) ? 15 : 0),
+            label: `${cand.name} ${bunji(hit)}`
+          };
+        }
+        // ② 아직 구간(시작~끝)으로 된 표면 그 구간 안에서 찾는다
+        const inRange = same.filter((r) => main >= r.no_from && main <= r.no_to && parityOk(r, main));
         if (inRange.length) {
           // 같은 번지가 여러 구간에 걸리면 홀짝을 맞춘 행을, 그래도 같으면 내 집배구 행을 고른다
           const best = pickGuRow(inRange);
           return {
             row: best, type: 'road',
             score: 100 - cand.dist * 8 + (zipHit(best) ? 15 : 0),
-            label: `${cand.name} ${cand.num.main}`
+            label: `${cand.name} ${main}`
           };
         }
         // 같은 도로의 가장 가까운 구간으로 (범위 밖)
         let best = null, gapMin = 1e9;
         same.forEach((r) => {
-          if (!parityOk(r, cand.num.main)) return;
-          const gap = Math.min(Math.abs(cand.num.main - r.no_from), Math.abs(cand.num.main - r.no_to));
+          if (!parityOk(r, main)) return;
+          const gap = Math.min(Math.abs(main - r.no_from), Math.abs(main - r.no_to));
           if (gap < gapMin) { gapMin = gap; best = r; }
         });
         if (best) {
           return {
             row: best, type: 'road-near',
             score: 52 - Math.min(20, gapMin) - cand.dist * 5 + (zipHit(best) ? 12 : 0),
-            label: `${cand.name} ${cand.num.main}`
+            label: `${cand.name} ${main}`
           };
         }
       }
@@ -1482,6 +1606,9 @@
 
     if (!extra.noBeep) beep('ok');
     lastAnnouncedAt = Date.now();
+    // v1.0.11 — 주소를 안내한 직후 0.5초는 다음 프레임을 읽지 않는다.
+    //   현장: "주소판독후 편지를 빼내는 과정에서는 판독을 잠시 멈추도록 판독후 0.5초 중지후 다시 판독"
+    watch.coolUntil = Date.now() + COOL_MS;
     // 위에서 이미 '같은 편지 주기 재판독'은 걸러냈다 — 여기 오면 실제로 안내하는 경우다.
     const spoke = speak(say, { force: true });
     if (!spoke && !settings.voice) setStatus('음성 안내가 꺼져 있습니다');
@@ -1523,7 +1650,7 @@
 
   function snapRow(r) {
     return {
-      road: r.road, no_from: r.no_from, no_to: r.no_to, odd: r.odd, dong: r.dong, zip: r.zip,
+      road: r.road, no_from: r.no_from, no_to: r.no_to, sub: r.sub, odd: r.odd, dong: r.dong, zip: r.zip,
       team: r.team, gu: r.gu, course: r.course, name: r.name, seq: r.seq, place: r.place
     };
   }
@@ -1576,15 +1703,31 @@
     if (sa !== sb) return sa - sb;
     const ra = String(a.road || ''); const rb = String(b.road || '');
     if (ra !== rb) return ra.localeCompare(rb, 'ko');
-    return (Number(a.no_from) || 0) - (Number(b.no_from) || 0);
+    const na = (Number(a.no_from) || 0) - (Number(b.no_from) || 0);
+    if (na !== 0) return na;
+    return (Number(a.sub) || 0) - (Number(b.sub) || 0);
   }
   function checkedDelivery() { return delivery.filter((d) => d.on); }
   function sortedCheckedRows() { return checkedDelivery().map((d) => d.row).sort(byCourseSeq); }
 
-  function fullAddress(r) { return `서울 구로구 ${r.road} ${r.no_from}`; }
+  // 법정동 → 자치구 (길안내 주소에 "서울 금천구 …"처럼 넣는다)
+  const DONG_DISTRICT = {
+    개봉동: '구로구', 고척동: '구로구', 구로동: '구로구', 궁동: '구로구', 대림동: '구로구',
+    신도림동: '구로구', 오류동: '구로구', 온수동: '구로구', 천왕동: '구로구', 항동: '구로구', 가리봉동: '구로구',
+    가산동: '금천구', 독산동: '금천구', 시흥동: '금천구'
+  };
+  function districtOf(r) {
+    return DONG_DISTRICT[r && r.dong] || (r && r.district) || '구로구';
+  }
+  function fullAddress(r) {
+    return `서울 ${districtOf(r)} ${r.road} ${bunji(r)}`;
+  }
   function coordFor(r) {
-    const c = (window.__COORDS__ || {})[String(r.road) + '|' + r.no_from];
-    return Array.isArray(c) && c.length === 2 ? c : null;
+    const C = window.__COORDS__ || {};
+    const c = C[String(r.road) + '|' + r.no_from];
+    if (Array.isArray(c) && c.length === 2) return c;
+    const road = C[String(r.road) + '|0'];      // v1.0.11 — 도로 대표 좌표(없는 번지는 이것으로)
+    return Array.isArray(road) && road.length === 2 ? road : null;
   }
   /** 길안내 링크 — 좌표가 있으면 카카오내비 목적지 바로 설정, 없으면 카카오맵 주소 검색으로 넘긴다. */
   function navTargets(r) {
@@ -1639,10 +1782,10 @@
     return `<li class="drow${d.on ? ' on' : ''}" data-k="${escapeHtml(d.k)}">` +
       `<label class="dchk"><input type="checkbox" data-on="${escapeHtml(d.k)}"${d.on ? ' checked' : ''} aria-label="길안내에 넣기"></label>` +
       `<span class="ord"${order ? '' : ' data-off="1"'}>${order || '–'}</span>` +
-      `<span class="dtxt"><b>${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))}</b>` +
+      `<span class="dtxt"><b>${escapeHtml(r.road)} ${escapeHtml(bunjiRange(r))}</b>` +
       `<small>${escapeHtml(r.gu || '')} ${escapeHtml(r.course || '')} · ${escapeHtml(String(r.seq || ''))}번 순로 · ${escapeHtml(r.place || '')}` +
       `${r.team ? ' · ' + escapeHtml(r.team) : ''}</small></span>` +
-      `<button class="mapbtn" data-nav="${escapeHtml(d.k)}" title="카카오내비 길안내" aria-label="${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))} 길안내">🗺️</button>` +
+      `<button class="mapbtn" data-nav="${escapeHtml(d.k)}" title="카카오내비 길안내" aria-label="${escapeHtml(r.road)} ${escapeHtml(bunjiRange(r))} 길안내">🗺️</button>` +
       `<button class="delbtn" data-del="${escapeHtml(d.k)}" title="목록에서 빼기" aria-label="목록에서 빼기">✕</button></li>`;
   }
 
@@ -1748,7 +1891,7 @@
       const rowEl = e.target.closest ? e.target.closest('.drow') : null;
       if (rowEl && !e.target.matches('input,button')) {
         const i = deliveryIndexOf(rowEl.dataset.k);
-        if (i >= 0) { const r = delivery[i].row; renderResult({ row: r, label: `${r.road} ${r.no_from}` }, { noBeep: false, forceVoice: true, address: `${r.road} ${r.no_from}` }); }
+        if (i >= 0) { const r = delivery[i].row; renderResult({ row: r, label: `${r.road} ${bunji(r)}` }, { noBeep: false, forceVoice: true, address: `${r.road} ${bunji(r)}` }); }
       }
     });
     const start = $('#btnRouteStart');
@@ -1780,8 +1923,8 @@
       const rowEl = e.target.closest ? e.target.closest('.srow') : null;
       if (rowEl && !e.target.matches('input,button')) {
         const r = searchRows.find((x) => rowKey(x) === rowEl.dataset.k);
-        if (r) renderResult({ row: r, label: `${r.road} ${r.no_from}` },
-          { address: `${r.road} ${r.no_from}`, forceVoice: true, scoreText: '목록에서 선택' });
+        if (r) renderResult({ row: r, label: `${r.road} ${bunji(r)}` },
+          { address: `${r.road} ${bunji(r)}`, forceVoice: true, scoreText: '목록에서 선택' });
       }
     });
     loadDelivery();
@@ -2552,6 +2695,7 @@
     moving: false, stable: 0, moveSince: 0,
     lastScanAt: 0, lastMissAt: 0, ticks: 0, moves: 0, interval: 200,
     noFrame: 0, scans: 0, lastScanMs: 0,
+    coolUntil: 0,                             // v1.0.11 — 안내 직후 0.5초 휴지가 끝나는 시각
     strongPeak: false, strongPeaks: 0,        // 봉투를 치우거나 새로 놓은 큰 움직임이 있었는가
     lastReplaced: false, replaces: 0          // 이번 판독이 ‘새 편지’였는가(진단용)
   };
@@ -2564,6 +2708,10 @@
   const CONTENT_STRONG = 0.010;
   const IDLE_GAP = 2000;       // 변화를 못 잡아도 이 간격으로 계속 본다(새 편지 자동 판독의 안전망)
   const MISS_GAP = 2200;       // 못 읽었을 때 다시 보는 간격(예전 6초 → 2.2초)
+  // v1.0.11 — 주소를 안내한 직후 이 시간(0.5초) 동안은 다음 프레임을 읽지 않는다.
+  //   안내가 끝나면 집배원이 편지를 빼내는 손이 화면에 들어오는데, 그 순간을 다시 읽으면
+  //   간판·손 글씨를 주소로 오인하거나 같은 주소를 또 읽어 준다. 0.5초 뒤 자연스럽게 재개한다.
+  const COOL_MS = 500;
 
   // ── ‘새 편지인가’ 판정 (v1.0.4) ───────────────────────────────────────────
   //  같은 편지를 그대로 비추는 동안의 재판독은 다시 안내하지 않고,
@@ -2632,6 +2780,8 @@
 
   function watchTick() {
     if (!autoTimer) return;
+    // 판독 직후 0.5초 휴지 — 화면도 세지 않고 그대로 쉰다(편지를 빼내는 동안의 헛판독 방지).
+    if (watch.coolUntil && Date.now() < watch.coolUntil) { watch.coolHits = (watch.coolHits || 0) + 1; return; }
     watch.ticks++;
     const g = grayNow();
     if (!g) {
@@ -2731,7 +2881,7 @@
       if (persist) { settings.autoScan = true; saveSettings(); }
       if (autoTimer) return;
       watch.prev = null; watch.base = null; watch.moving = false; watch.stable = 0;
-      watch.moveSince = 0; watch.lastMissAt = 0;
+      watch.moveSince = 0; watch.lastMissAt = 0; watch.coolUntil = 0;
       autoTimer = setInterval(watchTick, watch.interval);
       $('#btnAuto').textContent = '⏸ 자동 판독 켜짐';
       $('#btnAuto').classList.add('on');
@@ -2758,8 +2908,9 @@
   // ── CSV ─────────────────────────────────────────────────
   const ALIAS = {
     road: ['도로명', '도로명주소', '도로', '주소', '주소(도로명)'],
-    no_from: ['시작번호', '번호시작', '시작', '건물번호', '번지'],
+    no_from: ['시작번호', '번호시작', '시작', '건물번호', '번지', '본번'],
     no_to: ['끝번호', '번호끝', '끝'],
+    sub: ['부번', '건물번호부번', '부번번호'],
     dong: ['동', '법정동', '동명'],
     jibun_from: ['번지시작'], jibun_to: ['번지끝'],
     zip: ['우편번호', '새우편번호', '우편번호5', '우편번호(5자리)'],
@@ -2844,6 +2995,7 @@
         odd,
         no_from: a == null ? (jibun == null ? 0 : jibun) : a,
         no_to: b == null ? (a == null ? (jibun == null ? 0 : jibun) : a) : b,
+        sub: num(get('sub')) || 0,                       // v1.0.11 — 부번
         jibun_from: num(jf) == null ? (jibun == null ? 0 : jibun) : num(jf),
         jibun_to: num(jt) == null ? (jibun == null ? (num(jf) || 0) : jibun) : num(jt),
         team, gu: get('gu'), course: get('course'), name: get('name'),
@@ -2856,10 +3008,10 @@
   }
 
   function rowsToCsv(list) {
-    const head = ['도로명', '시작번호', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당', '순로', '배달지'];
+    const head = ['도로명', '본번', '부번', '끝번호', '홀짝', '동', '우편번호', '팀', '집배구', '코스', '담당', '순로', '배달지'];
     const esc = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [head.join(',')];
-    list.forEach((r) => lines.push([r.road, r.no_from, r.no_to, r.odd === 1 ? '홀' : r.odd === 2 ? '짝' : '',
+    list.forEach((r) => lines.push([r.road, r.no_from, r.sub || '', r.no_to, r.odd === 1 ? '홀' : r.odd === 2 ? '짝' : '',
       r.dong, r.zip, r.team, r.gu, r.course, r.name, r.seq, r.place].map(esc).join(',')));
     return '\uFEFF' + lines.join('\r\n');
   }
@@ -3090,6 +3242,13 @@
 
   // 주소 검색 결과 여러 건 — 각 행에 체크박스(배달 목록)와 지도 아이콘(길안내)이 붙는다.
   let searchRows = [];
+  // 건물명·도로명 글자 검색용 — 33,445행을 매번 훑지 않도록 줄여 둔 글자열을 한 번만 만든다.
+  let placeHay = null;
+  function haystack() {
+    if (placeHay && placeHay.arr.length === rows.length) return placeHay.arr;
+    placeHay = { arr: rows.map((r) => compactText(r.road) + '\u0000' + compactText(r.place)) };
+    return placeHay.arr;
+  }
   function listMatches(q, limit) {
     limit = limit || 20;
     const c = compactText(q);
@@ -3099,9 +3258,21 @@
     const push = (r) => { if (r && out.indexOf(r) < 0) out.push(r); };
     cands.forEach((cand) => {
       const num = cand.num ? cand.num.main : null;
-      const same = cand.kind === 'road' ? rows.filter((r) => r.road === cand.name) : rows.filter((r) => r.dong === cand.name);
+      const sub = (cand.num && cand.num.sub != null && cand.num.sub >= 0) ? cand.num.sub : -1;
+      const same = cand.kind === 'road'
+        ? ((idx.byRoad && idx.byRoad.get(cand.name)) || [])
+        : ((idx.byDong && idx.byDong.get(cand.name)) || []);
       if (!same.length) return;
       if (num) {
+        const fam = cand.kind === 'road' ? (idx.byRoadMain.get(cand.name + '|' + num) || []) : [];
+        if (fam.length) {          // 본번-부번 배달점 — 같은 본번의 형제를 먼저 보여 준다
+          if (sub >= 0) {
+            const hit = fam.find((r) => (Number(r.sub) || 0) === sub);
+            if (hit) { push(hit); return; }
+          }
+          fam.forEach(push);
+          return;
+        }
         const inRange = same.filter((r) => num >= r.no_from && num <= r.no_to && parityOk(r, num));
         if (inRange.length) { inRange.forEach(push); return; }
         const gap = (r) => Math.min(Math.abs(num - r.no_from), Math.abs(num - r.no_to));
@@ -3111,10 +3282,10 @@
       }
     });
     if (!out.length) {
-      rows.forEach((r) => {
-        if (out.length >= limit) return;
-        if (compactText(r.road).includes(c) || compactText(r.place).includes(c)) push(r);
-      });
+      const hay = haystack();
+      for (let i = 0; i < hay.length && out.length < limit; i++) {
+        if (hay[i].indexOf(c) >= 0) push(rows[i]);
+      }
     }
     return out.sort(byCourseSeq).slice(0, limit);
   }
@@ -3131,10 +3302,9 @@
       const on = deliveryHas(r);
       return `<li class="srow" data-k="${escapeHtml(k)}">` +
         `<label class="dchk"><input type="checkbox" data-son="${escapeHtml(k)}"${on ? ' checked' : ''} aria-label="배달 목록에 담기"></label>` +
-        `<span class="dtxt"><b>${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))}` +
-        `${r.no_to && r.no_to !== r.no_from ? '~' + escapeHtml(String(r.no_to)) : ''}</b>` +
+        `<span class="dtxt"><b>${escapeHtml(r.road)} ${escapeHtml(bunjiRange(r))}</b>` +
         `<small>${escapeHtml(r.team)} · ${escapeHtml(r.gu)} ${escapeHtml(r.course)} · ${escapeHtml(String(r.seq))}번 · ${escapeHtml(r.place || '')}</small></span>` +
-        `<button class="mapbtn" data-snav="${escapeHtml(k)}" title="카카오내비 길안내" aria-label="${escapeHtml(r.road)} ${escapeHtml(String(r.no_from))} 길안내">🗺️</button></li>`;
+        `<button class="mapbtn" data-snav="${escapeHtml(k)}" title="카카오내비 길안내" aria-label="${escapeHtml(r.road)} ${escapeHtml(bunjiRange(r))} 길안내">🗺️</button></li>`;
     }).join('');
   }
 
@@ -3241,7 +3411,7 @@
       if (f.name && r.name !== f.name) return;
       if (f.zip && !(r.zip || '').startsWith(f.zip)) return;
       if (q) {
-        const hay = (r.road + ' ' + r.no_from + ' ' + r.no_to + ' ' + r.dong + ' ' + (r.place || '') + ' ' +
+        const hay = (r.road + ' ' + bunji(r) + ' ' + r.no_to + ' ' + r.dong + ' ' + (r.place || '') + ' ' +
           r.name + ' ' + r.zip + ' ' + r.course + ' ' + r.gu + ' ' + r.team).replace(/\s+/g, '');
         if (hay.indexOf(q) < 0) return;
       }
@@ -3265,7 +3435,7 @@
     let html = '';
     for (let k = start; k < end; k++) {
       const r = adm.view[k].r;
-      const num = r.no_from === r.no_to ? r.no_from : `${r.no_from}-${r.no_to}`;
+      const num = bunjiRange(r);
       html += `<div class="adm-row" data-k="${k}">` +
         `<div class="rd">${escapeHtml(r.road)} ${num}<small>${escapeHtml(r.dong)} · <span class="z">${escapeHtml(r.zip || '—')}</span>${r.odd === 1 ? ' · 홀' : r.odd === 2 ? ' · 짝' : ''}</small></div>` +
         `<div class="tm">${escapeHtml(r.team)}</div>` +
@@ -3422,6 +3592,7 @@
   function fillEditor(r) {
     $('#fRoad').value = r.road || '';
     $('#fFrom').value = r.no_from || '';
+    if ($('#fSub')) $('#fSub').value = r.sub ? String(r.sub) : '';
     $('#fTo').value = r.no_to || '';
     $('#fOdd').value = String(r.odd || 0);
     $('#fZip').value = r.zip || '';
@@ -3437,13 +3608,13 @@
   function openEditor(row, idx) {
     adm.editIndex = (typeof idx === 'number') ? idx : -1;
     adm.editRow = row ? Object.assign({}, row) : {
-      road: '', dong: '', zip: '', odd: 0, no_from: 0, no_to: 0,
+      road: '', dong: '', zip: '', odd: 0, no_from: 0, no_to: 0, sub: 0,
       team: '', gu: '', course: '', name: '', seq: 0, place: ''
     };
     $('#admModalTitle').textContent = row ? '행 수정' : '새 행 추가';
     $('#admDelete').style.display = row ? '' : 'none';
     $('#admModalNote').textContent = row
-      ? `${row.road} ${row.no_from} — 고치면 판독기에 바로 반영됩니다.`
+      ? `${row.road} ${bunjiRange(row)} — 고치면 판독기에 바로 반영됩니다.`
       : '도로명과 팀은 꼭 넣어 주세요. 나머지는 비워도 됩니다.';
     fillEditor(adm.editRow);
     $('#admModal').hidden = false;
@@ -3456,6 +3627,7 @@
       road: $('#fRoad').value.replace(/\s+/g, ''), dong: $('#fDong').value.replace(/\s+/g, ''),
       zip: zip5($('#fZip').value), odd: Number($('#fOdd').value) || 0,
       no_from: num($('#fFrom').value), no_to: num($('#fTo').value) || num($('#fFrom').value),
+      sub: num($('#fSub') ? $('#fSub').value : (adm.editRow && adm.editRow.sub)),   // v1.0.11 부번
       place: $('#fPlace').value.trim(), team: $('#fTeam').value.trim(),
       gu: $('#fGu').value.trim(), course: $('#fCourse').value.trim(),
       name: $('#fName').value.trim(), seq: num($('#fSeq').value)
@@ -3486,7 +3658,7 @@
     const list = rows.map((r) => Object.assign({}, r));
     const gone = list.splice(adm.editIndex, 1)[0];
     closeEditor();
-    commitRows(list, `삭제했습니다 (${gone ? gone.road + ' ' + gone.no_from : ''})`);
+    commitRows(list, `삭제했습니다 (${gone ? gone.road + ' ' + bunjiRange(gone) : ''})`);
   }
 
   function openBulk() {
@@ -3739,7 +3911,7 @@
       if (heard) { heard.textContent = '“' + raw + '”'; heard.className = 'vheard err'; }
       return null;
     }
-    const label = best.label || (best.row.road + ' ' + best.row.no_from);
+    const label = best.label || (best.row.road + ' ' + bunji(best.row));
     renderResult(best, {
       address: label,
       scoreText: `${src} 입력 · ${best.type === 'road' ? '도로명+번호' : best.type === 'jibun' ? '동+번지' : best.type === 'road-near' ? '도로명(범위 밖 근사)' : '도로명만'} · 확신 ${Math.round(Math.min(100, best.score))}점`,
@@ -4013,6 +4185,7 @@
     watchInfo: () => ({ ticks: watch.ticks, moves: watch.moves, moving: watch.moving, interval: watch.interval,
       scans: watch.scans, base: !!watch.base, lastScanAt: watch.lastScanAt, lastMissAt: watch.lastMissAt,
       replaces: watch.replaces, lastReplaced: watch.lastReplaced, strongPeaks: watch.strongPeaks || 0,
+      coolUntil: watch.coolUntil || 0, coolHits: watch.coolHits || 0, coolMs: COOL_MS,
       announces: announceCount, skipped: skippedAnnounces, lastKey: lastAnnouncedKey }),
     sceneDiff,
     announceState: () => ({ announces: announceCount, skipped: skippedAnnounces, lastKey: lastAnnouncedKey }),
@@ -4081,11 +4254,11 @@
     delivery: () => delivery.map((d) => ({ k: d.k, on: !!d.on, row: Object.assign({}, d.row) })),
     addDelivery: (row) => addDelivery(row),
     removeDelivery, setDeliveryOn, clearDelivery: () => { clearDelivery(); return []; },
-    sortedChecked: () => sortedCheckedRows().map((r) => ({ road: r.road, no: r.no_from, course: r.course, seq: r.seq })),
-    startRoute: () => startRoute().map((r) => `${r.road} ${r.no_from}`),
+    sortedChecked: () => sortedCheckedRows().map((r) => ({ road: r.road, no: r.no_from, sub: r.sub || 0, course: r.course, seq: r.seq })),
+    startRoute: () => startRoute().map((r) => `${r.road} ${bunji(r)}`),
     routeNext, routeStop,
     route: () => ({ active: route.active, i: route.i, n: route.items.length, now: route.active ? fullAddress(route.items[route.i]) : '' }),
-    listMatches: (q, n) => listMatches(q, n).map((r) => ({ road: r.road, no: r.no_from, gu: r.gu, course: r.course, seq: r.seq })),
+    listMatches: (q, n) => listMatches(q, n).map((r) => ({ road: r.road, no: r.no_from, sub: r.sub || 0, gu: r.gu, course: r.course, seq: r.seq })),
     searchList: () => ($('#searchList') ? $('#searchList').children.length : 0),
     scans: 0,
     lastTimings: null,
