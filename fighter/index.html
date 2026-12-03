@@ -873,7 +873,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="1c609d67";
+const MF_VERSION="a3499cb6";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -3568,6 +3568,10 @@ const MF_VERSION="1c609d67";
   };
   MF.turnPeek = function (actor) { return TURN_STATE.get(actor) || null; };
 
+  /* 걷기 위상 속도(rad/프레임) — 프레임 선택과 몸 높낮이가 같은 위상을 쓴다.
+     너무 빠르면 다리가 파닥거리고, 너무 느리면 얼음판 위를 미끄러지는 것처럼 보인다. */
+  const WALK_RATE = 0.13;
+
   function poseKey(f) {
     const a = f.data.art;
     if (f.state === 'KO') return a.hurt;
@@ -3589,7 +3593,7 @@ const MF_VERSION="1c609d67";
     /* 전진·후진은 실제 걷기 프레임으로 — 다리가 교차하며 걷는다 */
     if ((f.state === 'WALK_F' || f.state === 'WALK_B') && !f.move) {
       const a = f.data.art;
-      const wk = MF.pickWalk([a.walk1, a.walk2, a.walk3], m.frame * 0.20);
+      const wk = MF.pickWalk([a.walk1, a.walk2, a.walk3], m.frame * WALK_RATE);
       if (wk) key = wk;
     }
     const img = MF.art.get(key);
@@ -3685,12 +3689,12 @@ const MF_VERSION="1c609d67";
     const breathe = Math.sin(t * 0.055 + seed) * 1.6;
     if (!f.airborne) { offY += breathe * 0.35; sy *= 1 + breathe * 0.0022; }
 
-    /* 걸음 — 바운스 + 앞뒤 기울기 */
+    /* 걸음 — 몸이 접지 순간에 살짝 내려앉고, 다리가 모이는 순간에 돌아온다(발이 뜨지 않게) */
     if (f.state === 'WALK_F' || f.state === 'WALK_B') {
-      const ph = t * 0.26;
-      offY -= Math.abs(Math.sin(ph)) * 4.2;
+      const ph = t * WALK_RATE;                       // 프레임 선택과 같은 위상
+      offY += (1 - Math.abs(Math.sin(ph))) * 2.0;
       rot += Math.sin(ph * 2) * 0.012;
-      sy *= 1 + Math.sin(ph * 2) * 0.006;
+      sy *= 1 + (1 - Math.abs(Math.sin(ph))) * 0.004;
     }
 
     /* 점프 — 올라갈 때 길게, 내려올 때 퍼지게 */
@@ -5473,6 +5477,8 @@ const MF_VERSION="1c609d67";
 
     /* --- 이동: 좌우 + 깊이 ---
        · 깊이(위아래) 속도는 좌우와 같은 화면 속도가 되도록 DEPTH_PX 로 환산한다.
+       · 입력 inp.y 는 위(+)·아래(-)이고, 깊이 d 는 클수록 화면 위(안쪽)다.
+         화면 y = GROUND_Y - d*DEPTH_PX 이므로 스틱을 위로 밀면 d 가 커져야 한다.
        · 걷기 위상은 '실제로 움직인 거리'로 돌린다 — 발이 땅에서 미끄러지지 않는다.
        · 방향 전환은 입력 즉시 facing 이 바뀌고, 화면의 몸 돌림은 렌더가 보간한다. */
     p.guarding = inp.guard && !p.move;
@@ -5485,7 +5491,7 @@ const MF_VERSION="1c609d67";
       const dspd = 0.052 * (0.7 + 0.3 * mag);          // dp/프레임 — 0.052*64px ≈ 3.3px(좌우와 비슷)
       const turning = inp.x && inp.x !== p.facing;
       p.vx = inp.x * spd * (turning ? 0.86 : 1);
-      p.vd = -inp.y * dspd;
+      p.vd = inp.y * dspd;                            // 위로 밀면 깊이 증가 = 화면 위로
       p.state = (inp.x || inp.y) ? 'WALK' : 'IDLE';
     }
     p.x += p.vx;
@@ -6007,21 +6013,17 @@ const MF_VERSION="1c609d67";
   /* ---------- 걸음 프레임 크로스페이드 ----------
      프레임이 바뀔 때 이전 프레임을 4~5프레임 동안 옅게 겹쳐 그려 다리 움직임이
      뚝뚝 끊기지 않게 한다. */
-  const WALKFADE = new Map();
-  function walkGhost(id, key) {
-    if (!id) return null;
-    let s = WALKFADE.get(id);
-    if (!s) { s = { key: key, prev: null, t: 0 }; WALKFADE.set(id, s); return null; }
-    if (s.key !== key) { s.prev = s.key; s.key = key; s.t = 5; }
-    if (s.t > 0) { s.t--; return { img: s.prev, a: 0.26 * (s.t / 5) }; }
-    return null;
-  }
+  const WALK = { frame: null, changes: 0 };
   function pickWalk(frames, phase) {
-    return MF.pickWalk ? MF.pickWalk(frames, phase) : null;
+    const f = MF.pickWalk ? MF.pickWalk(frames, phase) : null;
+    if (f && f !== WALK.frame) { WALK.frame = f; WALK.changes++; }
+    return f;
   }
 
   /* ---------- 액터 그리기 ----------
-     · 걷기: 실제 걷기 프레임(walk1~3)을 이동 거리에 맞춘 위상으로 돌리고, 프레임 사이는 크로스페이드
+     · 걷기: 실제 걷기 프레임(walk1~3)을 '이동한 거리'에 맞춘 위상으로 바꾼다 — 발이 땅에서
+       미끄러지지 않고, 한 걸음 거리와 그림의 보폭이 맞아떨어진다. 이전 프레임을 겹쳐 그리는
+       잔상은 다리가 두 겹으로 보여 오히려 어색해서 쓰지 않는다(고전 스프라이트처럼 또렷하게 끊는다).
      · 대기: 호흡(가슴·어깨) + 무게 중심 흔들림 + 머리결 기울기로 살아 있는 느낌
      · 방향 전환: 폭을 접었다 펴며 몸을 돌린다(턴 보간) + 회전 중에는 양발 모은 프레임 */
   function drawActor(ctx, img, x, groundY, h, facing, o) {
@@ -6046,17 +6048,30 @@ const MF_VERSION="1c609d67";
       if (mid) useImg = mid;
     }
     if (!useImg) return;
-    const w = h * (useImg.width / useImg.height);
+
+    /* 몸 높이 — 걷기 프레임은 자세마다 그림 높이가 조금씩 다르다(내딛는 자세는 몸이 낮다).
+       모두 같은 높이로 늘려 그리면 자세가 바뀔 때 몸집이 커졌다 작아진다. 기준(idle) 높이에
+       맞춰 그려서, 몸은 그대로 두고 다리만 오가는 것처럼 보이게 한다. */
+    let drawH = h;
+    if (walking && frameImg) {
+      const refH = (o.refImg && o.refImg.height) || frameImg.height || 1;
+      drawH = h * MF.math.clamp(frameImg.height / refH, 0.955, 1.0);
+    }
+    const w = drawH * (useImg.width / useImg.height);
 
     /* 호흡·걸음 바운스 */
     const breathe = Math.sin(t * 0.045 + seed);
     const breathe2 = Math.sin(t * 0.021 + seed * 1.7);
     let bob, sway, rot = o.rot || 0, sy = 1, sx = 1;
     if (walking) {
-      bob = Math.abs(Math.sin(phase)) * h * 0.016 * speedK;
-      sway = Math.sin(phase) * h * 0.014 * speedK;          // 골반이 지지발 위로 실린다
-      sy = 1 + Math.sin(phase * 2) * 0.006;
-      sx = 1 - Math.sin(phase * 2) * 0.004;
+      /* plant: 1 = 다리가 모이는 순간, 0 = 발이 땅에 닿는 순간.
+         몸을 위로 띄우면 지지발이 땅에서 떠 보이므로, 접지 순간에 살짝 내려앉는
+         쪽으로만 움직인다(발끝은 화면의 같은 높이에 붙어 있는다). */
+      const plant = Math.abs(Math.sin(phase));
+      bob = -(1 - plant) * h * 0.012 * speedK;
+      sway = Math.sin(phase) * h * 0.009 * speedK;          // 골반이 지지발 위로 실린다
+      sy = 1 + (1 - plant) * 0.008 * speedK;                 // 무게로 살짝 눌렸다 펴진다
+      sx = 1 - (1 - plant) * 0.004 * speedK;
       rot += 0.018 * speedK;                                 // 앞으로 살짝
     } else {
       bob = breathe * h * 0.0034;
@@ -6079,19 +6094,28 @@ const MF_VERSION="1c609d67";
     ctx.scale(sx, sy);
     if (rot) ctx.rotate(rot * faceSign);
 
-    /* 이전 걷기 프레임을 옅게 겹쳐 부드럽게 */
-    const ghost = walking && frameImg ? walkGhost(o.id, frameImg) : null;
-    if (ghost && ghost.img) {
-      const gw = h * (ghost.img.width / ghost.img.height);
-      ctx.save(); ctx.globalAlpha = ghost.a; ctx.drawImage(ghost.img, -gw / 2, -h, gw, h); ctx.restore();
-    }
-
     if (frameImg) {
-      ctx.drawImage(frameImg, -w / 2, -h, w, h);
+      /* 보폭 다듬기 — 내딛는 프레임의 다리 벌림을 허리(벨트) 아래만 조금 좁혀
+         '성큼 벌렸다 오므렸다'하는 폭 차이를 줄인다. 허리 위(몸통·머리)는 그대로다. */
+      const strideK = 1 - 0.16 * (1 - Math.abs(Math.sin(phase))) * (speedK > 1 ? 1 : speedK);
+      if (walking && strideK < 0.985) {
+        const hipY = -drawH * 0.42;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(-w, hipY, w * 2, -hipY + 2); ctx.clip();
+        ctx.translate(0, hipY); ctx.scale(strideK, 1); ctx.translate(0, -hipY);
+        ctx.drawImage(frameImg, -w / 2, -drawH, w, drawH);
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath(); ctx.rect(-w, -drawH, w * 2, drawH + hipY + 1); ctx.clip();
+        ctx.drawImage(frameImg, -w / 2, -drawH, w, drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(frameImg, -w / 2, -drawH, w, drawH);
+      }
       ctx.restore();
-      /* 발이 땅에 닿는 순간(위상 0, π)에 먼지 */
+      /* 발이 땅에 닿는 순간(위상 0, π)에 먼지 — 내딛는 발 쪽에 조금 */
       if (walking && Math.abs(Math.sin(phase)) < 0.10) {
-        R.dust.push({ x: x, y: groundY, life: 15, vx: -faceSign * (0.5 + Math.random() * 0.4), r: 1.6 + Math.random() * 2.4 });
+        R.dust.push({ x: x + faceSign * 7, y: groundY, life: 15, vx: -faceSign * (0.5 + Math.random() * 0.4), r: 1.5 + Math.random() * 2.2 });
       }
       return;
     }
@@ -6156,6 +6180,7 @@ const MF_VERSION="1c609d67";
       { phase: m.anim * 2.2, walking: walking, speedK: 1, rot: m.dead ? 0.9 : 0,
         id: 'mob' + m.uid, t: R.frame, seed: (m.uid % 7) * 0.9,
         turn: MF.turn(m, m.facing, 6),
+        refImg: art(m.def.art + '/idle'),
         frames: [art(m.def.art + '/walk1'), art(m.def.art + '/walk2')] });
     if (m.hitFlash > 0) {
       ctx.globalAlpha = 0.55;
@@ -6259,8 +6284,8 @@ const MF_VERSION="1c609d67";
     ctx.save();
     if (p.hitFlash > 0) ctx.globalAlpha = 0.85;
     drawActor(ctx, img, x, y, h, p.facing,
-      { phase: p.walkPhase * 2.0, walking: walking, speedK: 1.15, rot: rot, lift: lift,
-        id: 'player', t: R.frame, seed: 0.7, turn: turn,
+      { phase: p.walkPhase, walking: walking, speedK: 1.15, rot: rot, lift: lift,
+        id: 'player', t: R.frame, seed: 0.7, turn: turn, refImg: art(p.data.art.idle),
         frames: [art(p.data.art.walk1), art(p.data.art.walk2), art(p.data.art.walk3)] });
     ctx.restore();
 
@@ -6571,7 +6596,7 @@ const MF_VERSION="1c609d67";
   MF.fieldRender = {
     reset() {
       R.dust.length = 0; R.sparks.length = 0; R.texts.length = 0; R.flash = 0;
-      R.ring.angle = 0; R.ring.glow = 0; WALKFADE.clear();
+      R.ring.angle = 0; R.ring.glow = 0; WALK.frame = null;
     },
     /* 디버그·테스트용 — 화면에 실제로 그려진 방향/각도 */
     state(fs) {
@@ -6580,7 +6605,8 @@ const MF_VERSION="1c609d67";
       return {
         frame: R.frame, ringAngle: R.ring.angle, ringGlow: R.ring.glow,
         visFace: turn ? turn.v : 0, turnT: turn ? turn.t : 0, turnDur: turn ? turn.dur : 0,
-        walkFade: WALKFADE.get('player') ? WALKFADE.get('player').t : 0,
+        walkFade: 0,                 // 걷기 프레임 잔상은 쓰지 않는다(이중 다리 방지)
+        walkChanges: WALK.changes,
         breathe: Math.sin(R.frame * 0.045 + 0.7)
       };
     },
