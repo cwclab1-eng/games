@@ -873,7 +873,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="a60be1a7";
+const MF_VERSION="882f851a";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -5490,9 +5490,22 @@ const MF_VERSION="a60be1a7";
     }
     p.x += p.vx;
     p.d = MF.math.clamp(p.d + p.vd, 0.08, 0.94);
-    /* 방향 — 입력이 있으면 입력 쪽, 서 있을 때만 가까운 적 쪽을 본다 */
+    /* 방향 — 입력이 있으면 입력 쪽, 서 있을 때만 가까운 적 쪽을 본다.
+       적이 양쪽에 비슷한 거리로 있을 때 방향이 떨리지 않게, 지금 보는 쪽에
+       충분히 가까운 적이 있으면 그 방향을 유지한다. */
     if (inp.x && !p.move) p.facing = inp.x;
-    else if (!p.move && foe) p.facing = foe.x >= p.x ? 1 : -1;
+    else if (!p.move && foe) {
+      const want = foe.x >= p.x ? 1 : -1;
+      if (want !== p.facing) {
+        let sameSide = 1e9;
+        for (let i = 0; i < fs.mobs.length; i++) {
+          const m = fs.mobs[i];
+          if (m.dead) continue;
+          if ((m.x - p.x >= 0 ? 1 : -1) === p.facing) sameSide = Math.min(sameSide, Math.abs(m.x - p.x));
+        }
+        if (sameSide > Math.abs(foe.x - p.x) * 1.35) p.facing = want;
+      }
+    }
 
     /* 이동 거리 → 걷기 위상·속도 느낌 */
     const moved = Math.hypot(p.x - px0, (p.d - pd0) * F.DEPTH_PX);
