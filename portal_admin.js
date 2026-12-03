@@ -12,6 +12,10 @@
    · 일반용/성인용 일반 사용자에게는 일반용만 보이고, 성인용은 관리자에게만 보인다.
                    게임 하나를 통째로 '성인용'으로 지정하면 일반 사용자에게는
                    포털 카드가 숨고 주소로 들어와도 안내 화면이 뜬다.
+   · 이미지 셋     게임마다 만들어 둔 그림 묶음(🌿 일반용 / 🌙 성인용)을 관리자가
+                   한 번에 골라 [이 게임]/[셋 있는 게임 모두]에 적용한다.
+                   셋 그림은 저장소 파일(portal_sets/)이고, 주고받는 것은 작은 설정 메시지뿐이다.
+                   성인용 셋은 관리자·성인입장 권한자에게만 보이고, 개별 슬롯 그림이 셋보다 우선한다.
    · 게임 안 적용 CustomBG(내 사진 배경)를 감싸서, 이 기기 사진이 없으면
                    관리자가 정한 배경을 쓴다. CustomBG 가 없는 게임은 페이지 배경으로.
    ============================================================================= */
@@ -161,9 +165,217 @@
     return null;
   }
 
+
+  /* ── 🎨 이미지 셋 (일반용 / 성인용) ────────────────────────────
+     게임마다 미리 만들어 둔 그림 묶음. 관리자가 한 번에 골라 적용한다.
+     셋 그림은 저장소 안 파일(portal_sets/)이라, 주고받는 메시지에는 주소만 담긴다.
+       · 일반용 셋 — 게임에 원래 들어 있는 그림(기본값). 셋을 걷어 내면 그대로 보인다.
+       · 성인용 셋 — 순화 전 그림. 관리자·성인입장 권한자에게만 보인다.
+     개별 슬롯 그림(🖼️ 배경·🎴 게임 그림 탭)은 셋보다 먼저 적용된다. */
+  var BASE = (function () {
+    var src = '';
+    try { if (DOC.currentScript && DOC.currentScript.src) src = DOC.currentScript.src; } catch (e) {}
+    if (!src) {
+      try {
+        var ss = DOC.getElementsByTagName('script');
+        for (var i = ss.length - 1; i >= 0; i--) {
+          var s0 = ss[i].src || '';
+          if (/portal_admin\.js/.test(s0)) { src = s0; break; }
+        }
+      } catch (e) {}
+    }
+    return src ? src.replace(/[?#].*$/, '').replace(/[^/]*$/, '') : '';
+  })();
+  function setUrl(p) { return p ? BASE + p : ''; }
+  var SETS = {
+    slot777: {
+      name: '한판 777 슬롯',
+      general: { label: '한복 · 고양이 · 코스모스', desc: '지금 게임에 든 그림' },
+      adult: {
+        label: '리조트 · 화보', desc: '순화 전 리조트·화보 40장', cover: 'bg:51',
+        slots: {
+          'bg:30': 'portal_sets/adult/slot777/30.webp',
+          'bg:31': 'portal_sets/adult/slot777/31.webp',
+          'bg:32': 'portal_sets/adult/slot777/32.webp',
+          'bg:34': 'portal_sets/adult/slot777/34.webp',
+          'bg:35': 'portal_sets/adult/slot777/35.webp',
+          'bg:36': 'portal_sets/adult/slot777/36.webp',
+          'bg:37': 'portal_sets/adult/slot777/37.webp',
+          'bg:38': 'portal_sets/adult/slot777/38.webp',
+          'bg:39': 'portal_sets/adult/slot777/39.webp',
+          'bg:40': 'portal_sets/adult/slot777/40.webp',
+          'bg:41': 'portal_sets/adult/slot777/41.webp',
+          'bg:42': 'portal_sets/adult/slot777/42.webp',
+          'bg:43': 'portal_sets/adult/slot777/43.webp',
+          'bg:44': 'portal_sets/adult/slot777/44.webp',
+          'bg:45': 'portal_sets/adult/slot777/45.webp',
+          'bg:46': 'portal_sets/adult/slot777/46.webp',
+          'bg:47': 'portal_sets/adult/slot777/47.webp',
+          'bg:48': 'portal_sets/adult/slot777/48.webp',
+          'bg:49': 'portal_sets/adult/slot777/49.webp',
+          'bg:50': 'portal_sets/adult/slot777/50.webp',
+          'bg:51': 'portal_sets/adult/slot777/51.webp',
+          'bg:52': 'portal_sets/adult/slot777/52.webp',
+          'bg:53': 'portal_sets/adult/slot777/53.webp',
+          'bg:54': 'portal_sets/adult/slot777/54.webp',
+          'bg:55': 'portal_sets/adult/slot777/55.webp',
+          'bg:56': 'portal_sets/adult/slot777/56.webp',
+          'bg:57': 'portal_sets/adult/slot777/57.webp',
+          'bg:58': 'portal_sets/adult/slot777/58.webp',
+          'bg:59': 'portal_sets/adult/slot777/59.webp',
+          'bg:60': 'portal_sets/adult/slot777/60.webp',
+          'bg:61': 'portal_sets/adult/slot777/61.webp',
+          'bg:62': 'portal_sets/adult/slot777/62.webp',
+          'bg:63': 'portal_sets/adult/slot777/63.webp',
+          'bg:64': 'portal_sets/adult/slot777/64.webp',
+          'bg:65': 'portal_sets/adult/slot777/65.webp',
+          'bg:66': 'portal_sets/adult/slot777/66.webp',
+          'bg:67': 'portal_sets/adult/slot777/67.webp',
+          'bg:68': 'portal_sets/adult/slot777/68.webp',
+          'bg:69': 'portal_sets/adult/slot777/69.webp',
+          'bg:70': 'portal_sets/adult/slot777/70.webp'
+        }
+      }
+
+    },
+    poker7: {
+      name: '한판 7포커',
+      general: { label: '순화 배경', desc: '지금 게임에 든 그림' },
+      adult: {
+        label: '라운지 · 글래머', desc: '순화 전 라운지·글래머 48장', cover: 'bg:41',
+        slots: {
+          'bg:13': 'portal_sets/adult/poker7/13.webp',
+          'bg:15': 'portal_sets/adult/poker7/15.webp',
+          'bg:17': 'portal_sets/adult/poker7/17.webp',
+          'bg:19': 'portal_sets/adult/poker7/19.webp',
+          'bg:22': 'portal_sets/adult/poker7/22.webp',
+          'bg:25': 'portal_sets/adult/poker7/25.webp',
+          'bg:29': 'portal_sets/adult/poker7/29.webp',
+          'bg:31': 'portal_sets/adult/poker7/31.webp',
+          'bg:35': 'portal_sets/adult/poker7/35.webp',
+          'bg:41': 'portal_sets/adult/poker7/41.webp',
+          'bg:44': 'portal_sets/adult/poker7/44.webp',
+          'bg:47': 'portal_sets/adult/poker7/47.webp',
+          'bg:101': 'portal_sets/adult/poker7/101.webp',
+          'bg:102': 'portal_sets/adult/poker7/102.webp',
+          'bg:103': 'portal_sets/adult/poker7/103.webp',
+          'bg:104': 'portal_sets/adult/poker7/104.webp',
+          'bg:105': 'portal_sets/adult/poker7/105.webp',
+          'bg:106': 'portal_sets/adult/poker7/106.webp',
+          'bg:107': 'portal_sets/adult/poker7/107.webp',
+          'bg:108': 'portal_sets/adult/poker7/108.webp',
+          'bg:109': 'portal_sets/adult/poker7/109.webp',
+          'bg:110': 'portal_sets/adult/poker7/110.webp',
+          'bg:111': 'portal_sets/adult/poker7/111.webp',
+          'bg:112': 'portal_sets/adult/poker7/112.webp',
+          'bg:113': 'portal_sets/adult/poker7/113.webp',
+          'bg:114': 'portal_sets/adult/poker7/114.webp',
+          'bg:115': 'portal_sets/adult/poker7/115.webp',
+          'bg:116': 'portal_sets/adult/poker7/116.webp',
+          'bg:117': 'portal_sets/adult/poker7/117.webp',
+          'bg:118': 'portal_sets/adult/poker7/118.webp',
+          'bg:119': 'portal_sets/adult/poker7/119.webp',
+          'bg:120': 'portal_sets/adult/poker7/120.webp',
+          'bg:121': 'portal_sets/adult/poker7/121.webp',
+          'bg:122': 'portal_sets/adult/poker7/122.webp',
+          'bg:123': 'portal_sets/adult/poker7/123.webp',
+          'bg:124': 'portal_sets/adult/poker7/124.webp',
+          'bg:125': 'portal_sets/adult/poker7/125.webp',
+          'bg:127': 'portal_sets/adult/poker7/127.webp',
+          'bg:128': 'portal_sets/adult/poker7/128.webp',
+          'bg:129': 'portal_sets/adult/poker7/129.webp',
+          'bg:130': 'portal_sets/adult/poker7/130.webp',
+          'bg:131': 'portal_sets/adult/poker7/131.webp',
+          'bg:132': 'portal_sets/adult/poker7/132.webp',
+          'bg:133': 'portal_sets/adult/poker7/133.webp',
+          'bg:134': 'portal_sets/adult/poker7/134.webp',
+          'bg:136': 'portal_sets/adult/poker7/136.webp',
+          'bg:137': 'portal_sets/adult/poker7/137.webp',
+          'bg:138': 'portal_sets/adult/poker7/138.webp'
+        }
+      }
+
+    },
+    match3: {
+      name: 'Match3 낙하형',
+      general: { label: '풍경 20장', desc: '지금 게임에 든 그림' },
+      adult: {
+        label: '글래머 20장', desc: '순화 전 소녀 배경 20장', cover: 'bg:1',
+        slots: {
+          'bg:1': 'portal_sets/adult/match3/1.webp',
+          'bg:2': 'portal_sets/adult/match3/2.webp',
+          'bg:3': 'portal_sets/adult/match3/3.webp',
+          'bg:4': 'portal_sets/adult/match3/4.webp',
+          'bg:5': 'portal_sets/adult/match3/5.webp',
+          'bg:6': 'portal_sets/adult/match3/6.webp',
+          'bg:7': 'portal_sets/adult/match3/7.webp',
+          'bg:8': 'portal_sets/adult/match3/8.webp',
+          'bg:9': 'portal_sets/adult/match3/9.webp',
+          'bg:10': 'portal_sets/adult/match3/10.webp',
+          'bg:11': 'portal_sets/adult/match3/11.webp',
+          'bg:12': 'portal_sets/adult/match3/12.webp',
+          'bg:13': 'portal_sets/adult/match3/13.webp',
+          'bg:14': 'portal_sets/adult/match3/14.webp',
+          'bg:15': 'portal_sets/adult/match3/15.webp',
+          'bg:16': 'portal_sets/adult/match3/16.webp',
+          'bg:17': 'portal_sets/adult/match3/17.webp',
+          'bg:18': 'portal_sets/adult/match3/18.webp',
+          'bg:19': 'portal_sets/adult/match3/19.webp',
+          'bg:20': 'portal_sets/adult/match3/20.webp'
+        }
+      }
+
+    },
+    'match3-swap': {
+      name: 'Match3 스왑형',
+      general: { label: '건전 일러스트', desc: '지금 게임에 든 그림' },
+      adult: {
+        label: '글래머 30장', desc: '순화 전 소녀 배경 30장', cover: 'bg:2',
+        slots: {
+          'bg:1': 'portal_sets/adult/match3-swap/1.webp',
+          'bg:2': 'portal_sets/adult/match3-swap/2.webp',
+          'bg:3': 'portal_sets/adult/match3-swap/3.webp',
+          'bg:6': 'portal_sets/adult/match3-swap/6.webp',
+          'bg:9': 'portal_sets/adult/match3-swap/9.webp',
+          'bg:10': 'portal_sets/adult/match3-swap/10.webp',
+          'bg:12': 'portal_sets/adult/match3-swap/12.webp',
+          'bg:13': 'portal_sets/adult/match3-swap/13.webp',
+          'bg:14': 'portal_sets/adult/match3-swap/14.webp',
+          'bg:15': 'portal_sets/adult/match3-swap/15.webp',
+          'bg:16': 'portal_sets/adult/match3-swap/16.webp',
+          'bg:17': 'portal_sets/adult/match3-swap/17.webp',
+          'bg:18': 'portal_sets/adult/match3-swap/18.webp',
+          'bg:19': 'portal_sets/adult/match3-swap/19.webp',
+          'bg:20': 'portal_sets/adult/match3-swap/20.webp',
+          'bg:21': 'portal_sets/adult/match3-swap/21.webp',
+          'bg:22': 'portal_sets/adult/match3-swap/22.webp',
+          'bg:23': 'portal_sets/adult/match3-swap/23.webp',
+          'bg:26': 'portal_sets/adult/match3-swap/26.webp',
+          'bg:29': 'portal_sets/adult/match3-swap/29.webp',
+          'bg:30': 'portal_sets/adult/match3-swap/30.webp',
+          'bg:32': 'portal_sets/adult/match3-swap/32.webp',
+          'bg:33': 'portal_sets/adult/match3-swap/33.webp',
+          'bg:34': 'portal_sets/adult/match3-swap/34.webp',
+          'bg:35': 'portal_sets/adult/match3-swap/35.webp',
+          'bg:36': 'portal_sets/adult/match3-swap/36.webp',
+          'bg:37': 'portal_sets/adult/match3-swap/37.webp',
+          'bg:38': 'portal_sets/adult/match3-swap/38.webp',
+          'bg:39': 'portal_sets/adult/match3-swap/39.webp',
+          'bg:40': 'portal_sets/adult/match3-swap/40.webp'
+        }
+      }
+    }
+  };
+  function setDef(gameId, id) {
+    var g = SETS[gameId];
+    return (g && id && g[id]) ? g[id] : null;
+  }
+
   /* ── 상태 ───────────────────────────────────────────────── */
   var shared = { games: {} };        /* 게임 id -> { at, activeId, list:[...] } */
-  var cfg = { at: 0, adultGames: {} };
+  var cfg = { at: 0, adultGames: {}, sets: {} };
+  var setDev = { map: {} };          /* 이 기기 — 게임 id -> { general, adult, at } */
+  var SET_DEV_KEY = 'gamezone.admin.sets.v1';
   var perm = { at: 0, map: {} };     /* 정규화 닉네임 -> { nick, adult, img, block, at } */
   var dev = {};                      /* 게임 id -> { activeId, list:[...] } */
   var deviceReady = false;
@@ -461,7 +673,10 @@
     try { r = JSON.parse(text); } catch (e) { return; }
     if (!r || r.t !== 'cfg') return;
     if ((cfg.at || 0) > (r.at || 0)) return;
-    cfg = { at: r.at || 0, adultGames: r.adultGames || {} };
+    cfg = { at: r.at || 0, adultGames: r.adultGames || {}, sets: r.sets || {} };
+    /* 셋이 바뀌면 게임 안 그림도 다시 계산한다 */
+    applyAllImgHooks();
+    if (PAGE_GAME) applyToGamePage();
     try { root.localStorage.setItem('gamezone.admin.cfg.v2', JSON.stringify(cfg)); } catch (e) {}
     paintAll();
   }
@@ -488,26 +703,72 @@
     var b = bus();
     cfg.at = Date.now();
     if (!b) return 0;
-    return b.publish(CFG_TOPIC, { t: 'cfg', at: cfg.at, adultGames: cfg.adultGames }, true);
+    return b.publish(CFG_TOPIC, { t: 'cfg', at: cfg.at, adultGames: cfg.adultGames, sets: cfg.sets || {} }, true);
   }
 
   /* ── 배경 고르기 ────────────────────────────────────────── */
   function isAdultGame(gameId) { return !!(cfg.adultGames && cfg.adultGames[gameId]); }
+
+  /* ── 셋 상태 — 이 기기(관리자) > 공용 순으로 겹쳐서 본다 ──────
+     general/adult 칸에 셋 id('general'|'adult')가 들어 있고, at 은 마지막으로 셋을
+     적용한 시각이다. 그보다 먼저 올린 개별 그림은 셋에 밀린 것으로 본다. */
+  function setLayer(gameId) {
+    var sh = (cfg.sets && cfg.sets[gameId]) || null;
+    var dv = (isAdmin() && setDev.map[gameId]) || null;
+    if (!sh && !dv) return null;
+    if (dv && dv.own) {
+      return { general: dv.general || '', adult: dv.adult || '', atDev: dv.at || 0, atShared: (sh && sh.at) || 0, src: 'device' };
+    }
+    return {
+      general: (dv && dv.general) || (sh && sh.general) || '',
+      adult: (dv && dv.adult) || (sh && sh.adult) || '',
+      atDev: (dv && dv.at) || 0,
+      atShared: (sh && sh.at) || 0,
+      src: (dv && (dv.general || dv.adult)) ? 'device' : 'shared'
+    };
+  }
+  /* 이 화면(권한)에서 볼 셋 id — 관리자·성인입장이면 성인용, 아니면 일반용 */
+  function setForViewer(gameId) {
+    var L = setLayer(gameId);
+    if (!L) return '';
+    if (seeAdult() && L.adult) return L.adult;
+    return L.general || '';
+  }
+  /* 슬롯 하나에 셋이 정해 둔 그림 주소 (없으면 '') */
+  function setSlotUrl(gameId, slot) {
+    var L = setLayer(gameId);
+    if (!L) return '';
+    var see = seeAdult(), d = null;
+    if (see && L.adult) d = setDef(gameId, L.adult);
+    var p = d && d.slots && d.slots[slot];
+    if (!p && L.general) { d = setDef(gameId, L.general); p = d && d.slots && d.slots[slot]; }
+    return p ? setUrl(p) : '';
+  }
+  /* 포털 카드·게임 배경에 쓸 셋 대표 그림 */
+  function setCover(gameId) {
+    var id = setForViewer(gameId);
+    var d = setDef(gameId, id);
+    if (!d || !d.cover) return null;
+    var p = d.slots && d.slots[d.cover];
+    if (!p) return null;
+    return { url: setUrl(p), grade: id === 'adult' ? 'adult' : 'general', src: 'set', setId: id };
+  }
   function findBg(gameId) {
     var adm = isAdmin(), see = seeAdult();
+    var L = setLayer(gameId);
     var d = dev[gameId];
     if (adm && d && d.activeId) {
       var a = pick(d.list, d.activeId);
-      if (a) return { url: a.data, grade: a.grade || 'general', src: 'device', item: a };
+      if (a && (!L || (a.ts || 0) > L.atDev)) return { url: a.data, grade: a.grade || 'general', src: 'device', item: a };
     }
     var s = shared.games[gameId];
     if (s && s.activeId) {
       var a2 = pick(s.list, s.activeId);
-      if (a2 && (see || (a2.grade || 'general') !== 'adult')) {
+      if (a2 && (see || (a2.grade || 'general') !== 'adult') && (!L || (a2.ts || 0) > L.atShared)) {
         return { url: a2.data, grade: a2.grade || 'general', src: 'shared', item: a2 };
       }
     }
-    return null;
+    return setCover(gameId);
   }
   function bgUrlFor(gameId) { var b = findBg(gameId); return b ? b.url : ''; }
   function listFor(gameId, src) {
@@ -544,11 +805,12 @@
   /* 지금 이 화면에 적용할 그림 — 관리자는 이 기기 그림이 먼저, 일반 사용자는 공용(일반용)만 */
   function imgUrlFor(game, slot) {
     var see = seeAdult();
+    var L = setLayer(game);
     var a = imgFind(game, slot, 'device');
-    if (a) return a.data;
+    if (a && (!L || (a.ts || 0) > L.atDev)) return a.data;
     var b = imgFind(game, slot, 'shared');
-    if (b && (see || (b.grade || 'general') !== 'adult')) return b.data;
-    return '';
+    if (b && (see || (b.grade || 'general') !== 'adult') && (!L || (b.ts || 0) > L.atShared)) return b.data;
+    return setSlotUrl(game, slot);
   }
   function imgMapFor(game) {
     var g = IMG_SLOTS[game], out = {};
@@ -1012,7 +1274,20 @@
       '.paAdultRow input{width:18px;height:18px;accent-color:#b18cff}',
       '.paFoot{display:flex;gap:8px;margin-top:14px}',
       '.paFoot button{flex:1 1 auto;min-height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#dbe6ff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}',
-      '.paNote{font-size:10.5px;color:#7d89ab;line-height:1.6;margin-top:8px}'
+      '.paNote{font-size:10.5px;color:#7d89ab;line-height:1.6;margin-top:8px}',
+      '.paSets{margin:0 0 10px;padding:11px 12px;border-radius:14px;border:1px solid rgba(177,140,255,.34);background:linear-gradient(150deg,rgba(177,140,255,.14),rgba(255,203,77,.07))}',
+      '.paSets h4{margin:0 0 8px;font-size:12.5px;font-weight:900;color:#ffe7a1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+      '.paSets h4 .st{margin-left:auto;font-size:10.5px;font-weight:800;color:#9aa6c4}',
+      '.paSetBtns{display:flex;gap:7px}',
+      '.paSetBtn{flex:1 1 0;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#eef2ff;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer;padding:7px 6px}',
+      '.paSetBtn small{font-size:10px;font-weight:700;color:#9aa6c4;text-align:center;line-height:1.3}',
+      '.paSetBtn.on{border-color:#ffcb4d;background:linear-gradient(140deg,rgba(255,203,77,.3),rgba(158,240,196,.16));color:#fff}',
+      '.paSetBtn.on small{color:#ffe7a1}',
+      '.paSetBtn.adt.on{border-color:#b18cff;background:linear-gradient(140deg,rgba(177,140,255,.34),rgba(255,203,77,.12))}',
+      '.paSetBtn[disabled]{opacity:.42;cursor:default}',
+      '.paSetThumbs{display:flex;gap:5px;margin-top:7px}',
+      '.paSetThumbs div{flex:1 1 0;min-width:0}',
+      '.paSetThumbs img{width:100%;height:54px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.14);display:block}'
     ].join('\n');
     DOC.head.appendChild(s);
   }
@@ -1070,6 +1345,7 @@
   var panelSlot = '';        /* 이미지 탭에서 고른 슬롯 id */
   var pending = null;        /* 배경 { data, w, h, name } */
   var imgPending = null;     /* 이미지 슬롯 { data, w, h, name } */
+  var setPick = 'adult';     /* 이미지 셋 — 마지막으로 고른 셋 */
   function openPanel() {
     if (!isAdmin() && !canEditImages()) { openLogin(); return; }
     css();
@@ -1121,6 +1397,7 @@
 
     w.innerHTML = '<div class="paSheet">'
       + '<div class="paHead"><h3>' + (adm ? '🛡️ 관리자 — 배경·게임 그림' : '🖼️ 이미지 편집') + '</h3><button class="paX" type="button" id="paClose" aria-label="닫기">✕</button></div>'
+      + (adm && panelTab !== 'nick' ? setPanelHtml(g.id) : '')
       + '<div class="paTabs">'
       + '<button type="button" class="paTab' + (panelTab === 'bg' ? ' on' : '') + '" data-pa-tab="bg">🖼️ 배경</button>'
       + '<button type="button" class="paTab' + (panelTab === 'img' ? ' on' : '') + '" data-pa-tab="img">🎴 게임 그림</button>'
@@ -1132,7 +1409,7 @@
       + '</div>'
       + '<div id="paBgPane"' + (panelTab === 'bg' ? '' : ' hidden') + '>'
       + '<div class="paPrev">'
-      + (bg ? '<img alt="" src="' + bg.url + '"><span class="tag">' + (bg.grade === 'adult' ? '🌙 성인용' : '일반용') + ' · ' + (bg.src === 'device' ? '나에게' : '모두에게') + '</span>'
+      + (bg ? '<img alt="" src="' + bg.url + '"><span class="tag">' + (bg.grade === 'adult' ? '🌙 성인용' : '일반용') + ' · ' + (bg.src === 'device' ? '나에게' : bg.src === 'set' ? '이미지 셋' : '모두에게') + '</span>'
         : '<div class="none">' + esc(g.name) + '에 적용 중인 관리자 배경이 없습니다.<br>기본 배경으로 동작해요.</div>')
       + '</div>'
       + '<div class="paRow">'
@@ -1249,8 +1526,96 @@
       });
     });
     wireImgPanel(g);
-    if (adm) wireNickPanel();
+    if (adm) { wireSetPanel(g); wireNickPanel(); }
     DOC.getElementById('paLogout').addEventListener('click', function () { if (isAdmin()) logout(); else closePanel(); });
+  }
+  /* ── 🎨 이미지 셋 패널 ────────────────────────────────────── */
+  function setPanelHtml(gameId) {
+    var def = SETS[gameId];
+    var L = setLayer(gameId);
+    var whereTxt = !L ? '' : (L.src === 'device' ? ' · 나에게' : ' · 모두에게');
+    var stat = !L ? '지금: 기본 그림' : (L.adult ? '지금: 🌙 성인용' + whereTxt : '지금: 🌿 일반용' + whereTxt);
+    var pk = (setPick === 'adult' && def && !def.adult) ? 'general' : setPick;
+    var genLabel = (def && def.general && def.general.label) || '기본 그림';
+    var adt = (def && def.adult) || null;
+    var pkDef = def ? def[pk] : null;
+    var thumbs = '';
+    if (pk === 'adult' && adt) {
+      thumbs = '<div class="paSetThumbs">' + setSampleUrls(gameId, 'adult', 3).map(function (u) {
+        return '<div><img alt="" src="' + u + '"></div>';
+      }).join('') + '</div>';
+    }
+    if (!def) {
+      return '<div class="paSets" id="paSets"><h4>🎨 이미지 셋 한 번에 적용<span class="st" id="paSetStat">' + esc(stat) + '</span></h4>'
+        + '<div class="paNote" style="margin-top:0">이 게임은 일반용·성인용 두 벌로 만든 그림 셋이 없습니다. [전체 게임에 적용]은 셋이 있는 게임(777·7포커·Match3 두 판)에만 들어갑니다.</div>'
+        + '<div class="paRadio" id="paSetWhere" style="margin-top:8px">'
+        + '<label class="on"><input type="radio" name="paSetWhere" value="device" checked> 📱 나에게</label>'
+        + '<label><input type="radio" name="paSetWhere" value="shared"> 🌐 모두에게</label></div>'
+        + '<div class="paRow"><button class="paGo" id="paSetThis" type="button" disabled>이 게임에 적용</button>'
+        + '<button class="paGo" id="paSetAll" type="button">전체 게임에 적용</button></div>'
+        + '<div class="paMsg" id="paSetMsg"></div></div>';
+    }
+    return '<div class="paSets" id="paSets">'
+      + '<h4>🎨 이미지 셋 한 번에 적용<span class="st" id="paSetStat">' + esc(stat) + '</span></h4>'
+      + '<div class="paSetBtns">'
+      + '<button type="button" class="paSetBtn' + (pk === 'general' ? ' on' : '') + '" data-pa-set="general">🌿 일반용<small>' + esc(genLabel) + '</small></button>'
+      + '<button type="button" class="paSetBtn adt' + (pk === 'adult' ? ' on' : '') + '"' + (adt ? '' : ' disabled') + ' data-pa-set="adult">🌙 성인용<small>' + esc(adt ? adt.label : '이 게임은 없음') + '</small></button>'
+      + '</div>'
+      + thumbs
+      + (pkDef && pkDef.desc ? '<div class="paNote" style="margin-top:6px">' + esc(pkDef.desc) + (pk === 'adult' ? ' — 관리자·성인입장 권한자에게만 보입니다' : '') + '</div>' : '')
+      + '<div class="paRadio" id="paSetWhere" style="margin-top:8px">'
+      + '<label class="on"><input type="radio" name="paSetWhere" value="device" checked> 📱 나에게</label>'
+      + '<label><input type="radio" name="paSetWhere" value="shared"> 🌐 모두에게</label>'
+      + '</div>'
+      + '<div class="paRow"><button class="paGo" id="paSetThis" type="button">이 게임에 적용</button>'
+      + '<button class="paGo" id="paSetAll" type="button">셋 있는 게임 모두</button></div>'
+      + '<div class="paMsg" id="paSetMsg"></div></div>';
+  }
+  function wireSetPanel(g) {
+    var w = DOC.getElementById('paPanel');
+    if (!w) return;
+    function keepScroll(fn) {
+      var sheet = w.querySelector('.paSheet'), top = sheet ? sheet.scrollTop : 0;
+      fn();
+      var s2 = DOC.querySelector('#paPanel .paSheet');
+      if (s2) s2.scrollTop = top;
+    }
+    Array.prototype.forEach.call(w.querySelectorAll('[data-pa-set]'), function (b) {
+      b.addEventListener('click', function () {
+        setPick = b.getAttribute('data-pa-set');
+        keepScroll(renderPanel);
+        var m = DOC.getElementById('paSetMsg');
+        if (m) {
+          m.className = 'paMsg';
+          m.textContent = (setPick === 'adult' ? '🌙 성인용' : '🌿 일반용') + ' 셋을 골랐습니다 — 대상을 고르고 [이 게임에 적용]을 누르세요';
+        }
+      });
+    });
+    Array.prototype.forEach.call(w.querySelectorAll('#paSetWhere label'), function (lb) {
+      lb.addEventListener('click', function () {
+        var box = lb.parentNode;
+        Array.prototype.forEach.call(box.querySelectorAll('label'), function (x) { x.classList.remove('on'); });
+        lb.classList.add('on');
+      });
+    });
+    function doSet(ids) {
+      var where = (DOC.querySelector('#paSetWhere input:checked') || {}).value || 'device';
+      var pick = setPick, msg;
+      if (pick === 'adult' && !(SETS[g.id] && SETS[g.id].adult)) { msg = '이 게임에는 성인용 셋이 없습니다'; }
+      else if (!ids.length) { msg = '셋이 있는 게임이 없습니다'; }
+      else {
+        var n = applyImageSet(pick, ids, where);
+        var label = (pick === 'adult' ? '🌙 성인용' : '🌿 일반용') + ' 셋을 ' + (where === 'shared' ? '모두에게' : '나에게') + ' 적용했습니다';
+        msg = (pick === 'adult' ? label + ' — 관리자·성인입장 권한자에게만 보입니다' : label + ' — 누구나 기본 그림을 봅니다');
+        if (where === 'shared' && !n) msg = '공용 저장소에 연결하지 못했습니다 — 잠시 뒤 다시 시도해 주세요';
+      }
+      keepScroll(renderPanel);
+      var m = DOC.getElementById('paSetMsg');
+      if (m) { m.className = 'paMsg' + (msg.indexOf('못했') >= 0 || msg.indexOf('없습니다') >= 0 ? ' bad' : ' good'); m.textContent = msg; }
+    }
+    var one = DOC.getElementById('paSetThis'), all = DOC.getElementById('paSetAll');
+    if (one) one.addEventListener('click', function () { doSet([g.id]); });
+    if (all) all.addEventListener('click', function () { doSet(gamesWithSet(setPick === 'adult' ? 'adult' : 'general')); });
   }
   function imgPanelHtml(g) {
     var def = IMG_SLOTS[g.id];
@@ -1515,6 +1880,65 @@
     }
   }
 
+  /* ── 셋 적용 ─────────────────────────────────────────────── */
+  function saveSetDev() {
+    try { root.localStorage.setItem(SET_DEV_KEY, JSON.stringify(setDev)); } catch (e) {}
+  }
+  function loadSetDev() {
+    try {
+      var r = JSON.parse(root.localStorage.getItem(SET_DEV_KEY) || 'null');
+      if (r && r.map) setDev = { map: r.map };
+    } catch (e) {}
+  }
+  function gamesWithSet(grade) {
+    var out = [];
+    GAMES.forEach(function (g) {
+      if (grade === 'general' || (SETS[g.id] && SETS[g.id].adult)) out.push(g.id);
+    });
+    return out;
+  }
+  function applyImageSet(grade, gameIds, where) {
+    var t = Date.now();
+    if (where === 'shared') {
+      cfg.sets = cfg.sets || {};
+      var devChanged = false;
+      gameIds.forEach(function (gid) {
+        var cur = cfg.sets[gid] || {};
+        /* 일반용 = 기본 그림으로 되돌리기(성인용 셋도 같이 걷어 낸다) */
+        if (grade === 'general') cfg.sets[gid] = { general: '', adult: '', at: t };
+        else cfg.sets[gid] = { general: cur.general || '', adult: grade, at: t };
+        /* 모두에게 적용하면 이 기기의 따로 고른 셋은 걷어 내고 공용 설정을 따른다 */
+        if (setDev.map[gid]) { delete setDev.map[gid]; devChanged = true; }
+      });
+      if (devChanged) saveSetDev();
+      var n = publishCfg();
+      paintAll(); applyAllImgHooks();
+      if (PAGE_GAME) applyToGamePage();
+      return n;
+    }
+    gameIds.forEach(function (gid) {
+      var cur = setDev.map[gid] || {};
+      if (grade === 'general') setDev.map[gid] = { general: '', adult: '', at: t, own: 1 };
+      else setDev.map[gid] = { general: cur.general || '', adult: grade, at: t, own: 1 };
+    });
+    saveSetDev();
+    paintAll(); applyAllImgHooks();
+    if (PAGE_GAME) applyToGamePage();
+    return 1;
+  }
+  function setSampleUrls(gameId, id, n) {
+    var d = setDef(gameId, id);
+    if (!d || !d.slots) return [];
+    var keys = Object.keys(d.slots), order = [], out = [];
+    if (d.cover && d.slots[d.cover]) order.push(d.cover);
+    for (var i = 0; i < keys.length; i++) if (order.indexOf(keys[i]) < 0) order.push(keys[i]);
+    for (var j = 0; j < order.length && out.length < n; j++) {
+      var u = setUrl(d.slots[order[j]]);
+      if (out.indexOf(u) < 0) out.push(u);
+    }
+    return out;
+  }
+
   /* ── 포털 부착 ──────────────────────────────────────────── */
   function wirePortal() {
     css();
@@ -1549,8 +1973,9 @@
   }, 1500);
   try {
     var c = JSON.parse(root.localStorage.getItem('gamezone.admin.cfg.v2') || 'null');
-    if (c && c.adultGames) cfg = { at: c.at || 0, adultGames: c.adultGames };
+    if (c && (c.adultGames || c.sets)) cfg = { at: c.at || 0, adultGames: c.adultGames || {}, sets: c.sets || {} };
   } catch (e) {}
+  loadSetDev();
   try {
     var pm = JSON.parse(root.localStorage.getItem('gamezone.admin.perm.v1') || 'null');
     if (pm && pm.map) perm = { at: pm.at || 0, map: pm.map };
@@ -1581,7 +2006,7 @@
   }
 
   root.PortalAdmin = {
-    version: 1,
+    version: 2,
     games: GAMES,
     isAdmin: isAdmin,
     login: login,
@@ -1604,6 +2029,14 @@
     clearImgSlot: clearImgSlot,
     delImgItem: delImgItem,
     applyImages: applyGameImg,
+    /* ── 이미지 셋(일반용·성인용) ── */
+    sets: SETS,
+    setLayer: setLayer,
+    setForViewer: setForViewer,
+    setSlotUrl: setSlotUrl,
+    applyImageSet: applyImageSet,
+    setSampleUrls: setSampleUrls,
+    setDeviceState: function () { return setDev.map; },
     /* ── 닉네임 ‘석호’ 가입 창에서 쓰는 관리자 확인 ── */
     isProtectedNick: isProtectedNick,
     adminCheck: adminCheck,
