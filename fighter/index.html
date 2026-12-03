@@ -725,7 +725,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="18a5d5ec";
+const MF_VERSION="b0873697";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -4837,28 +4837,34 @@ const MF_VERSION="18a5d5ec";
 })();
 
 /* == 10_portal.js == */
-/* ===== 10_portal.js — 포털(접속 표시·관리자) 연동 ===== */
+/* ===== 10_portal.js — 포털(접속 표시·관리자·커스텀 배경) 연동 ===== */
 (function () {
   const MF = window.MF = window.MF || {};
   MF.portal = {
     ready: false,
     init() {
       try {
-        if (window.PortalPresence && PortalPresence.init) {
+        if (window.PortalPresence) {
           if (PortalPresence.setGame) PortalPresence.setGame('fighter');
           MF.portal.ready = true;
         }
       } catch (e) { }
       const badge = document.getElementById('portal-badge');
-      if (badge && window.PortalPresence && PortalPresence.getNick) {
+      if (badge && window.PortalPresence && PortalPresence.me) {
         try {
-          const n = PortalPresence.getNick();
-          if (n) badge.textContent = '🟢 ' + n;
+          const me = PortalPresence.me();
+          if (me && me.nick) badge.textContent = '🟢 ' + me.nick;
         } catch (e) { }
       }
     },
+    /* 'fighting' = 게임 중, 'lobby' = 대기 — 포털의 접속 표시에 반영 */
     state(s) {
-      try { if (window.PortalPresence && PortalPresence.setState) PortalPresence.setState(s); } catch (e) { }
+      try {
+        if (!window.PortalPresence) return;
+        const st = (s === 'lobby') ? 'online' : 'playing';
+        if (PortalPresence.setStatus) PortalPresence.setStatus(st);
+        else if (PortalPresence.setState) PortalPresence.setState(s);
+      } catch (e) { }
     }
   };
 })();
@@ -5241,6 +5247,20 @@ const MF_VERSION="18a5d5ec";
       const shootLane = m.def.kind === 'ranged' && adx < m.def.reach && adx > 120 && Math.abs(dd) < 0.34;
       if (m.cd <= 0 && (inRange || shootLane)) {
         m.state = 'windup'; m.t = m.def.windup; m.hitDone = false;
+      }
+    }
+    /* 시체 정리 전에 서로 밀어내기 — 잡몹이 한 자리에 겹치지 않게 */
+    for (let i = 0; i < fs.mobs.length; i++) {
+      const a = fs.mobs[i];
+      if (a.dead) continue;
+      for (let k = i + 1; k < fs.mobs.length; k++) {
+        const b2 = fs.mobs[k];
+        if (b2.dead) continue;
+        const dx = b2.x - a.x;
+        if (Math.abs(dx) > 56 || Math.abs(b2.d - a.d) > 0.10) continue;
+        const push = (56 - Math.abs(dx)) * 0.5;
+        const dir = dx >= 0 ? 1 : -1;
+        a.x -= dir * push; b2.x += dir * push;
       }
     }
     /* 시체 정리 */
@@ -5798,12 +5818,12 @@ const MF_VERSION="18a5d5ec";
       ctx.scale(pulse, pulse);
       ctx.shadowColor = it.color; ctx.shadowBlur = 12;
       ctx.fillStyle = it.color;
-      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
       ctx.shadowBlur = 0;
       ctx.fillStyle = 'rgba(10,6,16,.85)';
-      ctx.beginPath(); ctx.arc(0, 0, 5.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 7.6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = it.color;
-      ctx.font = '900 9px Pretendard, sans-serif';
+      ctx.font = '900 6px Pretendard, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(g.kind === 'gold' ? 'G' : (g.kind === 'ws' ? 'W' : (g.kind === 'as' ? 'A' : 'P')), 0, 0.5);
       ctx.restore();
@@ -5825,7 +5845,7 @@ const MF_VERSION="18a5d5ec";
           });
         }
         R.texts.push({
-          x: sx(fs, e.x), y: sy(fs, e.d) - 96, life: 34,
+          x: sx(fs, e.x) + (Math.random() - 0.5) * 46, y: sy(fs, e.d) - 96 - (R.texts.length % 4) * 13, life: 34,
           text: (e.type === 'guard' ? '가드 ' : '') + e.dmg,
           color: e.type === 'hit' ? '#fff2c4' : (e.type === 'guard' ? '#9fe6ff' : '#ffb3c4')
         });
@@ -5834,7 +5854,7 @@ const MF_VERSION="18a5d5ec";
         e._done = true;
         const it = MF.ITEM[e.kind];
         R.texts.push({
-          x: sx(fs, e.x), y: sy(fs, e.d) - 60, life: 40,
+          x: sx(fs, e.x) + (Math.random() - 0.5) * 40, y: sy(fs, e.d) - 62 - (R.texts.length % 4) * 14, life: 40,
           text: '+' + e.amount + ' ' + (e.kind === 'gold' ? 'G' : it.name),
           color: it.color
         });
@@ -5947,7 +5967,7 @@ const MF_VERSION="18a5d5ec";
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffe6a8';
       ctx.font = '900 20px Pretendard, sans-serif';
-      ctx.fillText(p.combo + ' 연타', 16, H - 74);
+      ctx.fillText(p.combo + ' 연타', 244, H - 62);
     }
 
     /* 게이트 안내 */
@@ -6041,11 +6061,11 @@ const MF_VERSION="18a5d5ec";
       actors.push({ d: fs.player.d, player: true });
       actors.sort((a, b) => (b.d - a.d) || (a.player ? -1 : 1));
 
-      drawDrops(ctx, fs);
       actors.forEach(a => {
         if (a.player) drawPlayer(ctx, fs);
         else drawMob(ctx, fs, a.mob);
       });
+      drawDrops(ctx, fs);
       drawProjectiles(ctx, fs);
       spawnEvents(fs);
       drawDust(ctx);
@@ -7157,7 +7177,7 @@ const MF_VERSION="18a5d5ec";
     if (r.bonus) html += '<div style="color:#ffd166">🏆 장 클리어 보상 — 🪙 <b>' + fmt(r.bonus.gold) + '</b> · 🔷 <b>' + r.bonus.ws + '</b> · 🟡 <b>' + r.bonus.as + '</b></div>';
     if (win && r.chapter < MF.CHAPTERS.length) {
       const nx = MF.CHAPTERS[r.chapter];
-      html += '<div style="color:#9dffce">🔓 제' + nx.id + '장 <b>' + nx.name + '</b> 해금 · 온라인에서 ' + MF.CHARS[ch.boss].name + ' 선택 가능</div>';
+      html += '<div style="color:#9dffce">🔓 제' + nx.id + '장 <b>' + nx.name + '</b> 해금 — 중간보스 <b>' + MF.CHARS[nx.midBoss].name + '</b> · 장 보스 <b>' + MF.CHARS[nx.boss].name + '</b></div>';
     }
     const nextBtn = $('fres-next');
     if (nextBtn) nextBtn.style.display = (win && r.chapter < MF.CHAPTERS.length) ? '' : 'none';
