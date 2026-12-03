@@ -873,7 +873,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="882f851a";
+const MF_VERSION="1c609d67";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -6016,8 +6016,6 @@ const MF_VERSION="882f851a";
     if (s.t > 0) { s.t--; return { img: s.prev, a: 0.26 * (s.t / 5) }; }
     return null;
   }
-  MF.fieldRenderWalkReset = function () { WALKFADE.clear(); };
-
   function pickWalk(frames, phase) {
     return MF.pickWalk ? MF.pickWalk(frames, phase) : null;
   }
