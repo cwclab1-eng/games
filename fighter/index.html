@@ -103,7 +103,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 .vs-mini img{width:26px; height:34px; object-fit:cover; object-position:top; border-radius:5px; border:1px solid var(--line);}
 .vs-mini b{white-space:nowrap; font-size:11px; color:#fff;}
 .sel-foot{flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-end; padding:2px 14px 12px; gap:10px;}
-.sel-foot .hint{font-size:10.5px; color:#9a92b2; line-height:1.45; padding-bottom:2px;}
+.sel-foot .hint{font-size:9.6px; color:#9a92b2; line-height:1.42; padding-bottom:2px; max-height:34px; overflow:hidden;}
 .sel-foot .btn{padding:8px 16px; font-size:14px;}
 
 /* ---------- VS ---------- */
@@ -142,9 +142,13 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
   display:flex; align-items:center; justify-content:center;}
 #guard-btn.on{background:rgba(80,170,255,.55);}
 
-/* 4버튼 패드 — 상단·하단 / 손·발 */
+/* 4버튼 패드 — 윗줄 상단·손 / 아랫줄 하단·발 (위=상단, 아래=하단) */
 #pad{position:absolute; right:14px; bottom:10px; width:154px; height:154px;
   display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:8px;}
+#btn-high{grid-column:1; grid-row:1;}
+#btn-hand{grid-column:2; grid-row:1;}
+#btn-low{grid-column:1; grid-row:2;}
+#btn-foot{grid-column:2; grid-row:2;}
 .act{position:relative; border-radius:50%; display:flex; align-items:center; justify-content:center;
   font-weight:900; font-size:17px; border:2px solid rgba(255,255,255,.4); background:rgba(20,12,32,.5);
   text-shadow:0 2px 4px rgba(0,0,0,.6); transition:transform .05s, filter .05s; line-height:1;}
@@ -354,6 +358,90 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 .fres-wrap .res-title{font-size:40px;}
 .fres-wrap .unlock{font-size:13px; line-height:1.9;}
 .fres-wrap .res-btns{justify-content:center;}
+
+/* ================= RPG 선택창 (캐릭터 선택 · 보스 대전 · 필드 모험) ================= */
+.screen.rpg{background:radial-gradient(120% 105% at 50% -10%, #2a1148 0%, #150c24 42%, #07050d 100%);}
+.rpg-head{gap:9px; padding:7px 12px 2px; align-items:center;}
+.rpg-head h2{font-size:17px; letter-spacing:.4px; display:flex; align-items:baseline; gap:7px; white-space:nowrap;}
+.rpg-kicker{font-size:9px; letter-spacing:3px; color:#8f7fb8; font-weight:800;}
+.seg.mini{gap:3px;}
+.seg.mini button{padding:3px 7px; font-size:10px; min-width:20px; border-radius:7px; flex:0 0 auto;}
+.rpg-head-seg{display:flex; align-items:center; gap:5px; font-size:9.5px; color:#b9a9d8;}
+.rpg-aiinfo{font-size:9px; color:#cfc6e2; font-weight:700; white-space:nowrap;}
+.rpg-aiinfo i{font-style:normal; color:#ffd166;}
+.rpg-head .vs-mini{margin-left:auto; gap:5px;}
+.rpg-head .vs-mini img{width:22px; height:28px;}
+.rpg-body{flex:1; display:flex; gap:8px; padding:0 10px; min-height:0; overflow:hidden;}
+
+/* 좌측 — 10명 세로 스크롤 목록 */
+.rpg-list{width:166px; flex:0 0 166px; display:flex; flex-direction:column; gap:3px; overflow-y:auto; padding-right:2px;}
+.rpg-list::-webkit-scrollbar{width:4px;}
+.rpg-list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2); border-radius:4px;}
+.rpg-list .card{position:relative; display:flex; align-items:center; gap:6px; flex:0 0 auto; height:37px;
+  padding:2px 6px 2px 2px; border-radius:9px; border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(90deg, rgba(44,26,70,.78), rgba(20,12,32,.55)); text-align:left; overflow:hidden;
+  transition:border-color .12s, background .12s;}
+.rpg-list .card img{position:static; width:25px; height:31px; object-fit:cover; object-position:top center;
+  border-radius:5px; background:#1a1228; border:1px solid rgba(255,255,255,.14); flex:0 0 auto;}
+.rpg-list .card .row{display:flex; flex-direction:column; line-height:1.15; min-width:0; flex:1;}
+.rpg-list .card .nm{font-size:11.5px; font-weight:900; white-space:nowrap;}
+.rpg-list .card .st{font-size:8px; color:#b3a7cf; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rpg-list .card .pick{position:static; font-size:8px; padding:0 4px; border-radius:999px; border:1px solid var(--line); color:#cfc6e2; flex:0 0 auto;}
+.rpg-list .card.on{border-color:#ff8fbc; background:linear-gradient(90deg, rgba(255,61,139,.45), rgba(96,32,128,.5));
+  box-shadow:0 0 14px rgba(255,61,139,.35), 0 0 0 1px rgba(255,143,188,.3) inset;}
+.rpg-list .card.on .pick{background:var(--pink); color:#fff; border-color:#ffb0cd;}
+.rpg-list .card.vs{border-color:#7ddcff; background:linear-gradient(90deg, rgba(58,148,214,.32), rgba(18,34,58,.55));}
+.rpg-list .card.vs .pick{background:#1b7fae; color:#fff; border-color:#9be6ff;}
+
+/* 가운데 — 아우라 발판 무대 + 동작 미리보기 */
+.rpg-mid{flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:1px; position:relative; overflow:hidden;}
+.rpg-stage{width:100%; flex:1; min-height:0; display:block;}
+.rpg-plate{display:flex; align-items:baseline; gap:8px; padding:0 4px; line-height:1.2;}
+.rpg-plate b{font-size:15px; letter-spacing:.5px; text-shadow:0 0 14px rgba(255,120,190,.55);}
+.rpg-plate span{font-size:9.5px; color:#c3b6dd;}
+.rpg-acts{display:flex; gap:5px; padding-bottom:2px;}
+.rpg-acts button{padding:3px 12px; border-radius:999px; font-size:10.5px; font-weight:800; color:#d9d0ee;
+  border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06);}
+.rpg-acts button.on{background:linear-gradient(180deg,#ff5f9c,#b5154d); border-color:#ffb0cd; color:#fff; box-shadow:0 0 12px rgba(255,61,139,.5);}
+.rpg-strip{display:flex; align-items:center; gap:6px; width:100%; padding:0 2px; flex:0 0 auto;}
+.rpg-strip>span{font-size:8.5px; color:#b3a7cf; white-space:nowrap;}
+.rpg-strip .minis{flex:1; display:flex; gap:3px;}
+.rpg-strip .mini{flex:1; aspect-ratio:auto; height:29px;}
+.rpg-strip .mini .nm{font-size:6.5px; line-height:1.0; padding:0;}
+.rpg-chapters{display:flex; gap:4px; width:100%; padding:1px 0 2px;}
+.rpg-chapters .chcard{flex:1; position:relative; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.14);
+  background:rgba(18,28,46,.8); overflow:hidden; padding:0; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; gap:0;}
+.rpg-chapters .chcard .bg{position:absolute; inset:0; background-size:cover; background-position:center; opacity:.34;}
+.rpg-chapters .chcard .num{position:relative; top:auto; left:auto; right:auto; bottom:auto; font-size:7.5px; color:#9fd0ff; line-height:1.05;}
+.rpg-chapters .chcard .nm{position:relative; top:auto; left:auto; right:auto; bottom:auto; font-size:8px; font-weight:900; line-height:1.1; max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:0 2px;}
+.rpg-chapters .chcard.on{border-color:#7ddcff; box-shadow:0 0 12px rgba(64,170,255,.45);}
+.rpg-chapters .chcard.locked{filter:grayscale(.9) brightness(.62);}
+
+/* 우측 — 능력치 레이더 · 기술표 · 시작 버튼 */
+.rpg-right{width:248px; flex:0 0 248px; display:flex; flex-direction:column; gap:4px; min-height:0;}
+.rpg-right .panel{padding:4px 7px;}
+.rpg-ttl{display:flex; align-items:baseline; gap:6px; min-width:0;}
+.rpg-ttl b{font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rpg-ttl span{font-size:9px; color:#b3a7cf; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rpg-quote{font-size:9.5px; color:#ffd0e4; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rpg-stat{flex:1; display:flex; gap:7px; min-height:0; align-items:flex-start; padding-top:2px;}
+.rpg-radar{width:122px; height:122px; flex:0 0 122px; align-self:center;}
+.rpg-tech{flex:1; min-width:0; font-size:9px; line-height:1.45; overflow:hidden;}
+.rpg-tech .th{font-size:8px; letter-spacing:1px; color:#a99bc4; font-weight:800; margin-bottom:2px;}
+.rpg-tech .tr .k{letter-spacing:-.2px;}
+#screen-fieldsel .rpg-ttl{display:block;}
+#screen-fieldsel .rpg-ttl b{display:block; font-size:13px;}
+#screen-fieldsel .rpg-ttl span{display:block; margin-top:1px;}
+.rpg-tech .tr{display:flex; gap:3px; align-items:baseline; white-space:nowrap;}
+.rpg-tech .tr .k{font-weight:900; font-size:8px; color:#cfc6e2;}
+.rpg-tech .tr .n{color:#fff; font-weight:800; overflow:hidden; text-overflow:ellipsis;}
+.rpg-tech .tr.sup .n{color:#e0c6ff;}
+.rpg-meta{font-size:8.8px; color:#c3b6dd; line-height:1.4; min-height:0; overflow:hidden;}
+.rpg-go{width:100%; padding:6px 0; font-size:14px;}
+.rpg-foot-btns{display:flex; gap:6px;}
+.sel-foot .rpg-foot-btns .btn{padding:6px 12px; font-size:12px;}
 </style>
 </head>
 <body>
@@ -390,38 +478,51 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
     <div id="portal-badge"></div>
   </div>
 
-  <!-- 캐릭터 선택 -->
-  <div class="screen" id="screen-select">
-    <div class="sel-head">
-      <h2>캐릭터 선택</h2>
-      <div class="vs-mini"><span>나</span><img data-art="char/yuri/idle" alt=""><b>VS</b><img data-art="char/sera/idle" alt=""><span>상대</span></div>
+  <!-- 캐릭터 선택 (RPG 스타일) -->
+  <div class="screen rpg" id="screen-select">
+    <div class="sel-head rpg-head">
+      <h2>캐릭터 선택 <span class="rpg-kicker">CHARACTER</span></h2>
+      <div class="seg mini" id="seg-side"><button data-v="p1" class="on">내 캐릭터</button><button data-v="p2">상대</button></div>
+      <div class="rpg-head-seg"><span>AI</span>
+        <div class="seg mini" id="seg-ai">
+          <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button>
+        </div>
+        <b class="rpg-aiinfo">반응 <i id="ai-react">13f</i> · 가드 <i id="ai-guard">65%</i></b>
+      </div>
+      <div class="seg mini" id="seg-rounds"><button data-v="1">1판</button><button data-v="3" class="on">3판 2선승</button></div>
+      <div class="vs-mini" id="sel-vs"></div>
     </div>
-    <div class="sel-body">
-      <div class="cards" id="char-cards"></div>
-      <div class="opts">
-        <div class="panel">
-          <h3>고르는 쪽</h3>
-          <div class="seg" id="seg-side"><button data-v="p1" class="on">내 캐릭터</button><button data-v="p2">상대</button></div>
-          <div class="vs-mini" id="sel-vs" style="margin-top:4px"></div>
-          <button class="btn ghost" id="sel-random" style="width:100%;padding:4px 0;font-size:10.5px;margin-top:4px">🎲 상대 랜덤</button>
+    <div class="rpg-body">
+      <div class="rpg-list" id="char-cards"></div>
+      <div class="rpg-mid">
+        <canvas class="rpg-stage" id="sel-stage"></canvas>
+        <div class="rpg-plate"><b id="sel-stage-name">강유리</b><span id="sel-stage-style">태권도 · 백은 갑주</span></div>
+        <div class="rpg-acts" id="sel-acts">
+          <button data-mode="idle" class="on">대기</button>
+          <button data-mode="walk">걷기</button>
+          <button data-mode="attack">공격</button>
+          <button data-mode="skill">기술</button>
         </div>
-        <div class="panel">
-          <h3>AI 난이도</h3>
-          <div class="seg" id="seg-ai">
-            <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button>
-          </div>
-          <div class="line"><span>반응</span><b id="ai-react">13f</b></div>
-          <div class="line"><span>가드율</span><b id="ai-guard">65%</b></div>
+      </div>
+      <div class="rpg-right">
+        <div class="panel rpg-top">
+          <div class="rpg-ttl"><b id="sel-ttl">강유리</b><span id="sel-ttl-sub">태권도 · 백은 갑주</span></div>
+          <div class="rpg-quote" id="sel-quote"></div>
         </div>
-        <div class="panel">
-          <h3>경기 규칙</h3>
-          <div class="seg" id="seg-rounds"><button data-v="1">1판</button><button data-v="3" class="on">3판 2선승</button></div>
-          <div class="line"><span>부위 파괴</span><b>4부위 → 즉시 KO</b></div>
+        <div class="panel rpg-stat">
+          <canvas id="sel-radar" class="rpg-radar"></canvas>
+          <div class="rpg-tech" id="sel-tech"></div>
         </div>
+        <div class="rpg-meta" id="sel-meta"></div>
+        <button class="btn pri rpg-go" id="sel-start">대전 시작 ⚔️</button>
       </div>
     </div>
     <div class="sel-foot">
-      <div class="hint" id="sel-hint">탭하면 1P, <b>상대</b>를 고르면 2P가 바뀝니다 · 4부위를 모두 부수면 완전 격파!</div>      <div style="display:flex;gap:8px"><button class="btn ghost" id="sel-back">← 타이틀</button><button class="btn pri" id="sel-start">대전 시작 ⚔️</button></div>
+      <div class="hint" id="sel-hint"></div>
+      <div class="rpg-foot-btns">
+        <button class="btn ghost" id="sel-random">🎲 상대 랜덤</button>
+        <button class="btn ghost" id="sel-back">← 타이틀</button>
+      </div>
     </div>
   </div>
 
@@ -461,8 +562,8 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
     <button id="guard-btn">가드</button>
     <div id="pad">
       <button class="act" id="btn-high">상단<small>▲ 액세서리·상의</small></button>
-      <button class="act" id="btn-low">하단<small>▼ 하의·신발</small></button>
       <button class="act" id="btn-hand">손<small>주먹</small></button>
+      <button class="act" id="btn-low">하단<small>▼ 하의·신발</small></button>
       <button class="act" id="btn-foot">발<small>차기</small></button>
     </div>
     <button id="tech-btn">📜</button>
@@ -489,23 +590,41 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
     </div>
   </div>
 
-  <!-- 4단계: 필드 장 선택 -->
-  <div class="screen" id="screen-fieldsel">
-    <div class="fs-head">
+  <!-- 4단계: 필드 장 선택 (RPG 스타일) -->
+  <div class="screen rpg" id="screen-fieldsel">
+    <div class="fs-head rpg-head">
       <h2>🗺️ 필드 모험</h2>
       <div class="fs-purse" id="fs-purse"></div>
       <button class="btn ghost" id="fs-back" style="padding:4px 12px;font-size:12px">← 타이틀</button>
     </div>
-    <div class="fs-body">
-      <div class="chs" id="fs-chapters"></div>
-      <div class="fs-side">
-        <div class="panel"><h3>나의 파이터</h3><div class="minis" id="fs-chars"></div></div>
-        <div class="panel" id="fs-info" style="flex:1"></div>
+    <div class="rpg-body">
+      <div class="rpg-list" id="fs-chars"></div>
+      <div class="rpg-mid">
+        <div class="rpg-chapters" id="fs-chapters"></div>
+        <canvas class="rpg-stage" id="fs-stage"></canvas>
+        <div class="rpg-plate"><b id="fs-stage-name">강유리</b><span id="fs-stage-style">태권도 · 백은 갑주</span></div>
+        <div class="rpg-acts" id="fs-acts">
+          <button data-mode="idle" class="on">대기</button>
+          <button data-mode="walk">걷기</button>
+          <button data-mode="attack">공격</button>
+          <button data-mode="skill">기술</button>
+        </div>
+      </div>
+      <div class="rpg-right">
+        <div class="panel rpg-top">
+          <div class="rpg-ttl"><b id="fs-ttl">제1장 · 경복궁 야간 회랑</b><span id="fs-ttl-sub">중간보스 강유리 · 장 보스 린</span></div>
+          <div class="rpg-quote" id="fs-quote"></div>
+        </div>
+        <div class="panel rpg-stat">
+          <canvas id="fs-radar" class="rpg-radar"></canvas>
+          <div class="rpg-tech" id="fs-tech"></div>
+        </div>
+        <div class="rpg-meta" id="fs-info"></div>
+        <button class="btn pri rpg-go" id="fs-go">출발 🚩</button>
       </div>
     </div>
     <div class="fs-foot">
       <div class="hint" id="fs-hint"></div>
-      <button class="btn pri" id="fs-go" style="padding:8px 20px">출발 🚩</button>
     </div>
   </div>
 
@@ -525,25 +644,46 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
   </div>
 
   <!-- 4단계: 보스 대전(AI) -->
-  <div class="screen" id="screen-boss">
-    <div class="sel-head">
-      <h2>⚔️ 보스 대전 <span style="font-size:11px;color:#c9b6d6">— 10명 보스 몹과 1:1</span></h2>
+  <div class="screen rpg" id="screen-boss">
+    <div class="sel-head rpg-head">
+      <h2>⚔️ 보스 대전 <span class="rpg-kicker">BOSS · 10명</span></h2>
+      <div class="rpg-head-seg"><span>AI</span>
+        <div class="seg mini" id="boss-ai">
+          <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button>
+        </div>
+        <b class="rpg-aiinfo">강화 <i id="boss-enh">켬</i></b>
+      </div>
       <div class="vs-mini" id="boss-vs"></div>
     </div>
-    <div class="boss-body">
-      <div class="boss-grid" id="boss-grid"></div>
-      <div class="opts" style="width:206px">
-        <div class="panel"><h3>나의 파이터</h3><div class="minis" id="boss-chars"></div></div>
-        <div class="panel">
-          <h3>AI 난이도</h3>
-          <div class="seg" id="boss-ai">
-            <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button>
-          </div>
-          <div class="line"><span>강화 적용</span><b id="boss-enh">켬</b></div>
+    <div class="rpg-body">
+      <div class="rpg-list" id="boss-grid"></div>
+      <div class="rpg-mid">
+        <canvas class="rpg-stage" id="boss-stage"></canvas>
+        <div class="rpg-plate"><b id="boss-stage-name">서세라</b><span id="boss-stage-style">보스 · 발도술</span></div>
+        <div class="rpg-acts" id="boss-acts">
+          <button data-mode="idle" class="on">대기</button>
+          <button data-mode="walk">걷기</button>
+          <button data-mode="attack">공격</button>
+          <button data-mode="skill">기술</button>
         </div>
-        <button class="btn pri" id="boss-start" style="width:100%;padding:8px 0">보스와 대전 ⚔️</button>
-        <button class="btn ghost" id="boss-back" style="width:100%;padding:5px 0;font-size:12px">← 타이틀</button>
+        <div class="rpg-strip"><span>나의 파이터</span><div class="minis" id="boss-chars"></div></div>
       </div>
+      <div class="rpg-right">
+        <div class="panel rpg-top">
+          <div class="rpg-ttl"><b id="boss-ttl">서세라</b><span id="boss-ttl-sub">발도술 · 홍금 중갑</span></div>
+          <div class="rpg-quote" id="boss-quote"></div>
+        </div>
+        <div class="panel rpg-stat">
+          <canvas id="boss-radar" class="rpg-radar"></canvas>
+          <div class="rpg-tech" id="boss-tech"></div>
+        </div>
+        <div class="rpg-meta" id="boss-meta"></div>
+        <button class="btn pri rpg-go" id="boss-start">보스와 대전 ⚔️</button>
+      </div>
+    </div>
+    <div class="sel-foot">
+      <div class="hint" id="boss-hint"></div>
+      <div class="rpg-foot-btns"><button class="btn ghost" id="boss-back">← 타이틀</button></div>
     </div>
   </div>
 
@@ -725,7 +865,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="6c55e17a";
+const MF_VERSION="25276c0b";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -831,7 +971,9 @@ const MF_VERSION="6c55e17a";
   function artSet(id, punchName) {
     return {
       idle: 'char/' + id + '/idle', punch: 'char/' + id + '/' + (punchName || 'punch'),
-      kick: 'char/' + id + '/kick', hurt: 'char/' + id + '/hurt', aura: 'char/' + id + '/aura'
+      kick: 'char/' + id + '/kick', hurt: 'char/' + id + '/hurt', aura: 'char/' + id + '/aura',
+      /* 걷기 3프레임 — 왼발 앞 · 지나가는 순간 · 오른발 앞 */
+      walk1: 'char/' + id + '/walk1', walk2: 'char/' + id + '/walk2', walk3: 'char/' + id + '/walk3'
     };
   }
   function galSet(id) {
@@ -3372,6 +3514,19 @@ const MF_VERSION="6c55e17a";
   }
 
   /* ---------- 캐릭터 ---------- */
+  /* ---- 걷기 프레임 고르기 (필드·대전 공통) ----
+     3프레임이면 [왼발 앞 → 지나감 → 오른발 앞 → 지나감] 순서로 돌린다. */
+  const WALK_CYCLE = [0, 1, 2, 1];
+  MF.pickWalk = function (frames, phase) {
+    if (!frames) return null;
+    const list = [].concat(frames).filter(Boolean);
+    if (!list.length) return null;
+    if (list.length === 1) return list[0];
+    if (list.length === 2) return list[Math.floor(phase / Math.PI + 12) % 2];
+    const step = Math.floor(((((phase / (Math.PI * 2)) % 1) + 1) % 1) * 4);
+    return list[WALK_CYCLE[step] % list.length];
+  };
+
   function poseKey(f) {
     const a = f.data.art;
     if (f.state === 'KO') return a.hurt;
@@ -3389,7 +3544,13 @@ const MF_VERSION="6c55e17a";
   }
 
   function drawFighter(ctx, m, f, cam, x2, y2) {
-    const key = poseKey(f);
+    let key = poseKey(f);
+    /* 전진·후진은 실제 걷기 프레임으로 — 다리가 교차하며 걷는다 */
+    if ((f.state === 'WALK_F' || f.state === 'WALK_B') && !f.move) {
+      const a = f.data.art;
+      const wk = MF.pickWalk([a.walk1, a.walk2, a.walk3], m.frame * 0.26);
+      if (wk) key = wk;
+    }
     const img = MF.art.get(key);
     if (!img) { drawFallback(ctx, f, cam, x2); return; }
     const x = x2(f.x);
@@ -3410,7 +3571,12 @@ const MF_VERSION="6c55e17a";
 
     /* 자세가 바뀔 때 이전 자세를 짧게 겹쳐 그려 딱딱 끊기지 않게 한다 */
     const fade = R.poseFade[f.side] || (R.poseFade[f.side] = { key: null, prev: null, t: 0 });
-    if (fade.key !== key) { fade.prev = fade.key; fade.key = key; fade.t = 7; }
+    const isWalkKey = k => !!k && k.indexOf('/walk') >= 0;
+    if (fade.key !== key) {
+      /* 걷기 프레임끼리는 겹쳐 그리지 않는다 — 잔상이 번져 보이지 않게 */
+      fade.prev = (isWalkKey(fade.key) && isWalkKey(key)) ? null : fade.key;
+      fade.key = key; fade.t = 7;
+    }
     if (fade.t > 0 && fade.prev) {
       const pimg = MF.art.get(fade.prev);
       if (pimg) {
@@ -3590,11 +3756,70 @@ const MF_VERSION="6c55e17a";
   }
 
   /* 공격 궤적 — 발차기·주먹의 손맛을 보이게 */
+  /* ---- 공용 이펙트: 검기·타격 궤적 ----
+     큰 호(arc)를 휘두른 자리에 남겨 기술이 눈에 보이게 한다.
+     k = 남은 힘(1→0), facing = 진행 방향, o.big = 초필급 크기 */
+  MF.fx = MF.fx || {};
+  MF.fx.slash = function (ctx, cx, cy, r, facing, k, color, o) {
+    o = o || {};
+    const col = color || 'rgba(255,244,206,.95)';
+    const amp = o.big ? 1.5 : 1;
+    k = Math.pow(MF.math.clamp(k, 0, 1), 0.6);     /* 궤적이 조금 더 오래 밝게 남는다 */
+    const t = MF.math.clamp(1 - k, 0, 1);
+    const a0 = o.inward ? -0.9 : -2.05;
+    const a1 = o.inward ? 2.05 : 0.95;
+    const head = a0 + (a1 - a0) * Math.min(1, 0.22 + t * 1.45);
+    const rr = r * (0.72 + 0.28 * Math.min(1, t * 1.6));
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(facing, 1);
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    /* 넓게 번지는 빛 */
+    ctx.globalAlpha = 0.13 * k;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = rr * 1.05 * amp;
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.68, a0, head); ctx.stroke();
+    /* 기운의 몸통 */
+    ctx.globalAlpha = 0.55 * k;
+    ctx.shadowColor = col;
+    ctx.shadowBlur = 16 * amp;
+    ctx.lineWidth = rr * 0.24 * amp;
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.78, a0 + 0.04, head); ctx.stroke();
+    /* 하얀 앞날 — 휘두른 끝으로 갈수록 밝게 */
+    ctx.shadowBlur = 8;
+    ctx.globalAlpha = 0.92 * k;
+    ctx.strokeStyle = 'rgba(255,255,255,.96)';
+    ctx.lineWidth = rr * 0.075 * amp;
+    ctx.beginPath(); ctx.arc(0, 0, rr * 0.85, Math.max(a0 + 0.04, head - 0.7), head); ctx.stroke();
+    /* 끝에서 터지는 섬광 */
+    const hx = Math.cos(head) * rr * 0.85, hy = Math.sin(head) * rr * 0.85;
+    const gl = ctx.createRadialGradient(hx, hy, 0, hx, hy, rr * 0.42 * amp);
+    gl.addColorStop(0, 'rgba(255,255,255,' + (0.85 * k).toFixed(3) + ')');
+    gl.addColorStop(0.45, col.replace(/,[\d.]+\)$/, ',' + (0.45 * k).toFixed(3) + ')'));
+    gl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(hx, hy, rr * 0.42 * amp, 0, Math.PI * 2); ctx.fill();
+    if (o.big) {
+      /* 초필 — 반대쪽에도 반달, 테두리 고리 */
+      ctx.globalAlpha = 0.5 * k;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = rr * 0.12;
+      ctx.beginPath(); ctx.arc(0, 0, rr * 0.62, a0 - 2.0, head - 2.0); ctx.stroke();
+      ctx.globalAlpha = 0.28 * k;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, rr * 1.02, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  };
+
   function drawAttackFx(ctx, f, cam, sx, sy, h) {
     const mv = f.move.def, fr = f.move.frame;
     const h0 = mv.hits[0];
     if (!h0) return;
-    const t0 = h0.start - 2, t1 = h0.end + 4;
+    const t0 = h0.start - 2, t1 = h0.end + 5;
     if (fr < t0 || fr > t1) return;
     const k = 1 - (fr - t0) / Math.max(1, t1 - t0);
     const cx = sx + f.facing * (h0.box.x1 * 0.62) * cam.scale;
@@ -3602,20 +3827,8 @@ const MF_VERSION="6c55e17a";
     const isKick = mv.pose === 'kick';
     const isAll = mv.scope === 'all' || mv.kind === 'super';
     const zc = isAll ? 'rgba(224,166,255,.95)' : (isKick ? 'rgba(160,220,255,.95)' : 'rgba(255,240,190,.95)');
-    ctx.save();
-    ctx.globalAlpha = 0.55 * k;
-    ctx.strokeStyle = zc;
-    ctx.lineWidth = isKick ? 9 : 6;
-    ctx.lineCap = 'round';
-    const r = (isKick ? 62 : 42) * cam.scale;
-    ctx.beginPath();
-    if (f.facing > 0) ctx.arc(cx, cy, r, -1.5, 0.75);
-    else ctx.arc(cx, cy, r, Math.PI - 0.75, Math.PI + 1.5);
-    ctx.stroke();
-    ctx.globalAlpha = 0.25 * k;
-    ctx.lineWidth = isKick ? 18 : 12;
-    ctx.stroke();
-    ctx.restore();
+    const r = (isKick ? 78 : 58) * cam.scale;
+    MF.fx.slash(ctx, cx, cy, r, f.facing, k, zc, { big: mv.kind === 'super', inward: !!isAll && !isKick });
   }
 
   function drawFallback(ctx, f, cam, x2) {
@@ -4638,13 +4851,14 @@ const MF_VERSION="6c55e17a";
       d.className = 'card' + (isP1 ? ' on' : '') + (isP2 ? ' vs' : '');
       d.dataset.id = id;
       d.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt="' + c.name + '">' +
-        '<div class="shade"></div>' +
-        '<div class="pick">' + (isP1 ? '1P' : (isP2 ? '2P' : (i + 1))) + '</div>' +
-        '<div class="info"><div class="nm">' + c.name + '</div>' +
-        '<div class="st">' + c.style + ' · ' + c.stats.diff + '</div></div>';
+        '<div class="row"><div class="nm">' + c.name + '</div>' +
+        '<div class="st">' + c.style + ' · ' + c.stats.diff +
+        (MF.store.gallery(id).card ? ' <span style="color:#9dffce">· 해금</span>' : '') + '</div></div>' +
+        '<div class="pick">' + (isP1 ? '1P' : (isP2 ? '2P' : (i + 1))) + '</div>';
       d.onclick = () => MF.ui.pickChar(id);
       wrap.appendChild(d);
     });
+    if (wrap.querySelector('.card.on')) wrap.querySelector('.card.on').scrollIntoView({ block: 'nearest' });
     MF.ui.showSelectInfo();
   };
 
@@ -4662,14 +4876,22 @@ const MF_VERSION="6c55e17a";
     }
     const vs = document.getElementById('sel-vs');
     if (vs) {
-      vs.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt=""><b class="nm1">' + c.name + '</b>' +
+      vs.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt=""><b>' + c.name + '</b>' +
         '<span style="color:#ff9cc0;font-weight:900">VS</span>' +
-        '<b class="nm2">' + o.name + '</b><img src="' + MF.art.url(o.art.idle) + '" alt="">';
+        '<b>' + o.name + '</b><img src="' + MF.art.url(o.art.idle) + '" alt="">';
+    }
+    /* 무대·레이더 — 지금 고르는 쪽 캐릭터를 보여준다 */
+    const shown = MF.ui.side === 'p2' ? o : c;
+    if (MF.rpg) {
+      MF.rpg.setChar('sel', shown.id);
+      MF.rpg.paintMeta(document.getElementById('sel-meta'), shown,
+        '<br><span>규칙 3판 2선승 · 부위 4개 파괴 시 즉시 KO</span>');
     }
   };
 
   MF.ui.showSelect = function () {
     MF.ui.buildCards();
+    if (MF.rpg) MF.rpg.setMode('sel', 'idle');
     MF.ui.show('select');
   };
 
@@ -5597,27 +5819,49 @@ const MF_VERSION="6c55e17a";
   }
 
   /* ---------- 걷기 애니메이션 ----------
-     상체와 하체를 나눠 그리고, 하체는 위상에 따라 좌우로 밀어 다리 교차를 만든다.
-     상체는 살짝 반대로 기울여 머리결이 흔들리는 느낌을 준다. */
+     실제 걷기 프레임(walk1~3)이 있으면 그 프레임을 통째로 그린다 — 다리가 교차하며
+     걷고 상체가 앞으로 기운 모습이 아트에 담겨 있다. 프레임이 없을 때만 예전처럼
+     상체·하체를 나눠 밀어 다리 교차를 흉내 낸다. */
+  const WALK_CYCLE = [0, 1, 2, 1];
+  function pickWalk(frames, phase) {
+    return MF.pickWalk ? MF.pickWalk(frames, phase) : null;
+  }
+
   function drawActor(ctx, img, x, groundY, h, facing, o) {
-    if (!img) return;
     o = o || {};
-    const w = h * (img.width / img.height);
+    const frameImg = o.walking ? pickWalk(o.frames, o.phase || 0) : null;
+    const useImg = frameImg || img;
+    if (!useImg) return;
+    const w = h * (useImg.width / useImg.height);
     const phase = o.phase || 0;
     const walking = !!o.walking;
     const speedK = o.speedK === undefined ? 1 : o.speedK;
 
-    const bob = walking ? Math.abs(Math.sin(phase)) * h * 0.022 * speedK : Math.sin(phase * 0.30) * h * 0.004;
+    const bob = walking ? Math.abs(Math.sin(phase)) * h * (frameImg ? 0.012 : 0.022) * speedK
+      : Math.sin(phase * 0.30) * h * 0.004;
     const lean = walking ? Math.sin(phase * 2) * 0.012 : 0;
     const hip = 0.60;                   // 허리 높이 비율(위에서부터)
     const sway = walking ? Math.sin(phase) * w * 0.035 * speedK : 0;
-    const torsoTwist = walking ? Math.sin(phase) * 0.014 : 0;
 
     ctx.save();
     ctx.translate(x, groundY - bob - (o.lift || 0));
     ctx.scale(facing, 1);
     if (o.squash) { ctx.scale(2 - o.squash, o.squash); }
     if (o.rot) ctx.rotate(o.rot * facing);
+
+    /* 걷기 프레임 — 통째로, 발밑을 축으로 살짝 기울여 그린다 */
+    if (frameImg) {
+      ctx.save();
+      ctx.translate(0, 0);
+      ctx.rotate(-0.012 * speedK);
+      ctx.drawImage(frameImg, -w / 2, -h, w, h);
+      ctx.restore();
+      ctx.restore();
+      if (walking && Math.abs(Math.sin(phase)) < 0.12) {
+        R.dust.push({ x: x, y: groundY, life: 14, vx: -facing * (0.5 + Math.random() * 0.4), r: 1.6 + Math.random() * 2.4 });
+      }
+      return;
+    }
 
     const topH = h * hip, botH = h * (1 - hip);
     const top0 = -h;
@@ -5691,7 +5935,8 @@ const MF_VERSION="6c55e17a";
     }
     if (m.hitFlash > 0) { ctx.globalAlpha = Math.min(1, (m.hitFlash / 6) * 0.6 + 0.4); }
     drawActor(ctx, img, x, y, h, m.facing,
-      { phase: m.anim * 2.2, walking: walking, speedK: 1, rot: m.dead ? 0.9 : 0 });
+      { phase: m.anim * 2.2, walking: walking, speedK: 1, rot: m.dead ? 0.9 : 0,
+        frames: [art(m.def.art + '/walk1'), art(m.def.art + '/walk2')] });
     if (m.hitFlash > 0) {
       ctx.globalAlpha = 0.55;
       ctx.globalCompositeOperation = 'lighter';
@@ -5759,8 +6004,12 @@ const MF_VERSION="6c55e17a";
     ctx.save();
     if (p.hitFlash > 0) ctx.globalAlpha = 0.85;
     drawActor(ctx, img, x, y, h, p.facing,
-      { phase: p.walkPhase * 2.0, walking: walking, speedK: 1.15, rot: rot, lift: lift });
+      { phase: p.walkPhase * 2.0, walking: walking, speedK: 1.15, rot: rot, lift: lift,
+        frames: [art(p.data.art.walk1), art(p.data.art.walk2), art(p.data.art.walk3)] });
     ctx.restore();
+
+    /* 기술 궤적 — 검기·타격 호 */
+    if (mv) drawMoveFx(ctx, p, x, y, h);
 
     /* 가드 표시 */
     if (p.guarding) {
@@ -5788,6 +6037,25 @@ const MF_VERSION="6c55e17a";
       ctx.fillRect(x - 40, y - h, 80, h);
       ctx.restore();
     }
+  }
+
+  /* ---------- 기술 궤적 (필드) ---------- */
+  function drawMoveFx(ctx, p, x, y, h) {
+    const mv = p.move, def = mv.def;
+    const h0 = def.hits && def.hits[0];
+    if (!h0) return;
+    const t0 = Math.max(0, h0.start - 2), t1 = h0.end + 5;
+    if (mv.frame < t0 || mv.frame > t1) return;
+    const k = 1 - (mv.frame - t0) / Math.max(1, t1 - t0);
+    const s = h / 300;
+    const box = h0.box;
+    const cx = x + p.facing * (box.x1 * 0.62) * s;
+    const cy = y - ((box.y0 + box.y1) * 0.5) * s;
+    const isKick = def.pose === 'kick';
+    const isAll = def.scope === 'all' || def.kind === 'super';
+    const zc = isAll ? 'rgba(224,166,255,.95)' : (isKick ? 'rgba(160,220,255,.95)' : 'rgba(255,240,190,.95)');
+    const r = Math.max(26, (isKick ? 196 : 168) * s);
+    MF.fx.slash(ctx, cx, cy, r, p.facing, k, zc, { big: def.kind === 'super' });
   }
 
   /* ---------- 투사체·드롭 ---------- */
@@ -7014,6 +7282,7 @@ const MF_VERSION="6c55e17a";
   M.showFieldSel = function () {
     M.buildChapters();
     M.buildFieldChars();
+    if (MF.rpg) MF.rpg.setMode('fs', 'idle');
     MF.ui.show('fieldsel');
   };
 
@@ -7028,16 +7297,8 @@ const MF_VERSION="6c55e17a";
       const d = el('button', 'chcard' + (M.chapter === ch.id ? ' on' : '') + (unlocked ? '' : ' locked'));
       d.innerHTML =
         '<div class="bg" style="background-image:url(' + artUrl('stage/' + ch.stage) + ')"></div>' +
-        '<div class="sh"></div>' +
-        '<div class="num">' + ch.sub + '</div>' +
-        (cleared ? '<div class="clear">클리어</div>' : '') +
-        '<div class="nm">' + ch.name + '</div>' +
-        '<div class="sub">잡몹 ' + ch.groups + '무리 · 보스 2</div>' +
-        '<div class="bosses">' +
-        '<div class="b"><img src="' + artUrl(MF.CHARS[ch.midBoss].art.idle) + '">' + MF.CHARS[ch.midBoss].name + '</div>' +
-        '<div class="b"><img src="' + artUrl(MF.CHARS[ch.boss].art.idle) + '">' + MF.CHARS[ch.boss].name + '</div>' +
-        '</div>' +
-        (unlocked ? '' : '<div class="lock">🔒</div>');
+        '<div class="num">' + (cleared ? '✓ ' : '') + '제' + ch.id + '장</div>' +
+        '<div class="nm">' + (unlocked ? ch.name : '🔒 잠김') + '</div>';
       d.onclick = () => {
         if (!unlocked) { MF.ui.toast('이전 장을 클리어하면 열립니다'); return; }
         M.chapter = ch.id;
@@ -7055,27 +7316,31 @@ const MF_VERSION="6c55e17a";
     if (!wrap) return;
     wrap.innerHTML = '';
     const cur = MF.store.fieldChar();
-    MF.CHAR_ORDER.forEach(id => {
+    MF.CHAR_ORDER.forEach((id, i) => {
       const c = MF.CHARS[id];
-      const b = el('button', 'mini' + (id === cur ? ' on' : ''));
-      b.innerHTML = '<img src="' + artUrl(c.art.idle) + '" alt="' + c.name + '"><div class="nm">' + c.name + '</div>';
+      const b = el('button', 'card' + (id === cur ? ' on' : ''));
+      b.dataset.id = id;
+      b.innerHTML = '<img src="' + artUrl(c.art.idle) + '" alt="' + c.name + '">' +
+        '<div class="row"><div class="nm">' + c.name + '</div><div class="st">' + c.style + ' · ' + c.stats.diff + '</div></div>' +
+        '<div class="pick">' + (i + 1) + '</div>';
       b.onclick = () => { MF.store.setFieldChar(id); M.buildFieldChars(); M.paintFieldInfo(); };
       wrap.appendChild(b);
     });
+    if (wrap.querySelector('.card.on')) wrap.querySelector('.card.on').scrollIntoView({ block: 'nearest' });
   };
 
   M.paintFieldInfo = function () {
     const ch = MF.chapter(M.chapter);
     const c = MF.CHARS[MF.store.fieldChar()];
     const e = MF.store.enh();
-    const inv = MF.store.inv();
+    const ttl = $('fs-ttl'), sub = $('fs-ttl-sub'), quote = $('fs-quote');
+    if (ttl) ttl.textContent = '제' + ch.id + '장 · ' + ch.name;
+    if (sub) sub.textContent = '중간보스 ' + MF.CHARS[ch.midBoss].name + ' · 장 보스 ' + MF.CHARS[ch.boss].name;
+    if (quote) quote.textContent = ch.desc;
     const info = $('fs-info');
     if (info) {
-      info.innerHTML = '<h3>제' + ch.id + '장 · ' + ch.name + '</h3>' +
-        '<div style="color:#c9d6e6">' + ch.desc + '</div>' +
-        '<div style="margin-top:4px">중간보스 <b style="color:#9fd0ff">' + MF.CHARS[ch.midBoss].name + '</b> · 장 보스 <b style="color:#ffb3c4">' + MF.CHARS[ch.boss].name + '</b></div>' +
-        '<div style="margin-top:4px">출전 <b>' + c.name + '</b> (' + c.style + ') · HP <b>' + Math.round(MF.FIELD.START_HP + c.hp * 0.04 + MF.enh.armorHp(e.armor)) + '</b></div>' +
-        '<div style="margin-top:4px">⚔️ 무기 +' + e.weapon + ' (' + Math.round((MF.enh.weaponMul(e.weapon) - 1) * 100) + '% 공격) · 🛡️ 갑옷 +' + e.armor + ' (' + MF.enh.armorHp(e.armor) + ' HP)</div>';
+      info.innerHTML = '출전 <b style="color:#fff">' + c.name + '</b> (' + c.style + ') · 잡몹 <b>' + ch.groups + '</b>무리<br>' +
+        '⚔️ 무기 +' + e.weapon + ' (' + Math.round((MF.enh.weaponMul(e.weapon) - 1) * 100) + '% 공격) · 🛡️ 갑옷 +' + e.armor + ' (+' + MF.enh.armorHp(e.armor) + ' HP)';
     }
     const hint = $('fs-hint');
     if (hint) {
@@ -7084,6 +7349,9 @@ const MF_VERSION="6c55e17a";
         '스틱으로 <b>좌우 이동 + 위아래 깊이 이동</b>.';
     }
     $('fs-purse').innerHTML = purseHtml();
+    if (MF.rpg) {
+      MF.rpg.setChar('fs', c.id);
+    }
   };
 
   /* ================= 필드 시작 ================= */
@@ -7191,6 +7459,7 @@ const MF_VERSION="6c55e17a";
     if (MF.ui.opponent === MF.ui.selected) MF.ui.opponent = 'sera';
     M.buildBossGrid();
     M.paintBoss();
+    if (MF.rpg) MF.rpg.setMode('boss', 'idle');
     MF.ui.show('boss');
   };
 
@@ -7201,16 +7470,18 @@ const MF_VERSION="6c55e17a";
     MF.CHAR_ORDER.forEach((id, i) => {
       const c = MF.CHARS[id];
       const d = el('button', 'card' + (id === MF.ui.opponent ? ' vs' : ''));
+      d.dataset.id = id;
       d.innerHTML = '<img src="' + artUrl(c.art.idle) + '" alt="' + c.name + '">' +
-        '<div class="shade"></div>' +
-        '<div class="pick">BOSS</div>' +
-        '<div class="info"><div class="nm">' + c.name + '</div><div class="st">' + c.style + ' · ' + c.stats.diff + '</div></div>';
+        '<div class="row"><div class="nm">' + c.name + '</div><div class="st">' + c.style + ' · ' + c.hp + ' HP</div></div>' +
+        '<div class="pick">' + (i + 1) + '</div>';
       d.onclick = () => {
         if (id === MF.ui.selected) { MF.ui.toast('보스와 같은 캐릭터로는 겨룰 수 없습니다'); return; }
         MF.ui.opponent = id; M.buildBossGrid(); M.paintBoss();
       };
       wrap.appendChild(d);
     });
+    const on = wrap.querySelector('.card.vs');
+    if (on) on.scrollIntoView({ block: 'nearest' });
   };
 
   M.buildBossChars = function () {
@@ -7220,6 +7491,7 @@ const MF_VERSION="6c55e17a";
     MF.CHAR_ORDER.forEach(id => {
       const c = MF.CHARS[id];
       const b = el('button', 'mini' + (id === MF.ui.selected ? ' on' : ''));
+      b.dataset.id = id;
       b.innerHTML = '<img src="' + artUrl(c.art.idle) + '" alt="' + c.name + '"><div class="nm">' + c.name + '</div>';
       b.onclick = () => {
         if (id === MF.ui.opponent) { MF.ui.toast('상대 보스와 같은 캐릭터입니다'); return; }
@@ -7241,6 +7513,16 @@ const MF_VERSION="6c55e17a";
       be.style.color = on ? '#9dffce' : '#ffb3c4';
     }
     document.querySelectorAll('#boss-ai button').forEach(x => x.classList.toggle('on', +x.dataset.v === MF.ui.aiLevel));
+    if (MF.rpg) {
+      MF.rpg.setChar('boss', o.id);
+      MF.rpg.paintMeta($('boss-meta'), o, '<br><span>상대 AI ' + MF.ui.aiLevel + '단계 · 강화 ' +
+        (MF.store.settings().enhanceInDuel !== false ? '적용' : '없음') + ' · 1판 승부</span>');
+    }
+    const hint = $('boss-hint');
+    if (hint) {
+      hint.innerHTML = '왼쪽에서 <b>보스</b>를, 아래 줄에서 <b>나의 파이터</b>를 고릅니다. ' +
+        '가운데 <b>대기·걷기·공격·기술</b>로 보스의 움직임을 미리 볼 수 있습니다.';
+    }
   };
 
   M.startBossMatch = function () {
@@ -7448,6 +7730,372 @@ const MF_VERSION="6c55e17a";
     if (!win) MF.ui.toast('보스에게 졌습니다 — 필드로 돌아갑니다');
     MF.ui.show('field');
     MF.layout();
+  };
+})();
+
+/* == 17_select.js == */
+/* ===== 17_select.js — RPG 스타일 선택창: 아우라 발판 무대 · 동작 미리보기 · 능력치 레이더 ===== */
+(function () {
+  const MF = window.MF = window.MF || {};
+
+  const SCREENS = {
+    sel: { canvas: 'sel-stage', screen: 'select', char: 'yuri', mode: 'idle', t: 0, dust: [] },
+    boss: { canvas: 'boss-stage', screen: 'boss', char: 'sera', mode: 'idle', t: 0, dust: [] },
+    fs: { canvas: 'fs-stage', screen: 'fieldsel', char: 'yuri', mode: 'idle', t: 0, dust: [] }
+  };
+
+  /* ---------- 능력치 ---------- */
+  function techScore(c) {
+    const set = MF.MOVES && MF.MOVES[c.id];
+    if (!set) return 90;
+    let s = 0;
+    ['tap', 'up', 'fwd', 'back'].forEach(k => {
+      const m = set[c.kit[k]];
+      if (m && m.hits) m.hits.forEach(h => { s += h.dmg || 0; });
+    });
+    const sup = set[c.kit.super];
+    if (sup && sup.hits) sup.hits.forEach(h => { s += (h.dmg || 0) * 0.55; });
+    return Math.round(s);
+  }
+
+  const STAT = [
+    { key: 'atk', label: '공격력', get: c => c.stats.atk },
+    { key: 'spd', label: '속도', get: c => c.stats.speed },
+    { key: 'arm', label: '갑옷', get: c => c.stats.parts },
+    { key: 'rch', label: '리치', get: c => c.stats.reach },
+    { key: 'tec', label: '기술력', get: c => techScore(c) }
+  ];
+  let RANGE = null;
+  function statRange() {
+    if (RANGE) return RANGE;
+    RANGE = STAT.map(s => {
+      let lo = Infinity, hi = -Infinity;
+      MF.CHAR_ORDER.forEach(id => {
+        const v = s.get(MF.CHARS[id]);
+        lo = Math.min(lo, v); hi = Math.max(hi, v);
+      });
+      return { lo, hi: hi === lo ? lo + 1 : hi };
+    });
+    return RANGE;
+  }
+  MF.rpgStatValues = function (c) {
+    const r = statRange();
+    return STAT.map((s, i) => {
+      const v = s.get(c);
+      return 0.16 + 0.84 * (v - r[i].lo) / (r[i].hi - r[i].lo);
+    });
+  };
+  MF.rpgStatList = function (c) {
+    return STAT.map(s => ({ label: s.label, value: s.get(c) }));
+  };
+
+  /* ---------- 레이더 차트 ---------- */
+  function drawRadar(cv, c) {
+    if (!cv || !c) return;
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = rect.width, H = rect.height;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    const x = cv.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2 + 1, R = Math.min(W, H) * 0.295;
+    const n = STAT.length;
+    const ang = i => -Math.PI / 2 + i * Math.PI * 2 / n;
+    const pt = (i, r) => [cx + Math.cos(ang(i)) * r, cy + Math.sin(ang(i)) * r];
+
+    /* 격자 3겹 */
+    for (let g = 3; g >= 1; g--) {
+      x.beginPath();
+      for (let i = 0; i < n; i++) {
+        const p = pt(i, R * g / 3);
+        i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]);
+      }
+      x.closePath();
+      x.fillStyle = g === 3 ? 'rgba(120,80,190,.10)' : 'rgba(120,80,190,.06)';
+      x.fill();
+      x.strokeStyle = 'rgba(190,160,255,' + (g === 3 ? .38 : .18) + ')';
+      x.lineWidth = 1; x.stroke();
+    }
+    /* 축 */
+    x.strokeStyle = 'rgba(190,160,255,.20)';
+    for (let i = 0; i < n; i++) {
+      const p = pt(i, R);
+      x.beginPath(); x.moveTo(cx, cy); x.lineTo(p[0], p[1]); x.stroke();
+    }
+    /* 값 */
+    const vals = MF.rpgStatValues(c);
+    x.beginPath();
+    vals.forEach((v, i) => {
+      const p = pt(i, R * Math.max(0.08, Math.min(1, v)));
+      i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]);
+    });
+    x.closePath();
+    const grad = x.createRadialGradient(cx, cy, 2, cx, cy, R);
+    grad.addColorStop(0, 'rgba(255,120,200,.55)');
+    grad.addColorStop(1, 'rgba(150,90,255,.30)');
+    x.fillStyle = grad; x.fill();
+    x.strokeStyle = 'rgba(255,150,215,.95)'; x.lineWidth = 1.6; x.stroke();
+    vals.forEach((v, i) => {
+      const p = pt(i, R * Math.max(0.08, Math.min(1, v)));
+      x.beginPath(); x.arc(p[0], p[1], 1.8, 0, Math.PI * 2);
+      x.fillStyle = '#ffe3f4'; x.fill();
+    });
+    /* 라벨 */
+    x.font = '800 7.2px Pretendard, sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    STAT.forEach((s, i) => {
+      const p = pt(i, R + 9);
+      const v = Math.round(vals[i] * 100);
+      x.fillStyle = v >= 75 ? '#ffe6ad' : (v >= 45 ? '#dcd0f5' : '#a99bc4');
+      x.fillText(s.label, p[0], p[1]);
+    });
+  }
+  MF.rpgRadar = drawRadar;
+
+  /* ---------- 무대(발판 위 캐릭터) ---------- */
+  function frameFor(c, mode, t) {
+    const a = c.art;
+    if (mode === 'walk') {
+      const f = MF.pickWalk([a.walk1, a.walk2, a.walk3], t * 0.30);
+      if (f) return MF.art.get(f) || MF.art.get(a.idle);
+    }
+    if (mode === 'attack') return MF.art.get(a.punch);
+    if (mode === 'skill') return MF.art.get(a.aura);
+    return MF.art.get(a.idle);
+  }
+
+  function drawStage(key) {
+    const s = SCREENS[key];
+    if (!s) return;
+    const cv = document.getElementById(s.canvas);
+    if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = rect.width, H = rect.height;
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    }
+    const x = cv.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.clearRect(0, 0, W, H);
+    const t = s.t++;
+    const c = MF.CHARS[s.char];
+    if (!c) return;
+    const mode = s.mode;
+
+    /* 배경 빛무리 */
+    const bg = x.createRadialGradient(W / 2, H * 0.60, 4, W / 2, H * 0.62, W * 0.62);
+    bg.addColorStop(0, mode === 'skill' ? 'rgba(150,80,220,.42)' : 'rgba(96,52,160,.34)');
+    bg.addColorStop(0.55, 'rgba(60,26,110,.16)');
+    bg.addColorStop(1, 'rgba(10,6,20,0)');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const py = H * 0.845;
+    const rx = W * 0.30, ry = H * 0.072;
+
+    /* 발판 */
+    x.save();
+    const base = x.createLinearGradient(0, py - ry, 0, py + ry * 1.5);
+    base.addColorStop(0, 'rgba(58,36,88,.95)');
+    base.addColorStop(0.5, 'rgba(26,16,44,.98)');
+    base.addColorStop(1, 'rgba(10,6,18,.98)');
+    x.beginPath(); x.ellipse(cx, py + ry * 0.42, rx * 1.02, ry * 1.16, 0, 0, Math.PI * 2);
+    x.fillStyle = base; x.fill();
+    x.strokeStyle = 'rgba(170,130,255,.35)'; x.lineWidth = 1; x.stroke();
+    /* 발판 윗면 */
+    const top = x.createRadialGradient(cx, py - ry * 0.2, 2, cx, py, rx);
+    top.addColorStop(0, 'rgba(120,86,180,.55)');
+    top.addColorStop(1, 'rgba(40,24,70,.75)');
+    x.beginPath(); x.ellipse(cx, py, rx, ry, 0, 0, Math.PI * 2);
+    x.fillStyle = top; x.fill();
+    /* 회전하는 빛 고리 */
+    const rot = t * 0.012;
+    x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      x.beginPath();
+      x.ellipse(cx, py, rx * (0.96 - i * 0.13), ry * (0.96 - i * 0.13), 0, rot + i * 2.1, rot + i * 2.1 + 1.5);
+      x.strokeStyle = 'rgba(255,' + (150 + i * 20) + ',230,' + (0.55 - i * 0.13) + ')';
+      x.lineWidth = 2.2 - i * 0.5;
+      x.stroke();
+    }
+    x.restore();
+
+    /* 아우라 기둥 */
+    x.save();
+    x.globalCompositeOperation = 'lighter';
+    const pulse = 0.55 + 0.45 * Math.sin(t * 0.07);
+    const col = mode === 'skill' ? 'rgba(200,140,255,' : 'rgba(255,140,210,';
+    const pillar = x.createLinearGradient(0, py, 0, py - H * 0.9);
+    pillar.addColorStop(0, col + (0.26 * pulse).toFixed(3) + ')');
+    pillar.addColorStop(0.5, col + (0.10 * pulse).toFixed(3) + ')');
+    pillar.addColorStop(1, col + '0)');
+    x.fillStyle = pillar;
+    x.beginPath();
+    x.ellipse(cx, py - H * 0.45, rx * 0.9, H * 0.46, 0, 0, Math.PI * 2);
+    x.fill();
+    x.restore();
+
+    /* 캐릭터 */
+    const img = frameFor(c, mode, t);
+    const bob = mode === 'walk' ? Math.abs(Math.sin(t * 0.30)) * H * 0.012
+      : Math.sin(t * 0.055) * H * 0.006;
+    const h = H * 0.80;
+    if (img) {
+      const w = h * (img.width / img.height);
+      /* 그림자 */
+      x.save();
+      x.globalAlpha = 0.42;
+      x.fillStyle = '#000';
+      x.beginPath(); x.ellipse(cx, py + ry * 0.15, w * 0.30, ry * 0.5, 0, 0, Math.PI * 2); x.fill();
+      x.restore();
+      x.save();
+      x.translate(cx, py - ry * 0.15 - bob);
+      if (mode === 'skill') x.rotate(Math.sin(t * 0.05) * 0.02);
+      else if (mode === 'walk') x.rotate(-0.012);
+      x.drawImage(img, -w / 2, -h, w, h);
+      x.restore();
+
+      /* 걷기 먼지 */
+      if (mode === 'walk' && t % 9 === 0) s.dust.push({ x: cx + (Math.random() - 0.5) * w * 0.3, y: py + 2, r: 1 + Math.random() * 2, life: 20 });
+      /* 공격 궤적 */
+      if (mode === 'attack') {
+        const p = (t % 70) / 70;
+        if (p > 0.28 && p < 0.78) {
+          const k = 1 - (p - 0.28) / 0.5;
+          MF.fx.slash(x, cx + w * 0.18, py - H * 0.42, H * 0.30, 1, k, 'rgba(255,244,206,.95)');
+        }
+      }
+      /* 기술 이펙트 — 회전하는 큰 궤적 */
+      if (mode === 'skill') {
+        const p = (t % 130) / 130;
+        const k = 1 - p;
+        MF.fx.slash(x, cx + Math.sin(t * 0.06) * 6, py - H * 0.44, H * 0.42, 1, Math.max(0.12, k), 'rgba(214,166,255,.95)', { big: true, inward: true });
+        x.save();
+        x.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 5; i++) {
+          const a = t * 0.045 + i * 1.35;
+          const rr = H * (0.30 + 0.06 * Math.sin(t * 0.05 + i));
+          x.beginPath();
+          x.arc(cx, py - H * 0.44, rr, a, a + 0.5);
+          x.strokeStyle = 'rgba(230,190,255,.55)';
+          x.lineWidth = 2.4;
+          x.stroke();
+        }
+        x.restore();
+      }
+    }
+    /* 떠오르는 티끌 */
+    if (t % 6 === 0) {
+      s.dust.push({ x: cx + (Math.random() - 0.5) * rx * 2.2, y: py + (Math.random() - 0.5) * ry, r: 0.8 + Math.random() * 1.6, life: 46, up: true });
+    }
+    for (let i = s.dust.length - 1; i >= 0; i--) {
+      const d = s.dust[i];
+      d.life--;
+      if (d.up) d.y -= 0.35; else d.y -= 0.16;
+      d.r += 0.03;
+      if (d.life <= 0) { s.dust.splice(i, 1); continue; }
+      x.save();
+      x.globalAlpha = 0.35 * (d.life / 46);
+      x.fillStyle = d.up ? '#d8c8ff' : '#e8d6c0';
+      x.beginPath(); x.arc(d.x, d.y, d.r, 0, Math.PI * 2); x.fill();
+      x.restore();
+    }
+    if (s.dust.length > 80) s.dust.splice(0, s.dust.length - 80);
+  }
+
+  /* ---------- 화면별 패널 출력 ---------- */
+  function techRows(c) {
+    const rows = MF.TECH_TABLE(c.id).map(t =>
+      '<div class="tr' + (t.kind === 'super' ? ' sup' : '') + '">' +
+      '<span class="k" style="color:' + (MF.TOKEN_COLOR[t.seq[0]] || '#fff') + '">' + t.seq.map(k => MF.TOKEN_LABEL[k]).join('') + '</span>' +
+      '<span class="n">' + t.name + '</span></div>').join('');
+    return '<div class="th">기술표 · 버튼 조합</div>' + rows;
+  }
+
+  MF.rpg = {
+    scenes: SCREENS,
+    init() {
+      document.querySelectorAll('.rpg-acts').forEach(box => {
+        const key = box.id.replace('-acts', '');
+        box.querySelectorAll('button').forEach(b => {
+          b.onclick = () => {
+            box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+            if (SCREENS[key]) { SCREENS[key].mode = b.dataset.mode; SCREENS[key].t = 0; }
+          };
+        });
+      });
+      const RADAR_ID = { sel: 'sel-radar', boss: 'boss-radar', fs: 'fs-radar' };
+      const loop = () => {
+        const name = MF.ui.screen;
+        Object.keys(SCREENS).forEach(k => {
+          if (SCREENS[k].screen !== name) return;
+          drawStage(k);
+          /* 화면이 뜬 뒤에야 크기를 알 수 있으니 보이는 동안 가끔 다시 그린다 */
+          if ((SCREENS[k].t & 7) === 3) drawRadar(document.getElementById(RADAR_ID[k]), MF.CHARS[SCREENS[k].char]);
+        });
+        setTimeout(() => requestAnimationFrame(loop), 16);
+      };
+      requestAnimationFrame(loop);
+      /* 미리보기·레이더용 아트 선행 로드 */
+      const keys = [];
+      MF.CHAR_ORDER.forEach(id => {
+        const a = MF.CHARS[id].art;
+        [a.idle, a.punch, a.aura, a.walk1, a.walk2, a.walk3].forEach(k => k && keys.push(k));
+      });
+      if (MF.art && MF.art.preload) MF.art.preload(keys);
+    },
+
+    setChar(key, id) {
+      const s = SCREENS[key];
+      if (!s) return;
+      s.char = id;
+      const c = MF.CHARS[id];
+      if (!c) return;
+      const plate = document.getElementById(key === 'sel' ? 'sel-stage-name' : (key === 'boss' ? 'boss-stage-name' : 'fs-stage-name'));
+      const pst = document.getElementById(key === 'sel' ? 'sel-stage-style' : (key === 'boss' ? 'boss-stage-style' : 'fs-stage-style'));
+      if (plate) plate.textContent = c.name;
+      if (pst) pst.textContent = c.style + ' · ' + c.armorName;
+      const ttl = document.getElementById(key === 'sel' ? 'sel-ttl' : (key === 'boss' ? 'boss-ttl' : 'fs-ttl'));
+      if (ttl && key !== 'fs') ttl.textContent = c.name;
+      const sub = document.getElementById(key === 'sel' ? 'sel-ttl-sub' : (key === 'boss' ? 'boss-ttl-sub' : 'fs-ttl-sub'));
+      if (sub && key !== 'fs') sub.textContent = c.style + ' · ' + c.armorName;
+      const q = document.getElementById(key === 'sel' ? 'sel-quote' : (key === 'boss' ? 'boss-quote' : 'fs-quote'));
+      if (q) q.textContent = '“' + (c.tagline || '') + '”';
+      const tech = document.getElementById(key === 'sel' ? 'sel-tech' : (key === 'boss' ? 'boss-tech' : 'fs-tech'));
+      if (tech) tech.innerHTML = techRows(c);
+      const radar = document.getElementById(key === 'sel' ? 'sel-radar' : (key === 'boss' ? 'boss-radar' : 'fs-radar'));
+      drawRadar(radar, c);
+    },
+
+    setMode(key, mode) {
+      const s = SCREENS[key];
+      if (!s) return;
+      s.mode = mode; s.t = 0;
+      const box = document.getElementById(key + '-acts');
+      if (box) box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.mode === mode));
+    },
+
+    paintMeta(el, c, extra) {
+      if (!el) return;
+      const e = MF.store.enh();
+      const hp = Math.round(c.hp + MF.enh.armorHp(e.armor));
+      const atkPct = Math.round((MF.enh.weaponMul(e.weapon) - 1) * 100);
+      el.innerHTML =
+        '<span>HP <b style="color:#fff">' + hp + '</b> · 공격 <b style="color:#fff">' + c.stats.atk + '</b>' +
+        (atkPct ? ' <span style="color:#ffd166">(무기 +' + atkPct + '%)</span>' : '') + '</span>' +
+        '<span> · 난이도 <b style="color:#ffd166">' + c.stats.diff + '</b> · 급소 <b style="color:#ffb3c4">' +
+        MF.PART_LABEL[c.critEffect.part] + '</b></span>' + (extra || '');
+    },
+
+    tick() { /* RAF 루프가 화면을 직접 그린다 */ }
   };
 })();
 
@@ -7681,6 +8329,7 @@ const MF_VERSION="6c55e17a";
     MF.applyArt();
     MF.render.init(document.getElementById('stage'));
     MF.ui.init();
+    if (MF.rpg && MF.rpg.init) MF.rpg.init();
     if (MF.modes && MF.modes.init) MF.modes.init();
     MF.portal.init();
     MF.ui.show('title');
