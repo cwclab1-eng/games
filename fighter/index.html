@@ -451,7 +451,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="e04c549c";
+const MF_VERSION="0d7ef04c";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (2단계) ===== */
 (function () {
@@ -1152,6 +1152,7 @@ const MF_VERSION="e04c549c";
       lastZone: null, lastScope: null, zonePulse: 0,
       pulseParts: { accessory: 0, top: 0, bottom: 0, shoes: 0 },
       dmgR: { accessory: 0, top: 0, bottom: 0, shoes: 0 },
+      _dmgStep: null,
       guardFlash: 0
     };
     return f;
@@ -1252,6 +1253,7 @@ const MF_VERSION="e04c549c";
     f.dmgTaken = 0;
     f.repaired = T.REPAIR_TIME;
     f.lastZone = null; f.zonePulse = 0;
+    f._dmgStep = null;
     MF.PART_ORDER.forEach(k => { f.pulseParts[k] = 0; f.dmgR[k] = 0; });
   };
 })();
