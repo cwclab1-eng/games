@@ -202,6 +202,13 @@
   #hudLives{display:flex;align-items:center;gap:2px;font-size:12px;line-height:1}
   #hudLives .pw{margin-left:6px;font-size:10px;font-weight:900;color:#08131f;background:var(--gold);border-radius:6px;padding:2px 5px}
   #hudLives .cb{margin-left:4px;font-size:10px;font-weight:900;color:#fff;background:rgba(255,90,77,.9);border-radius:6px;padding:2px 5px}
+  /* 🛡️ 관리자(석호) 전용 무적 모드 — 배지·홈 토글 */
+  #godBadge{margin-top:2px;font-size:10px;font-weight:900;letter-spacing:.02em;color:#08131f;
+    background:linear-gradient(180deg,#c7f4ff,#5fd8ff);border-radius:999px;padding:2px 8px;
+    box-shadow:0 0 12px rgba(95,216,255,.5),inset 0 1px 0 rgba(255,255,255,.7)}
+  .chip.godchip{border-color:rgba(120,225,255,.55);background:rgba(95,216,255,.13);color:#c8f3ff}
+  .chip.godchip.on{border-color:rgba(120,225,255,.95);background:linear-gradient(180deg,#c7f4ff,#5fd8ff);color:#07131c;
+    box-shadow:0 0 14px rgba(95,216,255,.45)}
   .boss{position:absolute;left:14px;right:14px;top:calc(58px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:3px}
   .boss .bname{font-size:10.5px;font-weight:900;letter-spacing:.1em;color:#ffb4a8;text-shadow:0 2px 8px rgba(0,0,0,.9)}
   .boss .btrack{height:7px;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.18);overflow:hidden}
@@ -338,6 +345,7 @@
         <div class="hrow"><span>출격 스테이지</span><button id="btnStage" class="chip">🏯 1. 경복궁 <i>▾</i></button></div>
         <div class="hrow"><span>최고 기록</span><b id="homeBest">아직 기록 없음</b></div>
         <div class="hrow"><span>진행</span><b id="homeProg">해금 1/20 스테이지</b></div>
+        <div class="hrow hidden" id="rowGod"><span>🛡️ 무적 모드</span><button id="btnGod" class="chip godchip">무적 모드: OFF</button></div>
       </div>
 
       <button id="btn1p" class="bigbtn primary">▶ 1인 출격</button>
@@ -424,6 +432,7 @@
         <div class="hudright">
           <div id="hudScore">0</div>
           <div id="hudLives"></div>
+          <div id="godBadge" class="hidden">🛡️ 무적</div>
         </div>
         <div class="boss hidden" id="bossBar"><div class="bname">BOSS</div><div class="btrack"><i></i></div></div>
         <div class="bossParts hidden" id="bossParts"></div>
@@ -979,6 +988,9 @@
     this.wingman = !!opts.wingman;
     this.lives = opts.lives == null ? 3 : opts.lives;
     this.bombs = opts.bombs == null ? 3 : opts.bombs;
+    /* 🛡️ 관리자(석호) 전용 무적 모드 — 켜면 피격이 hp·목숨·화력에 전혀 닿지 않는다.
+       앱(app_main)이 관리자 인증을 확인한 뒤에만 true 로 넘긴다. */
+    this.invincible = !!opts.invincible;
     /* 이전 스테이지에서 이어받는 상태 — [{hp,lives,bombs,power,score}, …] (기체별) */
     this.carry = opts.carry || null;
     this.baseScore = 0;             /* 이어받은 점수 — 스테이지 점수 계산용 */
@@ -1034,7 +1046,7 @@
       x: W / 2 + (i ? -56 : 0), y: H - (i ? 190 : 140), tx: W / 2 + (i ? -56 : 0), ty: H - (i ? 190 : 140),
       hp: hp, maxHp: st.hp, lives: lives, bombs: bombs, power: power,
       score: score, cd: 0, inv: 2.2, charge: 0, charging: false, alive: true,
-      deadT: 0, combo: 0, comboDecay: 0, bombT: 0
+      deadT: 0, combo: 0, comboDecay: 0, bombT: 0, godT: 0
     };
   };
 
@@ -1065,6 +1077,15 @@
   Game.prototype.pause = function (on) {
     if (this.state === 'over' || this.state === 'clear') return;
     this.state = on ? 'pause' : 'play';
+  };
+
+  /* 🛡️ 무적 모드 켜기/끄기 — 켠 채로도 공격·폭탄·보스 파괴·클리어는 그대로다 */
+  Game.prototype.setInvincible = function (on) {
+    this.invincible = !!on;
+    if (this.invincible) {
+      for (var i = 0; i < this.ships.length; i++) this.ships[i].godT = Math.max(this.ships[i].godT || 0, 0.5);
+    }
+    return this.invincible;
   };
 
   Game.prototype.setTarget = function (i, x, y) {
@@ -1329,6 +1350,7 @@
         continue;
       }
       if (s.inv > 0) s.inv -= dt;
+      if (s.godT > 0) s.godT = Math.max(0, s.godT - dt);   /* 🛡️ 무적 실드 반짝임 */
       if (s.bombT > 0) s.bombT -= dt;
       if (s.comboDecay > 0) { s.comboDecay -= dt; if (s.comboDecay <= 0) s.combo = 0; }
 
@@ -2039,7 +2061,16 @@
   };
 
   Game.prototype.damageShip = function (s, dmg) {
-    if (s.inv > 0 || !s.alive) return;
+    if (!s.alive) return;
+    /* 🛡️ 무적 모드 — 적탄·적 기체·레이저에 맞아도 hp·목숨·화력이 닿지 않는다.
+       짧은 실드 반짝임만 남기고 피해를 통째로 무시한다. */
+    if (this.invincible) {
+      s.godT = 0.4;
+      s.combo = 0;
+      this.ev('shield', { i: s.i, x: s.x, y: s.y });
+      return;
+    }
+    if (s.inv > 0) return;
     s.hp -= dmg;
     s.combo = 0;
     this.ev('shipHit', { i: s.i, hp: s.hp });
@@ -2074,6 +2105,7 @@
 
   Game.prototype.checkOver = function () {
     if (this.state !== 'play') return;
+    if (this.invincible) return;          /* 무적 — 게임오버가 되지 않는다 */
     var alive = 0;
     for (var i = 0; i < this.ships.length; i++) {
       var s = this.ships[i];
@@ -3698,6 +3730,23 @@
     var clearedN = 0;
     for (var k in s.cleared) if (s.cleared[k]) clearedN++;
     $('#homeProg').textContent = '전 스테이지 개방 · 클리어 ' + clearedN + '/20';
+    UI.paintGod();
+  };
+
+  /* ── 🛡️ 무적 모드 토글 — 관리자 ‘석호’로 인증된 상태에서만 보인다 ───────
+     일반 사용자에게는 이 줄 자체가 나오지 않는다. */
+  UI.paintGod = function () {
+    var A = root.App;
+    var can = !!(A && A.canGod && A.canGod());
+    var row = $('#rowGod'), btn = $('#btnGod');
+    if (row) row.classList.toggle('hidden', !can);
+    if (btn) {
+      var on = !!(A && A.god);
+      btn.innerHTML = '무적 모드: ' + (on ? 'ON' : 'OFF');
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    UI.hud.god(!!(A && A.gameGod && can));
   };
 
   /* ── 기체 선택(카루셀) ─────────────────────────────────
@@ -3931,6 +3980,15 @@
       if (combo > 1) n.innerHTML += '<b class="cb">×' + combo + '</b>';
       var b = $('#bombN');
       if (b) b.textContent = bombs;
+    },
+    /* 🛡️ 무적 모드 배지 — 켜져 있는 동안 HUD 오른쪽 위에 작게 표시 */
+    god: function (on) {
+      var b = $('#godBadge');
+      if (!b) return;
+      on = !!on;
+      if (b.__god === on) return;
+      b.__god = on;
+      b.classList.toggle('hidden', !on);
     },
     badge: function (stage, entering) {
       var st = S.stageInfo(stage);
@@ -4184,9 +4242,13 @@
   };
 
   UI.pauseOverlay = function (opts) {
+    var godRow = (opts && opts.god != null)
+      ? '<div class="ovlrow"><button class="ob' + (opts.god ? ' primary' : '') + '" data-act="god">🛡️ 무적 모드: ' + (opts.god ? 'ON' : 'OFF') + '</button></div>'
+      : '';
     var o = overlay(
       '<h2>일시정지</h2>' +
       '<div class="ovlrow"><button class="ob primary" data-act="resume">계속하기</button></div>' +
+      godRow +
       '<div class="ovlrow"><button class="ob" data-act="restart">이 스테이지 다시</button>' +
       '<button class="ob" data-act="stage">스테이지 선택</button></div>' +
       '<div class="ovlrow"><button class="ob" data-act="home">타이틀로</button></div>' +
@@ -4787,6 +4849,16 @@
       c.strokeStyle = 'rgba(140,230,255,' + (0.35 + Math.sin(t * 12) * 0.15) + ')';
       c.lineWidth = 2;
       c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.stroke();
+    }
+    /* 🛡️ 무적 모드 실드 — 맞은 순간 잠깐 크게 번지며 피해를 막아 낸다 */
+    if (ship.godT > 0) {
+      var gk = Math.min(1, ship.godT / 0.4);
+      c.strokeStyle = 'rgba(150,240,255,' + (0.22 + 0.65 * gk) + ')';
+      c.lineWidth = 2.5 + 3 * gk;
+      c.beginPath(); c.arc(0, 0, 24 + (1 - gk) * 12, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = 'rgba(255,230,150,' + (0.4 * gk) + ')';
+      c.lineWidth = 1.5;
+      c.beginPath(); c.arc(0, 0, 31 + (1 - gk) * 14, 0, Math.PI * 2); c.stroke();
     }
     c.restore();
     /* 2P 표식 */
@@ -5515,6 +5587,47 @@
   function isGuest() { return App.mode === 'online' && App.role === 'guest'; }
   App.isGuest = isGuest;
 
+  /* ═════════════ 🛡️ 관리자(석호) 전용 무적 모드 ═════════════
+     · 포털 관리자 인증(portal_admin: 닉네임 ‘석호’ + 관리자 암호 세션)이 살아 있을 때만
+       켤 수 있고, 그때만 홈 화면에 토글이 보인다. 일반 사용자에게는 UI 자체가 없다.
+     · 포털 스크립트가 없는 단독 HTML 에서는 인증이 없으므로 늘 OFF·숨김.
+     · 온라인 2인 협동에서는 공정성을 위해 자동으로 꺼진다(1인 출격 전용). */
+  var GOD_KEY = 'strike1945.god.v1';
+  App.god = false;          /* 관리자가 골라 둔 값 — 게임에 넣을 때 인증·1인 여부를 다시 확인한다 */
+  App.gameGod = false;      /* 지금 도는 판에 실제로 무적이 걸려 있는지 */
+
+  function godAdmin() {
+    try {
+      if (!root.PortalAdmin || !root.PortalAdmin.isAdmin) return false;
+      return !!root.PortalAdmin.isAdmin();
+    } catch (e) { return false; }
+  }
+  App.canGod = function () { return godAdmin(); };
+
+  App.setGod = function (on) {
+    var want = !!on && godAdmin();
+    App.god = want;
+    try { root.localStorage.setItem(GOD_KEY, want ? '1' : '0'); } catch (e) {}
+    var live = want && App.mode === 'solo' && !!App.game && !App.ended;
+    if (App.game && App.game.setInvincible) App.game.setInvincible(live);
+    if (App.game) App.gameGod = !!App.game.invincible;
+    if (UI && UI.paintGod) UI.paintGod();
+    return want;
+  };
+  /* 인증이 풀리면(로그아웃·닉네임 변경) 골라 둔 값도 즉시 내린다 */
+  function godRefresh() {
+    var can = godAdmin();
+    if (!can && App.god) {
+      App.god = false;
+      try { root.localStorage.setItem(GOD_KEY, '0'); } catch (e) {}
+    }
+    if (!can && App.gameGod) {
+      if (App.game && App.game.setInvincible) App.game.setInvincible(false);
+      App.gameGod = false;
+    }
+    if (UI && UI.paintGod) UI.paintGod();
+  }
+
   /* 이어받을 기체 상태를 복사해 둔다(다음 스테이지·재시작에 쓴다) */
   function carryCopy(c) {
     if (!c || !c.length) return null;
@@ -5541,11 +5654,18 @@
     /* 이전 스테이지에서 이어받는 상태 — 화력·폭탄·목숨·내구·점수 */
     var carry = carryCopy(opt.carry);
     App.stageCarry = carry;
+    /* 🛡️ 무적 모드 — 관리자 인증 + 1인 출격일 때만. 온라인이면 자동으로 꺼진다 */
+    var godOn = !!(App.god && godAdmin() && App.mode === 'solo');
+    if (App.god && godAdmin() && App.mode !== 'solo' && !App.godWarned) {
+      App.godWarned = true;
+      setTimeout(function () { UI.toast('온라인 2인 협동에서는 무적 모드가 자동으로 꺼집니다', 2800); }, 600);
+    }
+    App.gameGod = godOn;
     App.game = new S.Game({
       stage: App.stage, ship: s1, ship2: s2, seed: seed,
       two: App.mode === 'online' && App.role === 'host' ? true : false,
       wingman: App.mode === 'solo' ? App.wingman : false,
-      host: true, carry: carry
+      host: true, carry: carry, invincible: godOn
     });
     App.game.events.length = 0;
     App.seed = seed;
@@ -5554,6 +5674,7 @@
     UI.hud.badge(App.stage, true);
     UI.stageBanner(App.stage);
     UI.hud.boss(0, 0);
+    UI.hud.god(godOn);
     App.guest = null;
     setTimeout(function () { R.resize(); }, 30);
     if (!App.running) startLoop();
@@ -5573,6 +5694,7 @@
   App.openRoom = function (role, code) {
     if (App.room) { try { App.room.close(); } catch (e) {} }
     App.mode = 'online'; App.role = role;
+    App.gameGod = false;
     var nick = '플레이어';
     try {
       if (root.PortalPresence && root.PortalPresence.me && root.PortalPresence.me()) nick = root.PortalPresence.me().nick;
@@ -5757,6 +5879,7 @@
     if (g.boss) UI.hud.boss(g.boss.hp, g.boss.maxHp, g.boss.name);
     else UI.hud.boss(0, 0);
     UI.hud.parts(g.boss ? g.boss.parts : null, g.boss && g.boss.coreOpen, g.boss ? g.boss.core : null, g.boss ? S.activeIdx(g.boss) : -1);
+    UI.hud.god(!!App.gameGod);
   }
 
   /* 게스트 화면 — 방장 스냅샷의 부위별 남은 점수로 같은 HUD를 그린다 */
@@ -5917,7 +6040,8 @@
     stopLoop();
     App.paused = false; App.ended = false;
     if (App.mode === 'online') App.leaveRoom();
-    App.mode = 'solo'; App.game = null;
+    App.mode = 'solo'; App.game = null; App.gameGod = false;
+    UI.hud.god(false);
     UI.hideOverlay();
     document.body.classList.remove('in-game');
     SFX.stopMusic();
@@ -5944,8 +6068,11 @@
     App.paused = true;
     if (App.game) App.game.pause(true);
     UI.pauseOverlay({
+      god: App.canGod() ? !!App.gameGod : null,
+      note: App.gameGod ? '🛡️ 무적 모드 ON — 적탄·적 기체에 맞아도 HP·목숨·화력이 줄지 않습니다.' : '',
       onAct: function (a) {
         if (a === 'resume') { App.paused = false; if (App.game) App.game.pause(false); UI.hideOverlay(); }
+        else if (a === 'god') { App.setGod(!App.gameGod); pauseGame(); }
         else if (a === 'restart') {
           App.paused = false;
           if (isGuest()) { UI.hideOverlay(); return; }
@@ -6262,6 +6389,13 @@
       UI.toast('획득한 보스 ' + UI.bossOwnedCount() + '/20 — 부위를 모두 파괴해 격파하면 열립니다', 2600);
     });
     $('#btnHelp').addEventListener('click', function () { UI.helpOverlay(UI.hideOverlay); });
+    /* 🛡️ 무적 모드 토글 — 관리자 ‘석호’ 인증이 있을 때만 이 줄이 보인다 */
+    var godBtn = $('#btnGod');
+    if (godBtn) godBtn.addEventListener('click', function () {
+      if (!App.canGod()) { UI.toast('무적 모드는 관리자 ‘석호’ 전용입니다'); UI.paintGod(); return; }
+      var on = App.setGod(!App.god);
+      UI.toast(on ? '🛡️ 무적 모드 ON — 1인 출격에서 HP·목숨·화력이 줄지 않습니다' : '무적 모드 OFF — 다시 정상 난이도입니다', 2400);
+    });
     $('#btnWing').addEventListener('click', function () {
       var s = UI.save();
       s.wingman = !s.wingman; UI.flush();
@@ -6345,10 +6479,17 @@
     R.init($('#cv'));
     var s = UI.save();
     if (s.sound === false) { SFX.set(false); }
+    /* 🛡️ 무적 모드 — 관리자 인증이 있을 때만 저장된 값을 살린다 */
+    try { App.god = root.localStorage.getItem(GOD_KEY) === '1'; } catch (e) { App.god = false; }
+    if (!godAdmin()) App.god = false;
+    App.gameGod = false;
     $('#btnWing').innerHTML = s.wingman ? '🤖 AI 윙맨 켜짐' : '🤖 AI 윙맨 꺼짐';
     UI.paintHome();
     bind();
     UI.go('home');
+    /* 관리자 로그인 상태가 바뀌면(1.5초마다) 토글도 따라 바뀐다 */
+    setInterval(godRefresh, 1500);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) godRefresh(); });
     /* 저장된 내 사진 배경 복원 */
     if (root.CustomBG) {
       root.CustomBG.applyActive('strike1945', function (url) { if (url) R.setCustomBg(url); });
@@ -6384,6 +6525,19 @@
       },
       go: UI.go,
       screen: UI.screen,
+      god: function (on) {
+        App.setGod(on);
+        return { can: App.canGod(), god: App.god, live: App.gameGod };
+      },
+      canGod: function () { return App.canGod(); },
+      godOn: function () { return App.gameGod; },
+      hit: function (n) {
+        var g = App.game;
+        if (!g || !g.ships[0]) return null;
+        g.damageShip(g.ships[0], n || 1);
+        var s0 = g.ships[0];
+        return { hp: s0.hp, lives: s0.lives, power: s0.power, alive: s0.alive, state: g.state };
+      },
       pick: function (mode) { UI.paintShips(mode || 'solo'); UI.go('ship'); },
       pause: pauseGame,
       resume: function () { App.paused = false; if (App.game) App.game.pause(false); UI.hideOverlay(); },
