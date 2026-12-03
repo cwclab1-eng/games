@@ -873,7 +873,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="a3499cb6";
+const MF_VERSION="0a31b06a";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -980,8 +980,10 @@ const MF_VERSION="a3499cb6";
     return {
       idle: 'char/' + id + '/idle', punch: 'char/' + id + '/' + (punchName || 'punch'),
       kick: 'char/' + id + '/kick', hurt: 'char/' + id + '/hurt', aura: 'char/' + id + '/aura',
-      /* 걷기 3프레임 — 왼발 앞 · 지나가는 순간 · 오른발 앞 */
-      walk1: 'char/' + id + '/walk1', walk2: 'char/' + id + '/walk2', walk3: 'char/' + id + '/walk3'
+      /* 걷기 8프레임 연속 시트 — 오른발 내딛기 → … → 오른발 들기 (한 사이클) */
+      walk1: 'char/' + id + '/walk1', walk2: 'char/' + id + '/walk2', walk3: 'char/' + id + '/walk3',
+      walk4: 'char/' + id + '/walk4', walk5: 'char/' + id + '/walk5', walk6: 'char/' + id + '/walk6',
+      walk7: 'char/' + id + '/walk7', walk8: 'char/' + id + '/walk8'
     };
   }
   function galSet(id) {
@@ -3525,16 +3527,22 @@ const MF_VERSION="a3499cb6";
 
   /* ---------- 캐릭터 ---------- */
   /* ---- 걷기 프레임 고르기 (필드·대전 공통) ----
-     3프레임이면 [왼발 앞 → 지나감 → 오른발 앞 → 지나감] 순서로 돌린다. */
-  const WALK_CYCLE = [0, 1, 2, 1];
+     8프레임 시트는 위상(0~2π)을 8등분해 0→1→…→7→0 으로 한 장씩 넘긴다.
+     3장 이하 옛 아트도 같은 식으로 도니, 프레임 수와 상관없이 매끄럽게 돈다. */
+  MF.walkFrames = function (art) {
+    if (!art) return [];
+    const out = [];
+    for (let i = 1; i <= 8; i++) { const k = art['walk' + i]; if (k) out.push(k); }
+    return out;
+  };
   MF.pickWalk = function (frames, phase) {
     if (!frames) return null;
     const list = [].concat(frames).filter(Boolean);
     if (!list.length) return null;
     if (list.length === 1) return list[0];
-    if (list.length === 2) return list[Math.floor(phase / Math.PI + 12) % 2];
-    const step = Math.floor(((((phase / (Math.PI * 2)) % 1) + 1) % 1) * 4);
-    return list[WALK_CYCLE[step] % list.length];
+    const n = list.length;
+    const k = ((((phase / (Math.PI * 2)) % 1) + 1) % 1);
+    return list[Math.floor(k * n) % n];
   };
 
   /* ---- 좌↔우 방향 전환 보간 (필드·대전 공통) ----
@@ -3588,12 +3596,60 @@ const MF_VERSION="a3499cb6";
     return a.idle;
   }
 
+  /* ---- 반대 방향 전환 대비 연출 (1:1 대전) ----
+     왼쪽↔오른쪽으로 돌아설 때 옛 자리에 밝은 잔상 + 역광 림라이트 + 발밑 링 섬광.
+     필드와 같은 규칙: 잔상은 새 방향의 반대쪽으로 밀리며 0.16초쯤 남는다. */
+  const TURN_FX = {};
+  const TURN_MS = 220;
+  function drawTurnGhost(ctx, x, y, h, fx) {
+    const k = 1 - Math.min(1, (performance.now() - fx.t0) / TURN_MS);
+    const ease = k * k;
+    if (k <= 0) return;
+    const img = fx.img;
+    if (!img) return;
+    const w = h * (img.width / img.height);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 2; i++) {
+      ctx.globalAlpha = 0.19 * ease / i;
+      const off = fx.dir * (i * 30 + (1 - k) * 36);
+      ctx.drawImage(img, x + off - w / 2, y - h, w, h);
+    }
+    const fl = ctx.createRadialGradient(x, y - h * 0.55, h * 0.02, x, y - h * 0.55, h * 0.55);
+    fl.addColorStop(0, 'rgba(255,255,255,' + (0.20 * ease).toFixed(3) + ')');
+    fl.addColorStop(0.45, 'rgba(190,240,255,' + (0.10 * ease).toFixed(3) + ')');
+    fl.addColorStop(1, 'rgba(150,220,255,0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = fl;
+    ctx.beginPath(); ctx.arc(x, y - h * 0.55, h * 0.55, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.42 * ease;
+    ctx.shadowColor = '#e6f7ff';
+    ctx.shadowBlur = 10 + 22 * ease;
+    ctx.drawImage(img, x - w / 2, y - h, w, h);
+    ctx.shadowBlur = 0;
+    /* 발밑에서 퍼지는 흰 링 */
+    const rr = h * (0.26 + 0.30 * (1 - k));
+    ctx.globalAlpha = 0.5 * ease;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3 * ease + 1;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rr, rr * 0.26, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 테스트용 — 지금 방향 전환 대비 연출이 얼마나 남았는지(1→0) */
+  MF.render.turnK = function (side) {
+    const fx = TURN_FX[side];
+    return fx ? Math.max(0, 1 - (performance.now() - fx.t0) / TURN_MS) : 0;
+  };
+
   function drawFighter(ctx, m, f, cam, x2, y2) {
     let key = poseKey(f);
     /* 전진·후진은 실제 걷기 프레임으로 — 다리가 교차하며 걷는다 */
     if ((f.state === 'WALK_F' || f.state === 'WALK_B') && !f.move) {
       const a = f.data.art;
-      const wk = MF.pickWalk([a.walk1, a.walk2, a.walk3], m.frame * WALK_RATE);
+      const wk = MF.pickWalk(MF.walkFrames(a), m.frame * WALK_RATE);
       if (wk) key = wk;
     }
     const img = MF.art.get(key);
@@ -3614,6 +3670,20 @@ const MF_VERSION="a3499cb6";
     const bk = Math.max(0, Math.min(1, Math.abs(turn.v)));
     const turnK = (f.move || f.hitstun > 0 || f.state === 'LAUNCHED' || f.state === 'DOWN' || f.state === 'KO') ? 1 : bk;
     const faceSign = (f.move || f.hitstun > 0) ? f.facing : (turn.v < 0 ? -1 : 1);
+
+    /* 반대 방향 전환 대비 연출 — 잔상·림라이트·스파크 */
+    const tfx = TURN_FX[f.side] || (TURN_FX[f.side] = { t0: -1e9, dir: 1, img: null });
+    if (turn.started && !f.move) {
+      tfx.t0 = performance.now(); tfx.dir = -f.facing; tfx.img = img;
+      for (let i = 0; i < 6; i++) {
+        R.parts.push({ x: sx - f.facing * (8 + Math.random() * 16), y: sy - h * 0.12,
+          vx: -f.facing * (0.8 + Math.random() * 1.8), vy: -1.0 - Math.random() * 1.2,
+          life: 14 + Math.random() * 8, max: 22, r: 1.2 + Math.random() * 1.6,
+          c: i % 2 ? '#ffffff' : '#bfeaff', g: 0.12, front: true });
+      }
+      if (MF.vibrate) MF.vibrate(5);
+    }
+    if (performance.now() - tfx.t0 < TURN_MS) drawTurnGhost(ctx, sx, sy, h, tfx);
 
     ctx.save();
     ctx.translate(sx, sy);
@@ -5890,7 +5960,11 @@ const MF_VERSION="a3499cb6";
   const W = 844, H = 390;
 
   const R = { frame: 0, dust: [], sparks: [], texts: [], flash: 0, lastEvent: 0,
-    ring: { angle: 0, glow: 0 } };
+    ring: { angle: 0, glow: 0 },
+    turnFx: { t0: -1e9, x: 0, y: 0, h: 0, dir: 1, img: null } };
+  const TURN_MS = 220;
+  function turnK() { return 1 - Math.min(1, (nowMs() - R.turnFx.t0) / TURN_MS); }
+  function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : 0; }
 
   function cam(fs) { return fs.camera.cx; }
 
@@ -6010,13 +6084,75 @@ const MF_VERSION="a3499cb6";
     ctx.restore();
   };
 
+  /* ---------- 반대 방향 전환 대비 연출 ----------
+     왼쪽↔오른쪽으로 돌아서는 순간(약 8프레임)에 ① 옛 방향 자리에 밝은 잔상 1~2장과
+     역광 림라이트 ② 급정거한 발밑 먼지·스파크 ③ 발밑 링의 흰색 번쩍임을 겹쳐
+     '몸이 확 돌아섰다'는 인상을 준다. 잔상은 새 방향의 반대쪽으로 밀려 사라진다. */
+  function turnContrast(ctx, x, y, h, dir, img, k) {
+    /* k: 1(막 돌아섬) → 0(끝) — 실시간 220ms 동안 */
+    const ease = k * k;                               // 처음엔 세고 빠르게 가라앉는다
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const w0 = h * (0.42);
+    /* ① 잔상 2장 — 옛 방향(새 방향의 반대쪽)으로 밀린다 */
+    if (img) {
+      const iw = h * (img.width / img.height);
+      for (let i = 1; i <= 2; i++) {
+        ctx.globalAlpha = 0.22 * ease / i;
+        const off = dir * (i * 26 + (1 - k) * 34);
+        ctx.drawImage(img, x + off - iw / 2, y - h, iw, h);
+      }
+    }
+    /* ② 역광 림라이트 — 실루엣 외곽이 하얗게 빛난다 */
+    if (img) {
+      const iw = h * (img.width / img.height);
+      ctx.globalAlpha = 0.46 * ease;
+      ctx.shadowColor = '#dff6ff';
+      ctx.shadowBlur = 8 + 20 * ease;
+      ctx.drawImage(img, x - iw / 2, y - h, iw, h);
+      ctx.shadowBlur = 0;
+    }
+    /* ②-2 몸통에서 번지는 대비 섬광 — 돌아선 순간 확 밝아진다 */
+    const fl = ctx.createRadialGradient(x, y - h * 0.55, h * 0.02, x, y - h * 0.55, h * 0.55);
+    fl.addColorStop(0, 'rgba(255,255,255,' + (0.24 * ease).toFixed(3) + ')');
+    fl.addColorStop(0.45, 'rgba(190,240,255,' + (0.11 * ease).toFixed(3) + ')');
+    fl.addColorStop(1, 'rgba(150,220,255,0)');
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = fl;
+    ctx.beginPath(); ctx.arc(x, y - h * 0.55, h * 0.55, 0, Math.PI * 2); ctx.fill();
+
+    /* ③ 발밑 급정거 스파크 — 진행 반대쪽으로 튀어 나간다 */
+    ctx.globalAlpha = 0.7 * ease;
+    ctx.strokeStyle = '#eaf8ff';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI * 0.5 + (i - 2) * 0.38;
+      const r0 = h * 0.06, r1 = h * (0.06 + 0.16 * (1.05 - k));
+      const cx = x + dir * w0 * 0.32;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * r0, y - 6 + Math.sin(a) * r0 * 0.5);
+      ctx.lineTo(cx + Math.cos(a) * r1, y - 6 + Math.sin(a) * r1 * 0.5);
+      ctx.stroke();
+    }
+    /* ④ 바닥 반동 링 — 발밑에서 한 번 퍼진다 */
+    const rr = h * (0.30 + 0.34 * (1 - k));
+    ctx.globalAlpha = 0.55 * ease;
+    ctx.lineWidth = 3 * ease + 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(x, y, rr, rr * 0.30, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   /* ---------- 걸음 프레임 크로스페이드 ----------
      프레임이 바뀔 때 이전 프레임을 4~5프레임 동안 옅게 겹쳐 그려 다리 움직임이
      뚝뚝 끊기지 않게 한다. */
-  const WALK = { frame: null, changes: 0 };
+  const WALK = { frame: null, changes: 0, src: '' };
   function pickWalk(frames, phase) {
     const f = MF.pickWalk ? MF.pickWalk(frames, phase) : null;
     if (f && f !== WALK.frame) { WALK.frame = f; WALK.changes++; }
+    if (f) WALK.src = f.src || (f.getAttribute && f.getAttribute('src')) || '';
     return f;
   }
 
@@ -6066,12 +6202,21 @@ const MF_VERSION="a3499cb6";
     if (walking) {
       /* plant: 1 = 다리가 모이는 순간, 0 = 발이 땅에 닿는 순간.
          몸을 위로 띄우면 지지발이 땅에서 떠 보이므로, 접지 순간에 살짝 내려앉는
-         쪽으로만 움직인다(발끝은 화면의 같은 높이에 붙어 있는다). */
+         쪽으로만 움직인다(발끝은 화면의 같은 높이에 붙어 있는다).
+         4장 이상(8프레임 시트)은 그림 자체가 체중 이동을 담고 있으므로 가짜
+         눌림·흔들림은 아주 조금만 더한다 — 변형 없이 순수 프레임 애니메이션이 주가 된다. */
+      const many = !!(o.frames && o.frames.length >= 4);
       const plant = Math.abs(Math.sin(phase));
-      bob = -(1 - plant) * h * 0.012 * speedK;
-      sway = Math.sin(phase) * h * 0.009 * speedK;          // 골반이 지지발 위로 실린다
-      sy = 1 + (1 - plant) * 0.008 * speedK;                 // 무게로 살짝 눌렸다 펴진다
-      sx = 1 - (1 - plant) * 0.004 * speedK;
+      if (many) {
+        bob = -(1 - plant) * h * 0.0035 * speedK;
+        sway = Math.sin(phase) * h * 0.0035 * speedK;
+        sy = 1; sx = 1;
+      } else {
+        bob = -(1 - plant) * h * 0.012 * speedK;
+        sway = Math.sin(phase) * h * 0.009 * speedK;          // 골반이 지지발 위로 실린다
+        sy = 1 + (1 - plant) * 0.008 * speedK;                 // 무게로 살짝 눌렸다 펴진다
+        sx = 1 - (1 - plant) * 0.004 * speedK;
+      }
       rot += 0.018 * speedK;                                 // 앞으로 살짝
     } else {
       bob = breathe * h * 0.0034;
@@ -6096,8 +6241,10 @@ const MF_VERSION="a3499cb6";
 
     if (frameImg) {
       /* 보폭 다듬기 — 내딛는 프레임의 다리 벌림을 허리(벨트) 아래만 조금 좁혀
-         '성큼 벌렸다 오므렸다'하는 폭 차이를 줄인다. 허리 위(몸통·머리)는 그대로다. */
-      const strideK = 1 - 0.16 * (1 - Math.abs(Math.sin(phase))) * (speedK > 1 ? 1 : speedK);
+         '성큼 벌렸다 오므렸다'하는 폭 차이를 줄인다. 허리 위(몸통·머리)는 그대로다.
+         4장 이상(8프레임 시트)은 실제 보폭이 이미 자연스러워 변형을 걸지 않는다. */
+      const manyFrames = !!(o.frames && o.frames.length >= 4);
+      const strideK = manyFrames ? 1 : 1 - 0.16 * (1 - Math.abs(Math.sin(phase))) * (speedK > 1 ? 1 : speedK);
       if (walking && strideK < 0.985) {
         const hipY = -drawH * 0.42;
         ctx.save();
@@ -6181,7 +6328,7 @@ const MF_VERSION="a3499cb6";
         id: 'mob' + m.uid, t: R.frame, seed: (m.uid % 7) * 0.9,
         turn: MF.turn(m, m.facing, 6),
         refImg: art(m.def.art + '/idle'),
-        frames: [art(m.def.art + '/walk1'), art(m.def.art + '/walk2')] });
+        frames: [1, 2, 3, 4, 5, 6].map(function (i) { return art(m.def.art + '/walk' + i); }) });
     if (m.hitFlash > 0) {
       ctx.globalAlpha = 0.55;
       ctx.globalCompositeOperation = 'lighter';
@@ -6237,12 +6384,20 @@ const MF_VERSION="a3499cb6";
     const moving = walking || Math.abs(p.vx) > 0.15 || Math.abs(p.vd) > 0.003;
     const turn = MF.turn(p, p.facing, F.TURN_FRAMES || 8);
     if (turn.started) {
-      /* 방향을 바꾸면 발밑에 먼지 한 줌과 링이 한 번 번쩍인다 */
-      for (let i = 0; i < 5; i++) {
-        R.dust.push({ x: x + (Math.random() - 0.5) * 26, y: y, life: 16 + i * 2,
-          vx: (Math.random() - 0.5) * 1.6, r: 1.8 + Math.random() * 2.6 });
+      /* 방향을 바꾸면 발밑에 먼지·스파크가 튀고, 링이 하얗게 한 번 번쩍이며,
+         옛 방향 자리에 밝은 잔상이 남는다(반대 방향 전환 대비 연출). */
+      for (let i = 0; i < 7; i++) {
+        R.dust.push({ x: x - p.facing * (4 + Math.random() * 18), y: y, life: 14 + i * 2,
+          vx: -p.facing * (0.6 + Math.random() * 1.5), r: 1.6 + Math.random() * 2.4 });
       }
-      R.ring.glow = Math.min(1.35, R.ring.glow + 0.35);
+      for (let i = 0; i < 6; i++) {
+        R.sparks.push({ x: x - p.facing * (6 + Math.random() * 10), y: y - 6 - Math.random() * 8,
+          vx: -p.facing * (1.2 + Math.random() * 2.0), vy: -1.1 - Math.random() * 1.1,
+          life: 14 + Math.random() * 8, c: i % 2 ? '#ffffff' : '#bfeaff' });
+      }
+      R.turnFx = { t0: nowMs(), x: x, y: y, h: h, dir: -p.facing, img: img };
+      R.ring.glow = Math.min(2.2, R.ring.glow + 1.15);
+      R.flash = Math.max(R.flash, 0.9);
     }
 
     /* ---- 발밑 방향 링 ---- */
@@ -6257,7 +6412,14 @@ const MF_VERSION="a3499cb6";
     R.ring.glow += ((moving ? 1 : 0.8) - R.ring.glow) * 0.2;
     const pulse = Math.sin(R.frame * 0.085);
     shadow(ctx, x, y, h * 0.75);
-    MF.fx.dirRing(ctx, x, y, h, R.ring.angle, { glow: R.ring.glow, pulse: pulse, color: '#bff4ff' });
+    MF.fx.dirRing(ctx, x, y, h, R.ring.angle, {
+      glow: R.ring.glow, pulse: pulse,
+      color: R.ring.glow > 1.5 ? '#ffffff' : '#bff4ff' });
+    /* 반대 방향 전환 대비 연출 — 몸 뒤에 잔상·림라이트·스파크 */
+    const tk = turnK();
+    if (tk > 0) {
+      turnContrast(ctx, R.turnFx.x, R.turnFx.y, R.turnFx.h, R.turnFx.dir, R.turnFx.img, tk);
+    }
 
     /* ---- 몸에서 나는 옅은 오라 (호흡에 맞춰 맥동) ---- */
     const br = 1 + Math.sin(R.frame * 0.045) * 0.07;
@@ -6286,7 +6448,7 @@ const MF_VERSION="a3499cb6";
     drawActor(ctx, img, x, y, h, p.facing,
       { phase: p.walkPhase, walking: walking, speedK: 1.15, rot: rot, lift: lift,
         id: 'player', t: R.frame, seed: 0.7, turn: turn, refImg: art(p.data.art.idle),
-        frames: [art(p.data.art.walk1), art(p.data.art.walk2), art(p.data.art.walk3)] });
+        frames: MF.walkFrames(p.data.art).map(function (k) { return art(k); }) });
     ctx.restore();
 
     /* 기술 궤적 — 검기·타격 호 */
@@ -6607,6 +6769,9 @@ const MF_VERSION="a3499cb6";
         visFace: turn ? turn.v : 0, turnT: turn ? turn.t : 0, turnDur: turn ? turn.dur : 0,
         walkFade: 0,                 // 걷기 프레임 잔상은 쓰지 않는다(이중 다리 방지)
         walkChanges: WALK.changes,
+        walkSrc: WALK.src,
+        walkFrameCount: p ? MF.walkFrames(p.data.art).length : 0,
+        turnFx: +turnK().toFixed(3), turnSparks: R.sparks.length, flash: R.flash,
         breathe: Math.sin(R.frame * 0.045 + 0.7)
       };
     },
@@ -8157,7 +8322,7 @@ const MF_VERSION="a3499cb6";
   function frameFor(c, mode, t) {
     const a = c.art;
     if (mode === 'walk') {
-      const f = MF.pickWalk([a.walk1, a.walk2, a.walk3], t * 0.30);
+      const f = MF.pickWalk(MF.walkFrames(a), t * 0.30);
       if (f) return MF.art.get(f) || MF.art.get(a.idle);
     }
     if (mode === 'attack') return MF.art.get(a.punch);
@@ -8344,7 +8509,7 @@ const MF_VERSION="a3499cb6";
       const keys = [];
       MF.CHAR_ORDER.forEach(id => {
         const a = MF.CHARS[id].art;
-        [a.idle, a.punch, a.aura, a.walk1, a.walk2, a.walk3].forEach(k => k && keys.push(k));
+        [a.idle, a.punch, a.aura].concat(MF.walkFrames(a)).forEach(k => k && keys.push(k));
       });
       if (MF.art && MF.art.preload) MF.art.preload(keys);
     },
