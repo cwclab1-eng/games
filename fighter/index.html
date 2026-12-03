@@ -481,7 +481,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="bfedac46";
+const MF_VERSION="45593669";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -2692,7 +2692,9 @@ const MF_VERSION="bfedac46";
     const noise = tearNoise(f, part);
     const amp = bh * (0.07 + 0.10 * (1 - Math.abs(r - 0.5) * 2));
     const ph = (hashSeed(f.charId + '|' + part + '|ph') % 1000) / 1000 * Math.PI * 2;
-    const front = down ? y0 + bh * r : y1 - bh * r;
+    /* 초반에는 조금씩, 뒤로 갈수록 넓게 걷긴다 */
+    const rr = Math.pow(MF.math.clamp(r, 0, 1), 1.45);
+    const front = down ? y0 + bh * rr : y1 - bh * rr;
     const N = 20;
     const pts = [];
     for (let i = 0; i <= N; i++) {
