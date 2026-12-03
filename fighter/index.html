@@ -75,27 +75,33 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 .sel-head{display:flex; align-items:center; justify-content:space-between; padding:8px 16px 4px; flex:0 0 auto;}
 .sel-head h2{margin:0; font-size:18px; letter-spacing:1px;}
 .sel-body{flex:1 1 auto; display:flex; gap:10px; padding:0 14px 0; min-height:0; overflow:hidden;}
-.cards{flex:1; display:flex; gap:12px;}
-.card{flex:1; position:relative; border-radius:16px; overflow:hidden; border:2px solid rgba(255,255,255,.12);
-  background:#151022; transition:transform .12s, border-color .12s;}
+.cards{flex:1; display:grid; grid-template-columns:repeat(5,1fr); grid-template-rows:repeat(2,1fr); gap:8px; min-height:0;}
+.card{position:relative; border-radius:12px; overflow:hidden; border:2px solid rgba(255,255,255,.12);
+  background:#151022; transition:transform .12s, border-color .12s; min-height:0;}
 .card img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:bottom center;}
 .card .shade{position:absolute; inset:0; background:linear-gradient(0deg, rgba(6,4,12,.95) 8%, rgba(6,4,12,.12) 60%);}
-.card .info{position:absolute; left:0; right:0; bottom:0; padding:6px 9px;}
-.card .nm{font-size:15px; font-weight:900;}
-.card .st{font-size:10px; color:#c9bfe0;}
-.card .pick{position:absolute; top:8px; left:8px; font-size:10px; padding:3px 8px; border-radius:999px; background:rgba(0,0,0,.55); border:1px solid var(--line);}
-.card.on{border-color:var(--pink); transform:translateY(-2px); box-shadow:0 8px 26px rgba(255,61,139,.35);}
+.card .info{position:absolute; left:0; right:0; bottom:0; padding:2px 6px 4px;}
+.card .nm{font-size:12px; font-weight:900; line-height:1.15; white-space:nowrap; letter-spacing:-.3px;}
+.card .st{font-size:8.5px; color:#c9bfe0; line-height:1.1;}
+.card .pick{position:absolute; top:4px; left:4px; font-size:9px; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.55); border:1px solid var(--line);}
+.card.on{border-color:var(--pink); transform:translateY(-2px); box-shadow:0 8px 26px rgba(255,61,139,.35); z-index:2;}
 .card.on .pick{background:var(--pink); color:#fff; border-color:#ffb0cd;}
-.opts{width:222px; display:flex; flex-direction:column; gap:6px; min-height:0; overflow:hidden;}
+.card.vs{border-color:#7ddcff; box-shadow:0 0 0 1px rgba(125,220,255,.45) inset;}
+.card.vs .pick{background:#1b7fae; color:#fff; border-color:#9be6ff;}
+.opts{width:206px; display:flex; flex-direction:column; gap:4px; min-height:0; overflow:hidden;}
+.opts .panel{padding:5px 8px;}
+.opts .panel h3{margin-bottom:2px;}
+.opts .line{font-size:10px;}
 .panel{border:1px solid var(--line); border-radius:12px; padding:7px 10px; background:rgba(255,255,255,.04);}
 .panel h3{margin:0 0 4px; font-size:10px; letter-spacing:2px; color:#a99bc4;}
 .seg{display:flex; gap:6px; flex-wrap:wrap;}
-.seg button{flex:1; min-width:30px; padding:5px 0; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.05); font-weight:800; font-size:12px;}
+.seg button{flex:1; min-width:30px; padding:4px 0; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.05); font-weight:800; font-size:11.5px;}
 .seg button.on{background:linear-gradient(180deg,#ff5590,#b5154d); border-color:#ff9cc0;}
 .line{display:flex; justify-content:space-between; font-size:10.5px; color:#cfc6e2; margin-top:2px;}
 .line b{color:#fff;}
 .vs-mini{display:flex; align-items:center; gap:8px; font-size:12px; color:#bdb3d6;}
-.vs-mini img{width:44px; height:58px; object-fit:cover; object-position:top; border-radius:8px; border:1px solid var(--line);}
+.vs-mini img{width:26px; height:34px; object-fit:cover; object-position:top; border-radius:5px; border:1px solid var(--line);}
+.vs-mini b{white-space:nowrap; font-size:11px; color:#fff;}
 .sel-foot{flex:0 0 auto; display:flex; justify-content:space-between; align-items:flex-end; padding:2px 14px 12px; gap:10px;}
 .sel-foot .hint{font-size:10.5px; color:#9a92b2; line-height:1.45; padding-bottom:2px;}
 .sel-foot .btn{padding:8px 16px; font-size:14px;}
@@ -167,11 +173,11 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 .gal-head{display:flex; align-items:center; justify-content:space-between; padding:12px 18px 6px;}
 .gal-head h2{margin:0; font-size:18px; letter-spacing:1px;}
 .gal-body{flex:1; display:flex; gap:14px; padding:0 18px 12px; min-height:0;}
-.gal-list{width:210px; display:flex; flex-direction:column; gap:8px;}
-.gal-tab{display:flex; gap:10px; align-items:center; padding:7px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); text-align:left;}
-.gal-tab img{width:40px; height:52px; object-fit:cover; object-position:top; border-radius:7px; background:#221733;}
-.gal-tab .t{font-size:13px; font-weight:800;}
-.gal-tab .p{font-size:10.5px; color:#a99bc4;}
+.gal-list{width:152px; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:min-content; gap:5px; overflow:auto; padding-right:2px;}
+.gal-tab{display:flex; gap:5px; align-items:center; padding:3px 4px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.04); text-align:left;}
+.gal-tab img{width:22px; height:30px; object-fit:cover; object-position:top; border-radius:4px; background:#221733; flex:0 0 auto;}
+.gal-tab .t{font-size:10.5px; font-weight:800; line-height:1.1;}
+.gal-tab .p{font-size:9px; color:#a99bc4; line-height:1.1;}
 .gal-tab.on{border-color:var(--pink); background:rgba(255,61,139,.12);}
 .gal-view{flex:1; display:flex; gap:12px; min-height:0;}
 .gal-pic{flex:1; position:relative; border-radius:14px; overflow:hidden; border:1px solid var(--line); background:#100b1a;}
@@ -233,8 +239,8 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
     <div class="title-wrap">
       <div class="title-left">
         <div class="logo-k">한 판 시 리 즈 · 격 투</div>
-        <div class="logo">미소녀 파이터<small>MISONYEO FIGHTER</small></div>
-        <div class="tagline">두 엄지로 붙는 정통 격투. 4부위가 모두 부서지면, HP와 상관없이 KO.<br>3판 2선승 · 60fps · 설치 없음</div>
+        <div class="logo">미소녀 파이터<small>MISONYEO FIGHTER 2</small></div>
+        <div class="tagline">두 엄지로 붙는 정통 격투. <b style="color:#ffd166">파이터 10명</b> · <b style="color:#ffd166">상단·중단·하단 부위 공격</b> · 전체공격<br>맞을 때마다 옷이 실시간으로 찢긴다. 4부위가 모두 부서지면 HP와 상관없이 KO.</div>
         <div class="title-menu">
           <button class="btn pri" id="m-ai">🤖 AI 대전</button>
           <button class="btn" id="m-gal">📖 도감</button>
@@ -261,6 +267,12 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
       <div class="cards" id="char-cards"></div>
       <div class="opts">
         <div class="panel">
+          <h3>고르는 쪽</h3>
+          <div class="seg" id="seg-side"><button data-v="p1" class="on">내 캐릭터</button><button data-v="p2">상대</button></div>
+          <div class="vs-mini" id="sel-vs" style="margin-top:4px"></div>
+          <button class="btn ghost" id="sel-random" style="width:100%;padding:4px 0;font-size:10.5px;margin-top:4px">🎲 상대 랜덤</button>
+        </div>
+        <div class="panel">
           <h3>AI 난이도</h3>
           <div class="seg" id="seg-ai">
             <button data-v="1">1</button><button data-v="2">2</button><button data-v="3" class="on">3</button><button data-v="4">4</button><button data-v="5">5</button>
@@ -271,14 +283,12 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
         <div class="panel">
           <h3>경기 규칙</h3>
           <div class="seg" id="seg-rounds"><button data-v="1">1판</button><button data-v="3" class="on">3판 2선승</button></div>
-          <div class="line"><span>라운드 시간</span><b>99초</b></div>
           <div class="line"><span>부위 파괴</span><b>4부위 → 즉시 KO</b></div>
         </div>
-
       </div>
     </div>
     <div class="sel-foot">
-      <div class="hint" id="sel-hint">상대는 자동으로 정해집니다 · 4부위를 모두 부수면 완전 격파!</div>
+      <div class="hint" id="sel-hint">탭하면 1P, <b>상대</b>를 고르면 2P가 바뀝니다 · 4부위를 모두 부수면 완전 격파!</div>
       <div style="display:flex;gap:8px"><button class="btn ghost" id="sel-back">← 타이틀</button><button class="btn pri" id="sel-start">대전 시작 ⚔️</button></div>
     </div>
   </div>
@@ -385,12 +395,19 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
           <div>· 부위를 부순 사람은 게이지 +50 · 파괴된 부위를 때리면 HP 피해 +15%</div>
         </div>
         <div class="panel">
+          <h4>부위별 공격 — 상단 · 중단 · 하단 · 전체</h4>
+          <div>· <b style="color:#ffd166">상단</b> (서서 강K · 점프 공격 · 대공기) → <b>액세서리 60% + 상의 40%</b></div>
+          <div>· <b style="color:#7ddcff">중단</b> (서서 약/강P · 서서 중K · 돌진기) → <b>상의 60% + 하의 40%</b></div>
+          <div>· <b style="color:#ff9f6b">하단</b> (앉아 기본기 · 잡기 · 하단 스윕) → <b>하의 60% + 신발 40%</b></div>
+          <div>· <b style="color:#e0a6ff">전체</b> (초필살기 · 광역 회전기) → <b>4부위에 동시에</b> 피해</div>
+          <div style="color:#9a92b2">맞은 부위는 HUD에 불이 들어오고, 그 부위 옷이 그 자리에서 찢기고 그을립니다.</div>
+        </div>
+        <div class="panel">
           <h4>부위 파괴 공략 — 4부위를 모두 부수면 승리</h4>
-          <div>· <b>서서 약</b> → 상의 &nbsp;·&nbsp; <b>앞 + 약(중)</b> → 신발</div>
-          <div>· <b>서서 강</b> → 신발 &nbsp;·&nbsp; <b>앞 + 강</b> → 상의</div>
-          <div>· <b>앉아 강</b>(스윕) → 하의 &nbsp;·&nbsp; <b>점프 앞 + 강</b> → 액세서리</div>
-          <div>· <b>잡기</b>(약+강) → 상대의 가장 약한 부위 집중</div>
-          <div>· 파괴된 부위를 또 때리면 부위 피해 0, 대신 <b>HP 피해 +15%</b></div>
+          <div>· 부위마다 <b>손상률 0→100%</b> — 찢김·그을림·크랙이 전투 중 실시간으로 쌓입니다</div>
+          <div>· 한 부위가 100%가 되면 <b>파괴</b> — 클로즈업 + 상대 25f 경직 + 내 게이지 +50</div>
+          <div>· 부위가 부서질수록 <b>HP 피해 +5%</b>(최대 +20%), 급소 부위는 추가 약점</div>
+          <div>· 파괴된 부위를 또 때리면 부위 피해 0 — 남은 부위를 노리세요</div>
           <div>· 부위는 <b>라운드마다 100% 복구</b> — 매 라운드 새로 부수면 됩니다</div>
         </div>
         <div class="panel">
@@ -434,17 +451,17 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="8fa447ab";
+const MF_VERSION="5c5364d0";
 /* == data/tuning.js == */
-/* ===== data/tuning.js — 기획서 6.17 수치 한 표 ===== */
+/* ===== data/tuning.js — 기획서 6.17 수치 한 표 (2단계) ===== */
 (function () {
   const MF = window.MF = window.MF || {};
-  MF.VERSION = '1.0.0';
+  MF.VERSION = '2.0.0';
   MF.TUNING = {
     MAX_HP: 1000,
     ROUND_TIME: 99,          // 초
     ROUNDS_TO_WIN: 2,
-    PART_DMG_SCALE: 1.0,
+    PART_DMG_SCALE: 2.0,     // 구역 배분 합 1.0 위에 곱해지는 부위 피해 배율
     PART_HP_BONUS: 0.05,     // 파괴된 부위 1개당 HP 피해 +5% (최대 +20%)
     PART_HP_BONUS_MAX: 0.20,
     CRIT_PART_SCALE: 1.15,
@@ -486,25 +503,52 @@ const MF_VERSION="8fa447ab";
     KO_TIME: 168,
     ROUND_GAP: 60,
     REPAIR_TIME: 72,
+    ZONE_PULSE: 26,          // 피격 부위 HUD 표시 유지 프레임
+    DMG_TEARS: 12,           // 부위별 실시간 파손 조각 수(손상률 100% 기준)
     NOTICE_ADULT: '전원 성인(20세 이상) 캐릭터 · 과도한 노출 없음'
   };
 })();
 
 /* == data/chars.js == */
-/* ===== data/chars.js — 캐릭터 2명 (1단계: 유리·세라) ===== */
+/* ===== data/chars.js — 파이터 10명 (2단계) ===== */
 (function () {
   const MF = window.MF = window.MF || {};
   MF.PART_KEYS = ['accessory', 'top', 'bottom', 'shoes'];
   MF.PART_LABEL = { accessory: '액세서리', top: '상의', bottom: '하의', shoes: '신발' };
-  MF.PART_ICON = { accessory: '🎀', top: '👕', bottom: '👖', shoes: '👟' };
+
+  /* ---- 부위별 공격 구역(상단·중단·하단·전체) ----
+     각 구역이 노리는 부위와 배분 비율. 합이 1.0 이 되게 둔다. */
+  MF.ZONE = {
+    high: { key: 'high', label: '상단', short: '상', icon: '▲', parts: { accessory: 0.6, top: 0.4 } },
+    mid: { key: 'mid', label: '중단', short: '중', icon: '●', parts: { top: 0.6, bottom: 0.4 } },
+    low: { key: 'low', label: '하단', short: '하', icon: '▼', parts: { bottom: 0.6, shoes: 0.4 } },
+    all: { key: 'all', label: '전체', short: '전', icon: '✦', parts: { accessory: 0.25, top: 0.25, bottom: 0.25, shoes: 0.25 } }
+  };
+  MF.ZONE_ORDER = ['high', 'mid', 'low', 'all'];
+  MF.SCOPE_LABEL = { part: '부분공격', all: '전체공격' };
+
+  /* 캐릭터 카드 색 · 아트 키 헬퍼 */
+  function artSet(id, punchName) {
+    return {
+      idle: 'char/' + id + '/idle', punch: 'char/' + id + '/' + (punchName || 'punch'),
+      kick: 'char/' + id + '/kick', hurt: 'char/' + id + '/hurt', aura: 'char/' + id + '/aura'
+    };
+  }
+  function galSet(id) {
+    return {
+      accessory: 'char/' + id + '/dmg_accessory', top: 'char/' + id + '/dmg_top',
+      bottom: 'char/' + id + '/dmg_bottom', shoes: 'char/' + id + '/dmg_shoes', full: 'char/' + id + '/fullbreak'
+    };
+  }
 
   MF.CHARS = {
+    /* ---------------------------------------------------------------- 1 */
     yuri: {
       id: 'yuri', name: '강유리', nameEn: 'YURI', style: '태권도', styleEn: 'TAEKWONDO',
       hp: 950, walkF: 3.4, walkB: 2.8, dashF: 6.2, dashB: 5.4, jumpV: 9.6, weight: 1.0,
-      color: '#4aa3ff', color2: 'hue-rotate(150deg)',
+      color: '#4aa3ff', stage: 'dojo',
       tagline: '발끝이 먼저 말한다.',
-      desc: '중거리 견제와 발차기 콤보의 밸런스형. 신발이 부서지면 발차기 위력이 15% 줄어든다.',
+      desc: '중거리 견제와 발차기 콤보의 밸런스형. 발 보호대가 부서지면 발차기 위력이 15% 줄어든다.',
       stats: { hp: 950, parts: 375, atk: 100, reach: 90, speed: 115, diff: '★★☆' },
       parts: {
         accessory: { name: '헤어밴드 + 장갑', dur: 75, crit: false },
@@ -513,23 +557,21 @@ const MF_VERSION="8fa447ab";
         shoes: { name: '발 보호대', dur: 85, crit: true }
       },
       critEffect: { part: 'shoes', kind: 'kickDmg', value: -0.15, text: '발차기 위력 -15%' },
+      kit: { tap: 'spin', up: 'rising', back: 'backstep', fwd: 'roundhouse', super: 'super' },
       lines: {
         intro: '발끝이 먼저 말한다고 했지. 각오해.',
-        win1: '오늘도 도장 문은 내가 지킨다.',
-        win2: '발이 아직 안 아파. 한 판 더?',
-        perfect: '이게 태권도의 기본이야.',
-        lose: '…발이, 안 움직여…',
-        fullbreak: '…도복이, 다 부서졌어…'
+        win1: '오늘도 도장 문은 내가 지킨다.', win2: '발이 아직 안 아파. 한 판 더?',
+        perfect: '이게 태권도의 기본이야.', lose: '…발이, 안 움직여…', fullbreak: '…도복이, 다 부서졌어…'
       },
-      art: { idle: 'char/yuri/idle', punch: 'char/yuri/punch', kick: 'char/yuri/kick', hurt: 'char/yuri/hurt', aura: 'char/yuri/aura' },
-      gallery: { accessory: 'char/yuri/dmg_accessory', top: 'char/yuri/dmg_top', bottom: 'char/yuri/dmg_bottom', shoes: 'char/yuri/dmg_shoes', full: 'char/yuri/fullbreak' }
+      art: artSet('yuri'), gallery: galSet('yuri')
     },
+    /* ---------------------------------------------------------------- 2 */
     sera: {
       id: 'sera', name: '서세라', nameEn: 'SERA', style: '발도술', styleEn: 'IAIDO',
       hp: 1000, walkF: 2.9, walkB: 2.4, dashF: 5.6, dashB: 4.8, jumpV: 9.0, weight: 1.08,
-      color: '#ff5a6e', color2: 'hue-rotate(40deg)',
+      color: '#ff5a6e', stage: 'palace',
       tagline: '세 번 경고했다. 네 번째는 없다.',
-      desc: '긴 사거리와 반격의 수문장. 상의 갑주가 부서지면 받는 피해가 18% 늘어난다.',
+      desc: '긴 사거리와 반격의 수문장. 홍금 갑주가 부서지면 받는 피해가 18% 늘어난다.',
       stats: { hp: 1000, parts: 425, atk: 115, reach: 130, speed: 85, diff: '★★★★' },
       parts: {
         accessory: { name: '금관 + 건틀릿', dur: 90, crit: false },
@@ -538,20 +580,201 @@ const MF_VERSION="8fa447ab";
         shoes: { name: '금장 부츠', dur: 95, crit: false }
       },
       critEffect: { part: 'top', kind: 'dmgTaken', value: 0.18, text: '받는 피해 +18%' },
+      kit: { tap: 'ki', up: 'rising', back: 'parry', fwd: 'draw', super: 'super' },
       lines: {
         intro: '세 번 경고했다. 네 번째는 없다.',
-        win1: '문은 지켜졌다.',
-        win2: '검을 뽑게 만든 것은 네 쪽이다.',
-        perfect: '칼집에 넣기 전에 끝났군.',
-        lose: '…아직, 문이… 열려 있는데…',
-        fullbreak: '…갑주가, 전부… 부서졌군…'
+        win1: '문은 지켜졌다.', win2: '검을 뽑게 만든 것은 네 쪽이다.',
+        perfect: '칼집에 넣기 전에 끝났군.', lose: '…아직, 문이… 열려 있는데…', fullbreak: '…갑주가, 전부… 부서졌군…'
       },
-      art: { idle: 'char/sera/idle', punch: 'char/sera/slash', kick: 'char/sera/kick', hurt: 'char/sera/hurt', aura: 'char/sera/aura' },
-      gallery: { accessory: 'char/sera/dmg_accessory', top: 'char/sera/dmg_top', bottom: 'char/sera/dmg_bottom', shoes: 'char/sera/dmg_shoes', full: 'char/sera/fullbreak' }
+      art: artSet('sera', 'slash'), gallery: galSet('sera')
+    },
+    /* ---------------------------------------------------------------- 3 */
+    rin: {
+      id: 'rin', name: '린', nameEn: 'RIN', style: '팔극권', styleEn: 'BAJIPOWER',
+      hp: 900, walkF: 3.8, walkB: 3.2, dashF: 6.8, dashB: 6.0, jumpV: 9.4, weight: 0.94,
+      color: '#ff8a3d', stage: 'temple',
+      tagline: '한 번 붙으면 열두 방이다.',
+      desc: '연타와 접근전의 화신. 얇은 권법복이라 부위가 빨리 찢기지만 손이 매우 빠르다.',
+      stats: { hp: 900, parts: 345, atk: 105, reach: 85, speed: 125, diff: '★★★' },
+      parts: {
+        accessory: { name: '머리띠 + 붕대', dur: 70, crit: false },
+        top: { name: '홍권 상의', dur: 100, crit: true },
+        bottom: { name: '흑색 통바지', dur: 95, crit: false },
+        shoes: { name: '천 신발', dur: 80, crit: false }
+      },
+      critEffect: { part: 'top', kind: 'dmgTaken', value: 0.12, text: '받는 피해 +12%' },
+      kit: { tap: 'rush', up: 'dragon', back: 'backstep', fwd: 'ironwall', super: 'super' },
+      lines: {
+        intro: '열두 방 맞고 아직 서 있으면 칭찬해 주지.',
+        win1: '주먹이 아직 따뜻하다.', win2: '다음엔 열세 방으로 간다.',
+        perfect: '한 방도 못 맞았네.', lose: '…손이, 안 올라가…', fullbreak: '…옷이, 다 찢어졌어…'
+      },
+      art: artSet('rin'), gallery: galSet('rin')
+    },
+    /* ---------------------------------------------------------------- 4 */
+    marina: {
+      id: 'marina', name: '마리나', nameEn: 'MARINA', style: '유술', styleEn: 'JUJUTSU',
+      hp: 1080, walkF: 2.6, walkB: 2.2, dashF: 5.2, dashB: 4.6, jumpV: 8.6, weight: 1.18,
+      color: '#24d0c0', stage: 'beach',
+      tagline: '파도는 한 번에 삼킨다.',
+      desc: '잡기와 반격의 파도. 무겁고 단단하지만 발이 느리다. 도복 하의가 부서지면 잡기 위력이 떨어진다.',
+      stats: { hp: 1080, parts: 465, atk: 120, reach: 70, speed: 75, diff: '★★★☆' },
+      parts: {
+        accessory: { name: '리본 + 귀걸이', dur: 95, crit: false },
+        top: { name: '청람 도복 상의', dur: 140, crit: false },
+        bottom: { name: '청람 도복 하의', dur: 125, crit: true },
+        shoes: { name: '매트 발목보호대', dur: 105, crit: false }
+      },
+      critEffect: { part: 'bottom', kind: 'grabDmg', value: -0.20, text: '잡기 위력 -20%' },
+      kit: { tap: 'waveclutch', up: 'tidal', back: 'waterflow', fwd: 'undertow', super: 'super' },
+      lines: {
+        intro: '숨을 잘 쉬어. 금방 끝나니까.',
+        win1: '파도는 늘 같은 자리로 온다.', win2: '한 번 잡히면 끝이야.',
+        perfect: '한 번도 못 잡았네.', lose: '…숨이, 안 쉬어져…', fullbreak: '…도복이, 다 흘러내렸어…'
+      },
+      art: artSet('marina'), gallery: galSet('marina')
+    },
+    /* ---------------------------------------------------------------- 5 */
+    shion: {
+      id: 'shion', name: '시온', nameEn: 'SHION', style: '사이버 검술', styleEn: 'CYBER BLADE',
+      hp: 940, walkF: 3.1, walkB: 2.7, dashF: 6.6, dashB: 5.8, jumpV: 9.2, weight: 1.0,
+      color: '#9a6bff', stage: 'arena',
+      tagline: '칼은 이미 지나갔다.',
+      desc: '순간이동과 광검의 암살자. 바이저가 부서지면 받는 피해가 15% 늘어난다.',
+      stats: { hp: 940, parts: 395, atk: 110, reach: 125, speed: 110, diff: '★★★★★' },
+      parts: {
+        accessory: { name: '바이저 + 이어피스', dur: 80, crit: true },
+        top: { name: '전술 재킷', dur: 105, crit: false },
+        bottom: { name: '테크 팬츠', dur: 100, crit: false },
+        shoes: { name: '강화 부츠', dur: 110, crit: false }
+      },
+      critEffect: { part: 'accessory', kind: 'dmgTaken', value: 0.15, text: '받는 피해 +15%' },
+      kit: { tap: 'beam', up: 'bladeRise', back: 'phaseShift', fwd: 'blinkCut', super: 'super' },
+      lines: {
+        intro: '칼을 뽑을 필요도 없을 것 같은데.',
+        win1: '연산 결과는 처음부터 정해져 있었다.', win2: '한 번 더? 데이터가 부족했나.',
+        perfect: '오차 0.', lose: '…시야가, 끊겼다…', fullbreak: '…방어구, 전부… 붕괴…'
+      },
+      art: artSet('shion'), gallery: galSet('shion')
+    },
+    /* ---------------------------------------------------------------- 6 */
+    haneul: {
+      id: 'haneul', name: '하늘', nameEn: 'HANEUL', style: '비천무', styleEn: 'FLYING SKY',
+      hp: 900, walkF: 3.6, walkB: 3.0, dashF: 7.0, dashB: 6.2, jumpV: 10.2, weight: 0.9,
+      color: '#66d9ff', stage: 'rooftop',
+      tagline: '땅을 딛지 않는 싸움을 하지.',
+      desc: '공중 기동과 깃털의 춤. 하늘을 나는 대신 몸이 가볍고 부위도 약하다.',
+      stats: { hp: 900, parts: 325, atk: 95, reach: 105, speed: 130, diff: '★★★' },
+      parts: {
+        accessory: { name: '깃털 장식', dur: 65, crit: true },
+        top: { name: '비취 깃옷', dur: 95, crit: false },
+        bottom: { name: '하늘 무복 바지', dur: 90, crit: false },
+        shoes: { name: '경량 덧신', dur: 75, crit: false }
+      },
+      critEffect: { part: 'accessory', kind: 'dmgTaken', value: 0.14, text: '받는 피해 +14%' },
+      kit: { tap: 'feather', up: 'skyward', back: 'glide', fwd: 'dive', super: 'super' },
+      lines: {
+        intro: '땅에 발을 붙이고 싸우는 게 오히려 불리해.',
+        win1: '하늘은 늘 내 편이야.', win2: '한 번 날아 보면 알 거야.',
+        perfect: '구름 한 점 안 묻었네.', lose: '…날개가, 무거워…', fullbreak: '…깃이, 전부… 떨어졌어…'
+      },
+      art: artSet('haneul'), gallery: galSet('haneul')
+    },
+    /* ---------------------------------------------------------------- 7 */
+    mina: {
+      id: 'mina', name: '미나', nameEn: 'MINA', style: '복싱', styleEn: 'BOXING',
+      hp: 920, walkF: 3.7, walkB: 3.1, dashF: 6.4, dashB: 5.6, jumpV: 9.0, weight: 0.95,
+      color: '#ff5fa2', stage: 'arena',
+      tagline: '거리만 나오면 열 발이다.',
+      desc: '짧은 사거리 대신 폭발적인 연타. 헤드기어가 부서지면 받는 피해가 12% 늘어난다.',
+      stats: { hp: 920, parts: 345, atk: 118, reach: 55, speed: 120, diff: '★★★' },
+      parts: {
+        accessory: { name: '헤드기어', dur: 85, crit: true },
+        top: { name: '복싱 저지', dur: 95, crit: false },
+        bottom: { name: '복싱 쇼츠', dur: 85, crit: false },
+        shoes: { name: '링 슈즈', dur: 80, crit: false }
+      },
+      critEffect: { part: 'accessory', kind: 'dmgTaken', value: 0.12, text: '받는 피해 +12%' },
+      kit: { tap: 'jabRush', up: 'uppercut', back: 'weave', fwd: 'bodyBlow', super: 'super' },
+      lines: {
+        intro: '한 발? 열 발로 끝내 주지.',
+        win1: '링 위에서는 내가 다섯 수 앞이야.', win2: '카운트 세 번, 그면 끝.',
+        perfect: '한 대도 안 맞았네.', lose: '…다리가, 풀렸어…', fullbreak: '…글러브가, 다 찢어졌어…'
+      },
+      art: artSet('mina'), gallery: galSet('mina')
+    },
+    /* ---------------------------------------------------------------- 8 */
+    arin: {
+      id: 'arin', name: '아린', nameEn: 'ARIN', style: '리듬 태권', styleEn: 'RHYTHM TAEEK',
+      hp: 930, walkF: 3.5, walkB: 2.9, dashF: 6.5, dashB: 5.7, jumpV: 10.0, weight: 0.96,
+      color: '#b98cff', stage: 'palace',
+      tagline: '박자에 맞춰 무릎이 꺾인다.',
+      desc: '회전과 도약을 섞은 우아한 발차기. 토슈즈가 부서지면 발차기 위력이 20% 줄어든다.',
+      stats: { hp: 930, parts: 355, atk: 102, reach: 115, speed: 120, diff: '★★★★' },
+      parts: {
+        accessory: { name: '발레 리본', dur: 70, crit: false },
+        top: { name: '퍼포먼스 톱', dur: 100, crit: false },
+        bottom: { name: '레깅스 스커트', dur: 95, crit: false },
+        shoes: { name: '토슈즈', dur: 90, crit: true }
+      },
+      critEffect: { part: 'shoes', kind: 'kickDmg', value: -0.20, text: '발차기 위력 -20%' },
+      kit: { tap: 'pasDeBourree', up: 'grandBattement', back: 'releveStep', fwd: 'tourEnlAir', super: 'super' },
+      lines: {
+        intro: '세 박자 뒤에, 네가 넘어진다.',
+        win1: '박치는 내가 정한다.', win2: '한 곡 더 들을래?',
+        perfect: '완벽한 안무였어.', lose: '…발이, 박자를 놓쳐…', fullbreak: '…무대가, 무너졌어…'
+      },
+      art: artSet('arin'), gallery: galSet('arin')
+    },
+    /* ---------------------------------------------------------------- 9 */
+    daon: {
+      id: 'daon', name: '다온', nameEn: 'DAON', style: '레슬링', styleEn: 'WRESTLING',
+      hp: 1100, walkF: 2.5, walkB: 2.1, dashF: 5.0, dashB: 4.4, jumpV: 8.4, weight: 1.22,
+      color: '#ffb42e', stage: 'dojo',
+      tagline: '한 번 붙으면 바닥까지 간다.',
+      desc: '태클과 던지기의 육중함. 가장 단단하고 가장 느리다. 타이츠가 부서지면 받는 피해가 16% 늘어난다.',
+      stats: { hp: 1100, parts: 475, atk: 125, reach: 80, speed: 70, diff: '★★★' },
+      parts: {
+        accessory: { name: '스포츠 밴드', dur: 100, crit: false },
+        top: { name: '레슬링 재킷', dur: 135, crit: false },
+        bottom: { name: '레슬링 타이츠', dur: 130, crit: true },
+        shoes: { name: '매트 슈즈', dur: 110, crit: false }
+      },
+      critEffect: { part: 'bottom', kind: 'dmgTaken', value: 0.16, text: '받는 피해 +16%' },
+      kit: { tap: 'spear', up: 'liftToss', back: 'rollBack', fwd: 'shoulderCharge', super: 'super' },
+      lines: {
+        intro: '바닥 한 번 맛보면 정신 차릴 거야.',
+        win1: '수고했다. 매트는 내 거다.', win2: '내려치기만 남았네.',
+        perfect: '한 번도 안 들렸네.', lose: '…허리가, 안 올라와…', fullbreak: '…유니폼이, 다 터졌어…'
+      },
+      art: artSet('daon'), gallery: galSet('daon')
+    },
+    /* ---------------------------------------------------------------- 10 */
+    yeonhwa: {
+      id: 'yeonhwa', name: '연화', nameEn: 'YEONHWA', style: '부채·화염', styleEn: 'FLAME FAN',
+      hp: 960, walkF: 2.9, walkB: 2.5, dashF: 5.8, dashB: 5.0, jumpV: 9.0, weight: 1.02,
+      color: '#ff3d7f', stage: 'temple',
+      tagline: '부채 한 번에 봄이 탄다.',
+      desc: '화염 부채로 거리를 태우는 술사. 부채 장식이 부서지면 받는 피해가 15% 늘어난다.',
+      stats: { hp: 960, parts: 380, atk: 108, reach: 120, speed: 95, diff: '★★★★' },
+      parts: {
+        accessory: { name: '비녀 + 부채 장식', dur: 85, crit: true },
+        top: { name: '화염 저고리', dur: 105, crit: false },
+        bottom: { name: '치마바지', dur: 100, crit: false },
+        shoes: { name: '꽃신', dur: 90, crit: false }
+      },
+      critEffect: { part: 'accessory', kind: 'dmgTaken', value: 0.15, text: '받는 피해 +15%' },
+      kit: { tap: 'flameFan', up: 'blossomRise', back: 'emberStep', fwd: 'fireWheel', super: 'super' },
+      lines: {
+        intro: '부채를 펴면 봄이 탄다. 준비됐니?',
+        win1: '불꽃은 내가 접는다.', win2: '한 번 더 타 볼래?',
+        perfect: '재 한 줌 안 남았네.', lose: '…불이, 꺼졌어…', fullbreak: '…옷이, 다 타 버렸어…'
+      },
+      art: artSet('yeonhwa'), gallery: galSet('yeonhwa')
     }
   };
 
-  MF.CHAR_ORDER = ['yuri', 'sera'];
+  MF.CHAR_ORDER = ['yuri', 'sera', 'rin', 'marina', 'shion', 'haneul', 'mina', 'arin', 'daon', 'yeonhwa'];
 
   /* AI 난이도 5단계 (기획서 8.2.1) */
   MF.AI_LEVELS = [
@@ -564,7 +787,9 @@ const MF_VERSION="8fa447ab";
 })();
 
 /* == data/moves.js == */
-/* ===== data/moves.js — 기술 프레임 데이터 ===== */
+/* ===== data/moves.js — 기술 프레임 데이터 (10명) =====
+   모든 타격에는 zone(상단 high / 중단 mid / 하단 low / 전체 all) 이 붙는다.
+   기술 단위 scope: 'part' = 부분공격(구역 2부위 집중), 'all' = 전체공격(4부위 동시). */
 (function () {
   const MF = window.MF = window.MF || {};
 
@@ -574,120 +799,276 @@ const MF_VERSION="8fa447ab";
     o.total = o.total || (last + (o.recovery || 0));
     o.pose = o.pose || 'punch';
     o.kind = o.kind || 'normal';
+    o.scope = o.scope || 'part';
     o.hits = hits;
     return o;
   }
 
-  /* ---- 공통 기본기 13종 (기획서 6.16 / 부록 B) ---- */
+  /* ---- 공통 기본기 13종 (기획서 6.16 / 부록 B) ----
+     서서 기본기 = 중단(상의·하의) · 서서 강K = 상단 · 앉아 = 하단 · 공중 = 상단 */
   function baseNormals() {
     return {
-      stLP: mv({ id: 'stLP', name: '서서 약P', startup: 4, recovery: 6, pose: 'punch',
-        hits: [{ start: 4, end: 5, dmg: 30, partDmg: 14, part: 'top', level: 'high', hitstun: 12, blockstun: 11, push: 6, hitstop: 8, box: { x0: 34, x1: 112, y0: 150, y1: 235 } }] }),
-      stHP: mv({ id: 'stHP', name: '서서 강P', startup: 9, recovery: 16, pose: 'punch',
-        hits: [{ start: 9, end: 11, dmg: 80, partDmg: 26, part: 'top', level: 'high', hitstun: 19, blockstun: 18, push: 14, hitstop: 12, box: { x0: 36, x1: 134, y0: 145, y1: 245 } }] }),
-      stLK: mv({ id: 'stLK', name: '서서 중K', startup: 7, recovery: 10, pose: 'kick',
-        hits: [{ start: 7, end: 9, dmg: 55, partDmg: 20, part: 'shoes', level: 'high', hitstun: 16, blockstun: 13, push: 10, hitstop: 10, box: { x0: 34, x1: 128, y0: 90, y1: 200 } }] }),
-      stHK: mv({ id: 'stHK', name: '서서 강K', startup: 12, recovery: 20, pose: 'kick',
-        hits: [{ start: 12, end: 15, dmg: 90, partDmg: 30, part: 'shoes', level: 'high', hitstun: 24, blockstun: 20, push: 22, hitstop: 12, knockdown: true, box: { x0: 34, x1: 152, y0: 110, y1: 240 } }] }),
-      crLP: mv({ id: 'crLP', name: '앉아 약P', startup: 5, recovery: 7, pose: 'punch',
-        hits: [{ start: 5, end: 6, dmg: 28, partDmg: 13, part: 'top', level: 'high', hitstun: 12, blockstun: 11, push: 5, hitstop: 8, box: { x0: 30, x1: 104, y0: 90, y1: 175 } }] }),
-      crHP: mv({ id: 'crHP', name: '앉아 강P', startup: 8, recovery: 15, pose: 'punch',
-        hits: [{ start: 8, end: 10, dmg: 75, partDmg: 24, part: 'top', level: 'high', hitstun: 17, blockstun: 16, push: 10, hitstop: 12, box: { x0: 32, x1: 122, y0: 95, y1: 182 } }] }),
-      crLK: mv({ id: 'crLK', name: '앉아 약K', startup: 5, recovery: 8, pose: 'kick',
-        hits: [{ start: 5, end: 6, dmg: 25, partDmg: 12, part: 'bottom', level: 'low', hitstun: 12, blockstun: 10, push: 5, hitstop: 8, box: { x0: 28, x1: 112, y0: 8, y1: 84 } }] }),
-      crHK: mv({ id: 'crHK', name: '앉아 강K', startup: 9, recovery: 18, pose: 'kick',
-        hits: [{ start: 9, end: 12, dmg: 70, partDmg: 28, part: 'bottom', level: 'low', hitstun: 20, blockstun: 16, push: 16, hitstop: 12, knockdown: true, box: { x0: 30, x1: 152, y0: 0, y1: 74 } }] }),
-      airLP: mv({ id: 'airLP', name: '공중 약P', startup: 5, recovery: 0, pose: 'punch', air: true,
-        hits: [{ start: 5, end: 8, dmg: 35, partDmg: 14, part: 'top', level: 'overhead', hitstun: 14, blockstun: 12, push: 6, hitstop: 8, box: { x0: 26, x1: 104, y0: 100, y1: 215 } }] }),
-      airHP: mv({ id: 'airHP', name: '공중 강P', startup: 9, recovery: 0, pose: 'punch', air: true,
-        hits: [{ start: 9, end: 13, dmg: 75, partDmg: 25, part: 'accessory', level: 'overhead', hitstun: 18, blockstun: 16, push: 10, hitstop: 12, box: { x0: 28, x1: 124, y0: 90, y1: 220 } }] }),
-      airLK: mv({ id: 'airLK', name: '공중 약K', startup: 7, recovery: 0, pose: 'kick', air: true,
-        hits: [{ start: 7, end: 11, dmg: 40, partDmg: 15, part: 'shoes', level: 'overhead', hitstun: 14, blockstun: 12, push: 7, hitstop: 8, box: { x0: 24, x1: 112, y0: 40, y1: 160 } }] }),
-      airHK: mv({ id: 'airHK', name: '공중 강K', startup: 11, recovery: 0, pose: 'kick', air: true,
-        hits: [{ start: 11, end: 16, dmg: 85, partDmg: 28, part: 'shoes', level: 'overhead', hitstun: 22, blockstun: 18, push: 12, hitstop: 12, knockdown: true, box: { x0: 22, x1: 128, y0: 20, y1: 165 } }] }),
-      throw: mv({ id: 'throw', name: '잡기', startup: 3, recovery: 30, pose: 'punch', kind: 'throw',
-        hits: [{ start: 3, end: 4, dmg: 120, partDmg: 30, part: 'lowest', level: 'throw', hitstun: 40, blockstun: 0, push: 26, hitstop: 14, knockdown: true, box: { x0: -6, x1: 62, y0: 40, y1: 240 } }] })
+      stLP: mv({ id: 'stLP', name: '서서 약P', startup: 4, recovery: 6, pose: 'punch', zone: 'mid',
+        hits: [{ start: 4, end: 5, dmg: 30, partDmg: 14, zone: 'mid', level: 'high', hitstun: 12, blockstun: 11, push: 6, hitstop: 8, box: { x0: 34, x1: 112, y0: 150, y1: 235 } }] }),
+      stHP: mv({ id: 'stHP', name: '서서 강P', startup: 9, recovery: 16, pose: 'punch', zone: 'mid',
+        hits: [{ start: 9, end: 11, dmg: 80, partDmg: 26, zone: 'mid', level: 'high', hitstun: 19, blockstun: 18, push: 14, hitstop: 12, box: { x0: 36, x1: 134, y0: 145, y1: 245 } }] }),
+      stLK: mv({ id: 'stLK', name: '서서 중K', startup: 7, recovery: 10, pose: 'kick', zone: 'mid',
+        hits: [{ start: 7, end: 9, dmg: 55, partDmg: 20, zone: 'mid', level: 'high', hitstun: 16, blockstun: 13, push: 10, hitstop: 10, box: { x0: 34, x1: 128, y0: 90, y1: 200 } }] }),
+      stHK: mv({ id: 'stHK', name: '서서 강K', startup: 12, recovery: 20, pose: 'kick', zone: 'high',
+        hits: [{ start: 12, end: 15, dmg: 90, partDmg: 30, zone: 'high', level: 'high', hitstun: 24, blockstun: 20, push: 22, hitstop: 12, knockdown: true, box: { x0: 34, x1: 152, y0: 110, y1: 240 } }] }),
+      crLP: mv({ id: 'crLP', name: '앉아 약P', startup: 5, recovery: 7, pose: 'punch', zone: 'low',
+        hits: [{ start: 5, end: 6, dmg: 28, partDmg: 13, zone: 'low', level: 'high', hitstun: 12, blockstun: 11, push: 5, hitstop: 8, box: { x0: 30, x1: 104, y0: 90, y1: 175 } }] }),
+      crHP: mv({ id: 'crHP', name: '앉아 강P', startup: 8, recovery: 15, pose: 'punch', zone: 'low',
+        hits: [{ start: 8, end: 10, dmg: 75, partDmg: 24, zone: 'low', level: 'high', hitstun: 17, blockstun: 16, push: 10, hitstop: 12, box: { x0: 32, x1: 122, y0: 95, y1: 182 } }] }),
+      crLK: mv({ id: 'crLK', name: '앉아 약K', startup: 5, recovery: 8, pose: 'kick', zone: 'low',
+        hits: [{ start: 5, end: 6, dmg: 25, partDmg: 12, zone: 'low', level: 'low', hitstun: 12, blockstun: 10, push: 5, hitstop: 8, box: { x0: 28, x1: 112, y0: 8, y1: 84 } }] }),
+      crHK: mv({ id: 'crHK', name: '앉아 강K', startup: 9, recovery: 18, pose: 'kick', zone: 'low',
+        hits: [{ start: 9, end: 12, dmg: 70, partDmg: 28, zone: 'low', level: 'low', hitstun: 20, blockstun: 16, push: 16, hitstop: 12, knockdown: true, box: { x0: 30, x1: 152, y0: 0, y1: 74 } }] }),
+      airLP: mv({ id: 'airLP', name: '공중 약P', startup: 5, recovery: 0, pose: 'punch', air: true, zone: 'high',
+        hits: [{ start: 5, end: 8, dmg: 35, partDmg: 14, zone: 'high', level: 'overhead', hitstun: 14, blockstun: 12, push: 6, hitstop: 8, box: { x0: 26, x1: 104, y0: 100, y1: 215 } }] }),
+      airHP: mv({ id: 'airHP', name: '공중 강P', startup: 9, recovery: 0, pose: 'punch', air: true, zone: 'high',
+        hits: [{ start: 9, end: 13, dmg: 75, partDmg: 25, zone: 'high', level: 'overhead', hitstun: 18, blockstun: 16, push: 10, hitstop: 12, box: { x0: 28, x1: 124, y0: 90, y1: 220 } }] }),
+      airLK: mv({ id: 'airLK', name: '공중 약K', startup: 7, recovery: 0, pose: 'kick', air: true, zone: 'high',
+        hits: [{ start: 7, end: 11, dmg: 40, partDmg: 15, zone: 'high', level: 'overhead', hitstun: 14, blockstun: 12, push: 7, hitstop: 8, box: { x0: 24, x1: 112, y0: 40, y1: 160 } }] }),
+      airHK: mv({ id: 'airHK', name: '공중 강K', startup: 11, recovery: 0, pose: 'kick', air: true, zone: 'high',
+        hits: [{ start: 11, end: 16, dmg: 85, partDmg: 28, zone: 'high', level: 'overhead', hitstun: 22, blockstun: 18, push: 12, hitstop: 12, knockdown: true, box: { x0: 22, x1: 128, y0: 20, y1: 165 } }] }),
+      throw: mv({ id: 'throw', name: '잡기', startup: 3, recovery: 30, pose: 'punch', kind: 'throw', zone: 'low',
+        hits: [{ start: 3, end: 4, dmg: 120, partDmg: 30, zone: 'low', grab: true, level: 'throw', hitstun: 40, blockstun: 0, push: 26, hitstop: 14, knockdown: true, box: { x0: -6, x1: 62, y0: 40, y1: 240 } }] })
     };
   }
 
-  /* ---- 유리 ---- */
+  /* ---- 필살기 생성기 ---- */
+  function projMove(o) {
+    return mv({ id: o.id, name: o.name, kind: 'special', startup: o.startup, recovery: o.recovery || 20, pose: o.pose || 'punch', cmd: o.cmd, zone: o.zone,
+      proj: { start: o.startup, speed: o.speed, dmg: o.dmg, partDmg: o.partDmg, zone: o.zone, level: 'projectile',
+        hitstun: o.hitstun || 18, blockstun: 14, hitstop: 10, y: o.y || 160, w: o.w || 70, h: o.h || 64, color: o.color, shape: o.shape } });
+  }
+  function riseMove(o) {
+    return mv({ id: o.id, name: o.name, kind: 'special', startup: o.startup, recovery: o.recovery || 26, pose: o.pose || 'punch', cmd: o.cmd, zone: 'high',
+      invuln: [1, o.invulnEnd || 6], advance: { f0: o.startup, f1: o.startup + 5, dx: o.dx || 24 },
+      hits: [{ start: o.startup, end: o.startup + 3, dmg: o.dmg || 100, partDmg: o.partDmg || 28, zone: 'high', level: 'high',
+        hitstun: 30, blockstun: 20, push: 10, hitstop: 14, knockdown: true, launch: 8, box: { x0: o.bx0 || 16, x1: o.bx1 || 110, y0: 120, y1: 315 } }] });
+  }
+  function rushMove(o) {
+    const hits = [];
+    const n = o.n || 4;
+    for (let i = 0; i < n; i++) {
+      hits.push({ start: o.startup + i * (o.gap || 4), end: o.startup + i * (o.gap || 4) + 1, dmg: o.dmg, partDmg: o.partDmg,
+        zone: i === n - 1 ? (o.finishZone || 'high') : o.zone, level: 'high', hitstun: i === n - 1 ? 26 : 16,
+        blockstun: 13, push: i === n - 1 ? 22 : 4, hitstop: i === n - 1 ? 14 : 7, box: { x0: o.bx0 || 24, x1: o.bx1 || 128, y0: 110, y1: 270 } });
+    }
+    return mv({ id: o.id, name: o.name, kind: 'special', startup: o.startup, recovery: o.recovery || 22, pose: o.pose || 'punch', cmd: o.cmd, zone: o.zone,
+      advance: { f0: o.startup, f1: o.startup + n * (o.gap || 4), dx: o.dx || 40 }, hits: hits });
+  }
+  function spinMove(o) {
+    return mv({ id: o.id, name: o.name, kind: 'special', startup: o.startup, recovery: o.recovery || 24, pose: 'kick', cmd: o.cmd, zone: 'all', scope: 'all',
+      advance: { f0: o.startup, f1: o.startup + (o.frames || 14), dx: o.dx || 30 },
+      hits: [
+        { start: o.startup, end: o.startup + 2, dmg: o.dmg, partDmg: o.partDmg, zone: 'low', level: 'high', hitstun: 16, blockstun: 13, push: 4, hitstop: 8, box: { x0: 24, x1: 140, y0: 10, y1: 180 } },
+        { start: o.startup + 6, end: o.startup + 8, dmg: o.dmg, partDmg: o.partDmg, zone: 'mid', level: 'high', hitstun: 18, blockstun: 14, push: 6, hitstop: 8, box: { x0: 24, x1: 150, y0: 80, y1: 240 } },
+        { start: o.startup + 13, end: o.startup + 17, dmg: o.dmg * 2, partDmg: o.partDmg + 6, zone: 'high', level: 'high', hitstun: 28, blockstun: 18, push: 18, hitstop: 14, knockdown: true, box: { x0: 24, x1: 158, y0: 100, y1: 300 } }
+      ] });
+  }
+  function counterMove(o) {
+    return mv({ id: o.id, name: o.name, kind: 'special', startup: 3, recovery: o.recovery || 20, pose: o.pose || 'punch', cmd: o.cmd, zone: o.zone || 'high',
+      parry: { from: 3, to: o.to || 22, dmg: o.dmg || 140, partDmg: o.partDmg || 34, zone: o.zone || 'high' }, hits: [] });
+  }
+  function stepMove(o) {
+    return mv({ id: o.id, name: o.name, kind: 'movement', startup: 1, recovery: o.recovery || 17, pose: 'idle', cmd: o.cmd, zone: 'mid',
+      invuln: [o.from || 4, o.to || 12], advance: { f0: 1, f1: o.frames || 10, dx: o.dx || -120 }, hits: [] });
+  }
+  function grabMove(o) {
+    return mv({ id: o.id, name: o.name, kind: 'special', startup: o.startup || 5, recovery: o.recovery || 34, pose: 'punch', cmd: o.cmd, zone: 'low',
+      advance: { f0: 1, f1: o.startup || 5, dx: o.dx || 20 },
+      hits: [{ start: o.startup || 5, end: (o.startup || 5) + 2, dmg: o.dmg || 150, partDmg: o.partDmg || 40, zone: 'low', grab: true,
+        level: 'throw', hitstun: 44, blockstun: 0, push: 30, hitstop: 16, knockdown: true, box: { x0: 0, x1: o.reach || 70, y0: 30, y1: 250 } }] });
+  }
+  function superMove(o) {
+    const hits = o.hits || superHits(o);
+    return mv({ id: 'super', name: o.name, kind: 'super', startup: o.startup || 8, recovery: o.recovery || 30, pose: 'aura', cmd: '초필',
+      zone: 'all', scope: 'all', invuln: [1, o.invulnEnd || 10], advance: { f0: o.startup || 8, f1: o.startup + 20, dx: o.dx || 60 },
+      hits: hits, total: o.total });
+  }
+  /* 초필 공통 타격 만들기: n연타 + 마무리 */
+  function superHits(o) {
+    const a = [];
+    const n = o.n || 7;
+    for (let i = 0; i < n; i++) {
+      a.push({ start: 9 + i * (o.gap || 4), end: 10 + i * (o.gap || 4), dmg: o.dmg, partDmg: o.partDmg,
+        zone: 'all', level: 'high', hitstun: 20, blockstun: 16, push: 3, hitstop: 6, box: { x0: 20, x1: o.bx1 || 145, y0: 60, y1: 305 } });
+    }
+    a.push({ start: 9 + n * (o.gap || 4) + 2, end: 9 + n * (o.gap || 4) + 7, dmg: o.finish, partDmg: o.finishPart,
+      zone: 'all', level: 'high', hitstun: 46, blockstun: 24, push: 34, hitstop: 20, knockdown: true, launch: 10, box: { x0: 20, x1: (o.bx1 || 145) + 8, y0: 70, y1: 305 } });
+    return a;
+  }
+
+  /* ---- 캐릭터별 기술 ---- */
   function yuriMoves() {
     const m = baseNormals();
-    // 기본기 수정치: 서서 강K 발생 +1f, 데미지 +8 / 앉아 강K 데미지 -5, 발생 -1f
     m.stHK.startup = 13; m.stHK.hits[0].start = 13; m.stHK.hits[0].end = 16; m.stHK.hits[0].dmg = 98;
     m.crHK.startup = 8; m.crHK.hits[0].start = 8; m.crHK.hits[0].end = 11; m.crHK.hits[0].dmg = 65;
-
-    m.spin = mv({ id: 'spin', name: '선풍각', kind: 'special', startup: 9, recovery: 22, pose: 'kick', cmd: '↓↘→ + K',
+    m.spin = mv({ id: 'spin', name: '선풍각', kind: 'special', startup: 9, recovery: 22, pose: 'kick', cmd: '↓↘→ + K', zone: 'mid',
       hits: [
-        { start: 9, end: 11, dmg: 30, partDmg: 12, part: 'bottom', level: 'high', hitstun: 18, blockstun: 14, push: 6, hitstop: 8, box: { x0: 30, x1: 130, y0: 60, y1: 200 } },
-        { start: 13, end: 15, dmg: 30, partDmg: 12, part: 'shoes', level: 'high', hitstun: 18, blockstun: 14, push: 6, hitstop: 8, box: { x0: 30, x1: 140, y0: 80, y1: 240 } },
-        { start: 18, end: 21, dmg: 50, partDmg: 14, part: 'top', level: 'high', hitstun: 26, blockstun: 18, push: 14, hitstop: 12, knockdown: true, box: { x0: 30, x1: 150, y0: 110, y1: 300 } }
+        { start: 9, end: 11, dmg: 30, partDmg: 12, zone: 'low', level: 'high', hitstun: 18, blockstun: 14, push: 6, hitstop: 8, box: { x0: 30, x1: 130, y0: 60, y1: 200 } },
+        { start: 13, end: 15, dmg: 30, partDmg: 12, zone: 'low', level: 'high', hitstun: 18, blockstun: 14, push: 6, hitstop: 8, box: { x0: 30, x1: 140, y0: 80, y1: 240 } },
+        { start: 18, end: 21, dmg: 50, partDmg: 14, zone: 'high', level: 'high', hitstun: 26, blockstun: 18, push: 14, hitstop: 12, knockdown: true, box: { x0: 30, x1: 150, y0: 110, y1: 300 } }
       ] });
-    m.rising = mv({ id: 'rising', name: '상승 발차기', kind: 'special', startup: 7, recovery: 26, pose: 'kick', cmd: '→↓↘ + K',
-      invuln: [1, 6], advance: { f0: 7, f1: 12, dx: 26 },
-      hits: [{ start: 7, end: 10, dmg: 100, partDmg: 28, part: 'accessory', level: 'high', hitstun: 30, blockstun: 20, push: 10, hitstop: 14, knockdown: true, launch: 8, box: { x0: 16, x1: 108, y0: 130, y1: 310 } }] });
-    m.roundhouse = mv({ id: 'roundhouse', name: '돌려차기', kind: 'special', startup: 12, recovery: 24, pose: 'kick', cmd: '↓↘→ + K(강)',
+    m.rising = riseMove({ id: 'rising', name: '상승 발차기', startup: 7, cmd: '→↓↘ + K', pose: 'kick', dmg: 100, partDmg: 28, dx: 26 });
+    m.roundhouse = mv({ id: 'roundhouse', name: '돌려차기', kind: 'special', startup: 12, recovery: 24, pose: 'kick', cmd: '↓↘→ + K(강)', zone: 'mid',
       advance: { f0: 10, f1: 16, dx: 70 }, wallbounce: true,
-      hits: [{ start: 12, end: 15, dmg: 90, partDmg: 22, part: 'bottom', level: 'high', hitstun: 26, blockstun: 18, push: 34, hitstop: 14, knockdown: true, box: { x0: 32, x1: 158, y0: 100, y1: 250 } }] });
-    m.backstep = mv({ id: 'backstep', name: '뒤로 회피', kind: 'movement', startup: 1, recovery: 17, pose: 'idle', cmd: '↓↙← + K',
-      invuln: [4, 12], advance: { f0: 1, f1: 10, dx: -120 }, hits: [] });
-    m.super = mv({ id: 'super', name: '천 개의 발', kind: 'super', startup: 7, recovery: 30, pose: 'aura', cmd: '초필', invuln: [1, 8], advance: { f0: 7, f1: 40, dx: 60 },
-      hits: (function () {
-        const a = [];
-        for (let i = 0; i < 7; i++) {
-          a.push({ start: 9 + i * 4, end: 10 + i * 4, dmg: 40, partDmg: 6, part: i % 2 ? 'shoes' : 'bottom', level: 'high', hitstun: 20, blockstun: 16, push: 4, hitstop: 6, box: { x0: 24, x1: 140, y0: 70, y1: 290 } });
-        }
-        a.push({ start: 44, end: 49, dmg: 90, partDmg: 12, part: 'top', level: 'high', hitstun: 40, blockstun: 24, push: 30, hitstop: 20, knockdown: true, launch: 10, box: { x0: 24, x1: 150, y0: 90, y1: 300 } });
-        return a;
-      })(), total: 120 });
+      hits: [{ start: 12, end: 15, dmg: 90, partDmg: 22, zone: 'mid', level: 'high', hitstun: 26, blockstun: 18, push: 34, hitstop: 14, knockdown: true, box: { x0: 32, x1: 158, y0: 100, y1: 250 } }] });
+    m.backstep = stepMove({ id: 'backstep', name: '뒤로 회피', cmd: '↓↙← + K' });
+    m.super = superMove({ name: '천 개의 발', startup: 7, dmg: 40, partDmg: 6, n: 7, finish: 90, finishPart: 12, total: 120 });
     return m;
   }
 
-  /* ---- 세라 ---- */
   function seraMoves() {
     const m = baseNormals();
-    // 기본기 수정치: 서서 강P 발생 +2f, 데미지 +12, 사거리 +20u
     m.stHP.startup = 11; m.stHP.hits[0].start = 11; m.stHP.hits[0].end = 13; m.stHP.hits[0].dmg = 92;
     m.stHP.hits[0].box.x1 = 154;
-
-    m.ki = mv({ id: 'ki', name: '검기', kind: 'special', startup: 14, recovery: 20, pose: 'punch', cmd: '↓↘→ + P',
-      proj: { start: 14, speed: 8, dmg: 70, partDmg: 18, part: 'top', level: 'projectile', hitstun: 18, blockstun: 14, hitstop: 10, y: 160, w: 70, h: 64 } });
-    m.rising = mv({ id: 'rising', name: '승룡 베기', kind: 'special', startup: 5, recovery: 28, pose: 'slash', cmd: '→↓↘ + P',
-      invuln: [1, 6], advance: { f0: 5, f1: 10, dx: 24 },
-      hits: [{ start: 5, end: 7, dmg: 100, partDmg: 28, part: 'accessory', level: 'high', hitstun: 30, blockstun: 20, push: 10, hitstop: 14, knockdown: true, launch: 8, box: { x0: 18, x1: 112, y0: 120, y1: 320 } }] });
-    m.parry = mv({ id: 'parry', name: '반격 태세', kind: 'special', startup: 3, recovery: 20, pose: 'slash', cmd: '↓↙← + K',
-      parry: { from: 3, to: 22, dmg: 140, partDmg: 34, part: 'top' }, hits: [] });
-    m.draw = mv({ id: 'draw', name: '발도', kind: 'special', startup: 11, recovery: 26, pose: 'slash', cmd: '←→ + P',
+    m.ki = projMove({ id: 'ki', name: '검기', startup: 14, speed: 8, dmg: 70, partDmg: 18, zone: 'high', cmd: '↓↘→ + P', color: '#ffd88a', shape: 'blade' });
+    m.rising = riseMove({ id: 'rising', name: '승룡 베기', startup: 5, cmd: '→↓↘ + P', pose: 'slash', dmg: 100, partDmg: 28, dx: 24 });
+    m.parry = counterMove({ id: 'parry', name: '반격 태세', cmd: '↓↙← + K', pose: 'slash', to: 22, dmg: 140, partDmg: 34, zone: 'high' });
+    m.draw = mv({ id: 'draw', name: '발도', kind: 'special', startup: 11, recovery: 26, pose: 'slash', cmd: '←→ + P', zone: 'mid',
       invuln: [3, 10], advance: { f0: 6, f1: 12, dx: 170 },
-      hits: [{ start: 11, end: 13, dmg: 110, partDmg: 30, part: 'top', level: 'high', hitstun: 28, blockstun: 18, push: 26, hitstop: 14, knockdown: true, box: { x0: 20, x1: 150, y0: 90, y1: 280 } }] });
-    m.super = mv({ id: 'super', name: '일도양단', kind: 'super', startup: 9, recovery: 30, pose: 'aura', cmd: '초필', invuln: [1, 12], advance: { f0: 8, f1: 30, dx: 120 },
+      hits: [{ start: 11, end: 13, dmg: 110, partDmg: 30, zone: 'mid', level: 'high', hitstun: 28, blockstun: 18, push: 26, hitstop: 14, knockdown: true, box: { x0: 20, x1: 150, y0: 90, y1: 280 } }] });
+    m.super = superMove({ name: '일도양단', startup: 9, invulnEnd: 12, dx: 120,
       hits: [
-        { start: 9, end: 11, dmg: 60, partDmg: 12, part: 'top', level: 'high', hitstun: 26, blockstun: 18, push: 6, hitstop: 10, box: { x0: 20, x1: 160, y0: 90, y1: 290 } },
-        { start: 30, end: 32, dmg: 60, partDmg: 12, part: 'top', level: 'high', hitstun: 26, blockstun: 18, push: 6, hitstop: 10, box: { x0: 20, x1: 160, y0: 90, y1: 290 } },
-        { start: 60, end: 65, dmg: 220, partDmg: 12, part: 'top', level: 'high', hitstun: 60, blockstun: 24, push: 36, hitstop: 20, knockdown: true, launch: 12, box: { x0: 20, x1: 170, y0: 80, y1: 300 } }
+        { start: 9, end: 11, dmg: 60, partDmg: 12, zone: 'all', level: 'high', hitstun: 26, blockstun: 18, push: 6, hitstop: 10, box: { x0: 20, x1: 160, y0: 90, y1: 290 } },
+        { start: 30, end: 32, dmg: 60, partDmg: 12, zone: 'all', level: 'high', hitstun: 26, blockstun: 18, push: 6, hitstop: 10, box: { x0: 20, x1: 160, y0: 90, y1: 290 } },
+        { start: 60, end: 65, dmg: 220, partDmg: 16, zone: 'all', level: 'high', hitstun: 60, blockstun: 24, push: 36, hitstop: 20, knockdown: true, launch: 12, box: { x0: 20, x1: 170, y0: 80, y1: 300 } }
       ], total: 110 });
     return m;
   }
 
-  MF.MOVES = { yuri: yuriMoves(), sera: seraMoves() };
+  function rinMoves() {
+    const m = baseNormals();
+    m.stLP.hits[0].dmg = 28; m.stLP.hits[0].partDmg = 12;
+    m.rush = rushMove({ id: 'rush', name: '연환권', startup: 6, gap: 4, n: 5, dmg: 22, partDmg: 7, zone: 'mid', cmd: '↓↘→ + P', dx: 50, recovery: 20 });
+    m.dragon = riseMove({ id: 'dragon', name: '승룡권', startup: 5, cmd: '→↓↘ + P', dmg: 95, partDmg: 26, dx: 30 });
+    m.ironwall = mv({ id: 'ironwall', name: '철산고', kind: 'special', startup: 13, recovery: 24, pose: 'punch', cmd: '←→ + P', zone: 'mid',
+      invuln: [3, 10], advance: { f0: 8, f1: 14, dx: 150 },
+      hits: [{ start: 13, end: 15, dmg: 105, partDmg: 30, zone: 'mid', level: 'high', hitstun: 26, blockstun: 18, push: 30, hitstop: 15, knockdown: true, box: { x0: 18, x1: 140, y0: 100, y1: 290 } }] });
+    m.backstep = stepMove({ id: 'backstep', name: '보법', cmd: '↓↙← + K' });
+    m.super = superMove({ name: '백열권', startup: 7, dmg: 26, partDmg: 4.5, n: 12, gap: 3, finish: 84, finishPart: 10, total: 120, dx: 50 });
+    return m;
+  }
 
-  /* 기술 목록(도움말·기술표 표시용) */
-  MF.MOVE_LIST = {
-    yuri: [
-      { k: '탭', n: '선풍각', d: '3연타 발차기' },
-      { k: '↑', n: '상승 발차기', d: '대공기 · 1~6f 무적' },
-      { k: '←', n: '뒤로 회피', d: '4~12f 무적' },
-      { k: '→', n: '돌려차기', d: '돌진 · 벽바운드' },
-      { k: '초필', n: '천 개의 발', d: '8연타 370' }
-    ],
-    sera: [
-      { k: '탭', n: '검기', d: '투사체 70' },
-      { k: '↑', n: '승룡 베기', d: '대공기 · 1~6f 무적' },
-      { k: '←', n: '반격 태세', d: '3~22f 패링 반격' },
-      { k: '→', n: '발도', d: '3~10f 무적 돌진' },
-      { k: '초필', n: '일도양단', d: '3연 340' }
-    ]
+  function marinaMoves() {
+    const m = baseNormals();
+    m.stHP.hits[0].dmg = 86;
+    m.waveclutch = grabMove({ id: 'waveclutch', name: '파도 잡기', startup: 6, cmd: '↓↘→ + P', dmg: 160, partDmg: 42, reach: 78 });
+    m.tidal = riseMove({ id: 'tidal', name: '조수 올리기', startup: 7, cmd: '→↓↘ + P', dmg: 96, partDmg: 27, dx: 18 });
+    m.waterflow = counterMove({ id: 'waterflow', name: '흐르기', cmd: '↓↙← + K', to: 24, dmg: 150, partDmg: 36, zone: 'low' });
+    m.undertow = spinMove({ id: 'undertow', name: '밑물살', startup: 11, cmd: '←→ + K', dmg: 34, partDmg: 10, dx: 20, frames: 16 });
+    m.super = superMove({ name: '대양 진공', startup: 9, dmg: 34, partDmg: 6, n: 8, gap: 4, finish: 120, finishPart: 14, total: 130, dx: 40 });
+    return m;
+  }
+
+  function shionMoves() {
+    const m = baseNormals();
+    m.beam = projMove({ id: 'beam', name: '광검기', startup: 12, speed: 10, dmg: 62, partDmg: 16, zone: 'high', cmd: '↓↘→ + P', pose: 'slash', color: '#8ef0ff', shape: 'blade', y: 175 });
+    m.bladeRise = riseMove({ id: 'bladeRise', name: '승천참', startup: 6, cmd: '→↓↘ + P', pose: 'slash', dmg: 98, partDmg: 27, dx: 32 });
+    m.phaseShift = stepMove({ id: 'phaseShift', name: '위상 이동', cmd: '↓↙← + K', dx: -70, from: 2, to: 16, frames: 12, recovery: 12 });
+    m.blinkCut = mv({ id: 'blinkCut', name: '순보 참격', kind: 'special', startup: 10, recovery: 24, pose: 'slash', cmd: '←→ + P', zone: 'mid',
+      invuln: [1, 6], advance: { f0: 4, f1: 10, dx: 210 },
+      hits: [{ start: 10, end: 12, dmg: 100, partDmg: 28, zone: 'mid', level: 'high', hitstun: 26, blockstun: 18, push: 24, hitstop: 14, knockdown: true, box: { x0: -10, x1: 150, y0: 80, y1: 290 } }] });
+    m.super = superMove({ name: '천공 일섬', startup: 7, invulnEnd: 10, dmg: 32, partDmg: 6, n: 9, gap: 3, finish: 110, finishPart: 14, total: 120, dx: 90 });
+    return m;
+  }
+
+  function haneulMoves() {
+    const m = baseNormals();
+    m.airHK.hits[0].dmg = 90;
+    m.feather = projMove({ id: 'feather', name: '깃털 폭풍', startup: 13, speed: 7, dmg: 56, partDmg: 15, zone: 'mid', cmd: '↓↘→ + P', color: '#c8f2ff', shape: 'feather', y: 150, w: 90, h: 90 });
+    m.skyward = riseMove({ id: 'skyward', name: '비상각', startup: 5, cmd: '→↓↘ + K', pose: 'kick', dmg: 92, partDmg: 26, dx: 40, invulnEnd: 8 });
+    m.glide = stepMove({ id: 'glide', name: '활공', cmd: '↓↙← + K', dx: -150, from: 2, to: 14, frames: 12, recovery: 14 });
+    m.dive = mv({ id: 'dive', name: '강하각', kind: 'special', startup: 8, recovery: 18, pose: 'kick', cmd: '←→ + K', air: true, zone: 'low',
+      advance: { f0: 4, f1: 14, dx: 120 },
+      hits: [{ start: 8, end: 12, dmg: 88, partDmg: 25, zone: 'low', level: 'overhead', hitstun: 24, blockstun: 16, push: 18, hitstop: 13, knockdown: true, box: { x0: 10, x1: 120, y0: 0, y1: 150 } }] });
+    m.super = superMove({ name: '천공 유성', startup: 6, invulnEnd: 10, dmg: 30, partDmg: 5.5, n: 10, gap: 3, finish: 100, finishPart: 12, total: 120, dx: 100 });
+    return m;
+  }
+
+  function minaMoves() {
+    const m = baseNormals();
+    m.stHP.hits[0].dmg = 88; m.stHP.hits[0].box.x1 = 118;
+    m.stHK.hits[0].dmg = 84;
+    m.jabRush = rushMove({ id: 'jabRush', name: '잽 러시', startup: 5, gap: 3, n: 5, dmg: 20, partDmg: 6, zone: 'mid', cmd: '↓↘→ + P', dx: 30, recovery: 16, bx1: 112 });
+    m.uppercut = riseMove({ id: 'uppercut', name: '어퍼컷', startup: 6, cmd: '→↓↘ + P', dmg: 96, partDmg: 26, dx: 14, bx1: 100 });
+    m.weave = stepMove({ id: 'weave', name: '위빙', cmd: '↓↙← + K', dx: -100, from: 2, to: 14, frames: 9, recovery: 10 });
+    m.bodyBlow = mv({ id: 'bodyBlow', name: '바디 블로우', kind: 'special', startup: 10, recovery: 20, pose: 'punch', cmd: '←→ + P', zone: 'low',
+      advance: { f0: 8, f1: 12, dx: 60 },
+      hits: [{ start: 10, end: 12, dmg: 78, partDmg: 24, zone: 'low', level: 'high', hitstun: 22, blockstun: 16, push: 12, hitstop: 12, box: { x0: 20, x1: 118, y0: 60, y1: 190 } }] });
+    m.super = superMove({ name: 'KO 펀치', startup: 7, dmg: 34, partDmg: 6, n: 9, gap: 3, finish: 120, finishPart: 14, total: 120, dx: 60, bx1: 120 });
+    return m;
+  }
+
+  function arinMoves() {
+    const m = baseNormals();
+    m.stHK.hits[0].dmg = 92;
+    m.pasDeBourree = mv({ id: 'pasDeBourree', name: '파 드 부레', kind: 'special', startup: 8, recovery: 22, pose: 'kick', cmd: '↓↘→ + K', zone: 'mid',
+      advance: { f0: 6, f1: 18, dx: 46 },
+      hits: [
+        { start: 8, end: 10, dmg: 28, partDmg: 9, zone: 'low', level: 'high', hitstun: 16, blockstun: 13, push: 4, hitstop: 8, box: { x0: 24, x1: 132, y0: 40, y1: 200 } },
+        { start: 12, end: 14, dmg: 28, partDmg: 9, zone: 'mid', level: 'high', hitstun: 16, blockstun: 13, push: 4, hitstop: 8, box: { x0: 24, x1: 140, y0: 80, y1: 240 } },
+        { start: 17, end: 20, dmg: 58, partDmg: 16, zone: 'high', level: 'high', hitstun: 26, blockstun: 18, push: 16, hitstop: 13, knockdown: true, box: { x0: 24, x1: 152, y0: 110, y1: 305 } }
+      ] });
+    m.grandBattement = riseMove({ id: 'grandBattement', name: '그랑 바트망', startup: 6, cmd: '→↓↘ + K', pose: 'kick', dmg: 94, partDmg: 26, dx: 22 });
+    m.releveStep = stepMove({ id: 'releveStep', name: '르블레 스텝', cmd: '↓↙← + K', dx: -130, from: 3, to: 14, frames: 11, recovery: 14 });
+    m.tourEnlAir = spinMove({ id: 'tourEnlAir', name: '투르 앙 레르', startup: 10, cmd: '←→ + K', dmg: 32, partDmg: 10, dx: 34, frames: 14 });
+    m.super = superMove({ name: '오데트 휠', startup: 7, dmg: 30, partDmg: 5.5, n: 10, gap: 3, finish: 104, finishPart: 12, total: 120, dx: 70 });
+    return m;
+  }
+
+  function daonMoves() {
+    const m = baseNormals();
+    m.stHP.hits[0].dmg = 92; m.stHK.hits[0].dmg = 100;
+    m.spear = mv({ id: 'spear', name: '스피어 태클', kind: 'special', startup: 12, recovery: 28, pose: 'punch', cmd: '↓↘→ + P', zone: 'low',
+      advance: { f0: 8, f1: 16, dx: 190 },
+      hits: [{ start: 12, end: 15, dmg: 110, partDmg: 30, zone: 'low', level: 'low', hitstun: 28, blockstun: 18, push: 26, hitstop: 15, knockdown: true, box: { x0: 0, x1: 130, y0: 10, y1: 170 } }] });
+    m.liftToss = grabMove({ id: 'liftToss', name: '들어올려 던지기', startup: 7, cmd: '→↓↘ + P', dmg: 150, partDmg: 38, reach: 72 });
+    m.rollBack = stepMove({ id: 'rollBack', name: '백롤', cmd: '↓↙← + K', dx: -140, from: 2, to: 16, frames: 12, recovery: 12 });
+    m.shoulderCharge = mv({ id: 'shoulderCharge', name: '숄더 차지', kind: 'special', startup: 14, recovery: 26, pose: 'punch', cmd: '←→ + P', zone: 'mid',
+      invuln: [6, 14], advance: { f0: 8, f1: 18, dx: 230 },
+      hits: [{ start: 14, end: 17, dmg: 118, partDmg: 32, zone: 'mid', level: 'high', hitstun: 30, blockstun: 20, push: 30, hitstop: 16, knockdown: true, wallbounce: true, box: { x0: 0, x1: 120, y0: 60, y1: 260 } }] });
+    m.super = superMove({ name: '자이언트 스윙', startup: 9, dmg: 40, partDmg: 7, n: 7, gap: 4, finish: 140, finishPart: 16, total: 130, dx: 40 });
+    return m;
+  }
+
+  function yeonhwaMoves() {
+    const m = baseNormals();
+    m.stHP.hits[0].box.x1 = 140; m.stHP.hits[0].dmg = 86;
+    m.flameFan = projMove({ id: 'flameFan', name: '화염 부채', startup: 13, speed: 7, dmg: 74, partDmg: 19, zone: 'high', cmd: '↓↘→ + P', color: '#ffb14d', shape: 'flame', y: 165, w: 90, h: 80 });
+    m.blossomRise = riseMove({ id: 'blossomRise', name: '낙화 승천', startup: 6, cmd: '→↓↘ + P', dmg: 96, partDmg: 27, dx: 20 });
+    m.emberStep = stepMove({ id: 'emberStep', name: '불티 걸음', cmd: '↓↙← + K', dx: -160, from: 2, to: 14, frames: 12, recovery: 14 });
+    m.fireWheel = spinMove({ id: 'fireWheel', name: '화륜', startup: 12, cmd: '←→ + K', dmg: 33, partDmg: 10, dx: 26, frames: 15 });
+    m.super = superMove({ name: '만개 화원', startup: 8, dmg: 32, partDmg: 6, n: 9, gap: 3, finish: 112, finishPart: 14, total: 120, dx: 50 });
+    return m;
+  }
+
+  MF.MOVES = {
+    yuri: yuriMoves(), sera: seraMoves(), rin: rinMoves(), marina: marinaMoves(), shion: shionMoves(),
+    haneul: haneulMoves(), mina: minaMoves(), arin: arinMoves(), daon: daonMoves(), yeonhwa: yeonhwaMoves()
   };
+
+  /* 기술 목록(선택 화면·도움말 표시용) */
+  const NAMES = {
+    yuri: [['탭', '선풍각', '3연타 (하·하·상)'], ['↑', '상승 발차기', '대공 · 상단'], ['←', '뒤로 회피', '4~12f 무적'], ['→', '돌려차기', '돌진 · 중단'], ['초필', '천 개의 발', '8연타 · 전체공격']],
+    sera: [['탭', '검기', '투사체 · 상단'], ['↑', '승룡 베기', '대공 · 상단'], ['←', '반격 태세', '패링 반격'], ['→', '발도', '무적 돌진 · 중단'], ['초필', '일도양단', '3연 · 전체공격']],
+    rin: [['탭', '연환권', '5연타 · 중단'], ['↑', '승룡권', '대공 · 상단'], ['←', '보법', '뒤로 회피'], ['→', '철산고', '무적 돌진 · 중단'], ['초필', '백열권', '13연타 · 전체공격']],
+    marina: [['탭', '파도 잡기', '잡기(가드 불가)'], ['↑', '조수 올리기', '대공 · 상단'], ['←', '흐르기', '패링 반격'], ['→', '밑물살', '광역 회전 · 전체공격'], ['초필', '대양 진공', '9연타 · 전체공격']],
+    shion: [['탭', '광검기', '투사체 · 상단'], ['↑', '승천참', '대공 · 상단'], ['←', '위상 이동', '긴 무적 회피'], ['→', '순보 참격', '무적 돌진 · 중단'], ['초필', '천공 일섬', '10연타 · 전체공격']],
+    haneul: [['탭', '깃털 폭풍', '투사체 · 중단'], ['↑', '비상각', '대공 · 상단'], ['←', '활공', '멀리 회피'], ['→', '강하각', '공중 하단'], ['초필', '천공 유성', '11연타 · 전체공격']],
+    mina: [['탭', '잽 러시', '5연타 · 중단'], ['↑', '어퍼컷', '대공 · 상단'], ['←', '위빙', '회피'], ['→', '바디 블로우', '하단'], ['초필', 'KO 펀치', '10연타 · 전체공격']],
+    arin: [['탭', '파 드 부레', '3연타 (하·중·상)'], ['↑', '그랑 바트망', '대공 · 상단'], ['←', '르블레 스텝', '회피'], ['→', '투르 앙 레르', '광역 회전 · 전체공격'], ['초필', '오데트 휠', '11연타 · 전체공격']],
+    daon: [['탭', '스피어 태클', '돌진 · 하단'], ['↑', '들어올려 던지기', '잡기(가드 불가)'], ['←', '백롤', '회피'], ['→', '숄더 차지', '무적 돌진 · 중단'], ['초필', '자이언트 스윙', '8연타 · 전체공격']],
+    yeonhwa: [['탭', '화염 부채', '투사체 · 상단'], ['↑', '낙화 승천', '대공 · 상단'], ['←', '불티 걸음', '멀리 회피'], ['→', '화륜', '광역 회전 · 전체공격'], ['초필', '만개 화원', '10연타 · 전체공격']]
+  };
+  MF.MOVE_LIST = {};
+  Object.keys(NAMES).forEach(id => {
+    MF.MOVE_LIST[id] = NAMES[id].map(a => ({ k: a[0], n: a[1], d: a[2] }));
+  });
 })();
 
 /* == 01_math.js == */
@@ -726,7 +1107,16 @@ const MF_VERSION="8fa447ab";
   const T = MF.TUNING;
 
   MF.PART_ORDER = ['accessory', 'top', 'bottom', 'shoes'];
+  /* 부위 인접도 — 한 구역 안에서 밀린 피해가 옆 부위로 새는 정도 */
   MF.ADJ = { accessory: 'top', top: 'bottom', bottom: 'shoes', shoes: 'bottom' };
+
+  /* 스프라이트 안에서 각 부위가 차지하는 세로 구간(위=0, 아래=1) — 실시간 파괴 표현용 */
+  MF.PART_BAND = {
+    accessory: [0.015, 0.265],
+    top: [0.225, 0.560],
+    bottom: [0.540, 0.845],
+    shoes: [0.820, 1.0]
+  };
 
   MF.newParts = function (charId) {
     const c = MF.CHARS[charId], out = {};
@@ -757,7 +1147,12 @@ const MF_VERSION="8fa447ab";
       invuln: 0, parry: 0, parrySuccess: 0, repaired: 0,
       ai: isAI ? MF.ai.create(aiLevel, charId, side) : null,
       lastInput: {},
-      justBlocked: 0, hitThisFrame: false
+      justBlocked: 0, hitThisFrame: false,
+      /* 2단계: 부위 표시·실시간 파괴 상태 */
+      lastZone: null, lastScope: null, zonePulse: 0,
+      pulseParts: { accessory: 0, top: 0, bottom: 0, shoes: 0 },
+      dmgR: { accessory: 0, top: 0, bottom: 0, shoes: 0 },
+      guardFlash: 0
     };
     return f;
   };
@@ -768,6 +1163,18 @@ const MF_VERSION="8fa447ab";
     if (r >= 1) return 0;
     if (r > 0.5) return 1;
     return 2;
+  };
+
+  /* 부위 손상 진행률 0(멀쩡) → 1(완파). 실시간 파괴 표현의 기준값 */
+  MF.partDamageRatio = function (f, key) {
+    const p = f.parts[key];
+    if (!p) return 0;
+    if (p.broken) return 1;
+    return MF.math.clamp(1 - p.v / p.max, 0, 1);
+  };
+
+  MF.refreshDamageRatios = function (f) {
+    MF.PART_ORDER.forEach(k => { f.dmgR[k] = MF.partDamageRatio(f, k); });
   };
 
   MF.allBroken = function (f) {
@@ -793,7 +1200,7 @@ const MF_VERSION="8fa447ab";
 
   /* 부위별 전투 보정 */
   MF.partMods = function (f) {
-    const m = { dmgTaken: 1, kickDmg: 1, walk: 1, dash: 1, techDmg: 1, guardRegen: 1, grabDmg: 1, projStartup: 0, comboLimit: 0 };
+    const m = { dmgTaken: 1, kickDmg: 1, walk: 1, dash: 1, techDmg: 1, guardRegen: 1, grabDmg: 1, projStartup: 0, comboLimit: 0, hitstunAdd: 0 };
     const b = f.parts;
     if (b.top.broken) m.dmgTaken += 0.10;
     if (b.bottom.broken) { m.walk *= 0.85; m.dash *= 0.80; }
@@ -803,6 +1210,7 @@ const MF_VERSION="8fa447ab";
     if (ce && b[ce.part].broken) {
       if (ce.kind === 'kickDmg') m.kickDmg += ce.value;
       if (ce.kind === 'dmgTaken') m.dmgTaken += ce.value;
+      if (ce.kind === 'grabDmg') m.grabDmg += ce.value;
     }
     return m;
   };
@@ -821,8 +1229,13 @@ const MF_VERSION="8fa447ab";
     return { x0: f.x - w, x1: f.x + w, y0: f.y, y1: f.y + h };
   };
 
-  /* 부위별 판정 영역(서 있는 자세 기준) — HUD·부위 배분 참고용 */
+  /* 부위별 세로 위치(u) — HUD·타격 이펙트가 어느 높이를 때렸는지 표시할 때 쓴다 */
   MF.partY = { accessory: [240, 300], top: [150, 240], bottom: [60, 150], shoes: [0, 60] };
+  MF.partHeight = function (f, key) {
+    const b = MF.PART_BAND[key] || [0.5, 0.6];
+    const frac = 1 - (b[0] + b[1]) / 2;          // 위에서 잰 비율 → 아래에서 잰 높이
+    return f.y + frac * T.CHAR_KEY;
+  };
 
   MF.roundReset = function (f, x, facing, keepMeter) {
     f.x = x; f.y = 0; f.vx = 0; f.vy = 0; f.facing = facing;
@@ -838,6 +1251,8 @@ const MF_VERSION="8fa447ab";
     f.state = 'IDLE'; f.stateFrame = 0; f.invuln = 0; f.parry = 0; f.buffer = [];
     f.dmgTaken = 0;
     f.repaired = T.REPAIR_TIME;
+    f.lastZone = null; f.zonePulse = 0;
+    MF.PART_ORDER.forEach(k => { f.pulseParts[k] = 0; f.dmgR[k] = 0; });
   };
 })();
 
@@ -888,7 +1303,8 @@ const MF_VERSION="8fa447ab";
       const p = mv.proj;
       match.projectiles.push({
         owner: f.side, charId: f.charId, x: f.x + f.facing * 46, y: f.y + p.y,
-        vx: f.facing * p.speed, w: p.w, h: p.h, dmg: p.dmg, partDmg: p.partDmg, part: p.part,
+        vx: f.facing * p.speed, w: p.w, h: p.h, dmg: p.dmg, partDmg: p.partDmg,
+        zone: p.zone || mv.zone || 'mid', scope: 'part', shape: p.shape, color: p.color,
         level: p.level, hitstun: p.hitstun, blockstun: p.blockstun, hitstop: p.hitstop, push: 10, guardDmg: 8,
         alive: true, hit: false, life: 120, anim: 0
       });
@@ -952,15 +1368,85 @@ const MF_VERSION="8fa447ab";
   };
 
   function moveIsKick(mv, hit) {
-    return mv && mv.pose === 'kick' && (hit.part === 'shoes' || hit.part === 'bottom');
+    return mv && mv.pose === 'kick' && hit.zone !== 'high';
+  }
+
+  /* ---- 구역(상단·중단·하단·전체) → 부위 배분 ----
+     남아 있는 부위에만 비율을 다시 나눠 준다. 전부 부서진 구역은 부위 피해 0. */
+  MF.zoneShare = function (def, zone, amount) {
+    const w = (MF.ZONE[zone] || MF.ZONE.mid).parts;
+    const keys = Object.keys(w);
+    const intact = keys.filter(k => def.parts[k] && !def.parts[k].broken);
+    if (!intact.length) return [];
+    let sum = 0;
+    intact.forEach(k => { sum += w[k]; });
+    if (sum <= 0) return [];
+    return intact.map(k => {
+      const crit = (def.data.critEffect.part === k) ? T.CRIT_PART_SCALE : 1;
+      return { key: k, amount: Math.floor(amount * (w[k] / sum) * crit) };
+    });
+  };
+
+  /* 부위 피해 적용 → 새로 부서진 부위 목록 */
+  MF.distributeZone = function (match, att, def, zone, amount) {
+    const shares = MF.zoneShare(def, zone, amount);
+    const broken = [];
+    shares.forEach(s => {
+      if (s.amount > 0 && MF.damagePart(def, s.key, s.amount)) broken.push(s.key);
+    });
+    return broken;
+  };
+
+  /* HUD·이펙트용 표시: 어느 구역의 어느 부위가 맞았는지 */
+  function markZoneHit(def, zone, shares) {
+    def.lastZone = zone;
+    def.zonePulse = T.ZONE_PULSE;
+    shares.forEach(s => { def.pulseParts[s.key] = T.ZONE_PULSE; });
+    MF.PART_ORDER.forEach(k => {
+      if (shares.some(s => s.key === k)) return;
+      if (def.pulseParts[k] > 0) def.pulseParts[k] = Math.max(0, def.pulseParts[k] - 8);
+    });
+  }
+
+  /* 부위가 부서졌을 때의 연출·보상 — 한 번에 여러 부위가 나가도 한 번만 처리 */
+  function onPartsBroken(match, att, def, broken, zone, wasAllBroken) {
+    if (!broken.length) return;
+    att.meter = Math.min(T.METER_MAX, att.meter + T.METER_GAIN_PARTBREAK * broken.length);
+    def.stagger = Math.max(def.stagger, T.DESTROY_STAGGER);
+    def.state = 'STAGGER'; def.stateFrame = 0;
+    def.move = null; def.hitstop = 0;
+    match.hitstop = Math.max(match.hitstop, T.DESTROY_HITSTOP);
+    match.stats.partsBroken += broken.length;
+
+    broken.forEach(k => {
+      if (MF.MATCH_STORE && MF.MATCH_STORE.unlock) MF.MATCH_STORE.unlock(def.charId, 'part', k);
+      match.events.push({ type: 'destroy', part: k, zone: zone, side: def.side, x: def.x, y: def.y + MF.partHeight(def, k), t: 0 });
+    });
+
+    /* 클로즈업은 가장 많이 닳은 부위 하나만 */
+    let focus = broken[0];
+    broken.forEach(k => { if (def.parts[k].max - def.parts[k].v > def.parts[focus].max - def.parts[focus].v) focus = k; });
+    match.closeup = { t: T.DESTROY_CLOSEUP, max: T.DESTROY_CLOSEUP, part: focus, victim: def.side, attacker: att.side };
+
+    MF.refreshDamageRatios(def);
+
+    if (MF.allBroken(def) && !wasAllBroken) {
+      match.fullbreak = { t: T.FULLBREAK_TIME, max: T.FULLBREAK_TIME, victim: def.side, winner: att.side, part: focus };
+      match.events.push({ type: 'fullbreak', side: def.side, t: 0 });
+      if (MF.MATCH_STORE && MF.MATCH_STORE.unlock) MF.MATCH_STORE.unlock(def.charId, 'full', true);
+    }
   }
 
   /* 한 대 적중 처리. opts: {guard, counter, projectile} */
   MF.applyHit = function (match, att, def, hit, opts) {
     opts = opts || {};
     if (def.hp <= 0 && def.state === 'KO') return;
-    const now = match.frame;
-    const ev = { x: (att.x + def.x) / 2, y: def.y + 170, t: 0, power: hit.hitstop >= 12 ? 2 : (hit.hitstop >= 10 ? 1 : 0) };
+    const zone = hit.zone || 'mid';
+    const scope = hit.scope || (zone === 'all' ? 'all' : 'part');
+    const ev = {
+      x: (att.x + def.x) / 2, y: 0, t: 0, zone: zone, scope: scope,
+      power: hit.hitstop >= 12 ? 2 : (hit.hitstop >= 10 ? 1 : 0)
+    };
 
     /* --- 반격(패링) 성공 --- */
     if (!opts.projectile && def.parry > 0 && def.move && def.move.def.parry) {
@@ -970,7 +1456,7 @@ const MF_VERSION="8fa447ab";
       match.hitstop = 20;
       match.events.push({ type: 'parry', x: def.x, y: def.y + 160, t: 0 });
       MF.applyHit(match, def, att, {
-        dmg: pd.dmg, partDmg: pd.partDmg, part: pd.part, level: 'high',
+        dmg: pd.dmg, partDmg: pd.partDmg, zone: pd.zone || 'high', scope: 'part', level: 'high',
         hitstun: 34, blockstun: 0, push: 26, hitstop: 20, knockdown: true
       }, { counter: true });
       return;
@@ -995,13 +1481,18 @@ const MF_VERSION="8fa447ab";
       def.vx = att.facing * (hit.push || 0) * 0.6;
       def.guard = Math.max(0, def.guard - (hit.guardDmg || (hit.hitstop >= 12 ? 16 : 8)));
       def.guardIdle = 0;
+      def.guardFlash = 8;
       def.meter = Math.min(T.METER_MAX, def.meter + T.METER_GAIN_BLOCK);
       att.meter = Math.min(T.METER_MAX, att.meter + T.METER_GAIN_BLOCK);
-      // 가드된 공격의 부위 피해는 25%
-      const pd = Math.max(0, Math.floor(hit.partDmg * (hit.part === def.data.critEffect.part ? T.CRIT_PART_SCALE : 1) * T.GUARD_PART_RATIO * T.PART_DMG_SCALE));
-      MF.distributePart(match, att, def, hit.part, pd, true);
+      /* 가드된 공격의 부위 피해는 25% */
+      const pd = Math.floor(hit.partDmg * T.GUARD_PART_RATIO * T.PART_DMG_SCALE);
+      const shares = MF.zoneShare(def, zone, pd);
+      const broken = MF.distributeZone(match, att, def, zone, pd);
+      markZoneHit(def, zone, shares);
+      ev.y = def.y + MF.partHeight(def, shares.length ? shares[0].key : 'top');
       match.hitstop = Math.max(match.hitstop, Math.min(hit.hitstop, 10));
       match.events.push(Object.assign(ev, { type: 'block', t: 0 }));
+      if (broken.length) onPartsBroken(match, att, def, broken, zone, false);
       if (def.guard <= 0) MF.guardCrush(match, def);
       return;
     }
@@ -1009,14 +1500,14 @@ const MF_VERSION="8fa447ab";
     /* --- 피격 --- */
     const defMods = MF.partMods(def);
     const attMods = MF.partMods(att);
-    const brokenPart = def.parts[hit.part] && def.parts[hit.part].broken;
+    const wasAllBroken = MF.allBroken(def);
     let scale = MF.comboScale(def.combo);
     if (def.combo >= 7) scale = Math.max(T.MIN_SCALE, scale);
     const brokenBonus = Math.min(T.PART_HP_BONUS_MAX, def.brokenCount * T.PART_HP_BONUS);
     let dmg = hit.dmg * scale * (1 + brokenBonus) * defMods.dmgTaken;
     if (opts.counter) dmg *= 1.25;
-    if (brokenPart) dmg *= 1.15;
     if (moveIsKick(att.move && att.move.def, hit)) dmg *= attMods.kickDmg;
+    if (hit.grab) dmg *= attMods.grabDmg;
     dmg *= attMods.techDmg;
     dmg = Math.max(1, Math.floor(dmg));
 
@@ -1024,18 +1515,10 @@ const MF_VERSION="8fa447ab";
     def.dmgTaken += dmg;
     att.totalDamage += dmg;
 
-    /* 부위 피해 — 이미 부서진 부위를 때리면 0 */
-    let pd = 0;
-    if (!brokenPart) {
-      const crit = def.data.critEffect.part === hit.part ? T.CRIT_PART_SCALE : 1;
-      pd = hit.partDmg * crit * (opts.counter ? 1.25 : 1) * T.PART_DMG_SCALE;
-      if (hit.part === 'lowest') {
-        // 잡기: 가장 내구도가 낮은 부위 집중
-        let low = P[0];
-        P.forEach(k => { if (!def.parts[k].broken && def.parts[k].v < def.parts[low].v) low = k; });
-        pd *= 1.5; hit = Object.assign({}, hit, { part: low });
-      }
-    }
+    /* 부위 피해 — 구역 배분(부분공격 2부위 / 전체공격 4부위) */
+    let pd = Math.floor(hit.partDmg * (opts.counter ? 1.25 : 1) * (hit.grab ? 1.5 : 1) * T.PART_DMG_SCALE);
+    const shares = MF.zoneShare(def, zone, pd);
+    markZoneHit(def, zone, shares);
 
     /* 상태 */
     const hs = hit.hitstun + (defMods.hitstunAdd || 0);
@@ -1077,41 +1560,25 @@ const MF_VERSION="8fa447ab";
     def.meter = Math.min(T.METER_MAX, def.meter + T.METER_GAIN_HURT);
     if (att.move) att.move.hitConfirmed = true;
 
+    /* 타격 지점 높이 — 어느 부위를 때렸는지 이펙트로 보여 준다 */
+    const mainKey = shares.length ? shares[0].key : 'top';
+    ev.y = def.y + MF.partHeight(def, mainKey);
+    ev.part = mainKey;
     match.events.push(Object.assign(ev, { type: opts.counter ? 'counter' : 'hit', dmg, t: 0 }));
 
     /* 부위 배분·파괴 */
-    if (pd > 0) MF.distributePart(match, att, def, hit.part, Math.floor(pd), false);
+    const broken = MF.distributeZone(match, att, def, zone, pd);
+    if (broken.length) onPartsBroken(match, att, def, broken, zone, wasAllBroken);
   };
 
-  /* 주 부위 100%, 인접 부위 25% */
+  /* 예전 이름 유지(외부 호출·테스트 호환): 한 부위에 직접 피해 */
   MF.distributePart = function (match, att, def, partKey, amount, guarded) {
-    if (!partKey) return;
-    const main = def.parts[partKey];
-    if (!main) return;
-    const before = MF.allBroken(def);
+    if (!partKey || !def.parts[partKey]) return;
+    const wasAllBroken = MF.allBroken(def);
     const broke = MF.damagePart(def, partKey, amount);
     const adjKey = MF.ADJ[partKey];
     if (adjKey && def.parts[adjKey]) MF.damagePart(def, adjKey, Math.floor(amount * 0.25));
-
-    if (broke) {
-      MF.recalcBroken(def);
-      att.meter = Math.min(T.METER_MAX, att.meter + T.METER_GAIN_PARTBREAK);
-      def.stagger = T.DESTROY_STAGGER;
-      def.state = 'STAGGER'; def.stateFrame = 0;
-      def.move = null;
-      def.hitstop = 0;
-      match.hitstop = Math.max(match.hitstop, T.DESTROY_HITSTOP);
-      match.closeup = { t: T.DESTROY_CLOSEUP, max: T.DESTROY_CLOSEUP, part: partKey, victim: def.side, attacker: att.side };
-      match.events.push({ type: 'destroy', part: partKey, side: def.side, x: def.x, y: def.y + 150, t: 0 });
-      match.stats.partsBroken++;
-      if (MF.MATCH_STORE && MF.MATCH_STORE.unlock) MF.MATCH_STORE.unlock(def.charId, 'part', partKey);
-      /* 네 부위 전부 → 완전 격파 (HP와 무관) */
-      if (MF.allBroken(def) && !before) {
-        match.fullbreak = { t: T.FULLBREAK_TIME, max: T.FULLBREAK_TIME, victim: def.side, winner: att.side, part: partKey };
-        match.events.push({ type: 'fullbreak', side: def.side, t: 0 });
-        if (MF.MATCH_STORE && MF.MATCH_STORE.unlock) MF.MATCH_STORE.unlock(def.charId, 'full', true);
-      }
-    }
+    if (broke) onPartsBroken(match, att, def, [partKey], partKey, wasAllBroken);
   };
 
   MF.guardCrush = function (match, f) {
@@ -1119,6 +1586,7 @@ const MF_VERSION="8fa447ab";
     f.state = 'GUARD_CRUSH'; f.stateFrame = 0;
     f.move = null; f.guard = 0;
     P.forEach(k => MF.damagePart(f, k, T.GUARD_CRUSH_PART_DMG));
+    MF.refreshDamageRatios(f);
     match.events.push({ type: 'crush', x: f.x, y: f.y + 150, t: 0 });
     match.hitstop = Math.max(match.hitstop, 16);
   };
@@ -1137,13 +1605,12 @@ const MF_VERSION="8fa447ab";
       const hb = MF.hitWorldBox(att, act.hit);
       const hurt = MF.hurtbox(foe);
       if (!MF.math.rectOverlap(hb, hurt)) return;
-      // 뒤쪽 판정 방지: 공격자 정면 방향으로만
       if (att.facing > 0 && foe.x < att.x - 10) return;
       if (att.facing < 0 && foe.x > att.x + 10) return;
       pending.push({ att, foe, hit: act.hit, index: act.index, mv: att.move.def });
     });
 
-    // 투사체
+    /* 투사체 */
     match.projectiles.forEach(p => {
       if (!p.alive) return;
       const foe = p.owner === 0 ? b : a;
@@ -1185,7 +1652,7 @@ const MF_VERSION="8fa447ab";
   MF.createMatch = function (opts) {
     opts = opts || {};
     const p1Char = opts.p1 || 'yuri';
-    const p2Char = opts.p2 || 'sera';
+    const p2Char = opts.p2 || (p1Char === 'sera' ? 'yuri' : 'sera');
     const aiLevel = opts.aiLevel || 3;
     const rounds = opts.rounds || 3;
     const m = {
@@ -1334,17 +1801,13 @@ const MF_VERSION="8fa447ab";
   }
 
   function specialId(f, inp) {
+    const kit = f.data.kit || {};
     const d = inp.specialDir || (inp.y > 0 ? 'up' : (inp.x === -f.facing ? 'back' : (inp.x === f.facing ? 'fwd' : 0)));
-    if (f.charId === 'yuri') {
-      if (d === 'up') return 'rising';
-      if (d === 'back') return 'backstep';
-      if (d === 'fwd') return 'roundhouse';
-      return 'spin';
-    }
-    if (d === 'up') return 'rising';
-    if (d === 'back') return 'parry';
-    if (d === 'fwd') return 'draw';
-    return 'ki';
+    if (f.airborne) return kit.air || kit.tap;
+    if (d === 'up') return kit.up || kit.tap;
+    if (d === 'back') return kit.back || kit.tap;
+    if (d === 'fwd') return kit.fwd || kit.tap;
+    return kit.tap;
   }
 
   /* ---- 물리 ---- */
@@ -1448,6 +1911,13 @@ const MF_VERSION="8fa447ab";
   /* ---- 한 프레임 ---- */
   MF.step = function (m, in1, in2, dtFrames) {
     m.frame++;
+    /* 부위 표시·실시간 손상률 갱신 (히트스톱·클로즈업 중에도 시간이 흐른다) */
+    [m.p1, m.p2].forEach(f => {
+      if (f.zonePulse > 0) f.zonePulse--;
+      if (f.guardFlash > 0) f.guardFlash--;
+      MF.PART_ORDER.forEach(k => { if (f.pulseParts[k] > 0) f.pulseParts[k]--; });
+      MF.refreshDamageRatios(f);
+    });
     /* 이벤트 수명 */
     m.events.forEach(e => { e.t++; });
     if (m.events.length > 40) m.events = m.events.filter(e => e.t < 80);
@@ -1553,18 +2023,21 @@ const MF_VERSION="8fa447ab";
 })();
 
 /* == 06_ai.js == */
-/* ===== 06_ai.js — AI 5단계 (반응 지연·부위 노리기) ===== */
+/* ===== 06_ai.js — AI 5단계 (반응 지연·부위/구역 노리기) ===== */
 (function () {
   const MF = window.MF = window.MF || {};
+
+  /* 부위 → 노려야 할 공격 계획 */
+  const PART_PLAN = { accessory: 'attackAir', top: 'attackHeavy', bottom: 'attackLow', shoes: 'attackLow' };
 
   MF.ai = {
     create(level, charId, side) {
       const cfg = MF.AI_LEVELS[Math.max(0, Math.min(4, (level || 3) - 1))];
       return {
         level: level || 3, cfg, charId, side,
-        plan: { name: 'wait', left: 10, dir: 1 },
-        hist: [], tick: 0, idleFrames: 0, lastDist: 999, specialDir: 0,
-        aggro: cfg.aggr
+        plan: { name: 'wait', left: 10, dir: 1 }, specialDir: 0,
+        hist: [], tick: 0, idleFrames: 0, lastDist: 999,
+        aggro: cfg.aggr, kit: MF.CHARS[charId] ? MF.CHARS[charId].kit : {}
       };
     },
 
@@ -1596,34 +2069,45 @@ const MF_VERSION="8fa447ab";
       const p = ai.plan;
       const foeAttacking = past.state === 'ATTACK' && past.moveFrame < past.moveStartup + 3;
       const foeRecovering = past.state === 'ATTACK' && past.moveFrame > past.moveStartup + 8;
-      const special = () => {
-        if (ai.charId === 'sera') return dist > 260 ? 0 : (roll < .33 ? 'up' : (roll < .5 ? 'back' : (roll < .75 ? 'fwd' : 0)));
-        return dist > 200 ? (roll < .4 ? 'fwd' : 0) : (roll < .3 ? 'up' : (roll < .5 ? 'back' : (roll < .8 ? 'fwd' : 0)));
-      };
 
-      if (me.meter >= MF.TUNING.SUPER_COST && roll < ai.cfg.super && dist < 260) {
+      /* 구역 노리기 — 상대의 가장 약한 부위에 맞는 구역을 고른다 */
+      let targetPlan = null;
+      if (ai.cfg.target) {
+        let low = null, lowR = 9;
+        MF.PART_ORDER.forEach(k => {
+          const pr = foe.parts[k];
+          if (pr.broken) return;
+          const r = pr.v / pr.max;
+          if (r < lowR) { lowR = r; low = k; }
+        });
+        if (low) targetPlan = PART_PLAN[low];
+      }
+
+      if (me.meter >= MF.TUNING.SUPER_COST && roll < ai.cfg.super && dist < 300) {
         p.name = 'super'; p.left = 3;
       } else if (foeAttacking && dist < 240 && roll < ai.cfg.guard) {
         p.name = 'guard'; p.left = 8 + Math.floor(MF.math.rnd(m.rng) * 10);
-      } else if (past.airborne && dist < 250 && roll < ai.cfg.antiAir && me.meter >= 0) {
+      } else if (past.airborne && dist < 250 && roll < ai.cfg.antiAir) {
         p.name = 'antiAir'; p.left = 2;
       } else if (foe.state === 'DOWN' || foeRecovering) {
-        p.name = dist < 160 ? 'attackHeavy' : 'approach'; p.left = dist < 160 ? 2 : 14;
+        p.name = dist < 170 ? (targetPlan || 'attackHeavy') : 'approach'; p.left = dist < 170 ? 2 : 14;
       } else if (dist > 380) {
-        if (roll < 0.18 && ai.charId === 'sera') { p.name = 'special'; p.left = 3; }
+        if (roll < 0.30) { p.name = 'special'; p.left = 3; }
         else { p.name = 'approach'; p.left = 10 + Math.floor(MF.math.rnd(m.rng) * 8); }
-      } else if (dist > 150) {
-        if (roll < ai.cfg.special * 0.5) { p.name = 'special'; p.left = 3; }
-        else if (roll < ai.cfg.special * 0.5 + 0.12) { p.name = 'jump'; p.left = 2; }
+      } else if (dist > 160) {
+        if (roll < ai.cfg.special * 0.55) { p.name = 'special'; p.left = 3; }
+        else if (roll < ai.cfg.special * 0.55 + 0.12) { p.name = 'jump'; p.left = 2; }
         else if (roll < 0.9) { p.name = 'approach'; p.left = 6 + Math.floor(MF.math.rnd(m.rng) * 8); }
         else { p.name = 'wait'; p.left = 8; }
       } else {
-        // 근거리
+        /* 근거리 */
         if (roll < ai.cfg.aggr) {
-          if (roll < ai.cfg.aggr * 0.45) p.name = 'attackLight';
+          if (targetPlan && roll < ai.cfg.aggr * 0.65) p.name = targetPlan;
+          else if (roll < ai.cfg.aggr * 0.45) p.name = 'attackLight';
           else if (roll < ai.cfg.aggr * 0.8) p.name = 'attackHeavy';
-          else p.name = ai.cfg.target ? 'attackLow' : 'attackHeavy';
+          else p.name = 'attackLow';
           p.left = 2 + Math.floor(MF.math.rnd(m.rng) * 3);
+          if (p.name === 'attackAir') p.left = 4;
         } else if (roll < ai.cfg.aggr + 0.18) {
           p.name = 'guard'; p.left = 8 + Math.floor(MF.math.rnd(m.rng) * 8);
         } else if (roll < ai.cfg.aggr + 0.3) {
@@ -1633,15 +2117,8 @@ const MF_VERSION="8fa447ab";
         }
       }
 
-      /* 부위 노리기(난이도 4+) — 상대 가장 약한 부위에 맞는 기술 선택 */
-      if (ai.cfg.target && p.name.startsWith('attack')) {
-        const parts = foe.parts;
-        let low = 'top', lowR = 9;
-        Object.keys(parts).forEach(k => { const r = parts[k].v / parts[k].max; if (!parts[k].broken && r < lowR) { lowR = r; low = k; } });
-        if (low === 'shoes' || low === 'bottom') p.name = 'attackLow';
-        else if (low === 'accessory') p.name = 'attackAir';
-        else p.name = 'attackHeavy';
-      }
+      /* 특수 방향 — 원거리는 투사체, 근거리는 돌진/대공 */
+      ai.specialDir = dist > 300 ? 0 : (roll < .4 ? 'fwd' : 0);
       return MF.ai.emit(ai, inp, dir, dist, past);
     },
 
@@ -1656,8 +2133,8 @@ const MF_VERSION="8fa447ab";
         case 'attackLight': inp.light = p.left === 2; inp.x = dist < 90 ? 0 : dir; break;
         case 'attackHeavy': inp.heavy = p.left === 2; inp.x = dist < 110 ? 0 : dir; break;
         case 'attackLow': inp.y = -1; inp.heavy = p.left === 2; break;
-        case 'attackAir': inp.y = p.left > 1 ? 1 : 0; inp.heavy = p.left === 1; inp.x = dir; break;
-        case 'special': inp.special = p.left === 2; inp.specialDir = ai.charId === 'sera' ? (dist > 260 ? 0 : 'up') : (dist > 200 ? 'fwd' : 0); break;
+        case 'attackAir': inp.y = p.left > 2 ? 1 : 0; inp.heavy = p.left === 2; inp.x = dir; break;
+        case 'special': inp.special = p.left === 2; inp.specialDir = ai.specialDir || 0; break;
         case 'antiAir': inp.special = p.left === 2; inp.specialDir = 'up'; break;
         case 'super': inp.super = p.left === 2; break;
         default: inp.x = 0;
@@ -1753,6 +2230,8 @@ const MF_VERSION="8fa447ab";
   const MF = window.MF = window.MF || {};
   const T = MF.TUNING;
   const W = 844, H = 390;
+  const STAGES = ['stage/dojo', 'stage/palace', 'stage/temple', 'stage/beach', 'stage/arena', 'stage/rooftop'];
+  const ZONE_COLOR = { high: '#ffd166', mid: '#7ddcff', low: '#ff9f6b', all: '#e0a6ff' };
 
   /* ---- 아트 로더 ---- */
   MF.art = {
@@ -1787,7 +2266,7 @@ const MF_VERSION="8fa447ab";
   };
 
   MF.allArtKeys = function () {
-    const keys = ['stage/dojo', 'stage/palace'];
+    const keys = STAGES.slice();
     MF.CHAR_ORDER.forEach(id => {
       const a = MF.CHARS[id].art, g = MF.CHARS[id].gallery;
       Object.keys(a).forEach(k => keys.push(a[k]));
@@ -1811,8 +2290,149 @@ const MF_VERSION="8fa447ab";
     shakeX: 0, shakeY: 0, lastEventT: {}, bg: { key: '', canvas: null }
   };
 
+  /* ================= 실시간 점진 파괴 ================= */
+  const patchCache = {};
+  const tintCache = {};
+  const maskCache = {};
+  let tintCount = 0, maskCount = 0;
+
+  function hashSeed(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return h >>> 0;
+  }
+  function lcg(seed) {
+    let s = seed >>> 0;
+    return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  }
+
+  /* 부위별 찢김 다각형 — 캐릭터·부위마다 고정(프레임마다 흔들리지 않게) */
+  function partPatches(charId, part) {
+    const key = charId + '|' + part;
+    if (patchCache[key]) return patchCache[key];
+    const rnd = lcg(hashSeed(key));
+    const band = MF.PART_BAND[part] || [0.3, 0.6];
+    const n = T.DMG_TEARS || 10;
+    const arr = [];
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n;
+      const cx = (rnd() - 0.5) * 0.34;
+      const cy = band[0] + (band[1] - band[0]) * (0.06 + t * 0.88);
+      const rx = 0.055 + rnd() * 0.06;
+      const ry = (band[1] - band[0]) * (0.12 + rnd() * 0.13);
+      const pts = [];
+      const m = 11;
+      for (let k = 0; k < m; k++) {
+        const a2 = (k / m) * Math.PI * 2;
+        const rad = 0.70 + rnd() * 0.5;
+        pts.push([Math.cos(a2) * rad, Math.sin(a2) * rad]);
+      }
+      arr.push({ cx, cy, rx, ry, pts, t });
+    }
+    arr.sort((x, y) => x.t - y.t);
+    patchCache[key] = arr;
+    return arr;
+  }
+
+  /* 그을림 레이어 — 스프라이트 실루엣만 어둡게 */
+  function scorchLayer(f, img) {
+    const key = f.charId + '|' + poseKey(f);
+    if (tintCache[key]) return tintCache[key];
+    const h0 = 180;
+    const w0 = Math.max(24, Math.round(h0 * img.width / img.height));
+    const cv = document.createElement('canvas');
+    cv.width = w0; cv.height = h0;
+    const x = cv.getContext('2d');
+    x.drawImage(img, 0, 0, w0, h0);
+    x.globalCompositeOperation = 'source-atop';
+    const g = x.createLinearGradient(0, 0, 0, h0);
+    g.addColorStop(0, 'rgba(46,26,16,.9)');
+    g.addColorStop(.5, 'rgba(26,13,8,.94)');
+    g.addColorStop(1, 'rgba(12,7,4,.97)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, w0, h0);
+    if (tintCount++ > 300) { Object.keys(tintCache).forEach(k => delete tintCache[k]); tintCount = 1; }
+    tintCache[key] = cv;
+    return cv;
+  }
+
+  /* 부위 레이어 — 지금 자세의 실루엣으로 잘라 둔 캔버스
+     hole: 파인 그늘 / reveal: 파괴 아트 질감 / detail: 크랙·불티 */
+  function partLayer(f, part, img, kind) {
+    const key = kind + '|' + f.charId + '|' + poseKey(f) + '|' + part;
+    if (maskCache[key]) return maskCache[key];
+    const h0 = 300;
+    const w0 = Math.max(24, Math.round(h0 * img.width / img.height));
+    const cv = document.createElement('canvas');
+    cv.width = w0; cv.height = h0;
+    const x = cv.getContext('2d');
+    const band = MF.PART_BAND[part] || [0.3, 0.6];
+    if (kind === 'reveal') {
+      const dmgImg = MF.art.get(f.data.gallery[part]);
+      if (!dmgImg) return null;
+      x.drawImage(dmgImg, 0, 0, w0, h0);
+    } else if (kind === 'burnt') {
+      /* 완파된 부위 — 새까맣게 타 버린 자리 */
+      const g0 = x.createLinearGradient(0, band[0] * h0, 0, band[1] * h0);
+      g0.addColorStop(0, 'rgba(14,7,6,.97)');
+      g0.addColorStop(0.55, 'rgba(28,13,10,.95)');
+      g0.addColorStop(1, 'rgba(46,22,16,.92)');
+      x.fillStyle = g0;
+      x.fillRect(0, 0, w0, h0);
+    } else if (kind === 'hole') {
+      /* 파괴된 모습 아트를 깔고 어둡게 태운 뒤, 실루엣으로 자른다 */
+      const dmgImg = MF.art.get(f.data.gallery[part]);
+      if (dmgImg) x.drawImage(dmgImg, 0, 0, w0, h0);
+      x.globalCompositeOperation = 'source-atop';
+      const g1 = x.createLinearGradient(0, band[0] * h0, 0, band[1] * h0);
+      g1.addColorStop(0, 'rgba(30,14,10,.72)');
+      g1.addColorStop(0.5, 'rgba(46,22,16,.66)');
+      g1.addColorStop(1, 'rgba(70,38,28,.58)');
+      x.fillStyle = g1;
+      x.fillRect(0, 0, w0, h0);
+      x.globalCompositeOperation = 'source-over';
+    } else {
+      /* 크랙 */
+      const rnd = lcg(hashSeed(f.charId + part + 'crack'));
+      x.strokeStyle = 'rgba(10,5,4,.85)';
+      x.lineWidth = Math.max(1, w0 * 0.014);
+      for (let i = 0; i < 6; i++) {
+        let cx = (0.3 + rnd() * 0.4) * w0;
+        let cy = band[0] * h0 + rnd() * (band[1] - band[0]) * h0 * 0.6;
+        x.beginPath();
+        x.moveTo(cx, cy);
+        for (let j = 0; j < 4; j++) {
+          cy += (band[1] - band[0]) * h0 * (0.06 + rnd() * 0.09);
+          cx += (rnd() - 0.5) * w0 * 0.16;
+          x.lineTo(cx, cy);
+        }
+        x.stroke();
+      }
+      /* 불티 */
+      const rnd2 = lcg(hashSeed(f.charId + part + 'ember'));
+      for (let i = 0; i < 8; i++) {
+        const ex = w0 * (0.32 + rnd2() * 0.36);
+        const ey = band[0] * h0 + (band[1] - band[0]) * h0 * (0.06 + rnd2() * 0.88);
+        const rr2 = w0 * (0.012 + rnd2() * 0.016);
+        const g2 = x.createRadialGradient(ex, ey, 0, ex, ey, rr2 * 3.2);
+        g2.addColorStop(0, 'rgba(255,240,190,.95)');
+        g2.addColorStop(.38, 'rgba(255,150,60,.6)');
+        g2.addColorStop(1, 'rgba(255,90,30,0)');
+        x.fillStyle = g2;
+        x.beginPath(); x.arc(ex, ey, rr2 * 3.2, 0, Math.PI * 2); x.fill();
+      }
+    }
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(img, 0, 0, w0, h0);
+    if (maskCount++ > 400) { Object.keys(maskCache).forEach(k => delete maskCache[k]); maskCount = 1; }
+    maskCache[key] = cv;
+    return cv;
+  }
+
+  /* ================= 렌더 진입 ================= */
   MF.render = {
     reset() { R.parts.length = 0; R.floats.length = 0; },
+    debugLayer(part, kind) { const f = MF.game.match.p1; return partLayer(f, part, MF.art.get(poseKey(f)), kind); },
     init(canvas) {
       const ctx = canvas.getContext('2d');
       R.ctx = ctx;
@@ -1829,12 +2449,11 @@ const MF_VERSION="8fa447ab";
       R.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     },
 
-    /* ---- 월드→화면 ---- */
     camera(m) {
       const a = m.p1, b = m.p2;
       const mid = (a.x + b.x) / 2;
       const gap = Math.abs(a.x - b.x);
-      let zoom = 1.14 - MF.math.clamp((gap - 120) / 520, 0, 1) * 0.26;   // 0.88~1.14
+      let zoom = 1.14 - MF.math.clamp((gap - 120) / 520, 0, 1) * 0.26;
       const scale = (W / T.VIEW_WIDTH) * zoom;
       const half = W / (2 * scale);
       const cx = MF.math.clamp(mid, half, T.STAGE_WIDTH - half);
@@ -1849,7 +2468,6 @@ const MF_VERSION="8fa447ab";
       const x2 = wx => (wx - cam.cx) * cam.scale + W / 2;
       const y2 = wy => T.GROUND_Y - wy * cam.scale;
 
-      /* 화면 흔들림 */
       const sh = m.shake || 0;
       R.shakeX = (Math.random() * 2 - 1) * sh;
       R.shakeY = (Math.random() * 2 - 1) * sh;
@@ -1858,10 +2476,8 @@ const MF_VERSION="8fa447ab";
       ctx.clearRect(0, 0, W, H);
       ctx.translate(R.shakeX, R.shakeY);
 
-      /* 배경 */
       drawStage(ctx, m, cam);
 
-      /* 바닥 그림자 */
       [m.p1, m.p2].forEach(f => {
         const sx = x2(f.x), sy = T.GROUND_Y;
         const h = 300 * cam.scale;
@@ -1874,30 +2490,22 @@ const MF_VERSION="8fa447ab";
         ctx.restore();
       });
 
-      /* 파티클(뒤) */
       drawParticles(ctx, false);
 
-      /* 캐릭터 */
       const order = m.p1.y >= m.p2.y ? [m.p2, m.p1] : [m.p1, m.p2];
       order.forEach(f => drawFighter(ctx, m, f, cam, x2, y2));
 
-      /* 투사체 */
       m.projectiles.forEach(p => drawProjectile(ctx, p, cam, x2, y2));
 
-      /* 파티클(앞) */
       drawParticles(ctx, true);
-
-      /* 이벤트 → 파티클 스폰 */
       spawnFromEvents(m, cam, x2, y2);
 
       ctx.restore();
 
-      /* HUD */
       if (m.state !== 'result') drawHUD(ctx, m);
       drawFloats(ctx);
       drawOverlays(ctx, m, cam);
 
-      /* 암전 */
       if (m.darken > 0) {
         ctx.fillStyle = 'rgba(2,0,6,' + Math.min(.75, m.darken / 40) + ')';
         ctx.fillRect(0, 0, W, H);
@@ -1906,6 +2514,11 @@ const MF_VERSION="8fa447ab";
   };
 
   /* ---------- 배경 ---------- */
+  function stageKeyOf(m) {
+    const st = (m.p1 && m.p1.data.stage) || 'dojo';
+    return 'stage/' + st;
+  }
+
   function getBgCache(key, img) {
     if (!img) return null;
     const c = R.bg;
@@ -1927,9 +2540,9 @@ const MF_VERSION="8fa447ab";
   }
 
   function drawStage(ctx, m, cam) {
-    const stage = m.p1.charId === 'sera' ? 'stage/palace' : 'stage/dojo';
+    const stage = stageKeyOf(m);
     const custom = MF.customBgImg && MF.customBgImg.complete && MF.customBgImg.naturalWidth ? MF.customBgImg : null;
-    const img = custom || MF.art.get(stage) || MF.art.get(stage === 'stage/dojo' ? 'stage/palace' : 'stage/dojo');
+    const img = custom || MF.art.get(stage) || MF.art.get('stage/dojo');
     const t = (cam.cx / T.STAGE_WIDTH) - 0.5;
     const cache = custom ? null : getBgCache(stage, img);
     if (cache) {
@@ -1948,7 +2561,6 @@ const MF_VERSION="8fa447ab";
       g.addColorStop(0, '#241536'); g.addColorStop(.6, '#150d22'); g.addColorStop(1, '#0a0712');
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
-    /* 지면 */
     const gy = T.GROUND_Y;
     const fg = ctx.createLinearGradient(0, gy, 0, H);
     fg.addColorStop(0, 'rgba(20,12,30,.35)');
@@ -1986,8 +2598,7 @@ const MF_VERSION="8fa447ab";
     const w = h * (img.width / img.height);
     let sx = x, sy = groundY - (f.y || 0) * cam.scale;
 
-    /* 자세별 변형 */
-    let rot = 0, squashY = 1, offX = 0, alpha = 1;
+    let rot = 0, squashY = 1, offX = 0;
     if (f.crouch && !f.airborne) { squashY = 0.86; }
     if (f.airborne) { rot = f.vy > 0 ? -0.10 : 0.10; }
     if (f.state === 'LAUNCHED' || f.state === 'DOWN') { rot = f.state === 'DOWN' ? 1.25 : 0.55; squashY = 1; }
@@ -2001,16 +2612,12 @@ const MF_VERSION="8fa447ab";
     }
     if (f.state === 'GUARD') { offX = -f.facing * 6; rot = -0.03; }
     if (f.state === 'BLOCKSTUN') offX = -f.facing * 14;
-
-    /* 뒤로 젖힘(피격) */
     if (f.hitstun > 0 || f.stagger > 0) offX += -f.facing * 10;
 
-    /* 바닥 기준으로 그리기(발이 지면) */
     ctx.save();
     ctx.translate(sx + offX, sy);
     ctx.scale(f.facing, 1);
     ctx.rotate(rot * f.facing);
-    ctx.globalAlpha = alpha;
 
     /* 기술 잔상 */
     if (f.move && f.move.frame >= (f.move.def.hits[0] ? f.move.def.hits[0].start : 99) && f.move.frame < (f.move.def.hits[0] ? f.move.def.hits[0].end + 4 : 0)) {
@@ -2021,22 +2628,24 @@ const MF_VERSION="8fa447ab";
       ctx.globalAlpha = 1;
     }
 
-    ctx.drawImage(img, -w / 2, -h * squashY + h * (1 - squashY), w, h * squashY);
+    const top = -h * squashY + h * (1 - squashY);
+    ctx.drawImage(img, -w / 2, top, w, h * squashY);
 
-    /* 피격 백색 플래시 — 스프라이트만 밝게(배경 오염 없이) */
+    /* ---- 실시간 점진 파괴 레이어 ---- */
+    drawFighterDamage(ctx, f, img, w, h * squashY, top);
+
+    /* 피격 백색 플래시 */
     if (f.hitFlash > 0) {
       ctx.globalAlpha = Math.min(.8, f.hitFlash / 5);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(img, -w / 2, -h * squashY + h * (1 - squashY), w, h * squashY);
+      ctx.drawImage(img, -w / 2, top, w, h * squashY);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
     }
     ctx.restore();
 
-    /* 공격 궤적 */
     if (f.move) drawAttackFx(ctx, f, cam, sx, sy, h);
 
-    /* 상태 이펙트 */
     if (f.state === 'GUARD') drawGuardArc(ctx, sx - f.facing * 26, sy - h * 0.55, h);
     if (f.parry > 0) drawGuardArc(ctx, sx - f.facing * 20, sy - h * 0.55, h, '#ffd166');
     if (f.guardCrush > 0) drawGuardArc(ctx, sx, sy - h * 0.5, h * 1.1, '#ff5a6e');
@@ -2047,6 +2656,72 @@ const MF_VERSION="8fa447ab";
     }
   }
 
+  /* 부위 손상률에 따라 찢긴 구멍·그을림·크랙·불티를 실시간으로 얹는다 */
+  function drawFighterDamage(ctx, f, img, w, h, top) {
+    if (!f.dmgR) return;
+    const any = MF.PART_ORDER.some(k => f.dmgR[k] > 0.015);
+    if (!any) return;
+    const frame = R.frame;
+
+    MF.PART_ORDER.forEach(part => {
+      const r = f.dmgR[part];
+      if (r <= 0.015) return;
+      const band = MF.PART_BAND[part] || [0.3, 0.6];
+      const by0 = top + band[0] * h, by1 = top + band[1] * h;
+      const patches = partPatches(f.charId, part);
+      const hole = partLayer(f, part, img, r >= 0.92 ? 'burnt' : 'hole');
+      const show = r * patches.length;
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.beginPath();
+      ctx.rect(-w * 0.62, by0, w * 1.24, by1 - by0);
+      ctx.clip();
+
+      /* 1) 그을림 */
+      const sc = scorchLayer(f, img);
+      if (sc) {
+        ctx.globalAlpha = Math.min(0.34, 0.05 + r * 0.24);
+        ctx.drawImage(sc, -w / 2, top, w, h);
+        ctx.globalAlpha = 1;
+      }
+
+      /* 2) 찢긴 구멍 — 손상률이 오를수록 조각이 늘어난다 */
+      for (let i = 0; i < patches.length; i++) {
+        const k = show - i;
+        if (k <= 0) break;
+        const a = Math.min(1, k * 1.2);
+        const p = patches[i];
+        ctx.save();
+        ctx.beginPath();
+        for (let j = 0; j < p.pts.length; j++) {
+          const px = (p.cx + p.pts[j][0] * p.rx) * w;
+          const py = top + (p.cy + p.pts[j][1] * p.ry) * h;
+          if (j === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.clip();
+        if (hole) {
+          ctx.globalAlpha = 0.96 * a;
+          ctx.drawImage(hole, -w / 2, top, w, h);
+        }
+        ctx.globalAlpha = 1;
+        ctx.restore();
+      }
+
+      /* 3) 크랙·불티 */
+      if (r > 0.16) {
+        const det = partLayer(f, part, img, 'detail');
+        if (det) {
+          const tw = 0.78 + 0.22 * Math.abs(Math.sin(frame * 0.07 + part.length));
+          ctx.globalAlpha = Math.min(0.95, (r - 0.08) * 1.4) * tw;
+          ctx.drawImage(det, -w / 2, top, w, h);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
+    });
+  }
 
   /* 공격 궤적 — 발차기·주먹의 손맛을 보이게 */
   function drawAttackFx(ctx, f, cam, sx, sy, h) {
@@ -2059,10 +2734,11 @@ const MF_VERSION="8fa447ab";
     const cx = sx + f.facing * (h0.box.x1 * 0.62) * cam.scale;
     const cy = sy - ((h0.box.y0 + h0.box.y1) / 2) * cam.scale;
     const isKick = mv.pose === 'kick';
-    const isSuper = mv.kind === 'super';
+    const isAll = mv.scope === 'all' || mv.kind === 'super';
+    const zc = isAll ? 'rgba(224,166,255,.95)' : (isKick ? 'rgba(160,220,255,.95)' : 'rgba(255,240,190,.95)');
     ctx.save();
     ctx.globalAlpha = 0.55 * k;
-    ctx.strokeStyle = isSuper ? 'rgba(220,170,255,.95)' : (isKick ? 'rgba(160,220,255,.95)' : 'rgba(255,240,190,.95)');
+    ctx.strokeStyle = zc;
     ctx.lineWidth = isKick ? 9 : 6;
     ctx.lineCap = 'round';
     const r = (isKick ? 62 : 42) * cam.scale;
@@ -2109,22 +2785,40 @@ const MF_VERSION="8fa447ab";
   function drawProjectile(ctx, p, cam, x2, y2) {
     const x = x2(p.x), y = y2(p.y);
     const s = cam.scale;
+    const col = p.color || '#ffd88a';
     ctx.save();
     ctx.translate(x, y);
     if (p.vx < 0) ctx.scale(-1, 1);
-    if (p.charId === 'sera') {
-      const g = ctx.createLinearGradient(-40 * s, 0, 40 * s, 0);
-      g.addColorStop(0, 'rgba(255,90,110,0)');
-      g.addColorStop(.5, 'rgba(255,220,140,.95)');
-      g.addColorStop(1, 'rgba(255,90,110,0)');
+    if (p.shape === 'feather') {
+      ctx.fillStyle = col;
+      ctx.globalAlpha = .9;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.ellipse(-i * 12 * s, Math.sin(p.anim * .2 + i) * 6 * s, 12 * s, 4 * s, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (p.shape === 'flame') {
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 40 * s);
+      g.addColorStop(0, 'rgba(255,255,220,.95)');
+      g.addColorStop(.45, col);
+      g.addColorStop(1, 'rgba(255,90,40,0)');
       ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 44 * s, 10 * s, -0.18, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, 0, 44 * s, 30 * s, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (p.shape === 'blade') {
+      const g = ctx.createLinearGradient(-40 * s, 0, 40 * s, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(.5, col);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, 44 * s, 10 * s, -0.18, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(0, 0, 30 * s, 4 * s, -0.18, 0, Math.PI * 2); ctx.stroke();
     } else {
-      ctx.fillStyle = 'rgba(120,200,255,.9)';
+      ctx.fillStyle = col;
+      ctx.globalAlpha = .9;
       ctx.beginPath(); ctx.ellipse(0, 0, 26 * s, 22 * s, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }
@@ -2135,14 +2829,18 @@ const MF_VERSION="8fa447ab";
       if (e.spawned) return;
       e.spawned = true;
       if (!e.x && e.x !== 0) e.x = (m.p1.x + m.p2.x) / 2;
+      if (!e.y && e.y !== 0) e.y = 160;
       const x = x2(e.x || (m.p1.x + m.p2.x) / 2), y = y2(e.y || 160);
       if (e.type === 'hit' || e.type === 'counter') {
         const n = e.power >= 2 ? 14 : (e.power ? 10 : 6);
+        const zc = ZONE_COLOR[e.zone] || '#fff1a8';
         for (let i = 0; i < n; i++) {
           const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 6;
-          R.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 14 + Math.random() * 12, max: 26, r: 1.5 + Math.random() * 3, c: e.type === 'counter' ? '#ffd166' : (Math.random() < .5 ? '#fff1a8' : '#ffb35c'), g: .25, front: true });
+          R.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 14 + Math.random() * 12, max: 26, r: 1.5 + Math.random() * 3, c: e.type === 'counter' ? '#ffd166' : (Math.random() < .5 ? '#fff1a8' : zc), g: .25, front: true });
         }
         R.floats.push({ x, y: y - 24, txt: String(e.dmg || ''), life: 32, c: e.type === 'counter' ? '#ffd166' : '#fff', size: e.power >= 2 ? 19 : 15 });
+        const z = MF.ZONE[e.zone] || MF.ZONE.mid;
+        R.floats.push({ x, y: y + 18, txt: z.icon + ' ' + z.label + (e.scope === 'all' ? ' 전체' : ''), life: 34, c: zc, size: 13, sub: true });
         m.shake = Math.max(m.shake, e.power >= 2 ? 8 : 4);
         if (MF.vibrate) MF.vibrate(e.power >= 2 ? 14 : 8);
       } else if (e.type === 'block') {
@@ -2150,11 +2848,14 @@ const MF_VERSION="8fa447ab";
           const a = Math.PI + (Math.random() - .5) * 2;
           R.parts.push({ x, y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 3, life: 12, max: 12, r: 1.5, c: '#9fd0ff', g: 0, front: true });
         }
+        const z = MF.ZONE[e.zone] || MF.ZONE.mid;
+        R.floats.push({ x, y: y + 16, txt: '가드 ' + z.label, life: 26, c: '#9fd0ff', size: 12, sub: true });
       } else if (e.type === 'destroy') {
         for (let i = 0; i < 18; i++) {
           const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 7;
           R.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 2, life: 26 + Math.random() * 20, max: 46, r: 2 + Math.random() * 4, c: ['#ffd166', '#ff8f6b', '#fff'][i % 3], g: .18, front: true, rot: Math.random() * 6 });
         }
+        R.floats.push({ x, y: y - 12, txt: MF.PART_LABEL[e.part] + ' 파괴', life: 40, c: '#ff9f6b', size: 14, sub: true });
         m.shake = Math.max(m.shake, 12);
         if (MF.vibrate) MF.vibrate([28, 30, 20]);
       } else if (e.type === 'parry' || e.type === 'crush') {
@@ -2189,13 +2890,13 @@ const MF_VERSION="8fa447ab";
   function drawFloats(ctx) {
     for (let i = R.floats.length - 1; i >= 0; i--) {
       const f = R.floats[i];
-      f.y -= 1.1; f.life--;
+      f.y -= f.sub ? 0.45 : 1.1; f.life--;
       if (f.life <= 0) { R.floats.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = Math.min(1, f.life / 14);
       ctx.font = '900 ' + f.size + 'px Pretendard, sans-serif';
       ctx.textAlign = 'center';
-      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.75)';
+      ctx.lineWidth = f.sub ? 3 : 4; ctx.strokeStyle = 'rgba(0,0,0,.75)';
       ctx.strokeText(f.txt, f.x, f.y);
       ctx.fillStyle = f.c; ctx.fillText(f.txt, f.x, f.y);
       ctx.restore();
@@ -2217,7 +2918,6 @@ const MF_VERSION="8fa447ab";
   function drawHUD(ctx, m) {
     const a = m.p1, b = m.p2;
     ctx.save();
-    /* 상단 띠 */
     const g = ctx.createLinearGradient(0, 0, 0, 64);
     g.addColorStop(0, 'rgba(5,3,10,.82)'); g.addColorStop(1, 'rgba(5,3,10,0)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, 64);
@@ -2225,7 +2925,6 @@ const MF_VERSION="8fa447ab";
     drawSide(ctx, a, 14, false, m);
     drawSide(ctx, b, W - 14, true, m);
 
-    /* 타이머 */
     const tw = 62, th = 46, tx = W / 2 - tw / 2, ty = 4;
     ctx.fillStyle = 'rgba(10,6,18,.9)';
     rr(ctx, tx, ty, tw, th, 10); ctx.fill();
@@ -2238,7 +2937,6 @@ const MF_VERSION="8fa447ab";
     ctx.fillStyle = '#b9a9d8';
     ctx.fillText('ROUND ' + m.round, W / 2, ty + 44);
 
-    /* 라운드 승수 점 */
     [[a, 100, false], [b, W - 100, true]].forEach(([f, x, right]) => {
       for (let i = 0; i < m.roundsToWin; i++) {
         const cx = right ? x + i * 12 : x - i * 12;
@@ -2248,7 +2946,6 @@ const MF_VERSION="8fa447ab";
       }
     });
 
-    /* 슈퍼 게이지 */
     const mw = 130, mh = 10, mx = W / 2 - mw / 2, my = H - 18;
     ctx.fillStyle = 'rgba(5,3,10,.7)';
     rr(ctx, mx - 3, my - 3, mw + 6, mh + 6, 7); ctx.fill();
@@ -2264,7 +2961,6 @@ const MF_VERSION="8fa447ab";
       }
     }
 
-    /* 콤보 표시 */
     if (b.combo >= 2) drawCombo(ctx, 70, 100, b.combo, a.comboDmg, '#4aa3ff', false);
     if (a.combo >= 2) drawCombo(ctx, W - 70, 100, a.combo, b.comboDmg, '#ff5a6e', true);
 
@@ -2276,7 +2972,6 @@ const MF_VERSION="8fa447ab";
     const bx = right ? x - bw : x;
     const by = 8;
 
-    /* 이름 */
     ctx.textAlign = right ? 'right' : 'left';
     ctx.font = '900 14px Pretendard, sans-serif';
     ctx.fillStyle = '#fff';
@@ -2288,7 +2983,6 @@ const MF_VERSION="8fa447ab";
     ctx.fillStyle = f.data.color;
     ctx.fillText(f.data.style, right ? x - nameW - 7 : x + nameW + 7, by + 11);
 
-    /* HP */
     ctx.fillStyle = 'rgba(8,5,14,.78)';
     rr(ctx, bx - 2, by + 15, bw + 4, bh + 4, 8); ctx.fill();
     const r = Math.max(0, f.hp / f.maxHp);
@@ -2306,13 +3000,11 @@ const MF_VERSION="8fa447ab";
       if (right) rr(ctx, bx + bw - fillW, by + 17, fillW, bh, 6); else rr(ctx, bx, by + 17, fillW, bh, 6);
       ctx.fill();
     }
-    /* HP 숫자 — 바 안쪽 끝 */
     ctx.font = '900 10px Pretendard, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,.92)';
     ctx.textAlign = right ? 'left' : 'right';
     ctx.fillText(String(Math.ceil(f.hp)), right ? bx + 4 : bx + bw - 4, by + 26);
 
-    /* 가드 게이지 */
     const gw = bw * (f.guard / T.GUARD_MAX);
     ctx.fillStyle = 'rgba(255,255,255,.10)';
     rr(ctx, bx, by + 32, bw, 3, 2); ctx.fill();
@@ -2320,7 +3012,6 @@ const MF_VERSION="8fa447ab";
     if (right) rr(ctx, bx + bw - gw, by + 32, gw, 3, 2); else rr(ctx, bx, by + 32, gw, 3, 2);
     ctx.fill();
 
-    /* 라운드 승수 점 — 이름 줄 안쪽 끝 */
     for (let i = 0; i < m.roundsToWin; i++) {
       const cx = right ? bx + 8 + i * 13 : bx + bw - 8 - i * 13;
       ctx.beginPath(); ctx.arc(cx, by + 10, 4, 0, Math.PI * 2);
@@ -2328,51 +3019,76 @@ const MF_VERSION="8fa447ab";
       ctx.fill();
     }
 
-    /* 부위 아이콘 4개 */
+    /* 부위 아이콘 4개 — 맞은 부위는 테두리가 터진다 */
     const parts = MF.PART_ORDER;
-    const icons = MF.PART_ICON;
     const startX = right ? x - 8 : x + 8;
     parts.forEach((k, i) => {
       const p = f.parts[k];
       const px = right ? startX - 22 - i * 27 : startX + i * 27;
       const py = by + 34;
       const stage = MF.partStage(p);
+      const pulse = f.pulseParts ? (f.pulseParts[k] || 0) : 0;
+      const crit = f.data.critEffect.part === k;
+      if (pulse > 0) {
+        const k2 = pulse / T.ZONE_PULSE;
+        ctx.save();
+        ctx.globalAlpha = 0.20 + 0.55 * k2;
+        ctx.fillStyle = ZONE_COLOR[(f.lastZone || 'mid')];
+        ctx.beginPath();
+        ctx.arc(px + 8, py + 7, 13 + 6 * (1 - k2), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.globalAlpha = p.broken ? .35 : 1;
-      drawPartIcon(ctx, k, px, py - 2, 18, p.broken ? '#6f6780' : (f.data.critEffect.part === k ? '#ffd166' : '#d6e9ff'));
+      drawPartIcon(ctx, k, px, py - 2, 18, p.broken ? '#6f6780' : (crit ? '#ffd166' : '#d6e9ff'));
       ctx.globalAlpha = 1;
-      /* 내구 막대 3칸 */
       const seg = p.broken ? 0 : Math.ceil(p.v / p.max * 3);
       for (let s2 = 0; s2 < 3; s2++) {
-        ctx.fillStyle = s2 < seg ? (p.broken ? '#555' : (f.data.critEffect.part === k ? '#ffd166' : '#9fd0ff')) : 'rgba(255,255,255,.14)';
+        ctx.fillStyle = s2 < seg ? (p.broken ? '#555' : (crit ? '#ffd166' : '#9fd0ff')) : 'rgba(255,255,255,.14)';
         ctx.fillRect(px + 1 + s2 * 6, py + 17, 5, 3);
       }
-      ctx.globalAlpha = 1;
       if (p.broken) {
         ctx.strokeStyle = '#ff5a6e'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(px + 2, py - 1); ctx.lineTo(px + 16, py + 15); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(px + 16, py - 1); ctx.lineTo(px + 2, py + 15); ctx.stroke();
       }
-      if (f.data.critEffect.part === k && !p.broken) {
+      if (crit && !p.broken) {
         ctx.fillStyle = '#ffd166'; ctx.font = '800 8px Pretendard,sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('!', px + 2, py + 1);
       }
-      /* 찢김 깜빡임 */
       if (stage === 2 && !p.broken && (Math.floor(m.frame / 20) % 2 === 0)) {
         ctx.strokeStyle = 'rgba(255,90,110,.9)'; ctx.lineWidth = 1;
         ctx.strokeRect(px + 1, py - 3, 16, 20);
       }
     });
+
+    /* 어느 구역을 맞았는지 — 아이콘 아래에 크게 */
+    if (f.zonePulse > 0 && f.lastZone) {
+      const k3 = Math.min(1, f.zonePulse / (T.ZONE_PULSE * 0.6));
+      const z = MF.ZONE[f.lastZone];
+      const zx = right ? x - 120 : x + 120;
+      ctx.save();
+      ctx.globalAlpha = k3;
+      ctx.textAlign = 'center';
+      ctx.font = '900 12px Pretendard, sans-serif';
+      const label = z.icon + ' ' + z.label + (f.lastScope === 'all' ? ' · 전체공격' : '');
+      const tw2 = ctx.measureText(label).width + 14;
+      ctx.fillStyle = 'rgba(8,4,14,.82)';
+      rr(ctx, zx - tw2 / 2, by + 56, tw2, 17, 9); ctx.fill();
+      ctx.strokeStyle = ZONE_COLOR[f.lastZone]; ctx.lineWidth = 1;
+      rr(ctx, zx - tw2 / 2, by + 56, tw2, 17, 9); ctx.stroke();
+      ctx.fillStyle = ZONE_COLOR[f.lastZone];
+      ctx.fillText(label, zx, by + 68);
+      ctx.restore();
+    }
   }
 
-
-  /* 부위 아이콘 — 이모지 대신 직접 그려 어느 기기에서도 같게 */
   function drawPartIcon(ctx, key, x, y, s2, color) {
     ctx.save();
     ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.2;
     ctx.beginPath();
     if (key === 'accessory') {
-      // 리본: 양쪽 고리 + 가운데 매듭
       ctx.moveTo(x + s2 * .5, y + s2 * .5);
       ctx.lineTo(x + s2 * .05, y + s2 * .18); ctx.lineTo(x + s2 * .05, y + s2 * .62); ctx.closePath();
       ctx.moveTo(x + s2 * .5, y + s2 * .5);
@@ -2380,7 +3096,6 @@ const MF_VERSION="8fa447ab";
       ctx.fill();
       ctx.beginPath(); ctx.arc(x + s2 * .5, y + s2 * .5, s2 * .13, 0, Math.PI * 2); ctx.fill();
     } else if (key === 'top') {
-      // 상의: 몸통 + 소매
       ctx.moveTo(x + s2 * .30, y + s2 * .12);
       ctx.lineTo(x + s2 * .70, y + s2 * .12);
       ctx.lineTo(x + s2 * .95, y + s2 * .32);
@@ -2393,7 +3108,6 @@ const MF_VERSION="8fa447ab";
       ctx.lineTo(x + s2 * .05, y + s2 * .32);
       ctx.closePath(); ctx.fill();
     } else if (key === 'bottom') {
-      // 하의: 허리 + 두 다리
       ctx.moveTo(x + s2 * .22, y + s2 * .10);
       ctx.lineTo(x + s2 * .78, y + s2 * .10);
       ctx.lineTo(x + s2 * .70, y + s2 * .92);
@@ -2403,7 +3117,6 @@ const MF_VERSION="8fa447ab";
       ctx.lineTo(x + s2 * .30, y + s2 * .92);
       ctx.closePath(); ctx.fill();
     } else {
-      // 신발: 옆모습 부츠
       ctx.moveTo(x + s2 * .18, y + s2 * .22);
       ctx.lineTo(x + s2 * .52, y + s2 * .22);
       ctx.lineTo(x + s2 * .52, y + s2 * .62);
@@ -2431,7 +3144,6 @@ const MF_VERSION="8fa447ab";
 
   /* ---------- 오버레이 ---------- */
   function drawOverlays(ctx, m, cam) {
-    /* 라운드 인트로 */
     if (m.state === 'intro') {
       const t = m.intro;
       const total = m.round === 1 ? T.ROUND_INTRO : T.ROUND_INTRO - 36;
@@ -2439,7 +3151,6 @@ const MF_VERSION="8fa447ab";
       ctx.save();
       ctx.textAlign = 'center';
       if (!showFight) {
-        const k = 1 + Math.max(0, (t - total + 20)) * 0.06;
         ctx.globalAlpha = Math.min(1, (total - t) / 12);
         ctx.font = '900 64px Pretendard, sans-serif';
         ctx.fillStyle = '#fff';
@@ -2461,7 +3172,6 @@ const MF_VERSION="8fa447ab";
       ctx.restore();
     }
 
-    /* K.O. */
     if (m.state === 'ko' && m.ko > 60) {
       const k = Math.min(1, (T.KO_TIME - m.ko) / 14);
       ctx.save();
@@ -2476,19 +3186,14 @@ const MF_VERSION="8fa447ab";
       ctx.restore();
     }
 
-    /* 부위 파괴 클로즈업 */
     if (m.closeup) {
       const c = m.closeup;
       const victim = c.victim === 0 ? m.p1 : m.p2;
-      const p = c.t / c.max;
-      const part = c.part;
-      drawCloseup(ctx, m, victim, part, p);
+      drawCloseup(ctx, m, victim, c.part, c.t / c.max);
     }
 
-    /* 완전 격파 */
     if (m.fullbreak) drawFullbreak(ctx, m, m.fullbreak);
 
-    /* 라운드 결과 배너 */
     if (m.state === 'ko' && m.ko <= 60 && m.roundWinner !== undefined && m.ko > 8) {
       const who = m.roundWinner;
       ctx.save();
@@ -2528,7 +3233,6 @@ const MF_VERSION="8fa447ab";
       const baseY = py + panelH / 2 + cy * s - 6;
       ctx.drawImage(img, W / 2 - w / 2, baseY - h, w, h);
     }
-    /* 파편 */
     for (let i = 0; i < 18; i++) {
       const a = i * 2.4, r = 40 + i * 8;
       ctx.fillStyle = i % 2 ? 'rgba(255,209,102,.8)' : 'rgba(255,255,255,.5)';
@@ -2538,7 +3242,6 @@ const MF_VERSION="8fa447ab";
     ctx.strokeStyle = 'rgba(255,209,102,.85)'; ctx.lineWidth = 2;
     rr(ctx, px, py, panelW, panelH, 14); ctx.stroke();
 
-    /* 텍스트 */
     ctx.textAlign = 'center';
     ctx.font = '900 30px Pretendard, sans-serif';
     ctx.fillStyle = '#ffd166';
@@ -2554,13 +3257,12 @@ const MF_VERSION="8fa447ab";
 
   function drawFullbreak(ctx, m, fb) {
     const victim = fb.victim === 0 ? m.p1 : m.p2;
-    const t = fb.max - fb.t;            // 경과
+    const t = fb.max - fb.t;
     ctx.save();
     ctx.globalAlpha = Math.min(.88, t / 18);
     ctx.fillStyle = '#05030a'; ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
 
-    /* 4연타 */
     if (t < 78) {
       const n = Math.min(4, Math.floor(t / 9));
       for (let i = 0; i < n; i++) {
@@ -2592,7 +3294,6 @@ const MF_VERSION="8fa447ab";
       ctx.globalAlpha = 1;
     }
 
-    /* 전용 컷인 — 액자에 담아 보여 준다 */
     if (t > 96) {
       const cut = MF.art.get(victim.data.gallery.full);
       const a = Math.min(1, (t - 96) / 20);
@@ -2633,6 +3334,8 @@ const MF_VERSION="8fa447ab";
   MF.ui = {
     screen: 'title',
     selected: 'yuri',
+    opponent: 'sera',
+    side: 'p1',            // 카드 탭이 어느 쪽을 정하는가
     aiLevel: 3,
     rounds: 3,
     input: { x: 0, y: 0, light: false, heavy: false, special: false, super: false, guard: false, specialDir: 0 },
@@ -2845,7 +3548,6 @@ const MF_VERSION="8fa447ab";
       const wheel = document.getElementById('special-wheel');
       if (wheel) wheel.classList.remove('on');
       start = null;
-      setTimeout(() => { /* 소비는 시뮬 루프가 한다 */ }, 0);
     };
     sp.addEventListener('pointerup', spup);
     sp.addEventListener('pointercancel', spup);
@@ -2925,6 +3627,20 @@ const MF_VERSION="8fa447ab";
       MF.ui.rounds = +b.dataset.v;
       document.querySelectorAll('#seg-rounds button').forEach(x => x.classList.toggle('on', x === b));
     });
+    const segSide = document.getElementById('seg-side');
+    if (segSide) document.querySelectorAll('#seg-side button').forEach(b => b.onclick = () => {
+      MF.ui.side = b.dataset.v;
+      document.querySelectorAll('#seg-side button').forEach(x => x.classList.toggle('on', x === b));
+      MF.ui.buildCards();
+    });
+    const rnd = document.getElementById('sel-random');
+    if (rnd) rnd.onclick = () => {
+      const pool = MF.CHAR_ORDER.filter(id => id !== MF.ui.selected);
+      MF.ui.opponent = pool[Math.floor(Math.random() * pool.length)];
+      MF.ui.side = 'p1';
+      document.querySelectorAll('#seg-side button').forEach(x => x.classList.toggle('on', x.dataset.v === 'p1'));
+      MF.ui.buildCards();
+    };
 
     /* 설정 토글 */
     const s = MF.store.settings();
@@ -2933,7 +3649,7 @@ const MF_VERSION="8fa447ab";
       vibe.textContent = '진동: ' + (s.vibrate ? '켬' : '끔');
       shake.textContent = '화면 흔들림: ' + Math.round(s.shake * 100) + '%';
       lefty.textContent = '왼손잡이: ' + (s.lefty ? '켬' : '끔');
-      document.getElementById('settings-line').textContent = '난이도 ' + MF.ui.aiLevel + ' · 진동 ' + (s.vibrate ? '켬' : '끔') + ' · ' + MF.TUNING.NOTICE_ADULT;
+      document.getElementById('settings-line').textContent = '파이터 ' + MF.CHAR_ORDER.length + '명 · 난이도 ' + MF.ui.aiLevel + ' · 진동 ' + (s.vibrate ? '켬' : '끔');
       document.getElementById('app').classList.toggle('lefty', !!s.lefty);
     }
     s.vibrate = s.vibrate !== false; s.shake = s.shake === undefined ? 1 : s.shake;
@@ -2968,34 +3684,60 @@ const MF_VERSION="8fa447ab";
     }
   };
 
+  /* ---------- 캐릭터 선택 (10명 그리드) ---------- */
+  MF.ui.pickChar = function (id) {
+    if (MF.ui.side === 'p2') {
+      if (id === MF.ui.selected) {
+        MF.ui.toast('같은 캐릭터끼리는 겨룰 수 없습니다');
+        return;
+      }
+      MF.ui.opponent = id;
+    } else {
+      MF.ui.selected = id;
+      if (MF.ui.opponent === id) {
+        const pool = MF.CHAR_ORDER.filter(x => x !== id);
+        MF.ui.opponent = pool[0];
+      }
+    }
+    MF.ui.buildCards();
+  };
+
   MF.ui.buildCards = function () {
     const wrap = document.getElementById('char-cards');
     if (!wrap) return;
     wrap.innerHTML = '';
-    MF.CHAR_ORDER.forEach(id => {
+    MF.CHAR_ORDER.forEach((id, i) => {
       const c = MF.CHARS[id];
+      const isP1 = id === MF.ui.selected, isP2 = id === MF.ui.opponent;
       const d = document.createElement('button');
-      d.className = 'card' + (id === MF.ui.selected ? ' on' : '');
+      d.className = 'card' + (isP1 ? ' on' : '') + (isP2 ? ' vs' : '');
       d.dataset.id = id;
       d.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt="' + c.name + '">' +
         '<div class="shade"></div>' +
-        '<div class="pick">' + (id === MF.ui.selected ? 'PLAYER 1' : 'SELECT') + '</div>' +
-        '<div class="info"><div class="nm">' + c.name + ' <span style="font-size:10px;color:#ffb3cf">' + c.style + '</span></div>' +
-        '<div class="st">HP ' + c.stats.hp + ' · 부위 ' + c.stats.parts + ' · 급소 ' + MF.PART_LABEL[c.critEffect.part] + '</div></div>';
-      d.onclick = () => { MF.ui.selected = id; MF.ui.buildCards(); MF.ui.showSelectInfo(); };
+        '<div class="pick">' + (isP1 ? '1P' : (isP2 ? '2P' : (i + 1))) + '</div>' +
+        '<div class="info"><div class="nm">' + c.name + '</div>' +
+        '<div class="st">' + c.style + ' · ' + c.stats.diff + '</div></div>';
+      d.onclick = () => MF.ui.pickChar(id);
       wrap.appendChild(d);
     });
     MF.ui.showSelectInfo();
   };
 
   MF.ui.showSelectInfo = function () {
-    const c = MF.CHARS[MF.ui.selected];
+    const c = MF.CHARS[MF.ui.selected], o = MF.CHARS[MF.ui.opponent];
     const h = document.getElementById('sel-hint');
-    if (!h) return;
-    h.innerHTML = '<b style="color:#fff">' + c.name + '</b> · ' + c.style +
-      ' · 급소 <b style="color:#ffd166">' + MF.PART_LABEL[c.critEffect.part] + '</b>(' + c.critEffect.text + ')' +
-      ' · HP ' + c.stats.hp + ' / 부위 ' + c.stats.parts + '<br>' +
-      '<span style="color:#ffd166">' + MF.MOVE_LIST[c.id].map(m => m.k + ' ' + m.n).join(' · ') + '</span>';
+    if (h) {
+      h.innerHTML = '<b style="color:#a9d3ff">' + c.name + '</b> ' + c.style +
+        ' · 급소 <b style="color:#ffd166">' + MF.PART_LABEL[c.critEffect.part] + '</b>(' + c.critEffect.text + ')' +
+        ' <span style="color:#6f6787">|</span> 상대 <b style="color:#ff9cc0">' + o.name + '</b> ' + o.style +
+        '<br><span style="color:#ffd166">' + MF.MOVE_LIST[c.id].map(m => m.k + ' ' + m.n).join(' · ') + '</span>';
+    }
+    const vs = document.getElementById('sel-vs');
+    if (vs) {
+      vs.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt=""><b class="nm1">' + c.name + '</b>' +
+        '<span style="color:#ff9cc0;font-weight:900">VS</span>' +
+        '<b class="nm2">' + o.name + '</b><img src="' + MF.art.url(o.art.idle) + '" alt="">';
+    }
   };
 
   MF.ui.showSelect = function () {
@@ -3006,8 +3748,7 @@ const MF_VERSION="8fa447ab";
   /* ---------- 결과 ---------- */
   MF.ui.showResult = function (match, result) {
     const win = result.winner === 0;
-    const c = MF.CHARS[MF.ui.selected];
-    const opp = MF.CHARS[MF.ui.selected === 'yuri' ? 'sera' : 'yuri'];
+    const c = match.p1.data, opp = match.p2.data;
     const img = document.getElementById('res-img');
     img.src = MF.art.url(win ? c.art.aura : opp.art.aura);
     document.getElementById('res-kicker').textContent = result.reason === 'fullbreak' ? 'FULL BREAK' : (result.reason === 'time' ? 'TIME OVER' : 'K.O.');
@@ -3015,20 +3756,22 @@ const MF_VERSION="8fa447ab";
     t.textContent = result.winner === -1 ? 'DRAW' : (win ? 'WIN' : 'LOSE');
     t.style.background = win ? 'linear-gradient(180deg,#fff,#ffd166)' : 'linear-gradient(180deg,#fff,#ff8f9f)';
     t.style.webkitBackgroundClip = 'text'; t.style.backgroundClip = 'text'; t.style.color = 'transparent';
-    const line = win ? (result.perfect ? c.lines.perfect : (Math.random() < .5 ? c.lines.win1 : c.lines.win2))
+    const line = win ? (result.perfect ? c.lines.perfect : (c.lines.win1 || c.lines.win2))
       : (result.reason === 'fullbreak' ? c.lines.fullbreak : c.lines.lose);
     document.getElementById('res-sub').textContent = '“' + line + '”';
-    const g = MF.store.gallery(c.id);
-    const unlocked = MF.PART_ORDER.filter((k, i) => g.parts[i]).map(k => MF.PART_LABEL[k]);
-    let html = '<div>스코어 <b>' + result.wins[0] + ' : ' + result.wins[1] + '</b> · 최대 콤보 <b>' + match.stats.maxCombo + '히트</b> · 부위 파괴 <b>' + match.stats.partsBroken + '회</b></div>';
-    if (g.full) html += '<div style="color:#ffd166">🏆 <b>전신 격파</b> 도감 해금!</div>';
-    else if (unlocked.length) html += '<div>📖 도감 해금: <b>' + unlocked.join(' · ') + '</b> 파괴</div>';
-    html += '<div style="color:#9a92b2;font-size:11px">도감에서 파괴된 모습을 다시 볼 수 있습니다.</div>';
+    const glm = MF.store.gallery(c.id);
+    const unlocked = MF.PART_ORDER.filter((k, i) => glm.parts[i]).map(k => MF.PART_LABEL[k]);
+    let html = '<div>' + c.name + ' vs ' + opp.name + ' · 스코어 <b>' + result.wins[0] + ' : ' + result.wins[1] +
+      '</b> · 최대 콤보 <b>' + match.stats.maxCombo + '히트</b> · 부위 파괴 <b>' + match.stats.partsBroken + '회</b></div>';
+    if (glm.full) html += '<div style="color:#ffd166">🏆 <b>' + c.name + ' 전신 격파</b> 도감 해금!</div>';
+    else if (unlocked.length) html += '<div>📖 ' + c.name + ' 도감 해금: <b>' + unlocked.join(' · ') + '</b> 파괴</div>';
+    const cnt = MF.store.unlockedCount();
+    html += '<div style="color:#9a92b2;font-size:11px">도감 ' + cnt.n + '/' + cnt.total + '칸 · 도감에서 파괴된 모습을 다시 볼 수 있습니다.</div>';
     document.getElementById('res-unlock').innerHTML = html;
     MF.ui.show('result');
   };
 
-  /* ---------- 도감 ---------- */
+  /* ---------- 도감 (10명 × 6칸 = 60칸) ---------- */
   const GALLERY_TABS = [
     { key: 'normal', label: '정상' }, { key: 'accessory', label: '액세서리' },
     { key: 'top', label: '상의' }, { key: 'bottom', label: '하의' }, { key: 'shoes', label: '신발' },
@@ -3044,6 +3787,12 @@ const MF_VERSION="8fa447ab";
     MF.ui.show('gallery');
   };
 
+  MF.ui.galUnlocked = function (g, key) {
+    if (key === 'normal') return !!g.card;
+    if (key === 'full') return !!g.full;
+    return !!g.parts[MF.PART_ORDER.indexOf(key)];
+  };
+
   MF.ui.buildGallery = function () {
     const d = MF.store.load();
     const list = document.getElementById('gal-list');
@@ -3053,25 +3802,27 @@ const MF_VERSION="8fa447ab";
       const n = (g.card ? 1 : 0) + (g.win ? 1 : 0) + g.parts.filter(Boolean).length + (g.full ? 1 : 0);
       const b = document.createElement('button');
       b.className = 'gal-tab' + (id === MF.ui.galChar ? ' on' : '');
-      b.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt=""><div><div class="t">' + c.name + '</div><div class="p">' + n + '/6 해금 · 급소 ' + MF.PART_LABEL[c.critEffect.part] + '</div></div>';
-      b.onclick = () => { MF.ui.galChar = id; MF.ui.buildGallery(); };
+      b.style.width = '';
+      b.innerHTML = '<img src="' + MF.art.url(c.art.idle) + '" alt=""><div><div class="t">' + c.name + '</div><div class="p">' + n + '/6</div></div>';
+      b.onclick = () => { MF.ui.galChar = id; MF.ui.galTab = 'normal'; MF.ui.buildGallery(); };
       list.appendChild(b);
     });
     const c = MF.CHARS[MF.ui.galChar], g = d.gallery[MF.ui.galChar];
     const thumbs = document.getElementById('gal-thumbs');
     thumbs.innerHTML = '';
     GALLERY_TABS.forEach(t => {
-      const unlocked = t.key === 'normal' ? g.card : (t.key === 'full' ? g.full : g.parts[MF.PART_ORDER.indexOf(t.key)]);
+      const unlocked = MF.ui.galUnlocked(g, t.key);
       const b = document.createElement('button');
       b.className = 'thumb' + (unlocked ? '' : ' locked') + (MF.ui.galTab === t.key ? ' on' : '');
       const src = t.key === 'normal' ? c.art.idle : c.gallery[t.key];
-      b.innerHTML = '<img src="' + MF.art.url(src) + '" alt=""><div class="lbl">' + t.label + '</div>' + (unlocked ? '' : '<div class="lk">🔒</div>');
+      b.innerHTML = unlocked
+        ? '<img src="' + MF.art.url(src) + '" alt=""><div class="lbl">' + t.label + '</div>'
+        : '<div class="lk">🔒</div><div class="lbl">' + t.label + '</div>';
       b.onclick = () => { if (!unlocked) { MF.ui.toast('아직 해금되지 않았습니다 · 대전에서 그 부위를 파괴해 보세요'); return; } MF.ui.galTab = t.key; MF.ui.buildGallery(); };
       thumbs.appendChild(b);
     });
 
-    const tab = GALLERY_TABS.find(t => t.key === MF.ui.galTab);
-    const unlocked = MF.ui.galTab === 'normal' ? g.card : (MF.ui.galTab === 'full' ? g.full : g.parts[MF.PART_ORDER.indexOf(MF.ui.galTab)]);
+    const unlocked = MF.ui.galUnlocked(g, MF.ui.galTab);
     const img = document.getElementById('gal-img');
     const lock = document.getElementById('gal-lock');
     const src = MF.ui.galTab === 'normal' ? c.art.idle : c.gallery[MF.ui.galTab];
@@ -3100,8 +3851,7 @@ const MF_VERSION="8fa447ab";
     const c = MF.CHARS[MF.ui.galChar];
     const g = MF.store.gallery(c.id);
     const tab = MF.ui.galTab;
-    const unlocked = tab === 'normal' ? g.card : (tab === 'full' ? g.full : g.parts[MF.PART_ORDER.indexOf(tab)]);
-    if (!unlocked) { MF.ui.toast('아직 해금되지 않은 이미지입니다'); return; }
+    if (!MF.ui.galUnlocked(g, tab)) { MF.ui.toast('아직 해금되지 않은 이미지입니다'); return; }
     const key = tab === 'normal' ? c.art.idle : c.gallery[tab];
     const img = MF.art.get(key);
     if (!img) { MF.ui.toast('이미지를 불러오는 중입니다. 잠시 후 다시 눌러 주세요'); return; }
@@ -3203,14 +3953,18 @@ const MF_VERSION="8fa447ab";
     async startMatch(opts, silent) {
       opts = opts || {
         p1: MF.ui.selected,
-        p2: MF.ui.selected === 'yuri' ? 'sera' : 'yuri',
+        p2: MF.ui.opponent,
         aiLevel: MF.ui.aiLevel,
         rounds: MF.ui.rounds
       };
+      if (opts.p2 === opts.p1) opts.p2 = MF.CHAR_ORDER.filter(id => id !== opts.p1)[0];
       MF.game.lastOpts = opts;
       const a1 = MF.CHARS[opts.p1].art, a2 = MF.CHARS[opts.p2].art;
+      const g1 = MF.CHARS[opts.p1].gallery, g2 = MF.CHARS[opts.p2].gallery;
       const keys = Object.keys(a1).map(k => a1[k]).concat(Object.keys(a2).map(k => a2[k]));
-      ['stage/dojo', 'stage/palace'].forEach(k => keys.push(k));
+      Object.keys(g1).forEach(k => keys.push(g1[k]));
+      Object.keys(g2).forEach(k => keys.push(g2[k]));
+      keys.push('stage/' + MF.CHARS[opts.p1].stage);
       MF.render.reset();
       await MF.art.preload(keys);
 
@@ -3352,7 +4106,7 @@ const MF_VERSION="8fa447ab";
     MF.ui.show('title');
     MF.layout();
     await MF.art.preload(['stage/dojo', 'stage/palace']);
-    MF.art.preload(MF.allArtKeys());
+    MF.art.preload(MF.CHAR_ORDER.map(id => MF.CHARS[id].art.idle).concat(['stage/temple', 'stage/beach', 'stage/arena', 'stage/rooftop']));
     try {
       if (window.CustomBG && CustomBG.applyActive) {
         CustomBG.applyActive('fighter', function (url) {
