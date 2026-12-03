@@ -689,7 +689,8 @@
             row: hit, type: 'road',
             // 부번까지 맞으면 가장 높은 점수, 본번만 맞으면 조금 낮게
             score: (exactSub ? 120 : (fam.length === 1 ? 118 : 108)) - cand.dist * 8 + (zipHit(hit) ? 15 : 0),
-            label: `${cand.name} ${bunji(hit)}`
+            // 표시는 '읽힌 그대로' — 부번을 안 적었으면 본번만 보여 준다
+            label: `${cand.name} ${sub >= 0 ? main + '-' + sub : main}`
           };
         }
         // ② 아직 구간(시작~끝)으로 된 표면 그 구간 안에서 찾는다
