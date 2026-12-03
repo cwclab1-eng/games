@@ -127,19 +127,27 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 #screen-fight{background:transparent;}
 #controls{position:absolute; inset:0; display:none;}
 #controls.on{display:block;}
-#stick-zone{position:absolute; left:8px; bottom:8px; width:170px; height:172px; touch-action:none;}
-#stick-base{position:absolute; left:8px; bottom:10px; width:104px; height:104px; border-radius:50%;
+/* 스틱 — 왼쪽 화면 어디를 눌러도 그 자리에 떠오르는 플로팅 스틱 */
+#stick-zone{position:absolute; left:0; bottom:0; width:420px; height:340px; touch-action:none;}
+#stick-base{position:absolute; left:20px; top:216px; width:104px; height:104px; border-radius:50%;
   background:radial-gradient(circle at 50% 45%, rgba(255,255,255,.14), rgba(255,255,255,.04));
   border:2px solid rgba(255,255,255,.34);}
-#stick-knob{position:absolute; width:48px; height:48px; border-radius:50%; left:36px; top:36px;
-  background:radial-gradient(circle at 40% 35%, #fff, #b9c7e6 55%, #6b7fa6); box-shadow:0 3px 12px rgba(0,0,0,.55);
-  opacity:.9; transition:transform .04s linear;}
+#stick-base::after{content:''; position:absolute; inset:-2px; border-radius:50%; pointer-events:none;
+  background:conic-gradient(from 0deg, rgba(125,220,255,.75), rgba(125,220,255,.10) 52deg, transparent 96deg, transparent 360deg);
+  -webkit-mask:radial-gradient(circle, transparent 58%, #000 60%, #000 100%);
+          mask:radial-gradient(circle, transparent 58%, #000 60%, #000 100%);
+  opacity:0; transform:rotate(var(--stick-dir,0deg)); transition:transform .05s linear, opacity .12s;}
+#stick-knob{position:absolute; width:48px; height:48px; border-radius:50%; left:48px; top:244px;
+  background:radial-gradient(circle at 40% 35%, #fff, #b9c7e6 55%, #6b7fa6); box-shadow:0 3px 12px rgba(0,0,0,.55), 0 0 14px rgba(120,200,255,.25);
+  opacity:.8; transition:transform .04s linear;}
+#stick-zone.grab #stick-base{border-color:rgba(125,220,255,.75); box-shadow:0 0 18px rgba(90,190,255,.35);}
+#stick-zone.grab #stick-base::after{opacity:.95;}
 #app.lefty #stick-zone{left:auto; right:8px;}
 #app.lefty #pad{right:auto; left:14px;}
 #app.lefty #guard-btn{right:auto; left:196px;}
 #guard-btn{position:absolute; right:196px; bottom:46px; width:54px; height:54px; border-radius:50%;
   border:2px solid rgba(155,215,255,.7); background:rgba(30,70,120,.4); font-size:11px; font-weight:900; color:#cfe9ff;
-  display:flex; align-items:center; justify-content:center;}
+  display:flex; align-items:center; justify-content:center; touch-action:none;}
 #guard-btn.on{background:rgba(80,170,255,.55);}
 
 /* 4버튼 패드 — 윗줄 상단·손 / 아랫줄 하단·발 (위=상단, 아래=하단) */
@@ -149,7 +157,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 #btn-hand{grid-column:2; grid-row:1;}
 #btn-low{grid-column:1; grid-row:2;}
 #btn-foot{grid-column:2; grid-row:2;}
-.act{position:relative; border-radius:50%; display:flex; align-items:center; justify-content:center;
+.act{position:relative; border-radius:50%; display:flex; align-items:center; justify-content:center; touch-action:none;
   font-weight:900; font-size:17px; border:2px solid rgba(255,255,255,.4); background:rgba(20,12,32,.5);
   text-shadow:0 2px 4px rgba(0,0,0,.6); transition:transform .05s, filter .05s; line-height:1;}
 .act.on{transform:scale(.93); filter:brightness(1.4);}
@@ -865,7 +873,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="8f4330cc";
+const MF_VERSION="a60be1a7";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -1566,11 +1574,13 @@ const MF_VERSION="8f4330cc";
     /* 필드 화면 좌표 — 대전과 같은 dp 공간을 쓰되 캐릭터를 작게 그린다 */
     CHAR_H: 152,          // 필드 캐릭터 높이(dp)
     MOB_H: 134,
-    DEPTH_PX: 56,         // 깊이 1.0 이 화면에서 올라가는 높이
+    DEPTH_PX: 64,         // 깊이 1.0 이 화면에서 올라가는 높이
     DEPTH_MAX: 1,
     HIT_DEPTH: 0.24,      // |내 깊이 - 적 깊이| 가 이보다 작아야 타격이 맞는다
     VIEW_W: 1080,
     GROUND_Y: 332,        // 가까운 쪽(깊이 0) 발밑 화면 y
+    STEP_LEN: 78,         // 한 걸음(발 하나) 보폭 px — 걷기 위상을 이동 거리에 맞춘다
+    TURN_FRAMES: 8,       // 좌↔우 방향 전환에 몸을 돌리는 프레임(≈0.13초)
     MOVE_BOX_SCALE: 0.66, // 기술 판정 박스(300u 기준) → 필드 캐릭터 기준
     START_METER: 40,
     START_HP: 520,
@@ -3527,6 +3537,37 @@ const MF_VERSION="8f4330cc";
     return list[WALK_CYCLE[step] % list.length];
   };
 
+  /* ---- 좌↔우 방향 전환 보간 (필드·대전 공통) ----
+     scaleX(facing) 로 순간히 뒤집으면 종이를 뒤집은 것처럼 보인다. 방향이 바뀌면
+     6~8프레임(≈0.1~0.13초) 동안 +1 → -1 로 지나가며 폭이 접혔다 펴지게 한다.
+     폭을 직선으로 줄이면 처음에 확 접혀 버리므로, 몸이 도는 각도(0→π)를 일정 속도로
+     돌린 것처럼 cos(πk) 로 계산한다 — 서서히 돌기 시작해 가운데서 가장 빠르고,
+     다시 서서히 멈춘다(실제 턴 동작과 같은 가속도). */
+  const TURN_STATE = new WeakMap();
+  MF.TURN_FRAMES = 8;
+  MF.turn = function (actor, target, frames) {
+    frames = frames || MF.TURN_FRAMES;
+    let s = TURN_STATE.get(actor);
+    if (!s) {
+      s = { v: target, dest: target, from: target, t: frames, dur: frames, started: 0 };
+      TURN_STATE.set(actor, s);
+      return s;
+    }
+    if (s.dest !== target) {
+      s.from = s.v; s.dest = target; s.t = 0; s.dur = frames; s.started = 1;
+    } else s.started = 0;
+    if (s.t < s.dur) {
+      s.t++;
+      const k = s.t / s.dur;
+      /* v = cos(πk) — +1 에서 0 을 거쳐 -1 로, 폭은 |cos| 이라 자연스러운 감속 */
+      const c = Math.cos(Math.PI * k);
+      s.v = s.dest > s.from ? -c : c;
+      if (s.t >= s.dur) s.v = s.dest;
+    }
+    return s;
+  };
+  MF.turnPeek = function (actor) { return TURN_STATE.get(actor) || null; };
+
   function poseKey(f) {
     const a = f.data.art;
     if (f.state === 'KO') return a.hurt;
@@ -3548,7 +3589,7 @@ const MF_VERSION="8f4330cc";
     /* 전진·후진은 실제 걷기 프레임으로 — 다리가 교차하며 걷는다 */
     if ((f.state === 'WALK_F' || f.state === 'WALK_B') && !f.move) {
       const a = f.data.art;
-      const wk = MF.pickWalk([a.walk1, a.walk2, a.walk3], m.frame * 0.26);
+      const wk = MF.pickWalk([a.walk1, a.walk2, a.walk3], m.frame * 0.20);
       if (wk) key = wk;
     }
     const img = MF.art.get(key);
@@ -3564,10 +3605,17 @@ const MF_VERSION="8f4330cc";
     sx += mo.offX;
     sy += mo.offY;
 
+    /* 방향 전환 — 공격·피격 중이 아니면 몸을 돌리는 보간을 쓴다 */
+    const turn = MF.turn(f, f.facing, 7);
+    const bk = Math.max(0, Math.min(1, Math.abs(turn.v)));
+    const turnK = (f.move || f.hitstun > 0 || f.state === 'LAUNCHED' || f.state === 'DOWN' || f.state === 'KO') ? 1 : bk;
+    const faceSign = (f.move || f.hitstun > 0) ? f.facing : (turn.v < 0 ? -1 : 1);
+
     ctx.save();
     ctx.translate(sx, sy);
-    ctx.scale(f.facing, 1);
-    ctx.rotate(mo.rot * f.facing);
+    ctx.scale(faceSign, 1);
+    if (turnK < 1) { ctx.translate(0, -h * 0.012 * (1 - turnK)); ctx.scale(0.32 + 0.68 * turnK, 1 + 0.05 * (1 - turnK)); }
+    ctx.rotate(mo.rot * faceSign);
 
     /* 자세가 바뀔 때 이전 자세를 짧게 겹쳐 그려 딱딱 끊기지 않게 한다 */
     const fade = R.poseFade[f.side] || (R.poseFade[f.side] = { key: null, prev: null, t: 0 });
@@ -4490,9 +4538,10 @@ const MF_VERSION="8f4330cc";
     side: 'p1',            // 카드 탭이 어느 쪽을 정하는가
     aiLevel: 3,
     rounds: 3,
-    input: { x: 0, y: 0, hand: false, foot: false, high: false, low: false, guard: false },
+    input: { x: 0, y: 0, mag: 1, hand: false, foot: false, high: false, low: false, guard: false },
     keys: {},
-    touch: { stickId: null, baseX: 0, baseY: 0, dx: 0, dy: 0, guardIds: new Set(), btns: {} },
+    stick: { dx: 0, dy: 0, mag: 0, angle: 0 },
+    touch: { stickId: null, baseX: 0, baseY: 0, dx: 0, dy: 0, captured: null, guardIds: new Set(), btns: {} },
     rotateMode: 'fit',     // fit | rot90
     inited: false
   };
@@ -4556,25 +4605,56 @@ const MF_VERSION="8f4330cc";
 
   MF.ui.resetInput = function () {
     const i = MF.ui.input;
-    i.x = 0; i.y = 0; i.hand = i.foot = i.high = i.low = false; i.guard = false;
-    MF.ui.touch.stickId = null; MF.ui.touch.guardIds.clear();
-    const knob = document.getElementById('stick-knob');
-    if (knob) knob.style.transform = '';
+    i.x = 0; i.y = 0; i.mag = 1; i.hand = i.foot = i.high = i.low = false; i.guard = false;
+    MF.ui.touch.stickId = null; MF.ui.touch.captured = null; MF.ui.touch.guardIds.clear();
+    if (MF.ui.stickHome) MF.ui.stickHome();
     document.querySelectorAll('.act.on').forEach(b => b.classList.remove('on'));
     const gb = document.getElementById('guard-btn'); if (gb) gb.classList.remove('on');
   };
 
-  /* ---------- 터치 ---------- */
+  /* ---------- 터치 ----------
+     왼쪽 화면 어디를 눌러도 그 자리에 스틱이 떠오르는 플로팅 스틱.
+     · pointerId 로 손가락 하나만 추적해, 오른손 공격 버튼을 동시에 눌러도 스틱이 풀리지 않는다.
+     · setPointerCapture 로 화면 밖으로 끌어도 잡은 손가락이 놓일 때까지 유지한다.
+     · 8방향 섹터 판정 — 손가락이 22.5° 만 넘어서면 곧바로 방향이 바뀐다(데드존 안에서만 중립). */
+  const STICK = { MAXR: 46, DEAD: 11, IDLE: { baseL: 20, baseT: 216, knobL: 48, knobT: 244 } };
+  MF.STICK = STICK;
+
+  function stickHome() {
+    const knob = document.getElementById('stick-knob');
+    const base = document.getElementById('stick-base');
+    const zone = document.getElementById('stick-zone');
+    const T = MF.ui.touch;
+    T.dx = 0; T.dy = 0;
+    MF.ui.stick.dx = 0; MF.ui.stick.dy = 0; MF.ui.stick.mag = 0; MF.ui.stick.angle = 0;
+    if (knob) { knob.style.transform = ''; knob.style.left = STICK.IDLE.knobL + 'px'; knob.style.top = STICK.IDLE.knobT + 'px'; }
+    if (base) {
+      base.style.left = STICK.IDLE.baseL + 'px'; base.style.top = STICK.IDLE.baseT + 'px'; base.style.bottom = 'auto';
+      base.style.setProperty('--stick-dir', '0deg');
+    }
+    if (zone) zone.classList.remove('grab');
+  }
+  MF.ui.stickHome = stickHome;
+
   function bindStick() {
     const zone = document.getElementById('stick-zone');
     const knob = document.getElementById('stick-knob');
     const base = document.getElementById('stick-base');
+    if (!zone || !knob || !base) return;
     const T = MF.ui.touch;
-    const MAXR = 38, DEAD = 10;
+    const MAXR = STICK.MAXR, DEAD = STICK.DEAD;
 
     function local(e) {
       const rect = zone.getBoundingClientRect();
       return { x: (e.clientX - rect.left), y: (e.clientY - rect.top) };
+    }
+    function placeBase(x, y) {
+      base.style.left = (x - 52) + 'px';
+      base.style.top = (y - 52) + 'px';
+      base.style.bottom = 'auto';
+      knob.style.left = (x - 24) + 'px';
+      knob.style.top = (y - 24) + 'px';
+      knob.style.transform = '';
     }
     function update(e) {
       const p = local(e);
@@ -4583,41 +4663,55 @@ const MF_VERSION="8f4330cc";
       if (len > MAXR) { dx = dx / len * MAXR; dy = dy / len * MAXR; }
       T.dx = dx; T.dy = dy;
       knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+
+      const st = MF.ui.stick;
+      st.dx = dx; st.dy = dy;
       const i = MF.ui.input;
-      if (len < DEAD) { i.x = 0; i.y = 0; }
-      else {
-        const ax = Math.abs(dx), ay = Math.abs(dy);
-        i.x = ax > 8 ? (dx > 0 ? 1 : -1) : 0;
-        i.y = ay > 10 ? (dy < 0 ? 1 : -1) : 0;   // 위로 = 점프
+      if (len < DEAD) {
+        i.x = 0; i.y = 0; st.mag = 0;
+      } else {
+        /* 8방향 섹터 — 각도만 보고 정한다(축별 임계값 때문에 대각선에 붙는 일이 없다) */
+        const ang = Math.atan2(dy, dx);
+        const s = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+        i.x = (s === 0 || s === 1 || s === 7) ? 1 : ((s === 3 || s === 4 || s === 5) ? -1 : 0);
+        i.y = (s === 5 || s === 6 || s === 7) ? 1 : ((s === 1 || s === 2 || s === 3) ? -1 : 0);
+        st.mag = Math.min(1, (len - DEAD) / (MAXR - DEAD));
+        st.angle = ang;
+        /* 스틱 베이스에도 지금 꺾은 방향을 빛 호로 보여 준다 */
+        base.style.setProperty('--stick-dir', (ang * 180 / Math.PI + 90).toFixed(1) + 'deg');
       }
     }
+
     zone.addEventListener('pointerdown', e => {
-      if (T.stickId !== null) return;
+      if (T.stickId !== null) return;              // 이미 잡은 손가락이 있으면 무시(멀티터치)
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
       T.stickId = e.pointerId;
       const p = local(e);
       T.baseX = p.x; T.baseY = p.y;
-      base.style.left = (p.x - 52) + 'px';
-      base.style.bottom = 'auto';
-      base.style.top = (p.y - 52) + 'px';
-      knob.style.left = (p.x - 24) + 'px';
-      knob.style.top = (p.y - 24) + 'px';
-      knob.style.transform = '';
-      zone.setPointerCapture(e.pointerId);
+      placeBase(p.x, p.y);
+      zone.classList.add('grab');
+      try { zone.setPointerCapture(e.pointerId); T.captured = e.pointerId; } catch (err) { T.captured = null; }
       update(e);
     });
-    zone.addEventListener('pointermove', e => { if (e.pointerId === T.stickId) { e.preventDefault(); update(e); } });
-    const end = e => {
+    zone.addEventListener('pointermove', e => {
       if (e.pointerId !== T.stickId) return;
-      T.stickId = null; T.dx = 0; T.dy = 0;
+      if (e.cancelable) e.preventDefault();
+      update(e);
+    });
+    const end = e => {
+      if (e && e.pointerId !== T.stickId) return;
+      const id = T.stickId;
+      T.stickId = null; T.captured = null;
+      if (id !== null) { try { if (zone.hasPointerCapture(id)) zone.releasePointerCapture(id); } catch (err) { } }
       const i = MF.ui.input; i.x = 0; i.y = 0;
-      knob.style.transform = '';
-      knob.style.left = '36px'; knob.style.top = '36px';
-      base.style.left = '8px'; base.style.top = 'auto'; base.style.bottom = '10px';
+      stickHome();
     };
     zone.addEventListener('pointerup', end);
     zone.addEventListener('pointercancel', end);
-    zone.addEventListener('pointerleave', e => { if (e.pointerId === T.stickId) end(e); });
+    /* 캡처가 끊겼을 때만 놓는다 — 손가락이 존 밖으로 나가도 계속 잡고 있는다 */
+    zone.addEventListener('lostpointercapture', e => { if (e.pointerId === T.stickId) end(e); });
+    zone.addEventListener('contextmenu', e => e.preventDefault());
   }
 
   function bindButtons() {
@@ -4629,7 +4723,7 @@ const MF_VERSION="8f4330cc";
       if (!el) return;
       el.addEventListener('pointerdown', e => {
         e.preventDefault();
-        el.setPointerCapture(e.pointerId);
+        try { el.setPointerCapture(e.pointerId); } catch (err) { }
         el.classList.add('on');
         MF.ui.input[key] = true;
         held[key] = e.pointerId;
@@ -4640,9 +4734,11 @@ const MF_VERSION="8f4330cc";
         el.classList.remove('on');
         /* 입력은 다음 시뮬 프레임이 소비할 때까지 남겨 둔다(짧은 탭 유실 방지) */
       };
+      /* 손가락이 버튼 밖으로 미끄러져도 계속 눌린 것으로 본다(캡처). 놓일 때만 해제 */
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
-      el.addEventListener('pointerleave', up);
+      el.addEventListener('lostpointercapture', up);
+      el.addEventListener('contextmenu', e => e.preventDefault());
     }
 
     /* 손 · 발 · 상단 · 하단 4버튼 */
@@ -4654,7 +4750,7 @@ const MF_VERSION="8f4330cc";
     /* 가드 */
     if (guard) {
       guard.addEventListener('pointerdown', e => {
-        e.preventDefault(); guard.setPointerCapture(e.pointerId);
+        e.preventDefault(); try { guard.setPointerCapture(e.pointerId); } catch (err) { }
         T.guardIds.add(e.pointerId); guard.classList.add('on');
         MF.ui.input.guard = true;
       });
@@ -4665,7 +4761,8 @@ const MF_VERSION="8f4330cc";
       };
       guard.addEventListener('pointerup', gup);
       guard.addEventListener('pointercancel', gup);
-      guard.addEventListener('pointerleave', gup);
+      guard.addEventListener('lostpointercapture', gup);
+      guard.addEventListener('contextmenu', e => e.preventDefault());
     }
 
     /* 키보드(개발·데스크톱 테스트): Z 손 · X 발 · C 상단 · V 하단 · Shift 가드 */
@@ -4699,6 +4796,7 @@ const MF_VERSION="8f4330cc";
       const i = MF.ui.input;
       i.x = (k.right ? 1 : 0) - (k.left ? 1 : 0);
       i.y = (k.up ? 1 : 0) - (k.down ? 1 : 0);
+      i.mag = 1;
     }
   }
 
@@ -5140,7 +5238,7 @@ const MF_VERSION="8f4330cc";
       const maxHp = F.START_HP + c.hp * 0.04 + MF.enh.armorHp(enh.armor);
       const p = {
         charId, data: c, side: 0, x: 220, d: 0.55, y: 0, vx: 0, vd: 0, facing: 1,
-        state: 'IDLE', stateFrame: 0, anim: 0, walkPhase: 0,
+        state: 'IDLE', stateFrame: 0, anim: 0, walkPhase: Math.PI * 0.5, stepDist: 0, moveAmt: 0,
         hp: maxHp, maxHp, meter: F.START_METER, move: null,
         hitstun: 0, blockstun: 0, stagger: 0, down: 0, wakeup: 0, guardCrush: 0,
         throwLock: 0, invuln: 0, parry: 0, crouch: false, airborne: false,
@@ -5311,7 +5409,6 @@ const MF_VERSION="8f4330cc";
     if (p.blockstun > 0) { p.blockstun--; p.state = p.blockstun ? 'GUARD' : 'IDLE'; return; }
 
     const foe = nearestMob(fs);
-    if (!p.move && foe) p.facing = foe.x >= p.x ? 1 : -1;
 
     /* --- 버튼 → 커맨드/기본기 --- */
     const fresh = [];
@@ -5374,24 +5471,41 @@ const MF_VERSION="8f4330cc";
       else if (MF.canAct(p)) { p.pressQ = null; MF.startMove(fs, p, PLAYER_MOVES[q.token] || 'stLP'); return; }
     }
 
-    /* --- 이동: 좌우 + 깊이 --- */
+    /* --- 이동: 좌우 + 깊이 ---
+       · 깊이(위아래) 속도는 좌우와 같은 화면 속도가 되도록 DEPTH_PX 로 환산한다.
+       · 걷기 위상은 '실제로 움직인 거리'로 돌린다 — 발이 땅에서 미끄러지지 않는다.
+       · 방향 전환은 입력 즉시 facing 이 바뀌고, 화면의 몸 돌림은 렌더가 보간한다. */
     p.guarding = inp.guard && !p.move;
-    if (p.guarding) { p.state = 'GUARD'; p.vx *= 0.5; p.vd *= 0.5; }
-    else {
-      const spd = (p.data.walkF || 3.4) * 1.18;
-      const dspd = 0.36;
-      p.vx = inp.x * spd * (inp.x === p.facing ? 1 : 0.82);
+    const px0 = p.x, pd0 = p.d;
+    if (p.guarding) {
+      p.state = 'GUARD'; p.vx *= 0.5; p.vd *= 0.5;
+    } else {
+      const mag = inp.mag === undefined ? 1 : MF.math.clamp(inp.mag, 0.35, 1);
+      const spd = (p.data.walkF || 3.4) * 1.18 * (0.62 + 0.38 * mag);
+      const dspd = 0.052 * (0.7 + 0.3 * mag);          // dp/프레임 — 0.052*64px ≈ 3.3px(좌우와 비슷)
+      const turning = inp.x && inp.x !== p.facing;
+      p.vx = inp.x * spd * (turning ? 0.86 : 1);
       p.vd = -inp.y * dspd;
-      if (inp.x || inp.y) {
-        p.state = 'WALK';
-        p.walkPhase += 0.26 * (0.6 + Math.min(1.2, Math.abs(inp.x) + Math.abs(inp.y) * 0.8));
-      } else {
-        p.state = 'IDLE';
-      }
-      if (inp.x && !p.move) p.facing = inp.x;
+      p.state = (inp.x || inp.y) ? 'WALK' : 'IDLE';
     }
     p.x += p.vx;
     p.d = MF.math.clamp(p.d + p.vd, 0.08, 0.94);
+    /* 방향 — 입력이 있으면 입력 쪽, 서 있을 때만 가까운 적 쪽을 본다 */
+    if (inp.x && !p.move) p.facing = inp.x;
+    else if (!p.move && foe) p.facing = foe.x >= p.x ? 1 : -1;
+
+    /* 이동 거리 → 걷기 위상·속도 느낌 */
+    const moved = Math.hypot(p.x - px0, (p.d - pd0) * F.DEPTH_PX);
+    p.stepDist += moved;
+    const kSpd = MF.math.clamp(moved / 4.2, 0, 1);
+    p.moveAmt += (kSpd - p.moveAmt) * 0.28;
+    if (p.state === 'WALK') {
+      p.walkPhase += (moved / (F.STEP_LEN || 92)) * Math.PI;
+      if (p.walkPhase >= Math.PI * 2) p.walkPhase -= Math.PI * 2;
+    } else {
+      /* 서면 양발을 모은 자세(walk2)로 부드럽게 되돌린다 */
+      p.walkPhase += (Math.PI * 0.5 - p.walkPhase) * 0.18;
+    }
     p.vx *= 0.84; p.vd *= 0.8;
     if (Math.abs(p.vx) < 0.04) p.vx = 0;
     if (Math.abs(p.vd) < 0.004) p.vd = 0;
@@ -5728,6 +5842,7 @@ const MF_VERSION="8f4330cc";
       frame: fs.frame, phase: fs.phase, chapter: fs.chapterId,
       x: Math.round(p.x), d: +p.d.toFixed(2), hp: Math.round(p.hp), maxHp: p.maxHp,
       meter: Math.round(p.meter), combo: p.combo, state: p.state,
+      facing: p.facing, walkPhase: +p.walkPhase.toFixed(3), moveAmt: +p.moveAmt.toFixed(3),
       alive: fs.mobs.filter(m => !m.dead).length, kills: fs.stats.kills,
       drops: fs.drops.filter(g => !g.got).length, picked: merge({}, fs.picked),
       gate: fs.gates[zoneOf(fs.player.x, fs)], zone: zoneOf(fs.player.x, fs), cleared: fs.zoneCleared.slice(),
@@ -5755,7 +5870,8 @@ const MF_VERSION="8f4330cc";
   const F = MF.FIELD;
   const W = 844, H = 390;
 
-  const R = { frame: 0, dust: [], sparks: [], texts: [], flash: 0, lastEvent: 0 };
+  const R = { frame: 0, dust: [], sparks: [], texts: [], flash: 0, lastEvent: 0,
+    ring: { angle: 0, glow: 0 } };
 
   function cam(fs) { return fs.camera.cx; }
 
@@ -5818,82 +5934,174 @@ const MF_VERSION="8f4330cc";
     ctx.restore();
   }
 
-  /* ---------- 걷기 애니메이션 ----------
-     실제 걷기 프레임(walk1~3)이 있으면 그 프레임을 통째로 그린다 — 다리가 교차하며
-     걷고 상체가 앞으로 기운 모습이 아트에 담겨 있다. 프레임이 없을 때만 예전처럼
-     상체·하체를 나눠 밀어 다리 교차를 흉내 낸다. */
+  function rgba(hex, a) {
+    const h = (hex || '#7ddcff').replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+
+  /* ---------- 발밑 방향 링 ----------
+     첨부한 GIF 처럼 캐릭터 발밑 지면에, 지금 향해 가는 방향을 감싸는 빛 호를 그린다.
+     지면은 원근이 있어 가로로 긴 타원이고, 각도는 '화면 오른쪽=0, 화면 아래=+90°' 다. */
+  function angLerp(a, b, k) {
+    let d = (b - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return a + d * k;
+  }
+  MF.fx.dirRing = function (ctx, x, y, h, angle, o) {
+    o = o || {};
+    const pulse = o.pulse || 0;
+    const rx = h * (0.46 + pulse * 0.012), ry = rx * 0.29;
+    const glow = (o.glow === undefined ? 1 : o.glow) * (0.92 + pulse * 0.08);
+    const col = o.color || '#9fe6ff';
+    const P = (ang, r) => [Math.cos(ang) * rx * r, Math.sin(ang) * ry * r];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalCompositeOperation = 'lighter';
+    /* 발밑 바닥 글로우 */
+    const g = ctx.createRadialGradient(0, 0, 1, 0, 0, rx * 1.12);
+    g.addColorStop(0, 'rgba(110,200,255,' + (0.13 * glow).toFixed(3) + ')');
+    g.addColorStop(0.55, 'rgba(80,160,255,' + (0.05 * glow).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(60,120,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(0, 0, rx * 1.12, ry * 1.55, 0, 0, Math.PI * 2); ctx.fill();
+    /* 바닥 전체를 도는 옅은 링 */
+    ctx.lineWidth = 1.7;
+    ctx.strokeStyle = rgba('#6ec8ff', 0.22 * glow);
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    /* 진행 방향을 감싸는 빛 호 — 4겹으로 겹쳐 그려 네온처럼 */
+    const span = 1.02;
+    for (let i = 0; i < 4; i++) {
+      ctx.lineWidth = 11 - i * 2.6;
+      ctx.strokeStyle = rgba(i === 3 ? col : (i === 2 ? '#9fe6ff' : '#5cc0ff'), (0.10 + i * 0.16) * glow);
+      ctx.beginPath(); ctx.ellipse(0, 0, rx * (1 - i * 0.045), ry * (1 - i * 0.045), 0, angle - span, angle + span); ctx.stroke();
+    }
+    /* 호 끝의 화살촉 — 지금 가는 쪽을 확실히 가리킨다 */
+    const t1 = P(angle, 1.16), b1 = P(angle - 0.19, 0.97), b2 = P(angle + 0.19, 0.97);
+    ctx.fillStyle = rgba('#c8f2ff', 0.62 * glow);
+    ctx.beginPath(); ctx.moveTo(t1[0], t1[1]); ctx.lineTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]); ctx.closePath(); ctx.fill();
+    /* 좌우 짧은 눈금 */
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = rgba('#8fe0ff', 0.42 * glow);
+    [-1.35, 1.35].forEach(k => {
+      const a1 = P(angle + k, 0.99), a2 = P(angle + k, 1.09);
+      ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.stroke();
+    });
+    ctx.restore();
+  };
+
+  /* ---------- 걸음 프레임 크로스페이드 ----------
+     프레임이 바뀔 때 이전 프레임을 4~5프레임 동안 옅게 겹쳐 그려 다리 움직임이
+     뚝뚝 끊기지 않게 한다. */
+  const WALKFADE = new Map();
+  function walkGhost(id, key) {
+    if (!id) return null;
+    let s = WALKFADE.get(id);
+    if (!s) { s = { key: key, prev: null, t: 0 }; WALKFADE.set(id, s); return null; }
+    if (s.key !== key) { s.prev = s.key; s.key = key; s.t = 5; }
+    if (s.t > 0) { s.t--; return { img: s.prev, a: 0.26 * (s.t / 5) }; }
+    return null;
+  }
+  MF.fieldRenderWalkReset = function () { WALKFADE.clear(); };
+
   function pickWalk(frames, phase) {
     return MF.pickWalk ? MF.pickWalk(frames, phase) : null;
   }
 
+  /* ---------- 액터 그리기 ----------
+     · 걷기: 실제 걷기 프레임(walk1~3)을 이동 거리에 맞춘 위상으로 돌리고, 프레임 사이는 크로스페이드
+     · 대기: 호흡(가슴·어깨) + 무게 중심 흔들림 + 머리결 기울기로 살아 있는 느낌
+     · 방향 전환: 폭을 접었다 펴며 몸을 돌린다(턴 보간) + 회전 중에는 양발 모은 프레임 */
   function drawActor(ctx, img, x, groundY, h, facing, o) {
     o = o || {};
-    const frameImg = o.walking ? pickWalk(o.frames, o.phase || 0) : null;
-    const useImg = frameImg || img;
+    const walking = !!o.walking;
+    const phase = o.phase || 0;
+    const speedK = o.speedK === undefined ? 1 : o.speedK;
+    const seed = o.seed || 0;
+    const t = (o.t === undefined ? R.frame : o.t);
+    const frameImg = walking ? pickWalk(o.frames, phase) : null;
+
+    /* 턴 보간 상태 — 진행률 k(0=완전히 돌아간 순간) */
+    const turn = o.turn || null;
+    const turnV = turn ? turn.v : facing;
+    const turnK = turn ? Math.min(1, Math.abs(turnV)) : 1;
+    const faceSign = turnV < 0 ? -1 : 1;
+
+    /* 도는 중에는 양발을 모은 중간 프레임을 쓴다 — 실제 턴 동작처럼 */
+    let useImg = frameImg || img;
+    if (turnK < 0.62 && o.frames && o.frames.length > 1) {
+      const mid = o.frames[1] || useImg;
+      if (mid) useImg = mid;
+    }
     if (!useImg) return;
     const w = h * (useImg.width / useImg.height);
-    const phase = o.phase || 0;
-    const walking = !!o.walking;
-    const speedK = o.speedK === undefined ? 1 : o.speedK;
 
-    const bob = walking ? Math.abs(Math.sin(phase)) * h * (frameImg ? 0.012 : 0.022) * speedK
-      : Math.sin(phase * 0.30) * h * 0.004;
-    const lean = walking ? Math.sin(phase * 2) * 0.012 : 0;
-    const hip = 0.60;                   // 허리 높이 비율(위에서부터)
-    const sway = walking ? Math.sin(phase) * w * 0.035 * speedK : 0;
+    /* 호흡·걸음 바운스 */
+    const breathe = Math.sin(t * 0.045 + seed);
+    const breathe2 = Math.sin(t * 0.021 + seed * 1.7);
+    let bob, sway, rot = o.rot || 0, sy = 1, sx = 1;
+    if (walking) {
+      bob = Math.abs(Math.sin(phase)) * h * 0.016 * speedK;
+      sway = Math.sin(phase) * h * 0.014 * speedK;          // 골반이 지지발 위로 실린다
+      sy = 1 + Math.sin(phase * 2) * 0.006;
+      sx = 1 - Math.sin(phase * 2) * 0.004;
+      rot += 0.018 * speedK;                                 // 앞으로 살짝
+    } else {
+      bob = breathe * h * 0.0034;
+      sy = 1 + breathe * 0.011;                              // 가슴이 오르내린다
+      sx = 1 - breathe * 0.006;
+      sway = breathe2 * h * 0.005;
+      rot += breathe2 * 0.005;
+    }
+    if (turnK < 1) {
+      const k = 1 - turnK;
+      bob += k * h * 0.016;                                  // 도는 동안 살짝 뜬다
+      sx *= 0.42 + 0.58 * turnK;                             // 폭이 접혔다 펴진다
+      sy *= 1 + 0.07 * k;
+      rot += 0.16 * k * (faceSign > 0 ? 1 : -1);
+    }
 
     ctx.save();
     ctx.translate(x, groundY - bob - (o.lift || 0));
-    ctx.scale(facing, 1);
-    if (o.squash) { ctx.scale(2 - o.squash, o.squash); }
-    if (o.rot) ctx.rotate(o.rot * facing);
+    ctx.scale(faceSign, 1);
+    ctx.scale(sx, sy);
+    if (rot) ctx.rotate(rot * faceSign);
 
-    /* 걷기 프레임 — 통째로, 발밑을 축으로 살짝 기울여 그린다 */
+    /* 이전 걷기 프레임을 옅게 겹쳐 부드럽게 */
+    const ghost = walking && frameImg ? walkGhost(o.id, frameImg) : null;
+    if (ghost && ghost.img) {
+      const gw = h * (ghost.img.width / ghost.img.height);
+      ctx.save(); ctx.globalAlpha = ghost.a; ctx.drawImage(ghost.img, -gw / 2, -h, gw, h); ctx.restore();
+    }
+
     if (frameImg) {
-      ctx.save();
-      ctx.translate(0, 0);
-      ctx.rotate(-0.012 * speedK);
       ctx.drawImage(frameImg, -w / 2, -h, w, h);
       ctx.restore();
-      ctx.restore();
-      if (walking && Math.abs(Math.sin(phase)) < 0.12) {
-        R.dust.push({ x: x, y: groundY, life: 14, vx: -facing * (0.5 + Math.random() * 0.4), r: 1.6 + Math.random() * 2.4 });
+      /* 발이 땅에 닿는 순간(위상 0, π)에 먼지 */
+      if (walking && Math.abs(Math.sin(phase)) < 0.10) {
+        R.dust.push({ x: x, y: groundY, life: 15, vx: -faceSign * (0.5 + Math.random() * 0.4), r: 1.6 + Math.random() * 2.4 });
       }
       return;
     }
 
-    const topH = h * hip, botH = h * (1 - hip);
-    const top0 = -h;
-    /* 상체 — 머리부터 허리까지 (발밑 기준으로 위로 그린다) */
+    /* 걷기 프레임이 없을 때만 — 상·하체를 나눠 다리 교차를 흉내 낸다 */
+    const hip = 0.60, topH = h * hip, botH = h * (1 - hip), top0 = -h;
+    const lean = walking ? Math.sin(phase * 2) * 0.012 : 0;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(-w, top0 - 2, w * 2, topH + 4);
-    ctx.clip();
+    ctx.beginPath(); ctx.rect(-w, top0 - 2, w * 2, topH + 4); ctx.clip();
     ctx.drawImage(img, 0, 0, img.width, img.height * hip, -w / 2 - lean * w * 0.3, top0, w, topH);
     ctx.restore();
-
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(-w, top0 + topH - 1, w * 2, botH + 3);
-    ctx.clip();
-    /* 하체는 밀린 만큼 살짝 늘어나 보이게 세로 길이를 조금 보정한다 */
+    ctx.beginPath(); ctx.rect(-w, top0 + topH - 1, w * 2, botH + 3); ctx.clip();
     const stretch = 1 + Math.abs(sway) / Math.max(1, w) * 0.5;
     ctx.drawImage(img, 0, img.height * hip, img.width, img.height * (1 - hip),
       -w / 2 + sway, top0 + topH, w + Math.abs(sway) * 0.4, botH * stretch);
     ctx.restore();
-
-    /* 상체 기울기 — 머리결·망토 흔들림 */
-    if (walking) {
-      ctx.save();
-      ctx.globalAlpha = 0.10;
-      ctx.drawImage(img, 0, 0, img.width, img.height * hip, -w / 2 - sway * 0.6 - lean * w * 0.2, top0 - 1, w, topH);
-      ctx.restore();
-    }
     ctx.restore();
 
-    /* 발밑 먼지 */
     if (walking && Math.abs(Math.sin(phase)) < 0.10) {
-      R.dust.push({ x: x, y: groundY, life: 16, vx: -facing * (0.6 + Math.random() * 0.5), r: 2 + Math.random() * 3 });
+      R.dust.push({ x: x, y: groundY, life: 16, vx: -faceSign * (0.6 + Math.random() * 0.5), r: 2 + Math.random() * 3 });
     }
   }
 
@@ -5935,6 +6143,8 @@ const MF_VERSION="8f4330cc";
     if (m.hitFlash > 0) { ctx.globalAlpha = Math.min(1, (m.hitFlash / 6) * 0.6 + 0.4); }
     drawActor(ctx, img, x, y, h, m.facing,
       { phase: m.anim * 2.2, walking: walking, speedK: 1, rot: m.dead ? 0.9 : 0,
+        id: 'mob' + m.uid, t: R.frame, seed: (m.uid % 7) * 0.9,
+        turn: MF.turn(m, m.facing, 6),
         frames: [art(m.def.art + '/walk1'), art(m.def.art + '/walk2')] });
     if (m.hitFlash > 0) {
       ctx.globalAlpha = 0.55;
@@ -5988,7 +6198,42 @@ const MF_VERSION="8f4330cc";
     const h = F.CHAR_H;
     const img = art(playerPose(p));
     const walking = p.state === 'WALK' && !p.move;
+    const moving = walking || Math.abs(p.vx) > 0.15 || Math.abs(p.vd) > 0.003;
+    const turn = MF.turn(p, p.facing, F.TURN_FRAMES || 8);
+    if (turn.started) {
+      /* 방향을 바꾸면 발밑에 먼지 한 줌과 링이 한 번 번쩍인다 */
+      for (let i = 0; i < 5; i++) {
+        R.dust.push({ x: x + (Math.random() - 0.5) * 26, y: y, life: 16 + i * 2,
+          vx: (Math.random() - 0.5) * 1.6, r: 1.8 + Math.random() * 2.6 });
+      }
+      R.ring.glow = Math.min(1.35, R.ring.glow + 0.35);
+    }
+
+    /* ---- 발밑 방향 링 ---- */
+    let target;
+    if (Math.abs(p.vx) > 0.12 || Math.abs(p.vd) > 0.0025) {
+      /* 실제 이동 벡터(좌우 + 깊이)를 지면 각도로 — 위로 가면 화면 위쪽(음수) */
+      target = Math.atan2(-(p.vd * F.DEPTH_PX), p.vx);
+    } else {
+      target = p.facing > 0 ? 0 : Math.PI;
+    }
+    R.ring.angle = angLerp(R.ring.angle, target, moving ? 0.34 : 0.15);
+    R.ring.glow += ((moving ? 1 : 0.8) - R.ring.glow) * 0.2;
+    const pulse = Math.sin(R.frame * 0.085);
     shadow(ctx, x, y, h * 0.75);
+    MF.fx.dirRing(ctx, x, y, h, R.ring.angle, { glow: R.ring.glow, pulse: pulse, color: '#bff4ff' });
+
+    /* ---- 몸에서 나는 옅은 오라 (호흡에 맞춰 맥동) ---- */
+    const br = 1 + Math.sin(R.frame * 0.045) * 0.07;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const ag = ctx.createRadialGradient(x, y - h * 0.48, h * 0.04, x, y - h * 0.48, h * 0.52 * br);
+    ag.addColorStop(0, rgba(p.data.color, 0.11));
+    ag.addColorStop(0.55, rgba(p.data.color, 0.05));
+    ag.addColorStop(1, rgba(p.data.color, 0));
+    ctx.fillStyle = ag;
+    ctx.beginPath(); ctx.ellipse(x, y - h * 0.48, h * 0.4 * br, h * 0.52 * br, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
 
     const mv = p.move;
     let rot = 0, lift = 0;
@@ -6004,6 +6249,7 @@ const MF_VERSION="8f4330cc";
     if (p.hitFlash > 0) ctx.globalAlpha = 0.85;
     drawActor(ctx, img, x, y, h, p.facing,
       { phase: p.walkPhase * 2.0, walking: walking, speedK: 1.15, rot: rot, lift: lift,
+        id: 'player', t: R.frame, seed: 0.7, turn: turn,
         frames: [art(p.data.art.walk1), art(p.data.art.walk2), art(p.data.art.walk3)] });
     ctx.restore();
 
@@ -6212,8 +6458,8 @@ const MF_VERSION="8f4330cc";
     ctx.fillStyle = '#ffd166'; ctx.fillText('🟡 ' + inv.as, W - 152, 20);
     ctx.fillStyle = '#ff8fa8'; ctx.fillText('🧪 ' + inv.potion, W - 206, 20);
 
-    /* 하단 좌 — HP · 게이지 */
-    const hb = { x: 16, y: H - 54, w: 210, h: 12 };
+    /* 하단 — HP · 게이지 (왼쪽 스틱 자리를 비워 두고 그 오른쪽에 놓는다) */
+    const hb = { x: 150, y: H - 54, w: 210, h: 12 };
     ctx.fillStyle = 'rgba(0,0,0,.6)';
     ctx.fillRect(hb.x - 3, hb.y - 3, hb.w + 6, hb.h + 20);
     bar(ctx, hb.x, hb.y, hb.w, hb.h, p.hp / p.maxHp, p.hp / p.maxHp > 0.3 ? '#5cff9a' : '#ff5a6e');
@@ -6234,7 +6480,7 @@ const MF_VERSION="8f4330cc";
       ctx.textAlign = 'left';
       ctx.fillStyle = '#ffe6a8';
       ctx.font = '900 20px Pretendard, sans-serif';
-      ctx.fillText(p.combo + ' 연타', 244, H - 62);
+      ctx.fillText(p.combo + ' 연타', hb.x + 232, H - 62);
     }
 
     /* 게이트 안내 */
@@ -6312,7 +6558,21 @@ const MF_VERSION="8f4330cc";
 
   /* ---------- 진입 ---------- */
   MF.fieldRender = {
-    reset() { R.dust.length = 0; R.sparks.length = 0; R.texts.length = 0; R.flash = 0; },
+    reset() {
+      R.dust.length = 0; R.sparks.length = 0; R.texts.length = 0; R.flash = 0;
+      R.ring.angle = 0; R.ring.glow = 0; WALKFADE.clear();
+    },
+    /* 디버그·테스트용 — 화면에 실제로 그려진 방향/각도 */
+    state(fs) {
+      const p = fs && fs.player;
+      const turn = p ? MF.turnPeek(p) : null;
+      return {
+        frame: R.frame, ringAngle: R.ring.angle, ringGlow: R.ring.glow,
+        visFace: turn ? turn.v : 0, turnT: turn ? turn.t : 0, turnDur: turn ? turn.dur : 0,
+        walkFade: WALKFADE.get('player') ? WALKFADE.get('player').t : 0,
+        breathe: Math.sin(R.frame * 0.045 + 0.7)
+      };
+    },
     draw(fs) {
       const ctx = MF.render.ctx || (MF.render.ctx = document.getElementById('stage').getContext('2d'));
       if (!ctx) return;
