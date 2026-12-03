@@ -6068,7 +6068,7 @@
     App.paused = true;
     if (App.game) App.game.pause(true);
     UI.pauseOverlay({
-      god: App.canGod() ? !!App.gameGod : null,
+      god: (App.canGod() && !isGuest()) ? !!App.gameGod : null,
       note: App.gameGod ? '🛡️ 무적 모드 ON — 적탄·적 기체에 맞아도 HP·목숨·화력이 줄지 않습니다.' : '',
       onAct: function (a) {
         if (a === 'resume') { App.paused = false; if (App.game) App.game.pause(false); UI.hideOverlay(); }
