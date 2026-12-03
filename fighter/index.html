@@ -865,7 +865,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="25276c0b";
+const MF_VERSION="8f4330cc";
 /* == data/tuning.js == */
 /* ===== data/tuning.js — 기획서 6.17 수치 한 표 (3단계) ===== */
 (function () {
@@ -5822,7 +5822,6 @@ const MF_VERSION="25276c0b";
      실제 걷기 프레임(walk1~3)이 있으면 그 프레임을 통째로 그린다 — 다리가 교차하며
      걷고 상체가 앞으로 기운 모습이 아트에 담겨 있다. 프레임이 없을 때만 예전처럼
      상체·하체를 나눠 밀어 다리 교차를 흉내 낸다. */
-  const WALK_CYCLE = [0, 1, 2, 1];
   function pickWalk(frames, phase) {
     return MF.pickWalk ? MF.pickWalk(frames, phase) : null;
   }
