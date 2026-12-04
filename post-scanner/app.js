@@ -657,8 +657,13 @@
       let free = true;
       for (let k = cand.at; k < end; k++) { if (used[k]) { free = false; break; } }
       if (!free) continue;
+      const num = readNumberAt(c, end);
+      // v1.0.12 — 1글자 보정으로 찾은 이름 뒤에 건물번호가 없으면 자리를 비켜 준다.
+      //  '개봉로 20 (개봉동) 301호' 의 '개봉로20개' 를 '개봉로20길'(1글자 차이)로 보정해 그 자리를
+      //  차지하면, 진짜 '개봉로 20' 을 찾지 못하고 엉뚱한 도로(개봉로20길)의 순로를 안내하게 된다.
+      if (cand.dist > 0 && !num) continue;
       for (let k = cand.at; k < end; k++) used[k] = 1;
-      out.push({ kind: cand.kind, name: cand.name, dist: cand.dist, at: cand.at, num: readNumberAt(c, end) });
+      out.push({ kind: cand.kind, name: cand.name, dist: cand.dist, at: cand.at, num });
     }
     out.sort((a, b) => a.at - b.at);
     return out;
@@ -1144,6 +1149,73 @@
 
   const SENDER_RE = /(보내|보낸|발신|송신|성명\s*[:：]|인\s*[:：])/;
 
+  // ── 줄바꿈된 주소 이어 붙이기 (v1.0.12) ──────────────────
+  //  실제 송장은 "서울특별시 구로구 개봉로" / "20 (개봉동) 301호" 처럼 도로명과 건물번호가
+  //  줄로 갈려 인쇄된다(정석호 님 2026-12-04 사진). 줄마다 따로 찾으면 '개봉로'만 읽힌 것으로
+  //  끝나(도로명만) 순로를 잘못 안내하므로, 도로명(로/길)·동명으로 끝난 줄 바로 아래 줄이
+  //  건물번호 하나로 시작하면 두 줄을 한 줄로 이어 붙인다.
+  //  붙이면 안 되는 것: 우편번호 5자리(08334)·전화번호(0504-725-9620)·날짜(2026/12/03)·
+  //  호수/층(301호, 3층)·동(20동)·번지(20번지).
+  const BRIDGE_TAIL_RE = /(?:[가-힣]{1,10}\d{0,3}[가-힣]{0,2}(?:로|길)|[가-힣]{1,6}동)\s*$/;
+  const BRIDGE_AFTER_BAD = '호층동번통가길';       // 번지 뒤에 오면 건물번호가 아니다
+  // 줄 끝에 붙은 잡음 — 우편번호 5자리(08334)·전화번호(0504-725-9620)·기호
+  const BRIDGE_JUNK_RE = /(?:\s*(?:[Tt]\s*[:：]?\s*)?\d{2,4}[-–.]\d{3,4}(?:[-–.]\d{4})?|\s*\d{5}|[\s·.,:;|~^*_=+\-–]+)$/;
+
+  /**
+   * 줄바꿈으로 갈린 주소를 한 줄로 만든다 — 안 되면 null.
+   *   앞줄: 끝에 붙은 우편번호·전화번호 같은 잡음을 떼고 보면 도로명(로/길)·동명으로 끝난다
+   *   뒷줄: 앞잡음 2글자까지 봐주고, 그 뒤가 건물번호(본번 또는 본번-부번)다
+   * 반환값은 잡음을 뗀 앞줄 + 건물번호부터의 뒷줄.
+   */
+  function bridgeSplit(head, next) {
+    const a0 = String(head || '');
+    const b = String(next || '');
+    if (!a0.trim() || !b.trim()) return null;
+    if (SENDER_RE.test(a0) || SENDER_RE.test(b)) return null;   // 보내는 사람 주소는 잇지 않는다
+    let core = a0.replace(/\s+$/, '');
+    for (let i = 0; i < 4; i++) {                              // 줄 끝 잡음 떼기
+      const j = core.match(BRIDGE_JUNK_RE);
+      if (!j || !j[0]) break;
+      core = core.slice(0, j.index).replace(/\s+$/, '');
+    }
+    if (!BRIDGE_TAIL_RE.test(core)) return null;
+    const m = /^\D{0,2}?(\d{1,5})(?:\s*[-–]\s*(\d{1,5}))?/.exec(b);
+    if (!m) return null;
+    if (m[1].length >= 5) return null;             // 5자리는 건물번호가 아니라 우편번호(08334)
+    const after = b.slice(m[0].length, m[0].length + 1);
+    if (after && (/\d/.test(after) || BRIDGE_AFTER_BAD.indexOf(after) >= 0)) return null;
+    if (after === '/' || after === '-' || after === '.' || after === ',' || after === ':') return null;
+    return core + ' ' + b.slice(m.index + m[0].search(/\d/));
+  }
+
+  /** 두 줄을 이어 붙여야 하는가. */
+  function bridgeLines(head, next) {
+    return bridgeSplit(head, next) != null;
+  }
+
+  /** 두 줄이 바로 위·아래로 붙어 있는가(글자 상자가 있을 때만 확인). */
+  function nearLineBox(a, b) {
+    if (!a || !b) return true;                     // 글자만 있는 결과 — 막지 않는다
+    const h = Math.max(6, a.y1 - a.y0, b.y1 - b.y0);
+    const gapY = b.y0 - a.y1;
+    const overlapX = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+    return gapY > -h && gapY < h * 1.9 && overlapX > -Math.max(30, h * 3);
+  }
+
+  /** 줄바꿈으로 갈린 주소를 이어 붙인 '합친 줄' — 원래 줄은 그대로 둔다. */
+  function bridgedLines(lines, stopAt) {
+    const out = [];
+    const end = (stopAt == null || stopAt < 0) ? lines.length : stopAt;
+    for (let i = 0; i + 1 < end; i++) {
+      const a = lines[i], b = lines[i + 1];
+      const text = bridgeSplit(a.text, b.text);
+      if (!text) continue;
+      if (!nearLineBox(a.box, b.box)) continue;
+      out.push({ text: text, a: a, b: b });
+    }
+    return out;
+  }
+
   function matchOcr(ocr) {
     const lines = getLines(ocr);
     let best = null;
@@ -1156,12 +1228,17 @@
         if (!best || total > best.total) best = Object.assign({}, s, { total, weight });
       });
     };
-    let inSenderBlock = false;
+    // 보내는 사람 표지가 나온 줄부터는 받는 주소가 아니다
+    const senderFrom = lines.findIndex((ln) => SENDER_RE.test(ln.text));
     lines.forEach((ln, i) => {
-      if (SENDER_RE.test(ln.text)) { inSenderBlock = true; return; }
-      if (inSenderBlock) return;               // 보내는 사람 아래 줄(발신인 주소)은 받는 주소가 아니다
+      if (senderFrom >= 0 && i >= senderFrom) return;
       const w = ln.h * 2.5 + Math.min(25, ln.conf * 0.25) + Math.max(0, 16 - i * 1.2);
       consider(findCandidates(ln.text), w);
+    });
+    // v1.0.12 — "개봉로" + "20 (개봉동) 301호" 처럼 줄로 갈린 주소는 이어 붙여 한 번 더 본다
+    bridgedLines(lines, senderFrom).forEach((br) => {
+      const w = Math.max(br.a.h, br.b.h) * 2.5 + 6;
+      consider(findCandidates(br.text), w);
     });
     if (!best && lines.length) {
       // 보내는 사람 줄까지 포함해 전체에서 한 번 더 (마지막 수단)
@@ -4267,6 +4344,7 @@
     lastDetect: '',
     announcementFor,
     matchOcr, matchOcrText, pickMatch, zipFastMatch, isConfidentMatch,
+    bridgeLines, bridgedLines,
     detectRecipientRegion, getLines,
     fastTextBlocks, fastRecipient,
     warmUp,
