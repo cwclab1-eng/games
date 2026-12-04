@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "한판 게임즈 — gameZONE",
+  "short_name": "한판 게임즈",
+  "description": "한판 1945 · 한판 맞고 · 한판 7포커 · 한판 777 슬롯 · 블록 듀얼 · Match3 · 한판 직소 · 한판 사다리 · 한판 편지지 — 링크 하나로 바로 한 판",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#080b13",
+  "theme_color": "#080b13",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

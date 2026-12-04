@@ -1214,6 +1214,8 @@ button.primary:disabled, button.ghost:disabled { opacity: 0.55; cursor: default;
 
   <!-- ══════════ 시작 화면 ══════════ -->
   <section id="startScreen" class="screen">
+    <button id="btnFullHome" class="icobtn" data-pfs-own title="전체화면" aria-pressed="true"
+      style="position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:6">⤡</button>
     <div class="hero">
       <div class="logo">블록 듀얼<small>BLOCK DUEL</small></div>
       <p class="tagline">지운 줄로 상대를 밀어 올려라 · 코드 하나로 1:1 대전</p>
@@ -1312,7 +1314,7 @@ button.primary:disabled, button.ghost:disabled { opacity: 0.55; cursor: default;
       </div>
       <div id="timerText" class="timer">03:00</div>
       <div class="tbRight">
-        <button id="btnFull" class="icobtn" title="전체화면" aria-pressed="false">⛶</button>
+        <button id="btnFull" class="icobtn" data-pfs-own title="전체화면" aria-pressed="true">⤡</button>
         <button id="btnMute" class="icobtn" title="소리">🔊</button>
         <button id="btnPause" class="icobtn" title="일시정지">⏸</button>
         <button id="btnHome" class="icobtn" title="나가기">✕</button>
@@ -1447,6 +1449,221 @@ button.primary:disabled, button.ghost:disabled { opacity: 0.55; cursor: default;
   </div>
 </div>
 <script>
+/* ===== shared/portal_fullscreen.js ===== */
+/* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
+   정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
+
+   · 브라우저 전체화면 API(요청 함수)는 쓰지 않는다 — 안드로이드 크롬이
+     화면 아래에 "전체 화면을 종료하려면 상단에서 드래그…" 시스템 안내를 띄우고
+     이 안내는 자바스크립트로 끌 수 없기 때문이다.
+   · 대신 페이지 안에서 스스로 '전체화면 모드'를 만든다.
+     - 켜짐(기본): 위아래 바깥 여백 없이 화면을 꽉 채우고, 장식용 제목·안내문
+       (.pfs-hide)은 감춘다.
+     - 꺼짐: 일반 웹페이지처럼 위아래 여백과 안내문이 함께 보인다.
+   · 상태는 같은 주소(origin)의 localStorage('gamezone.pfs.v1')에 남겨
+     포털 → 게임 → 포털로 옮겨도 그대로 이어진다. 기본값은 '켜짐'.
+   · 화면 위쪽에 전체화면 해제/복귀 버튼을 둔다. 게임이 이미 자기 상단 버튼을
+     가지고 있으면 PFS.bind(그 버튼)으로 그 버튼을 그대로 쓴다(중복 버튼 없음).
+*/
+(function (root) {
+  'use strict';
+  if (root.PFS && root.PFS.version >= 1) return;
+
+  var KEY = 'gamezone.pfs.v1';
+  var on = true;                       /* 기본: 시작할 때 전체화면 */
+  var listeners = [];
+  var bound = [];                      /* [{el, render}] */
+  var btn = null;
+
+  /* ── 저장된 상태 ─────────────────────────────────────── */
+  try {
+    var saved = root.localStorage.getItem(KEY);
+    if (saved === '0') on = false;
+    else if (saved === '1') on = true;
+  } catch (e) { }
+
+  function save() { try { root.localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { } }
+
+  /* ── 스타일 (한 번만) ─────────────────────────────────── */
+  var CSS = [
+    'html{--pfs-top:6px;--pfs-right:8px}',
+    '#pfsBtn{position:fixed;z-index:2147483000;top:calc(var(--pfs-top) + env(safe-area-inset-top));',
+    'right:calc(var(--pfs-right) + env(safe-area-inset-right));display:inline-flex;align-items:center;gap:5px;',
+    'height:30px;padding:0 10px 0 9px;border-radius:999px;margin:0;',
+    'font:800 11.5px/1 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;',
+    'color:#f2f6ff;background:rgba(10,15,26,.64);border:1px solid rgba(255,255,255,.3);',
+    '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.38);',
+    'cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease,border-color .15s ease;',
+    'letter-spacing:-.01em;text-decoration:none;-webkit-tap-highlight-color:transparent;white-space:nowrap}',
+    '#pfsBtn:hover,#pfsBtn:active{opacity:1}',
+    '#pfsBtn .pfs-i{font-size:13px;line-height:1;font-weight:700}',
+    '#pfsBtn.on{background:rgba(255,203,77,.18);border-color:rgba(255,203,77,.66);color:#ffe9a8}',
+    '@media (max-width:339px){#pfsBtn .pfs-t{display:none}#pfsBtn{padding:0 8px}}',
+    /* 켜짐 — 화면을 꽉 채운다 */
+    'html.pfs-on body{padding-top:env(safe-area-inset-top) !important;padding-bottom:env(safe-area-inset-bottom) !important}',
+    'html.pfs-on .pfs-hide{display:none !important}',
+    /* 꺼짐 — 일반 페이지처럼 위아래 숨통 */
+    'html.pfs-off body{padding-top:calc(env(safe-area-inset-top) + 8px) !important;',
+    'padding-bottom:calc(env(safe-area-inset-bottom) + 8px) !important}'
+  ].join('');
+
+  function injectCSS() {
+    if (document.getElementById('pfsCss')) return;
+    var st = document.createElement('style');
+    st.id = 'pfsCss';
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* ── 상태 반영 ───────────────────────────────────────── */
+  function defaultRender(el, isOn) {
+    el.textContent = isOn ? '⤡' : '⛶';
+    el.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    el.setAttribute('aria-label', isOn ? '전체화면 해제' : '전체화면');
+    el.title = isOn ? '전체화면 해제' : '전체화면';
+    el.classList.toggle('on', isOn);
+  }
+
+  function apply() {
+    var h = document.documentElement;
+    if (!h) return;
+    h.classList.toggle('pfs-on', on);
+    h.classList.toggle('pfs-off', !on);
+    if (document.body) {
+      document.body.classList.toggle('pfs-on', on);
+      document.body.classList.toggle('pfs-off', !on);
+    }
+    /* 기본 버튼 */
+    if (btn) {
+      btn.className = on ? 'on' : '';
+      btn.innerHTML = '<span class="pfs-i">' + (on ? '⤡' : '⛶') + '</span>'
+        + '<span class="pfs-t">' + (on ? '전체화면 해제' : '전체화면') + '</span>';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+      btn.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
+    }
+    /* 게임이 가진 자기 버튼 */
+    for (var i = 0; i < bound.length; i++) {
+      try { (bound[i].render || defaultRender)(bound[i].el, on); } catch (e) { }
+    }
+    /* 알림 */
+    for (var k = 0; k < listeners.length; k++) {
+      try { listeners[k](on); } catch (e) { }
+    }
+    try {
+      root.dispatchEvent(new CustomEvent('pfs:change', { detail: { on: on } }));
+    } catch (e) { }
+  }
+
+  /* ── 공개 API ───────────────────────────────────────── */
+  function set(v) { on = !!v; save(); apply(); return on; }
+
+  var PFS = {
+    version: 1,
+    isOn: function () { return on; },
+    set: set,
+    on: function () { return set(true); },
+    off: function () { return set(false); },
+    toggle: function () { return set(!on); },
+    /* 게임의 기존 버튼을 전체화면 버튼으로 쓴다 (중복 버튼을 만들지 않는다) */
+    bind: function (el, render) {
+      if (!el) return null;
+      for (var i = 0; i < bound.length; i++) if (bound[i].el === el) return el;
+      /* 게임이 이미 자기 버튼을 쓰면, 자동으로 만든 버튼은 지운다(중복 방지) */
+      if (btn && el.getAttribute && el.getAttribute('data-pfs-own') !== null) {
+        try { btn.parentNode.removeChild(btn); } catch (e) { }
+        btn = null;
+      }
+      bound.push({ el: el, render: render || null });
+      el.addEventListener('click', function (e) {
+        if (e) { e.preventDefault(); }
+        PFS.toggle();
+      });
+      try { (render || defaultRender)(el, on); } catch (e) { }
+      return el;
+    },
+    attach: function (selector, render) {
+      var list = document.querySelectorAll(selector || '[data-pfs]');
+      for (var i = 0; i < list.length; i++) PFS.bind(list[i], render);
+      return list.length;
+    },
+    onChange: function (fn) { if (typeof fn === 'function') { listeners.push(fn); try { fn(on); } catch (e) { } } },
+    /* 화면 위쪽에 뜨는 기본 버튼 — 게임에 자기 버튼이 없을 때만 쓴다 */
+    button: function (opts) {
+      opts = opts || {};
+      if (btn) return btn;
+      if (!document.body) return null;
+      btn = document.createElement('button');
+      btn.id = 'pfsBtn';
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (opts.top) document.documentElement.style.setProperty('--pfs-top', opts.top);
+      if (opts.right) document.documentElement.style.setProperty('--pfs-right', opts.right);
+      btn.addEventListener('click', function (e) { e.preventDefault(); PFS.toggle(); });
+      document.body.appendChild(btn);
+      apply();
+      return btn;
+    },
+    autoButton: true,
+    render: apply
+  };
+  root.PFS = PFS;
+
+  /* ── 기본 버튼 표시 여부 ──────────────────────────────────
+     게임이 자기 상단 버튼(data-pfs-own)을 화면에 보여 주고 있으면 기본 버튼은 숨긴다.
+     자기 버튼이 없는 화면(예: 1945 기체 선택)에서는 기본 버튼이 위쪽에 뜬다. */
+  function ownVisible() {
+    var list = document.querySelectorAll('[data-pfs-own]');
+    var w = root.innerWidth, h = root.innerHeight;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var r = el.getBoundingClientRect();
+      if (r.width < 5 || r.height < 5) continue;
+      if (r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
+      var st = root.getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
+      return true;
+    }
+    return false;
+  }
+
+  function syncAuto() {
+    if (!PFS.autoButton) return;
+    if (!btn) {
+      if (!document.body) return;
+      PFS.button();
+      if (!btn) return;
+    }
+    btn.style.display = ownVisible() ? 'none' : '';
+  }
+  PFS.syncAuto = syncAuto;
+
+  /* ── 부팅: 가능한 한 빨리 클래스를 건다(깜빡임 방지) ──── */
+  injectCSS();
+  apply();
+  var _autoT = 0;
+  function boot() {
+    injectCSS();
+    apply();
+    syncAuto();
+  }
+  function tick() {
+    if (!document.body) return;
+    syncAuto();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  root.addEventListener('load', boot);
+  /* 화면이 바뀔 때(게임 화면 전환) 기본 버튼을 다시 판단한다 — 아주 가볍게 */
+  ['click', 'pointerup', 'resize', 'orientationchange'].forEach(function (ev) {
+    root.addEventListener(ev, function () {
+      clearTimeout(_autoT);
+      _autoT = setTimeout(tick, 120);
+    }, true);
+  });
+  setInterval(tick, 700);
+})(window);
+
 /* ===== rules.js ===== */
 'use strict';
 /* ─────────────────────────────────────────────────────────────
@@ -6679,20 +6896,16 @@ window.addEventListener('DOMContentLoaded', function () { App.init(); });
 /* ===== fullscreen.js ===== */
 'use strict';
 /* ─────────────────────────────────────────────────────────────
-   전체화면 · 뒤로가기 이탈 방지 (2026-11-25)
+   전체화면 · 뒤로가기 이탈 방지 (2026-12-05 개편)
 
-   정석호 님 요청: "게임이 시작되면 전체화면으로 전환되도록 해줘.
-   휴대폰 홈버튼, 뒤로가기 등이 눌려 게임에서 벗어나는 일이 자주 발생해"
+   정석호 님 요청: "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
 
-   · 게임을 시작하는 클릭(제스처) 순간 requestFullscreen({navigationUI:'hide'})
-     — 안드로이드 크롬·삼성 인터넷에서 주소창과 하단 내비게이션 바를 숨긴다.
-     실패(권한·미지원·제스처 없음)는 모두 삼키고 게임은 그대로 진행한다.
-   · 상단 ⛶ 버튼으로 언제든 전체화면 진입/해제.
+   · 브라우저 전체화면 API(요청 함수)는 쓰지 않는다 — 안드로이드 크롬이 화면 아래에
+     "전체 화면을 종료하려면 상단에서 드래그…" 안내를 띄우고, 이 안내는 끌 수 없다.
+   · 대신 공용 인앱 전체화면 모듈(window.PFS)을 쓴다. 처음부터 전체화면으로 열리고,
+     화면 위쪽 ⤡/⛶ 버튼으로 일반 화면과 오간다. 상태는 기기에 남는다.
    · 게임 중에는 history 가드를 한 칸 쌓아 두어 뒤로가기 버튼을 한 번 잘못 눌러도
      페이지를 벗어나지 않고 일시정지(온라인은 안내 문구)까지만 한다.
-
-   양이톡 앱의 iframe(?embed=1) 안에서는 전체화면을 부모 창이 맡는다. 게임만
-   전체화면이 되면 부모의 [대화방으로] 버튼이 가려져 빠져나올 길이 없기 때문이다.
    ───────────────────────────────────────────────────────────── */
 
 const FS = {
@@ -6703,98 +6916,37 @@ const FS = {
   lastTry: 0,
   _flashT: 0,
 
+  pfs() { return window.PFS || null; },
+
   docEl() { return document.documentElement; },
 
   embedded() {
     try { return window.parent && window.parent !== window; } catch (e) { return true; }
   },
 
+  /* 인앱 전체화면 상태 */
   active() {
-    const d = document;
-    if (d.fullscreenElement || d.webkitFullscreenElement || d.msFullscreenElement || d.mozFullScreenElement) return true;
-    /* 양이톡처럼 같은 서버에서 온 부모 창이 전체화면이면 그 상태를 그대로 따른다 */
-    try {
-      const p = window.parent;
-      if (p && p !== window) {
-        const pd = p.document;
-        return !!(pd.fullscreenElement || pd.webkitFullscreenElement);
-      }
-    } catch (e) {}
-    return false;
+    const P = this.pfs();
+    return P ? P.isOn() : true;
   },
 
-  hasApi() {
-    const el = this.docEl();
-    return !!(el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen || el.mozRequestFullScreen);
-  },
+  hasApi() { return true; },
 
-  /* 사용자 제스처 안에서만 부른다 — 제스처 없이 부르면 브라우저가 거부하고 콘솔에 오류를 남긴다 */
-  gestureOk() {
-    try {
-      const ua = navigator.userActivation;
-      if (ua && typeof ua.isActive === 'boolean') return ua.isActive;
-    } catch (e) {}
-    return true;
-  },
+  /* 예전에는 게임 시작 제스처에서 브라우저 전체화면으로 들어갔다.
+     지금은 처음부터 전체화면이므로 상태만 맞춘다(사용자가 끈 상태를 되돌리지 않는다). */
+  request() { this.paint(); },
 
-  request(force) {
-    this.lastTry = Date.now();
-    if (this.embedded()) { this.askParent(true); return; }
-    if (!this.hasApi() || this.active()) return;
-    if (!force && !this.gestureOk()) return;
-    const el = this.docEl();
-    try {
-      let p = null;
-      if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
-      else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
-      else if (el.msRequestFullscreen) p = el.msRequestFullscreen();
-      else if (el.mozRequestFullScreen) p = el.mozRequestFullScreen();
-      if (p && typeof p.catch === 'function') p.catch(function () {});
-    } catch (e) {}
-  },
-
-  exit() {
-    if (this.embedded()) { this.askParent(false); return; }
-    if (!this.hasApi() || !this.active()) return;
-    try {
-      const d = document;
-      let p = null;
-      if (d.exitFullscreen) p = d.exitFullscreen();
-      else if (d.webkitExitFullscreen) p = d.webkitExitFullscreen();
-      else if (d.msExitFullscreen) p = d.msExitFullscreen();
-      if (p && typeof p.catch === 'function') p.catch(function () {});
-    } catch (e) {}
-  },
+  exit() { this.paint(); },
 
   toggle() {
-    if (this.active()) this.exit();
-    else this.request(true);
+    const P = this.pfs();
+    if (P) P.toggle();
+    this.paint();
   },
 
-  /* 부모 창(양이톡 앱) 전체화면 — 같은 출처면 직접, 아니면 메시지로 부탁한다.
-     iframe만 전체화면이 되면 부모의 [대화방으로] 버튼이 가려져 빠져나올 길이 없다. */
-  askParent(on) {
-    try {
-      const w = window.parent;
-      if (w && w !== window && w.document && w.document.documentElement) {
-        const pd = w.document;
-        const pel = pd.documentElement;
-        if (on) {
-          if (!(pd.fullscreenElement || pd.webkitFullscreenElement)) {
-            const p = pel.requestFullscreen ? pel.requestFullscreen({ navigationUI: 'hide' })
-              : (pel.webkitRequestFullscreen ? pel.webkitRequestFullscreen() : null);
-            if (p && typeof p.catch === 'function') p.catch(function () {});
-          }
-        } else if (pd.exitFullscreen || pd.webkitExitFullscreen) {
-          const q = pd.exitFullscreen ? pd.exitFullscreen() : pd.webkitExitFullscreen();
-          if (q && typeof q.catch === 'function') q.catch(function () {});
-        }
-        this.paint();
-        return;
-      }
-    } catch (e) {}
-    this.tellParent(on);
-  },
+  /* 양이톡 앱(부모 창)과 전체화면을 맞추던 부분 — 이제 부모도 같은 인앱 모듈을 쓰므로
+     상태만 알려 주고 받는다. */
+  askParent() { this.tellParent(this.active()); },
 
   tellParent(on) {
     try {
@@ -6804,15 +6956,18 @@ const FS = {
     } catch (e) {}
   },
 
-  /* 버튼 모양 — 전체화면이면 청록으로 켜짐 (아이콘은 네 귀퉁이 표시 그대로) */
+  /* 버튼 모양 — 전체화면이면 켜짐 표시 */
   paint() {
     const b = this.btn;
-    if (!b) return;
-    const on = this.active() || (this.embedded() && this.embedOn);
-    b.textContent = '⛶';
-    b.title = on ? '전체화면 해제' : '전체화면';
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.classList.toggle('on', !!on);
+    const on = this.active();
+    if (b) {
+      b.textContent = on ? '⤡' : '⛶';
+      b.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
+      b.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('on', !!on);
+    }
+    try { App.layout(); } catch (e) {}
   },
 
   /* 게임 화면 위에 잠깐 떠 있는 안내 — 게임을 멈추지 않는다 */
@@ -6879,20 +7034,17 @@ const FS = {
   init() {
     const self = this;
     this.btn = document.getElementById('btnFull');
-    if (this.btn) {
-      this.btn.addEventListener('click', function (e) {
+    const homeBtn = document.getElementById('btnFullHome');
+    [this.btn, homeBtn].forEach(function (b) {
+      if (!b || b.__pfsBound) return;
+      b.__pfsBound = true;
+      b.addEventListener('click', function (e) {
         e.preventDefault();
         try { SFX.init(); } catch (err) {}
         self.toggle();
       });
-    }
-
-    const onFs = function () {
-      self.paint();
-      try { App.layout(); } catch (e) {}
-    };
-    document.addEventListener('fullscreenchange', onFs);
-    document.addEventListener('webkitfullscreenchange', onFs);
+    });
+    if (window.PFS) window.PFS.onChange(function () { self.paint(); });
     window.addEventListener('popstate', function () { self.onPop(); });
 
     /* 부모(양이톡 앱)가 알려 주는 전체화면 상태 */
@@ -6902,19 +7054,15 @@ const FS = {
       if (d.type === 'yang:fullscreen') {
         self.embedOn = !!(d.payload && d.payload.on);
         self.paint();
-        try { App.layout(); } catch (err) {}
       }
     });
 
-    /* 게임을 시작하는 클릭 지점 — 제스처 안에서 전체화면으로 들어간다 */
     this.wrap('startMatch', true, true);
     this.wrap('createRoom', true, false);
     this.wrap('joinRoom', true, false);
     this.wrap('nextRound', true, true);
     this.wrap('hostNextRound', true, true);
     this.wrap('hostRematch', true, true);
-    /* 온라인은 상대 신호로 시작되므로 전체화면은 시도만 하고(제스처 없으면 조용히 실패),
-       가드만 확실히 건다. 이미 전체화면이면 request()가 그대로 돌아온다. */
     this.wrap('startOnlineMatch', false, true);
     this.wrapHome();
     this.wrapLobby();
@@ -6934,7 +7082,7 @@ const FS = {
     };
   },
 
-  /* 로비로 돌아갈 때(← 뒤로)도 전체화면을 정리한다 */
+  /* 로비로 돌아갈 때(← 뒤로) 뒤로가기 가드만 정리한다 — 전체화면 상태는 그대로 둔다 */
   wrapLobby() {
     const self = this;
     const back = App.closeLobby;
@@ -6943,12 +7091,11 @@ const FS = {
     App.closeLobby = function () {
       const r = back.apply(this, arguments);
       try { self.disarmGuard(); } catch (e) {}
-      try { self.exit(); } catch (e) {}
       return r;
     };
   },
 
-  /* 나가기(✕·홈으로)는 전체화면과 뒤로가기 가드를 함께 정리한다 */
+  /* 나가기(✕·홈으로)는 뒤로가기 가드를 정리한다 */
   wrapHome() {
     const self = this;
     const home = App.goHome;
@@ -6957,7 +7104,6 @@ const FS = {
     App.goHome = function () {
       const r = home.apply(this, arguments);
       try { self.disarmGuard(); } catch (e) {}
-      try { self.exit(); } catch (e) {}
       return r;
     };
   }

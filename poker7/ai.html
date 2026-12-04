@@ -701,7 +701,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       </div>
       <div class="topBtns">
         <button id="btnSoundH" class="iconbtn jsSound" aria-label="소리">🔊</button>
-        <button id="btnFsH" class="iconbtn jsFs" aria-label="전체화면">⛶</button>
+        <button id="btnFsH" class="iconbtn jsFs" data-pfs-own aria-label="전체화면">⤡</button>
       </div>
     </div>
 
@@ -772,7 +772,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <div class="grow"></div>
       <button id="btnRanksT" class="iconbtn jsRanks" aria-label="족보표">≣</button>
       <button id="btnSoundT" class="iconbtn jsSound" aria-label="소리">🔊</button>
-      <button id="btnFsT" class="iconbtn jsFs" aria-label="전체화면">⛶</button>
+      <button id="btnFsT" class="iconbtn jsFs" data-pfs-own aria-label="전체화면">⤡</button>
     </header>
 
     <!-- 테이블 — 위(맞은편)·왼쪽·오른쪽 자리로 나눠 배치. 가운데는 팟(칩 더미) -->
@@ -946,6 +946,221 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
 <div id="peek" class="peek hidden" aria-hidden="true"></div>
 <div id="toast" class="toast" role="status"></div>
 <script>window.P7 = window.P7 || {};
+/* ===== shared/portal_fullscreen.js ===== */
+/* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
+   정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
+
+   · 브라우저 전체화면 API(요청 함수)는 쓰지 않는다 — 안드로이드 크롬이
+     화면 아래에 "전체 화면을 종료하려면 상단에서 드래그…" 시스템 안내를 띄우고
+     이 안내는 자바스크립트로 끌 수 없기 때문이다.
+   · 대신 페이지 안에서 스스로 '전체화면 모드'를 만든다.
+     - 켜짐(기본): 위아래 바깥 여백 없이 화면을 꽉 채우고, 장식용 제목·안내문
+       (.pfs-hide)은 감춘다.
+     - 꺼짐: 일반 웹페이지처럼 위아래 여백과 안내문이 함께 보인다.
+   · 상태는 같은 주소(origin)의 localStorage('gamezone.pfs.v1')에 남겨
+     포털 → 게임 → 포털로 옮겨도 그대로 이어진다. 기본값은 '켜짐'.
+   · 화면 위쪽에 전체화면 해제/복귀 버튼을 둔다. 게임이 이미 자기 상단 버튼을
+     가지고 있으면 PFS.bind(그 버튼)으로 그 버튼을 그대로 쓴다(중복 버튼 없음).
+*/
+(function (root) {
+  'use strict';
+  if (root.PFS && root.PFS.version >= 1) return;
+
+  var KEY = 'gamezone.pfs.v1';
+  var on = true;                       /* 기본: 시작할 때 전체화면 */
+  var listeners = [];
+  var bound = [];                      /* [{el, render}] */
+  var btn = null;
+
+  /* ── 저장된 상태 ─────────────────────────────────────── */
+  try {
+    var saved = root.localStorage.getItem(KEY);
+    if (saved === '0') on = false;
+    else if (saved === '1') on = true;
+  } catch (e) { }
+
+  function save() { try { root.localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { } }
+
+  /* ── 스타일 (한 번만) ─────────────────────────────────── */
+  var CSS = [
+    'html{--pfs-top:6px;--pfs-right:8px}',
+    '#pfsBtn{position:fixed;z-index:2147483000;top:calc(var(--pfs-top) + env(safe-area-inset-top));',
+    'right:calc(var(--pfs-right) + env(safe-area-inset-right));display:inline-flex;align-items:center;gap:5px;',
+    'height:30px;padding:0 10px 0 9px;border-radius:999px;margin:0;',
+    'font:800 11.5px/1 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;',
+    'color:#f2f6ff;background:rgba(10,15,26,.64);border:1px solid rgba(255,255,255,.3);',
+    '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.38);',
+    'cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease,border-color .15s ease;',
+    'letter-spacing:-.01em;text-decoration:none;-webkit-tap-highlight-color:transparent;white-space:nowrap}',
+    '#pfsBtn:hover,#pfsBtn:active{opacity:1}',
+    '#pfsBtn .pfs-i{font-size:13px;line-height:1;font-weight:700}',
+    '#pfsBtn.on{background:rgba(255,203,77,.18);border-color:rgba(255,203,77,.66);color:#ffe9a8}',
+    '@media (max-width:339px){#pfsBtn .pfs-t{display:none}#pfsBtn{padding:0 8px}}',
+    /* 켜짐 — 화면을 꽉 채운다 */
+    'html.pfs-on body{padding-top:env(safe-area-inset-top) !important;padding-bottom:env(safe-area-inset-bottom) !important}',
+    'html.pfs-on .pfs-hide{display:none !important}',
+    /* 꺼짐 — 일반 페이지처럼 위아래 숨통 */
+    'html.pfs-off body{padding-top:calc(env(safe-area-inset-top) + 8px) !important;',
+    'padding-bottom:calc(env(safe-area-inset-bottom) + 8px) !important}'
+  ].join('');
+
+  function injectCSS() {
+    if (document.getElementById('pfsCss')) return;
+    var st = document.createElement('style');
+    st.id = 'pfsCss';
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* ── 상태 반영 ───────────────────────────────────────── */
+  function defaultRender(el, isOn) {
+    el.textContent = isOn ? '⤡' : '⛶';
+    el.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    el.setAttribute('aria-label', isOn ? '전체화면 해제' : '전체화면');
+    el.title = isOn ? '전체화면 해제' : '전체화면';
+    el.classList.toggle('on', isOn);
+  }
+
+  function apply() {
+    var h = document.documentElement;
+    if (!h) return;
+    h.classList.toggle('pfs-on', on);
+    h.classList.toggle('pfs-off', !on);
+    if (document.body) {
+      document.body.classList.toggle('pfs-on', on);
+      document.body.classList.toggle('pfs-off', !on);
+    }
+    /* 기본 버튼 */
+    if (btn) {
+      btn.className = on ? 'on' : '';
+      btn.innerHTML = '<span class="pfs-i">' + (on ? '⤡' : '⛶') + '</span>'
+        + '<span class="pfs-t">' + (on ? '전체화면 해제' : '전체화면') + '</span>';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+      btn.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
+    }
+    /* 게임이 가진 자기 버튼 */
+    for (var i = 0; i < bound.length; i++) {
+      try { (bound[i].render || defaultRender)(bound[i].el, on); } catch (e) { }
+    }
+    /* 알림 */
+    for (var k = 0; k < listeners.length; k++) {
+      try { listeners[k](on); } catch (e) { }
+    }
+    try {
+      root.dispatchEvent(new CustomEvent('pfs:change', { detail: { on: on } }));
+    } catch (e) { }
+  }
+
+  /* ── 공개 API ───────────────────────────────────────── */
+  function set(v) { on = !!v; save(); apply(); return on; }
+
+  var PFS = {
+    version: 1,
+    isOn: function () { return on; },
+    set: set,
+    on: function () { return set(true); },
+    off: function () { return set(false); },
+    toggle: function () { return set(!on); },
+    /* 게임의 기존 버튼을 전체화면 버튼으로 쓴다 (중복 버튼을 만들지 않는다) */
+    bind: function (el, render) {
+      if (!el) return null;
+      for (var i = 0; i < bound.length; i++) if (bound[i].el === el) return el;
+      /* 게임이 이미 자기 버튼을 쓰면, 자동으로 만든 버튼은 지운다(중복 방지) */
+      if (btn && el.getAttribute && el.getAttribute('data-pfs-own') !== null) {
+        try { btn.parentNode.removeChild(btn); } catch (e) { }
+        btn = null;
+      }
+      bound.push({ el: el, render: render || null });
+      el.addEventListener('click', function (e) {
+        if (e) { e.preventDefault(); }
+        PFS.toggle();
+      });
+      try { (render || defaultRender)(el, on); } catch (e) { }
+      return el;
+    },
+    attach: function (selector, render) {
+      var list = document.querySelectorAll(selector || '[data-pfs]');
+      for (var i = 0; i < list.length; i++) PFS.bind(list[i], render);
+      return list.length;
+    },
+    onChange: function (fn) { if (typeof fn === 'function') { listeners.push(fn); try { fn(on); } catch (e) { } } },
+    /* 화면 위쪽에 뜨는 기본 버튼 — 게임에 자기 버튼이 없을 때만 쓴다 */
+    button: function (opts) {
+      opts = opts || {};
+      if (btn) return btn;
+      if (!document.body) return null;
+      btn = document.createElement('button');
+      btn.id = 'pfsBtn';
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (opts.top) document.documentElement.style.setProperty('--pfs-top', opts.top);
+      if (opts.right) document.documentElement.style.setProperty('--pfs-right', opts.right);
+      btn.addEventListener('click', function (e) { e.preventDefault(); PFS.toggle(); });
+      document.body.appendChild(btn);
+      apply();
+      return btn;
+    },
+    autoButton: true,
+    render: apply
+  };
+  root.PFS = PFS;
+
+  /* ── 기본 버튼 표시 여부 ──────────────────────────────────
+     게임이 자기 상단 버튼(data-pfs-own)을 화면에 보여 주고 있으면 기본 버튼은 숨긴다.
+     자기 버튼이 없는 화면(예: 1945 기체 선택)에서는 기본 버튼이 위쪽에 뜬다. */
+  function ownVisible() {
+    var list = document.querySelectorAll('[data-pfs-own]');
+    var w = root.innerWidth, h = root.innerHeight;
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var r = el.getBoundingClientRect();
+      if (r.width < 5 || r.height < 5) continue;
+      if (r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
+      var st = root.getComputedStyle(el);
+      if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
+      return true;
+    }
+    return false;
+  }
+
+  function syncAuto() {
+    if (!PFS.autoButton) return;
+    if (!btn) {
+      if (!document.body) return;
+      PFS.button();
+      if (!btn) return;
+    }
+    btn.style.display = ownVisible() ? 'none' : '';
+  }
+  PFS.syncAuto = syncAuto;
+
+  /* ── 부팅: 가능한 한 빨리 클래스를 건다(깜빡임 방지) ──── */
+  injectCSS();
+  apply();
+  var _autoT = 0;
+  function boot() {
+    injectCSS();
+    apply();
+    syncAuto();
+  }
+  function tick() {
+    if (!document.body) return;
+    syncAuto();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  root.addEventListener('load', boot);
+  /* 화면이 바뀔 때(게임 화면 전환) 기본 버튼을 다시 판단한다 — 아주 가볍게 */
+  ['click', 'pointerup', 'resize', 'orientationchange'].forEach(function (ev) {
+    root.addEventListener(ev, function () {
+      clearTimeout(_autoT);
+      _autoT = setTimeout(tick, 120);
+    }, true);
+  });
+  setInterval(tick, 700);
+})(window);
+
 /* ===== shared/custom_bg.js ===== */
 /* ===== 한판 게임 공통 — 🖼️ 내 사진 배경 (본인 단말기 전용) =====
    2026-12-02 정석호 님 요청:
@@ -5519,75 +5734,53 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
 })();
 
 /* ===== 55_fullscreen.js ===== */
-/* ===== 한판 7포커 · 55_fullscreen.js — 전체화면 · 세로 고정 · 뒤로가기 가드 =====
-   사용자가 ⛶ 로 켜면 저장해 두고, 화면을 옮겨도 유지한다. 뒤로가기는 판 도중 두 번 눌러야 나간다. */
+/* ===== 한판 7포커 · 55_fullscreen.js — 인앱 전체화면 · 세로 고정 · 뒤로가기 가드 =====
+   정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
+
+   · 브라우저 전체화면 API(요청 함수)는 쓰지 않는다. 안드로이드 크롬이
+     화면 아래에 "전체 화면을 종료하려면 상단에서 드래그…" 안내를 띄우기 때문이다.
+   · 대신 공용 인앱 전체화면 모듈(window.PFS)을 쓴다 — 처음 열 때부터 전체화면이고,
+     화면 위쪽 ⛶/⤡ 버튼(홈·테이블 공통)으로 일반 화면과 오간다.
+   · 게임 도중 뒤로가기는 두 번 눌러야 나간다(기존과 같다).
+*/
 (function () {
   'use strict';
   var P7 = window.P7 = window.P7 || {};
   var U = P7.util;
-  var KEY = 'poker7.fs.v1';
+  var PFS = window.PFS || null;
 
-  var FS = P7.fs = { want: false, btn: null, guarded: false, handler: null };
+  var FS = P7.fs = { btn: null, guarded: false, handler: null };
 
-  function docEl() { return document.documentElement; }
-  FS.active = function () {
-    var d = document;
-    return !!(d.fullscreenElement || d.webkitFullscreenElement || d.msFullscreenElement);
-  };
-  FS.hasApi = function () {
-    var el = docEl();
-    return !!(el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen);
-  };
-  FS.load = function () {
-    try { FS.want = localStorage.getItem(KEY) === '1'; } catch (e) { FS.want = false; }
-    return FS.want;
-  };
-  FS.save = function () { try { localStorage.setItem(KEY, FS.want ? '1' : '0'); } catch (e) { } };
+  function isOn() { return PFS ? PFS.isOn() : true; }
 
-  FS.tryEnter = function () {
-    if (FS.active() || !FS.hasApi()) { lock(); paint(); return; }
-    var el = docEl(), p = null;
-    try {
-      if (el.requestFullscreen) p = el.requestFullscreen({ navigationUI: 'hide' });
-      else if (el.webkitRequestFullscreen) p = el.webkitRequestFullscreen();
-      else if (el.msRequestFullscreen) p = el.msRequestFullscreen();
-    } catch (e) { }
-    if (p && p.then) p.then(function () { lock(); paint(); }, function () { });
-    else { lock(); paint(); }
-  };
-  FS.on = function () { FS.want = true; FS.save(); FS.tryEnter(); paint(); };
-  FS.off = function () {
-    FS.want = false; FS.save();
-    try {
-      if (document.exitFullscreen) document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-    } catch (e) { }
-    paint();
-  };
-  FS.toggle = function () { if (FS.want || FS.active()) FS.off(); else FS.on(); };
+  /* 전체화면(인앱) 상태 — 다른 코드가 쓰던 이름 그대로 둔다 */
+  FS.active = isOn;
+  FS.hasApi = function () { return true; };
+  FS.load = function () { return isOn(); };
+  FS.save = function () { };
+  FS.tryEnter = function () { if (PFS) PFS.on(); paint(); };
+  FS.request = FS.tryEnter;
+  FS.exit = function () { if (PFS) PFS.off(); paint(); };
+  FS.exitByUser = FS.exit;
+  FS.on = function () { if (PFS) PFS.on(); paint(); };
+  FS.off = FS.exit;
+  FS.toggle = function () { if (PFS) PFS.toggle(); paint(); };
+  /* 브라우저를 벗어나지 않게 하던 옛 이름들 — 지금은 상태가 늘 유지되므로 빈 함수 */
+  FS.ensure = function () { return false; };
+  FS.lock = function () { };
+  FS.unlock = function () { };
+  FS.onChange = function () { paint(); };
 
-  function lock() {
-    try {
-      var o = screen.orientation;
-      if (o && o.lock) { var r = o.lock('portrait'); if (r && r.catch) r.catch(function () { }); }
-    } catch (e) { }
-  }
   function paint() {
+    var on = isOn();
     U.$$('.jsFs').forEach(function (btn) {
-      var on = FS.want || FS.active();
       btn.textContent = on ? '⤡' : '⛶';
-      btn.setAttribute('aria-label', on ? '전체화면 끄기' : '전체화면');
+      btn.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+      btn.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
       btn.classList.toggle('on', on);
     });
   }
   FS.paint = paint;
-
-  /* 사용자가 켜 두었으면 다음 터치에 조용히 다시 들어간다 */
-  function ensure() {
-    if (!FS.want) return;
-    if (FS.active()) return;
-    FS.tryEnter();
-  }
 
   /* ── 뒤로가기 가드 ─────────────────────────────────────── */
   FS.guard = function (on) {
@@ -5600,10 +5793,8 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   };
 
   FS.init = function (onBackAttempt) {
-    FS.load();
     U.$$('.jsFs').forEach(function (b) { U.on(b, 'click', function () { FS.toggle(); }); });
-    document.addEventListener('fullscreenchange', paint);
-    document.addEventListener('pointerdown', ensure, { passive: true });
+    if (PFS) PFS.onChange(paint);
     FS.handler = function () {
       if (FS.guarded) {
         FS.guarded = false;

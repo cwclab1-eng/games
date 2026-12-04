@@ -17,7 +17,7 @@
 <title>매치 3 낙하형 · 젬 퍼즐</title>
 <style>
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-    html,body{height:100%;overscroll-behavior:none}
+    html,body{height:100%}
     body{
         margin:0; overflow:hidden; color:#e9eefb; background:#05070f;
         font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -64,6 +64,45 @@
         background:linear-gradient(180deg,rgba(255,255,255,.38),transparent 55%)}
     .bar-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
         font-size:10.5px;font-weight:700;color:#dfe7ff;letter-spacing:.2px;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+
+    /* ---------- 스테이지 목표 점수 ---------- */
+    .goal-row{display:flex;align-items:center;gap:5px;width:100%;margin-top:6px;padding:4px 11px;
+        border-radius:999px;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;
+        letter-spacing:.2px;color:#ffe6a8;text-align:left;
+        background:linear-gradient(180deg,rgba(255,203,77,.17),rgba(255,203,77,.05));
+        border:1px solid rgba(255,203,77,.32);transition:transform .12s ease,background .2s ease}
+    .goal-row:active{transform:scale(.985)}
+    .goal-row .g-ico{font-size:11.5px;line-height:1}
+    .goal-row b{font-size:13px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:0}
+    .goal-row .g-left{color:#ffd76a;opacity:.95;font-weight:700}
+    .goal-row .g-unit{margin-left:-2px;font-size:11px;color:#ffe6a8}
+    .goal-row .g-more{margin-left:auto;font-size:10px;font-weight:700;color:#c8d6ff;opacity:.82}
+    .stage-goal-line{margin-top:12px;font-size:12px;font-weight:700;color:#ffe6a8;letter-spacing:.2px;
+        text-shadow:0 1px 3px rgba(0,0,0,.8)}
+    .stage-goal-line .n{color:#fff;font-weight:900;font-variant-numeric:tabular-nums}
+    /* 목표 목록 */
+    .goal-card{width:min(100%,392px);max-height:min(88vh,760px);display:flex;flex-direction:column;
+        padding:20px 18px 18px}
+    .goal-card h2{font-size:21px}
+    .goal-card p{margin:3px 0 11px;font-size:12px}
+    .goal-list{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow-y:auto;padding:2px;
+        -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+    .goal-item{display:flex;align-items:center;gap:5px;padding:6px 9px;border-radius:11px;min-height:32px;
+        background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+        font-size:11px;color:#c3cfe8;text-align:left}
+    .goal-item .no{font-weight:800;color:#8ea3c9;font-size:10.5px;min-width:24px}
+    .goal-item .mk{font-size:10.5px;line-height:1}
+    .goal-item b{margin-left:auto;font-size:12px;font-weight:800;color:#eaf1ff;font-variant-numeric:tabular-nums}
+    .goal-item.boss{background:linear-gradient(180deg,rgba(255,120,160,.18),rgba(255,90,140,.07));
+        border-color:rgba(255,140,175,.38)}
+    .goal-item.boss .no{color:#ffa8c0}
+    .goal-item.rest{background:linear-gradient(180deg,rgba(95,227,161,.16),rgba(60,200,140,.06));
+        border-color:rgba(95,227,161,.30)}
+    .goal-item.rest .no{color:#8ef0bf}
+    .goal-item.here{outline:2px solid rgba(255,203,77,.9);outline-offset:-1px;
+        background:linear-gradient(180deg,rgba(255,203,77,.24),rgba(255,180,60,.10));
+        border-color:rgba(255,203,77,.5)}
+    .goal-item.done{opacity:.42}
 
     /* ---------- board ---------- */
     .board-wrap{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;
@@ -208,6 +247,9 @@
         .best{font-size:9.5px}
         .progress{height:18px;margin-top:6px}
         .bar-label{font-size:9.5px}
+        .goal-row{margin-top:4px;padding:3px 9px;font-size:10px}
+        .goal-row b{font-size:12px}
+        .goal-row .g-more{display:none}
         .gallery{display:none}
         .controls button{padding:5px 2px 4px;font-size:9.5px;border-radius:12px}
         .controls svg{width:16px;height:16px}
@@ -385,7 +427,7 @@
         transition:opacity .3s ease}
     .gallery-modal.admire .gm-hint.show{opacity:1}
     .gallery-modal .save-note{bottom:calc(80px + env(safe-area-inset-bottom))}
-
+#btnFsHome{position:fixed;z-index:9999;top:calc(6px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));height:30px;padding:0 10px;border-radius:999px;font:800 11.5px/1 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;color:#eef4ff;background:rgba(10,15,26,.66);border:1px solid rgba(255,255,255,.3);box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}#btnFsHome.on{background:rgba(255,203,77,.2);border-color:rgba(255,203,77,.66);color:#ffe9a8}@media (max-width:339px){#btnFsHome{font-size:0;width:30px;padding:0}#btnFsHome::before{content:"⤡";font-size:14px}}
     /* =========================================================
        낙하형(컬럼스식) — 조작 패드 · 다음 조각 · 위험 표시
        ========================================================= */
@@ -574,6 +616,7 @@
     #cdNum.pop{animation:cdPop .6s cubic-bezier(.2,1.5,.4,1)}
     @keyframes cdPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 </style>
+<script>try{if(localStorage.getItem('gamezone.pfs.v1')!=='0')document.documentElement.className+=' pfs-on';}catch(e){}</script>
 </head>
 <body>
 <div id="app">
@@ -676,6 +719,7 @@
             <span>모은 배경</span>
             <div class="gh-right">
                 <b><span id="galleryCount">0</span> / <span id="galleryTotal">20</span></b>
+                <button class="gh-btn" id="btnCbg">📷 내 사진</button>
                 <button class="gh-btn" id="btnGalleryOpen">전체 보기</button>
             </div>
         </div>
@@ -684,6 +728,7 @@
 </div>
 
 <!-- 시작 -->
+<button id="btnFsHome" data-pfs-own aria-label="전체화면" title="전체화면">⤡ 전체화면 해제</button>
 <div class="overlay show" id="startOverlay">
     <div class="card">
         <h1>매치 3 낙하형</h1>
@@ -732,6 +777,8 @@
         </div>
     </div>
 </div>
+
+
 
 <!-- 배경 갤러리 (크게 보기 · 감상 · 휴대폰 배경 저장) -->
 <div class="overlay gallery-modal" id="galleryModal">
@@ -807,6 +854,445 @@
 <audio id="matchSound" src="data:audio/wav;base64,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" preload="auto"></audio>
 <div class="app-hint" id="appHint"></div>
 
+<script>
+/* ===== 한판 게임 공통 — 🖼️ 내 사진 배경 (본인 단말기 전용) =====
+   2026-12-02 정석호 님 요청:
+     "게임내 배경이미지는 사용자가 변경가능하게 해주고 공유되지는 않토록 본인 단말기에만 적용되도록 수정"
+
+   · 폰 사진을 골라 게임 배경으로 고정한다. 여러 장을 넣어 두고 탭해서 바꾼다.
+   · 사진은 Canvas 로 줄여(긴 변 1280px · JPEG 0.82) **이 기기의 IndexedDB** 에만 저장한다.
+     IndexedDB 를 쓸 수 없는 환경(일부 file://)에서는 localStorage 로 넘어간다(더 작게 줄여 4장까지).
+   · 어떤 서버·온라인 대전·공유 링크로도 보내지 않는다. 이 파일에는 fetch/XHR/WebSocket/전송 코드가 없다.
+
+   쓰는 법(게임 쪽):
+     CustomBG.mount(el, { game:'poker7', onApply:function(url){...}, onRestore:function(){...} })
+     CustomBG.openSheet({ game:'match3', ... })          // 전체 화면 시트로 띄우기
+     CustomBG.applyActive('poker7', function(url){...})   // 시작할 때 저장된 사진 복원
+     CustomBG.activeUrl('poker7')                         // 지금 적용 중인 사진 주소(없으면 '')
+*/
+(function () {
+  'use strict';
+  if (window.CustomBG) return;
+
+  var DB_NAME = 'gzp_custom_bg_v1', DB_VER = 1;
+  var ST_PHOTOS = 'photos', ST_SET = 'settings';
+  var MAX_PHOTOS = 8;                 // IndexedDB 기준
+  var MAX_PHOTOS_LS = 4;              // localStorage 대체 저장 기준
+  var MAX_SIDE = 1280, QUALITY = 0.82;
+  var MAX_SIDE_LS = 1024, QUALITY_LS = 0.78;
+  var LS = 'gzp.cbg.';
+  var cache = {};                     // game -> { activeId, url }
+  var liveUrls = {};                  // key -> objectURL (화면이 쓰는 동안 살려 둔다)
+  var backend = null;                 // 'idb' | 'ls'
+  var dbp = null;
+  var cssDone = false;
+
+  /* ── 작은 도구 ─────────────────────────────────────────── */
+  function noop() {}
+  function prom(fn) { return new Promise(function (res, rej) { try { fn(res, rej); } catch (e) { rej(e); } }); }
+  function reqP(req) { return prom(function (res, rej) { req.onsuccess = function () { res(req.result); }; req.onerror = function () { rej(req.error || new Error('idb')); }; }); }
+  function keyOf(game, id) { return game + '|' + id; }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function byTs(a, b) { return (a.ts || 0) - (b.ts || 0); }
+  function fmtKB(n) { return Math.max(1, Math.round((n || 0) / 1024)) + 'KB'; }
+
+  /* ── 저장소 (IndexedDB, 안 되면 localStorage) ───────────── */
+  function openDB() {
+    if (dbp) return dbp;
+    dbp = prom(function (res, rej) {
+      if (!window.indexedDB) return rej(new Error('no-idb'));
+      var r;
+      try { r = indexedDB.open(DB_NAME, DB_VER); } catch (e) { return rej(e); }
+      r.onupgradeneeded = function () {
+        var db = r.result;
+        if (!db.objectStoreNames.contains(ST_PHOTOS)) {
+          var s = db.createObjectStore(ST_PHOTOS, { keyPath: 'key' });
+          s.createIndex('game', 'game', { unique: false });
+        }
+        if (!db.objectStoreNames.contains(ST_SET)) db.createObjectStore(ST_SET, { keyPath: 'key' });
+      };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error || new Error('idb-open')); };
+      r.onblocked = function () { rej(new Error('idb-blocked')); };
+    });
+    return dbp;
+  }
+  function idb(mode, store, fn) {
+    return openDB().then(function (db) {
+      return prom(function (res, rej) {
+        var t = db.transaction(store, mode), os = t.objectStore(store), out;
+        try { out = fn(os); } catch (e) { return rej(e); }
+        t.oncomplete = function () { res(out && out.result !== undefined ? out.result : out); };
+        t.onerror = function () { rej(t.error || new Error('idb-tx')); };
+        t.onabort = function () { rej(t.error || new Error('idb-abort')); };
+      });
+    });
+  }
+  function be() { return backend || 'idb'; }
+  function useLS() { backend = 'ls'; }
+
+  function lsGet(k, d) {
+    try { var v = localStorage.getItem(LS + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; }
+  }
+  function lsSet(k, v) {
+    try { localStorage.setItem(LS + k, JSON.stringify(v)); return true; } catch (e) { return false; }
+  }
+  function lsDel(k) { try { localStorage.removeItem(LS + k); } catch (e) {} }
+
+  function listPhotos(game) {
+    if (be() === 'ls') return Promise.resolve((lsGet(game + '.photos', []) || []).slice().sort(byTs));
+    return idb('readonly', ST_PHOTOS, function (os) { return os.index('game').getAll(game); })
+      .then(function (arr) { return (arr || []).slice().sort(byTs); })
+      .catch(function () { useLS(); return listPhotos(game); });
+  }
+  function getPhoto(game, id) {
+    if (!id) return Promise.resolve(null);
+    if (be() === 'ls') {
+      var arr = lsGet(game + '.photos', []) || [];
+      for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return Promise.resolve(arr[i]);
+      return Promise.resolve(null);
+    }
+    return idb('readonly', ST_PHOTOS, function (os) { return os.get(keyOf(game, id)); })
+      .catch(function () { useLS(); return getPhoto(game, id); });
+  }
+  function putPhoto(game, rec) {
+    if (be() === 'ls') {
+      if (!rec.data) return Promise.reject(new Error('storage-full'));   /* localStorage 는 dataURL 만 담는다 */
+      var arr = lsGet(game + '.photos', []) || [];
+      arr.push(rec);
+      if (!lsSet(game + '.photos', arr)) return Promise.reject(new Error('storage-full'));
+      return Promise.resolve(rec);
+    }
+    rec.key = keyOf(game, rec.id);
+    return idb('readwrite', ST_PHOTOS, function (os) { os.put(rec); return os; })
+      .then(function () { return rec; })
+      .catch(function (e) {
+        /* IndexedDB 자체가 막힌 경우에만 localStorage 로 넘어간다 */
+        useLS();
+        return putPhoto(game, rec);
+      });
+  }
+  function delPhoto(game, id) {
+    if (be() === 'ls') {
+      var arr = (lsGet(game + '.photos', []) || []).filter(function (p) { return p.id !== id; });
+      lsSet(game + '.photos', arr);
+      return Promise.resolve(true);
+    }
+    return idb('readwrite', ST_PHOTOS, function (os) { os.delete(keyOf(game, id)); return os; })
+      .catch(function () { useLS(); return delPhoto(game, id); });
+  }
+  function getActiveId(game) {
+    if (be() === 'ls') return Promise.resolve(lsGet(game + '.active', '') || '');
+    return idb('readonly', ST_SET, function (os) { return os.get(game); })
+      .then(function (r) { return (r && r.active) || ''; })
+      .catch(function () { useLS(); return getActiveId(game); });
+  }
+  function setActiveId(game, id) {
+    if (be() === 'ls') { id ? lsSet(game + '.active', id) : lsDel(game + '.active'); return Promise.resolve(id || ''); }
+    return idb('readwrite', ST_SET, function (os) { os.put({ key: game, active: id || '' }); return os; })
+      .catch(function () { useLS(); return setActiveId(game, id); });
+  }
+
+  /* ── 주소 만들기 (Blob → objectURL, localStorage 는 dataURL 그대로) ── */
+  function urlOf(rec) {
+    if (!rec) return '';
+    var k = keyOf(rec.game || '', rec.id);
+    if (liveUrls[k]) return liveUrls[k];
+    var u = '';
+    if (rec.data) u = rec.data;
+    else if (rec.blob && window.URL && URL.createObjectURL) u = URL.createObjectURL(rec.blob);
+    liveUrls[k] = u;
+    return u;
+  }
+  function dropUrl(game, id) {
+    var k = keyOf(game, id), u = liveUrls[k];
+    if (u && u.indexOf('blob:') === 0) { try { URL.revokeObjectURL(u); } catch (e) {} }
+    delete liveUrls[k];
+  }
+
+  /* ── 사진 줄이기 (Canvas) ───────────────────────────────── */
+  function decode(file) {
+    if (window.createImageBitmap) {
+      try {
+        return createImageBitmap(file, { imageOrientation: 'from-image' })
+          .catch(function () { return createImageBitmap(file); });
+      } catch (e) { /* 아래 Image 로 */ }
+    }
+    return prom(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(u); res(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('decode')); };
+      im.src = u;
+    });
+  }
+  function compress(file, maxSide, quality, asData) {
+    return decode(file).then(function (img) {
+      var w = img.width, h = img.height;
+      if (!w || !h) throw new Error('decode');
+      var s = Math.min(1, maxSide / Math.max(w, h));
+      var cw = Math.max(1, Math.round(w * s)), ch = Math.max(1, Math.round(h * s));
+      var cv = document.createElement('canvas');
+      cv.width = cw; cv.height = ch;
+      var cx = cv.getContext('2d');
+      cx.fillStyle = '#000'; cx.fillRect(0, 0, cw, ch);
+      cx.drawImage(img, 0, 0, cw, ch);
+      if (img.close) { try { img.close(); } catch (e) {} }
+      var mime = (!asData && window.HTMLCanvasElement && HTMLCanvasElement.prototype.toBlob) ? 'image/jpeg' : '';
+      if (!mime) {
+        var durl = cv.toDataURL('image/jpeg', quality);
+        return { blob: null, data: durl, w: cw, h: ch, bytes: Math.round(durl.length * 0.75) };
+      }
+      return prom(function (res, rej) {
+        cv.toBlob(function (b) {
+          if (!b) return rej(new Error('encode'));
+          res({ blob: b, data: '', w: cw, h: ch, bytes: b.size });
+        }, 'image/jpeg', quality);
+      });
+    });
+  }
+
+  /* ── 스타일 ────────────────────────────────────────────── */
+  function css() {
+    if (cssDone) return; cssDone = true;
+    var s = document.createElement('style');
+    s.id = 'cgb-style';
+    s.textContent = [
+      '.cgb{--cgb-line:rgba(255,255,255,.14);--cgb-ink:#e9eefb;--cgb-sub:#9fb0cf;color:var(--cgb-ink);font:13px/1.45 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}',
+      '.cgb *{box-sizing:border-box}',
+      '.cgb-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin:2px 0 8px}',
+      '.cgb-title{font-size:13.5px;font-weight:800;letter-spacing:.2px}',
+      '.cgb-lock{font-size:10.5px;font-weight:600;color:#8fe6b6;opacity:.92}',
+      '.cgb-add{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin:0 0 9px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:800;font-size:13px;color:#08101f;background:linear-gradient(180deg,#ffe7a1,#f6c561 60%,#e2ac3d);box-shadow:0 6px 18px rgba(226,172,61,.28),inset 0 1px 0 rgba(255,255,255,.55);user-select:none}',
+      '.cgb-add:active{transform:scale(.985)}',
+      '.cgb-add input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}',
+      '.cgb-msg{font-size:11.5px;color:var(--cgb-sub);margin:0 0 8px;min-height:14px}',
+      '.cgb-msg b{color:#ffe7a1}',
+      '.cgb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}',
+      '.cgb-empty{grid-column:1/-1;padding:16px 10px;border:1px dashed var(--cgb-line);border-radius:12px;text-align:center;font-size:11.5px;color:var(--cgb-sub);line-height:1.6}',
+      '.cgb-item{position:relative;border-radius:11px;overflow:hidden;background:#101828;border:1px solid var(--cgb-line);padding:0;cursor:pointer;display:block;aspect-ratio:3/4}',
+      '.cgb-item img{width:100%;height:100%;object-fit:cover;display:block}',
+      '.cgb-item.on{outline:2px solid #ffd45c;outline-offset:-2px}',
+      '.cgb-now{position:absolute;left:4px;top:4px;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.62);border:1px solid rgba(255,212,92,.6);color:#ffe7a1;font-size:9.5px;font-weight:800;letter-spacing:.2px}',
+      '.cgb-del{position:absolute;right:3px;top:3px;width:22px;height:22px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.6);color:#ffd0d0;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer}',
+      '.cgb-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}',
+      '.cgb-restore{min-height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--cgb-line);background:rgba(255,255,255,.07);color:var(--cgb-ink);font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
+      '.cgb-restore:active{transform:scale(.97)}',
+      '.cgb-cap{font-size:10.5px;color:var(--cgb-sub);opacity:.9}',
+      '.cgb-sheet{position:fixed;inset:0;z-index:2147483000;background:rgba(3,5,12,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;padding:0}',
+      '.cgb-sheetbox{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:linear-gradient(180deg,#141b2c,#0b111d);border:1px solid rgba(255,255,255,.12);border-radius:18px 18px 0 0;padding:14px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(0,0,0,.7)}',
+      '.cgb-sheettop{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}',
+      '.cgb-sheettop b{font-size:14.5px;font-weight:800;color:#ffe7a1}',
+      '.cgb-sheetx{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e9eefb;font-size:14px;cursor:pointer}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+
+  /* ── 패널 ──────────────────────────────────────────────── */
+  function mount(el, opts) {
+    if (!el) return null;
+    css();
+    opts = opts || {};
+    var game = opts.game || 'game';
+    var onApply = typeof opts.onApply === 'function' ? opts.onApply : noop;
+    var onRestore = typeof opts.onRestore === 'function' ? opts.onRestore : noop;
+    var root = document.createElement('div');
+    root.className = 'cgb';
+    root.innerHTML =
+      '<div class="cgb-top"><span class="cgb-title">🖼️ 내 사진 배경</span>' +
+      '<span class="cgb-lock">🔒 내 폰에만 저장되며 다른 사람과 공유되지 않습니다</span></div>' +
+      '<label class="cgb-add">📷 내 사진으로 배경 바꾸기<input type="file" accept="image/*" multiple></label>' +
+      '<div class="cgb-msg"></div>' +
+      '<div class="cgb-grid"></div>' +
+      '<div class="cgb-foot"><button type="button" class="cgb-restore">기본 배경으로 복원</button>' +
+      '<span class="cgb-cap">사진은 최대 1280px로 줄여 이 기기에만 저장합니다</span></div>';
+    el.innerHTML = '';
+    el.appendChild(root);
+    var input = root.querySelector('input[type=file]');
+    var grid = root.querySelector('.cgb-grid');
+    var msg = root.querySelector('.cgb-msg');
+    var restore = root.querySelector('.cgb-restore');
+    var busy = false;
+
+    function say(t, good) { msg.innerHTML = t ? (good ? '<b>' + t + '</b>' : t) : ''; }
+
+    function render() {
+      return listPhotos(game).then(function (arr) {
+        getActiveId(game).then(function (act) {
+          if (cache[game]) cache[game].activeId = act || '';
+          grid.innerHTML = '';
+          if (!arr.length) {
+            var d = document.createElement('div');
+            d.className = 'cgb-empty';
+            d.innerHTML = '아직 내 사진이 없습니다.<br>위 버튼으로 폰 사진을 고르면 바로 배경이 됩니다.';
+            grid.appendChild(d);
+          }
+          arr.forEach(function (p) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'cgb-item' + (p.id === act ? ' on' : '');
+            b.setAttribute('aria-label', p.name || '내 사진');
+            var u = urlOf(p);
+            b.innerHTML = (u ? '<img alt="" src="' + u + '">' : '') +
+              (p.id === act ? '<span class="cgb-now">적용 중</span>' : '') +
+              '<span class="cgb-del" role="button" aria-label="삭제">✕</span>';
+            b.addEventListener('click', function (e) {
+              if (e.target && e.target.classList && e.target.classList.contains('cgb-del')) return;
+              apply(p.id);
+            });
+            b.querySelector('.cgb-del').addEventListener('click', function (e) {
+              e.preventDefault(); e.stopPropagation(); remove(p.id);
+            });
+            grid.appendChild(b);
+          });
+          restore.disabled = !act;
+        });
+      });
+    }
+
+    function apply(id) {
+      return getPhoto(game, id).then(function (p) {
+        if (!p) { say('사진을 찾지 못했습니다'); return; }
+        var u = urlOf(p);
+        return setActiveId(game, id).then(function () {
+          cache[game] = { activeId: id, url: u };
+          onApply(u);
+          say('이 사진을 게임 배경으로 고정했습니다', true);
+          render();
+        });
+      });
+    }
+
+    function remove(id) {
+      var nm = '';
+      getPhoto(game, id).then(function (p) { nm = (p && p.name) || '이 사진'; });
+      if (!window.confirm('이 사진을 내 폰에서 지울까요? 삭제하면 되돌릴 수 없습니다.')) return;
+      delPhoto(game, id).then(function () {
+        return getActiveId(game);
+      }).then(function (act) {
+        if (act === id) {
+          return setActiveId(game, '').then(function () {
+            delete cache[game];
+            onRestore();
+          });
+        }
+      }).then(function () {
+        dropUrl(game, id);
+        say('사진을 지웠습니다');
+        render();
+      });
+    }
+
+    function addFiles(files) {
+      if (busy) return;
+      files = [].slice.call(files || []);
+      if (!files.length) return;
+      busy = true;
+      say('사진 준비 중…');
+      var limit = be() === 'ls' ? MAX_PHOTOS_LS : MAX_PHOTOS;
+      var added = 0, firstId = '';
+      var chain = Promise.resolve();
+      files.slice(0, limit).forEach(function (f) {
+        chain = chain.then(function () {
+          var lsMode = be() === 'ls';
+          var ms = lsMode ? MAX_SIDE_LS : MAX_SIDE;
+          var q = lsMode ? QUALITY_LS : QUALITY;
+          return compress(f, ms, q, lsMode).then(function (out) {
+            return listPhotos(game).then(function (arr) {
+              if (arr.length >= limit) throw new Error('limit');
+              var rec = {
+                id: newId(), game: game, name: (f.name || '내 사진').slice(0, 40),
+                blob: out.blob || null, data: out.data || '', w: out.w, h: out.h, bytes: out.bytes,
+                ts: Date.now() + added
+              };
+              return putPhoto(game, rec).then(function () {
+                added++;
+                if (!firstId) firstId = rec.id;
+                urlOf(rec);          // 썸네일 주소를 미리 만들어 둔다
+              });
+            });
+          }).catch(function (e) {
+            var m = (e && e.message) || '';
+            if (m === 'limit') say('사진은 ' + limit + '장까지 넣을 수 있어요 — 하나를 지우고 다시 시도해 주세요');
+            else if (m === 'storage-full') say('폰 저장 공간이 부족해 저장하지 못했어요');
+            else if (m === 'decode') say('이 사진은 브라우저가 열지 못했어요 (HEIC 등) — JPG로 바꿔 주세요');
+            else say('사진을 저장하지 못했어요');
+          });
+        });
+      });
+      chain.then(function () {
+        busy = false;
+        render();
+        if (firstId) return apply(firstId);
+        if (added) say(added + '장을 저장했습니다');
+      });
+    }
+
+    input.addEventListener('change', function () {
+      addFiles(input.files);
+      input.value = '';
+    });
+    restore.addEventListener('click', function () {
+      setActiveId(game, '').then(function () {
+        delete cache[game];
+        onRestore();
+        say('기본 배경으로 되돌렸습니다');
+        render();
+      });
+    });
+
+    render();
+    return { root: root, refresh: render };
+  }
+
+  function openSheet(opts) {
+    css();
+    var wrap = document.createElement('div');
+    wrap.className = 'cgb-sheet';
+    wrap.innerHTML = '<div class="cgb-sheetbox"><div class="cgb-sheettop"><b>🖼️ 내 사진 배경</b>' +
+      '<button type="button" class="cgb-sheetx" aria-label="닫기">✕</button></div><div class="cgb-sheetbody"></div></div>';
+    document.body.appendChild(wrap);
+    var body = wrap.querySelector('.cgb-sheetbody');
+    var panel = mount(body, opts);
+    function close() { if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    wrap.querySelector('.cgb-sheetx').addEventListener('click', close);
+    wrap.addEventListener('click', function (e) { if (e.target === wrap) close(); });
+    return { close: close, panel: panel };
+  }
+
+  /* ── 시작할 때 저장된 사진 복원 ────────────────────────── */
+  function applyActive(game, cb) {
+    cb = cb || noop;
+    getActiveId(game).then(function (id) {
+      if (!id) return cb(null);
+      return getPhoto(game, id).then(function (p) {
+        if (!p) return cb(null);
+        var u = urlOf(p);
+        cache[game] = { activeId: id, url: u };
+        cb(u, p);
+      });
+    }).catch(function () { cb(null); });
+  }
+  function activeUrl(game) { return (cache[game] && cache[game].url) || ''; }
+  function hasActive(game) { return !!(cache[game] && cache[game].activeId && cache[game].url); }
+  function clearActive(game, cb) {
+    cb = cb || noop;
+    setActiveId(game, '').then(function () { delete cache[game]; cb(); }).catch(function () { cb(); });
+  }
+
+  window.CustomBG = {
+    mount: mount,
+    openSheet: openSheet,
+    applyActive: applyActive,
+    activeUrl: activeUrl,
+    hasActive: hasActive,
+    clearActive: clearActive,
+    compress: compress,
+    storage: function () { return be(); },
+    maxPhotos: function () { return be() === 'ls' ? MAX_PHOTOS_LS : MAX_PHOTOS; }
+  };
+})();
+
+</script>
 <script>
 'use strict';
 /* ─────────────────────────────────────────────────────────────
@@ -3708,7 +4194,6 @@ function saveBest(){
 function onGameOver(){
     if (state==='GAMEOVER') return;
     state='GAMEOVER';
-    fsGuardOff();
     started=false;
     piece=null;
     saveBest();
@@ -3740,8 +4225,6 @@ async function startGame(nextMode){
     closeGallery();
     score=0; band=0; bandPending=false;
     started=true; state='PLAY';
-    fsAutoEnter();
-    fsGuardOn();
     softHeld=false; fallDist=0;
     particles.length=0; floats.length=0; shakeMag=0;
     myPending=0; myPendingTimer=0; lastChain=0; maxChain=0;
@@ -4128,24 +4611,10 @@ function appHint(msg, ms){
     if (appHintTimer) clearTimeout(appHintTimer);
     appHintTimer=setTimeout(function(){ el.classList.remove('show'); }, ms||3000);
 }
-function fsSupported(){
-    var el=document.documentElement;
-    return !!(el.requestFullscreen || el.webkitRequestFullscreen ||
-              el.mozRequestFullScreen || el.msRequestFullscreen);
-}
-function fsElement(){
-    return document.fullscreenElement || document.webkitFullscreenElement ||
-           document.mozFullScreenElement || document.msFullscreenElement || null;
-}
-function fsOn(){
-    if (fsElement()) return true;
-    /* 양이톡 앱 iframe 안에서는 부모 창이 전체화면을 맡는다 */
-    try{
-        var p=window.parent;
-        if (p && p!==window && p.document) return !!(p.document.fullscreenElement || p.document.webkitFullscreenElement);
-    }catch(e){}
-    return false;
-}
+function fsSupported(){ return true; }
+function fsElement(){ return null; }
+/* 인앱 전체화면 — 브라우저 전체화면 API는 쓰지 않는다 (공용 PFS 모듈) */
+function fsOn(){ return !!(window.PFS && window.PFS.isOn()); }
 function appModeOn(){
     try{
         return window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
@@ -4164,7 +4633,15 @@ function setFsButton(){
         if (icon) icon.innerHTML='<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>';
         if (btn){ btn.classList.remove('on'); btn.setAttribute('aria-label','전체화면'); btn.title='전체화면'; }
     }
+    var hb=$('btnFsHome');
+    if (hb){
+        hb.textContent = on ? '⤡ 전체화면 해제' : '⛶ 전체화면';
+        hb.classList.toggle('on', on);
+        hb.setAttribute('aria-pressed', on ? 'true' : 'false');
+        hb.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
+    }
 }
+/* 크기가 바뀌는 순간에는 dvh·safe-area가 늦게 잡히므로 여러 번 다시 잡는다 */
 function layoutAfterFs(){
     layout();
     requestAnimationFrame(function(){ layout(); });
@@ -4172,118 +4649,48 @@ function layoutAfterFs(){
     setTimeout(layout, 340);
 }
 function refreshModeClasses(){
-    var realFs=fsOn();
-    document.body.classList.toggle('fs', realFs);
-    document.body.classList.toggle('appfs', appModeOn() && !realFs);
+    var on=fsOn();
+    document.body.classList.toggle('fs', on);
+    document.body.classList.toggle('appfs', appModeOn());
 }
 function onFsChange(){
     setFsButton();
     layoutAfterFs();
 }
 function fsDenied(){
-    appHint(fsSupported()
-        ? '전체화면 전환이 취소됐어요. 버튼을 다시 눌러 주세요.'
-        : '이 브라우저는 전체화면을 지원하지 않아요. 홈 화면에 추가하면 앱처럼 열립니다.', 3600);
+    appHint('전체화면은 이 화면에서 바로 켜고 끌 수 있어요', 2400);
 }
 function enterFs(){
-    if (fsAskParent(true)) return;
-    var el=document.documentElement, p=null;
-    try{
-        if (el.requestFullscreen) p=el.requestFullscreen({navigationUI:'hide'});
-        else if (el.webkitRequestFullscreen) p=el.webkitRequestFullscreen();
-        else if (el.mozRequestFullScreen) p=el.mozRequestFullScreen();
-        else if (el.msRequestFullscreen) p=el.msRequestFullscreen();
-    }catch(e){ p=null; }
-    if (!p){ fsDenied(); return; }
-    if (typeof p.then==='function') p.catch(function(){ fsDenied(); });
+    if (window.PFS) window.PFS.on();
+    setFsButton(); layoutAfterFs();
 }
 function exitFs(){
-    if (fsAskParent(false)) return;
-    try{
-        if (document.exitFullscreen) document.exitFullscreen().catch(function(){});
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
-        else if (document.msExitFullscreen) document.msExitFullscreen();
-    }catch(e){}
+    if (window.PFS) window.PFS.off();
+    setFsButton(); layoutAfterFs();
 }
 function toggleFs(){
-    if (fsOn()) exitFs();
-    else enterFs();
+    if (window.PFS) window.PFS.toggle();
+    else document.documentElement.classList.toggle('pfs-on');
+    setFsButton(); layoutAfterFs();
 }
+/* 화면 위쪽 전체화면 버튼 (홈·시작 화면) — 한 번만 연결한다 */
+function bindHomeFsBtn(){
+    var hb=$('btnFsHome');
+    if (hb && !hb.__pfsWired){ hb.__pfsWired=true; hb.addEventListener('click', function(){ toggleFs(); }); }
+}
+/* 공용 모듈(window.PFS)은 이 스크립트 뒤에 실린다 — 준비된 뒤에 한 번 연결한다 */
+function hookPfs(){
+    if (window.PFS && !window.__pfsHooked){
+        window.__pfsHooked = true;
+        window.PFS.onChange(function(){ onFsChange(); });
+    }
+    bindHomeFsBtn();
+    setFsButton();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookPfs);
+else hookPfs();
+window.addEventListener('load', hookPfs);
 
-/* ── 양이톡 앱 iframe 안에서는 부모 창이 전체화면을 맡는다 ──
-   게임만 전체화면이 되면 부모의 [대화방으로] 바가 가려져 빠져나올 길이 없다.
-   같은 출처(같은 서버의 게임)면 부모 문서를 직접, 아니면 메시지로 부탁한다. */
-function fsAskParent(on){
-    try{
-        var w=window.parent;
-        if (!w || w===window || !w.document || !w.document.documentElement) return false;
-        var pd=w.document, pel=pd.documentElement;
-        if (on){
-            if (!fsOn()){
-                var p = pel.requestFullscreen ? pel.requestFullscreen({navigationUI:'hide'})
-                      : (pel.webkitRequestFullscreen ? pel.webkitRequestFullscreen() : null);
-                if (p && p.catch) p.catch(function(){});
-            }
-        } else if (pd.exitFullscreen || pd.webkitExitFullscreen){
-            var q = pd.exitFullscreen ? pd.exitFullscreen() : pd.webkitExitFullscreen();
-            if (q && q.catch) q.catch(function(){});
-        }
-        return true;
-    }catch(e){ return false; }
-    /* 다른 출처면 부모에게 메시지로 알린다 */
-}
-/* 시작 화면으로 돌아갈 때 조용히 전체화면 해제 */
-function fsExitQuiet(){
-    try{
-        if (!fsAskParent(false) && fsOn()){
-            if (document.exitFullscreen) { var p=document.exitFullscreen(); if (p&&p.catch) p.catch(function(){}); }
-            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-        }
-    }catch(e){}
-    setTimeout(setFsButton, 60);
-}
-/* 게임 시작 제스처에서 조용히 전체화면 진입 (거부돼도 안내하지 않는다) */
-function fsAutoEnter(){
-    try{
-        if (!fsAskParent(true) && !fsOn() && fsSupported()){
-            var ua=navigator.userActivation;
-            if (!(ua && ua.isActive===false)){
-                var el=document.documentElement, p=null;
-                if (el.requestFullscreen) p=el.requestFullscreen({navigationUI:'hide'});
-                else if (el.webkitRequestFullscreen) p=el.webkitRequestFullscreen();
-                else if (el.msRequestFullscreen) p=el.msRequestFullscreen();
-                if (p && p.catch) p.catch(function(){});
-            }
-        }
-    }catch(e){}
-    setTimeout(setFsButton, 60);
-}
-
-/* ── 뒤로가기 가드 — 게임 중 한 번 잘못 눌러도 판이 날아가지 않게 ── */
-var fsGuard=false, fsSkipPop=false;
-function fsGuardOn(){
-    if (fsGuard) return;
-    try{ history.pushState({m3guard:1},''); fsGuard=true; }catch(e){ fsGuard=false; }
-}
-function fsGuardOff(){
-    if (!fsGuard) return;
-    fsGuard=false; fsSkipPop=true;
-    try{ history.back(); }catch(e){}
-    setTimeout(function(){ fsSkipPop=false; }, 80);
-}
-window.addEventListener('popstate', function(){
-    if (fsSkipPop){ fsSkipPop=false; return; }
-    if (!fsGuard) return;
-    try{ history.pushState({m3guard:1},''); fsGuard=true; }catch(e){}
-    if (state==='PLAY'){ togglePause(); appHint('뒤로가기를 눌러 일시정지했어요 · 계속하려면 [계속]', 2600); }
-    else if (state==='PAUSED'){ appHint('일시정지 중이에요 · 계속하려면 [계속]', 2400); }
-    else { appHint('뒤로가기로는 나가지 않아요 · 그만두려면 일시정지 → 그만두기', 2600); }
-});
-var FS_EVENTS=['fullscreenchange','webkitfullscreenchange','mozfullscreenchange','MSFullscreenChange'];
-for (var fsi=0; fsi<FS_EVENTS.length; fsi++) document.addEventListener(FS_EVENTS[fsi], onFsChange, false);
-var FS_ERRORS=['fullscreenerror','webkitfullscreenerror'];
-for (var fsj=0; fsj<FS_ERRORS.length; fsj++) document.addEventListener(FS_ERRORS[fsj], fsDenied, false);
 
 function applyAppMode(){
     refreshModeClasses();
@@ -4493,13 +4900,7 @@ function readQuery(){
     var br=parseInt(q.get('broker')||'',10);
     if (!isNaN(br) && br>=0) MN.NET.relay.only=br;
     var code=MN.normalizeCode(q.get('r')||'');
-    var asHost=(q.get('host')==='1');
     if (code.length===MN.NET.codeLen){
-        if (asHost){                       /* 양이톡 초대 카드: 카드 코드 그대로 방을 연다 */
-            openLobby('create');
-            setTimeout(function(){ if(!net) createRoom(code); }, 600);
-            return;
-        }
         openLobby('join', code);
         setTimeout(function(){
             if (!net && lobbyTab==='join' && $('codeInput') && $('codeInput').value===code) joinRoom(code);
@@ -4548,7 +4949,6 @@ function setLobbyTab(tab){
 }
 function openLobby(tab, code){
     closeNet();
-    fsAutoEnter();
     mode='solo';
     started=false; state='IDLE'; piece=null;
     $('overOverlay').classList.remove('show');
@@ -4567,8 +4967,6 @@ function openLobby(tab, code){
 }
 function closeLobby(){
     closeNet();
-    fsGuardOff();
-    fsExitQuiet();
     mode='solo';
     var lo=$('lobbyOverlay'); if (lo) lo.classList.remove('show');
     var so=$('startOverlay'); if (so) so.classList.add('show');
@@ -4583,7 +4981,7 @@ function closeNet(){
     startingRound=false;
 }
 
-async function createRoom(code){
+async function createRoom(){
     if (lobbyBusy) return;
     saveNick();
     closeNet();
@@ -4593,7 +4991,7 @@ async function createRoom(code){
     setLobbyNote('<span class="spin"></span> 연결을 준비하고 있습니다…');
     setNetBadge('warn','🟡 연결 중');
     var room=new MN.NetRoom({
-        role:'host', code:code||'', name:nick(),
+        role:'host', name:nick(),
         forceBc:forceBc, forceRelay:forceRelay, forcePeer:forcePeer
     });
     attachNet(room);
@@ -5131,8 +5529,6 @@ function onPeerRematch(){
 
 function leaveOnline(){
     if (net){ try{ net.byeNow(); }catch(e){} }    closeNet();
-    fsGuardOff();
-    fsExitQuiet();
     mode='solo';
     started=false; state='IDLE'; piece=null;
     myPending=0; myPendingTimer=0;
@@ -5254,7 +5650,6 @@ if ($('roomLinkInput')) $('roomLinkInput').addEventListener('focus', function(){
 /* 디버그/검증용 핸들 (게임 동작에는 관여하지 않음) */
 window.__drop = {
     get state(){ return state; },
-    get guard(){ return fsGuard; },
     get mode(){ return mode; },
     get score(){ return score; },
     get band(){ return band; },
@@ -5405,6 +5800,184 @@ window.__drop = {
 
 init();
 })();
+</script>
+
+<script>
+/* ===== 공용 인앱 전체화면 (portal_fullscreen.js) ===== */
+/* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
+   정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
+
+   · 브라우저 전체화면 API(요청 함수)는 쓰지 않는다 — 안드로이드 크롬이
+     화면 아래에 "전체 화면을 종료하려면 상단에서 드래그…" 시스템 안내를 띄우고
+     이 안내는 자바스크립트로 끌 수 없기 때문이다.
+   · 대신 페이지 안에서 스스로 '전체화면 모드'를 만든다.
+     - 켜짐(기본): 위아래 바깥 여백 없이 화면을 꽉 채우고, 장식용 제목·안내문
+       (.pfs-hide)은 감춘다.
+     - 꺼짐: 일반 웹페이지처럼 위아래 여백과 안내문이 함께 보인다.
+   · 상태는 같은 주소(origin)의 localStorage('gamezone.pfs.v1')에 남겨
+     포털 → 게임 → 포털로 옮겨도 그대로 이어진다. 기본값은 '켜짐'.
+   · 화면 위쪽에 전체화면 해제/복귀 버튼을 둔다. 게임이 이미 자기 상단 버튼을
+     가지고 있으면 PFS.bind(그 버튼)으로 그 버튼을 그대로 쓴다(중복 버튼 없음).
+*/
+(function (root) {
+  'use strict';
+  if (root.PFS && root.PFS.version >= 1) return;
+
+  var KEY = 'gamezone.pfs.v1';
+  var on = true;                       /* 기본: 시작할 때 전체화면 */
+  var listeners = [];
+  var bound = [];                      /* [{el, render}] */
+  var btn = null;
+
+  /* ── 저장된 상태 ─────────────────────────────────────── */
+  try {
+    var saved = root.localStorage.getItem(KEY);
+    if (saved === '0') on = false;
+    else if (saved === '1') on = true;
+  } catch (e) { }
+
+  function save() { try { root.localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { } }
+
+  /* ── 스타일 (한 번만) ─────────────────────────────────── */
+  var CSS = [
+    'html{--pfs-top:6px;--pfs-right:8px}',
+    '#pfsBtn{position:fixed;z-index:2147483000;top:calc(var(--pfs-top) + env(safe-area-inset-top));',
+    'right:calc(var(--pfs-right) + env(safe-area-inset-right));display:inline-flex;align-items:center;gap:5px;',
+    'height:30px;padding:0 10px 0 9px;border-radius:999px;margin:0;',
+    'font:800 11.5px/1 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;',
+    'color:#f2f6ff;background:rgba(10,15,26,.64);border:1px solid rgba(255,255,255,.3);',
+    '-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.38);',
+    'cursor:pointer;opacity:.92;transition:opacity .15s ease,background .15s ease,border-color .15s ease;',
+    'letter-spacing:-.01em;text-decoration:none;-webkit-tap-highlight-color:transparent;white-space:nowrap}',
+    '#pfsBtn:hover,#pfsBtn:active{opacity:1}',
+    '#pfsBtn .pfs-i{font-size:13px;line-height:1;font-weight:700}',
+    '#pfsBtn.on{background:rgba(255,203,77,.18);border-color:rgba(255,203,77,.66);color:#ffe9a8}',
+    '@media (max-width:339px){#pfsBtn .pfs-t{display:none}#pfsBtn{padding:0 8px}}',
+    /* 켜짐 — 화면을 꽉 채운다 */
+    'html.pfs-on body{padding-top:env(safe-area-inset-top) !important;padding-bottom:env(safe-area-inset-bottom) !important}',
+    'html.pfs-on .pfs-hide{display:none !important}',
+    /* 꺼짐 — 일반 페이지처럼 위아래 숨통 */
+    'html.pfs-off body{padding-top:calc(env(safe-area-inset-top) + 8px) !important;',
+    'padding-bottom:calc(env(safe-area-inset-bottom) + 8px) !important}'
+  ].join('');
+
+  function injectCSS() {
+    if (document.getElementById('pfsCss')) return;
+    var st = document.createElement('style');
+    st.id = 'pfsCss';
+    st.textContent = CSS;
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* ── 상태 반영 ───────────────────────────────────────── */
+  function defaultRender(el, isOn) {
+    el.textContent = isOn ? '⤡' : '⛶';
+    el.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+    el.setAttribute('aria-label', isOn ? '전체화면 해제' : '전체화면');
+    el.title = isOn ? '전체화면 해제' : '전체화면';
+    el.classList.toggle('on', isOn);
+  }
+
+  function apply() {
+    var h = document.documentElement;
+    if (!h) return;
+    h.classList.toggle('pfs-on', on);
+    h.classList.toggle('pfs-off', !on);
+    if (document.body) {
+      document.body.classList.toggle('pfs-on', on);
+      document.body.classList.toggle('pfs-off', !on);
+    }
+    /* 기본 버튼 */
+    if (btn) {
+      btn.className = on ? 'on' : '';
+      btn.innerHTML = '<span class="pfs-i">' + (on ? '⤡' : '⛶') + '</span>'
+        + '<span class="pfs-t">' + (on ? '전체화면 해제' : '전체화면') + '</span>';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+      btn.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
+    }
+    /* 게임이 가진 자기 버튼 */
+    for (var i = 0; i < bound.length; i++) {
+      try { (bound[i].render || defaultRender)(bound[i].el, on); } catch (e) { }
+    }
+    /* 알림 */
+    for (var k = 0; k < listeners.length; k++) {
+      try { listeners[k](on); } catch (e) { }
+    }
+    try {
+      root.dispatchEvent(new CustomEvent('pfs:change', { detail: { on: on } }));
+    } catch (e) { }
+  }
+
+  /* ── 공개 API ───────────────────────────────────────── */
+  function set(v) { on = !!v; save(); apply(); return on; }
+
+  var PFS = {
+    version: 1,
+    isOn: function () { return on; },
+    set: set,
+    on: function () { return set(true); },
+    off: function () { return set(false); },
+    toggle: function () { return set(!on); },
+    /* 게임의 기존 버튼을 전체화면 버튼으로 쓴다 (중복 버튼을 만들지 않는다) */
+    bind: function (el, render) {
+      if (!el) return null;
+      for (var i = 0; i < bound.length; i++) if (bound[i].el === el) return el;
+      /* 게임이 이미 자기 버튼을 쓰면, 자동으로 만든 버튼은 지운다(중복 방지) */
+      if (btn && el.getAttribute && el.getAttribute('data-pfs-own') !== null) {
+        try { btn.parentNode.removeChild(btn); } catch (e) { }
+        btn = null;
+      }
+      bound.push({ el: el, render: render || null });
+      el.addEventListener('click', function (e) {
+        if (e) { e.preventDefault(); }
+        PFS.toggle();
+      });
+      try { (render || defaultRender)(el, on); } catch (e) { }
+      return el;
+    },
+    attach: function (selector, render) {
+      var list = document.querySelectorAll(selector || '[data-pfs]');
+      for (var i = 0; i < list.length; i++) PFS.bind(list[i], render);
+      return list.length;
+    },
+    onChange: function (fn) { if (typeof fn === 'function') { listeners.push(fn); try { fn(on); } catch (e) { } } },
+    /* 화면 위쪽에 뜨는 기본 버튼 — 게임에 자기 버튼이 없을 때만 쓴다 */
+    button: function (opts) {
+      opts = opts || {};
+      if (btn) return btn;
+      if (!document.body) return null;
+      btn = document.createElement('button');
+      btn.id = 'pfsBtn';
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (opts.top) document.documentElement.style.setProperty('--pfs-top', opts.top);
+      if (opts.right) document.documentElement.style.setProperty('--pfs-right', opts.right);
+      btn.addEventListener('click', function (e) { e.preventDefault(); PFS.toggle(); });
+      document.body.appendChild(btn);
+      apply();
+      return btn;
+    },
+    autoButton: true,
+    render: apply
+  };
+  root.PFS = PFS;
+
+  /* ── 부팅: 가능한 한 빨리 클래스를 건다(깜빡임 방지) ──── */
+  injectCSS();
+  apply();
+  function boot() {
+    injectCSS();
+    apply();
+    if (PFS.autoButton && !btn && document.body && !document.querySelector('[data-pfs-own]')) {
+      PFS.button();
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  root.addEventListener('load', boot);
+})(window);
+
 </script>
 </body>
 </html>

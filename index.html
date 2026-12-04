@@ -9,6 +9,7 @@
 <title>gameZONE — 한판 1945 · 한판 맞고 · 한판 7포커 · 블록 듀얼 · Match3(낙하형·스왑형) · 한판 직소 · 한판 사다리 · 한판 편지지</title>
 <meta name="description" content="한판 1945(한국 상공 20 스테이지 슈팅), 한판 맞고, 한판 7포커, 블록 듀얼, Match3 낙하형·스왑형, 한판 직소, 한판 사다리, 한판 편지지 — 누가 접속 중이고 누가 대전 중인지 한눈에 보이는 웹 게임 모음">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="./manifest.webmanifest">
 <style>
   :root{
     --bg:#080b13;
@@ -218,9 +219,9 @@
 <div class="wrap">
 
   <header class="hero">
-    <span class="eyebrow"><span class="dot"></span>PLAY NOW</span>
-    <h1>링크 하나로 <em>바로 한 판</em></h1>
-    <p class="lede">설치 없이 브라우저에서 실행돼요. 닉네임만 정하면 <b>누가 접속 중인지 · 누가 대전 중인지</b>가 실시간으로 보이고, 목록에서 친구 이름을 누르면 바로 <b>대전 신청</b>이 갑니다.</p>
+    <span class="eyebrow pfs-hide"><span class="dot"></span>PLAY NOW</span>
+    <h1 class="pfs-hide">링크 하나로 <em>바로 한 판</em></h1>
+    <p class="lede pfs-hide">설치 없이 브라우저에서 실행돼요. 닉네임만 정하면 <b>누가 접속 중인지 · 누가 대전 중인지</b>가 실시간으로 보이고, 목록에서 친구 이름을 누르면 바로 <b>대전 신청</b>이 갑니다.</p>
     <div class="admbar">
       <button class="admbtn" id="gzAdminBtn" type="button">🛡️ 관리자</button>
       <span class="admstate" id="gzAdminState"></span>
@@ -520,12 +521,12 @@
 
   </main>
 
-  <div class="hint">
+  <div class="hint pfs-hide">
     <span aria-hidden="true">💡</span>
     <span>게임 카드에 <b>🟢 접속 중</b>으로 이름이 뜨면 그 친구는 지금 놀 수 있어요. 이름을 누르면 <b>대전 신청</b>이 가고, 상대가 <b>[참여]</b>를 누르면 둘 다 같은 방으로 들어가 바로 시작됩니다. 위쪽 접속자 목록에서 누르면 <b>게임을 골라</b> 신청할 수 있어요. <b>⚔️ 대전 중</b>인 친구는 한 판 끝날 때까지 기다려 주세요.</span>
   </div>
 
-  <footer>한판 1945 · 한판 맞고 · 한판 7포커 · 한판 777 슬롯 · 블록 듀얼 · Match3 낙하형 · Match3 스왑형 · 한판 직소 · 한판 사다리 · 한판 편지지 · <a href="./board/index.html" style="color:#8592b8;text-decoration:none">자유게시판</a> — 웹 게임 모음</footer>
+  <footer class="pfs-hide">한판 1945 · 한판 맞고 · 한판 7포커 · 한판 777 슬롯 · 블록 듀얼 · Match3 낙하형 · Match3 스왑형 · 한판 직소 · 한판 사다리 · 한판 편지지 · <a href="./board/index.html" style="color:#8592b8;text-decoration:none">자유게시판</a> — 웹 게임 모음</footer>
 
 </div>
 <script>
@@ -545,7 +546,14 @@
 })();
 </script>
 <script>window.GZ_CFG = { ui: 'portal' };</script>
+<script src="./portal_fullscreen.js"></script>
 <script src="./portal_presence.js"></script>
 <script src="./portal_admin.js"></script>
+<script>
+/* 홈 화면에 앱으로 설치할 수 있게 서비스 워커를 등록한다(캐시하지 않음) */
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register('./sw.js').catch(function () { });
+}
+</script>
 </body>
 </html>
