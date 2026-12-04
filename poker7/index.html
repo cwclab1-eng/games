@@ -2737,10 +2737,11 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     var checkOpt = enabled(opts, 'check');
     var fold = { kind: 'fold' };
 
-    /* 1) 공짜로 넘길 수 있을 때 — 강하면 레이즈, 아니면 체크(가끔 블러프) */
+    /* 1) 공짜로 넘길 수 있을 때 — 강하면 레이즈, 아니면 체크(가끔 블러프)
+       2인전에서만 블러프한다: 여러 명 있으면 누가 잡아채기 쉬워 손해다. */
     if (!need) {
       if (p > thr + cfg.raiseEdge && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
-      if (p < fair * 0.9 && canRaise && r < cfg.bluff) return raiseKind(h, pid, p, level, true);
+      if (aliveN <= 2 && p < fair * 0.9 && canRaise && r < cfg.bluff) return raiseKind(h, pid, p, level, true);
       if (checkOpt) return { kind: 'check' };
       return fold;
     }
@@ -2756,8 +2757,8 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (p >= callThr - cfg.grace && need <= cheapPot && r < cfg.thinCall) return { kind: 'call' };
     /* 4) 아주 싼 콜(앤티 수준)은 약한 패로도 대개 따라간다 */
     if (need <= pot * 0.06 && r < cfg.cheapCall) return { kind: 'call' };
-    /* 5) 값이 비싸고 패가 약하면 접는다 — 다만 뻔한 블러프성 기습은 조금 */
-    if (canRaise && p > fair * 0.5 && r < cfg.bluff * 0.5) return raiseKind(h, pid, p, level, true);
+    /* 5) 값이 비싸고 패가 약하면 접는다 — 다만 뻔한 블러프성 기습은 조금(2인전만) */
+    if (aliveN <= 2 && canRaise && p > fair * 0.5 && r < cfg.bluff * 0.5) return raiseKind(h, pid, p, level, true);
     return fold;
   }
 
