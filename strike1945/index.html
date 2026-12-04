@@ -331,7 +331,11 @@
      배경·보스는 넓어진 폭에 맞춰지고, 기체·적기 크기는 세로모드와 같다. */
   @media (min-aspect-ratio: 1/1){
     #stageWrap{width:100vw;height:100dvh}
-    .badge{top:calc(4px + env(safe-area-inset-top));padding:4px 9px 4px;border-radius:10px}
+    /* 가로에서는 노치가 좌우에 있다 — 상태 표시가 노치에 가리지 않게 */
+    .badge{top:calc(4px + env(safe-area-inset-top));left:max(10px, env(safe-area-inset-left));padding:4px 9px 4px;border-radius:10px}
+    .hudright{right:max(10px, env(safe-area-inset-right))}
+    #btnPause{left:max(10px, env(safe-area-inset-left))}
+    .bossParts{left:max(10px, env(safe-area-inset-left))}
     .badge b{font-size:9px}
     .badge span{font-size:11px}
     .hudright{top:calc(4px + env(safe-area-inset-top));gap:2px}
