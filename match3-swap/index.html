@@ -7218,16 +7218,32 @@ if (window.CustomBG) {
      포털 → 게임 → 포털로 옮겨도 그대로 이어진다. 기본값은 '켜짐'.
    · 화면 위쪽에 전체화면 해제/복귀 버튼을 둔다. 게임이 이미 자기 상단 버튼을
      가지고 있으면 PFS.bind(그 버튼)으로 그 버튼을 그대로 쓴다(중복 버튼 없음).
+
+   ── v2 (2026-12-05 긴급 수정) ───────────────────────────────
+   · **클릭 1회 = 토글 1회 보장.** 게임 자체 클릭 처리와 이 모듈이 같은 버튼에
+     함께 붙어 있으면 한 번 누를 때 토글이 두 번 실행되어 제자리로 돌아갔다.
+     이제 toggle()은 (a) 같은 이벤트 처리 안에서 두 번째 호출을 무시하고
+     (b) 아주 짧은 시간(80ms) 안의 겹친 호출도 무시한다. 핸들러가 몇 개 붙어
+     있든 사용자가 한 번 누르면 정확히 한 번만 바뀐다.
+   · PFS.bind(el, render, { noClick: true }) — 게임이 이미 자기 클릭 처리를
+     갖고 있을 때는 이 모듈이 클릭 핸들러를 붙이지 않는다(그리기만 담당).
+   · 게임의 자기 버튼이 다른 창(시작 안내·모달)에 **가려져 있으면** 공용 버튼을
+     대신 띄운다(예전에는 가려진 줄 모르고 공용 버튼을 숨겨, 위쪽 전체화면
+     버튼이 아예 눌리지 않는 화면이 있었다).
+   · 전체화면이 실제로 바뀌었다는 것을 알 수 있게 아주 짧은 안내를 띄운다
+     (0.9초, 터치는 통과). PFS.feedback = false 로 끌 수 있다.
 */
 (function (root) {
   'use strict';
-  if (root.PFS && root.PFS.version >= 1) return;
+  if (root.PFS && root.PFS.version >= 2) return;
 
   var KEY = 'gamezone.pfs.v1';
   var on = true;                       /* 기본: 시작할 때 전체화면 */
   var listeners = [];
-  var bound = [];                      /* [{el, render}] */
+  var bound = [];                      /* [{el, render, noClick}] */
   var btn = null;
+  var busy = false;                    /* 한 번의 클릭 안에서 겹친 토글 차단 */
+  var lastAt = 0;                      /* 짧은 간격의 겹친 토글 차단 */
 
   /* ── 저장된 상태 ─────────────────────────────────────── */
   try {
@@ -7253,6 +7269,13 @@ if (window.CustomBG) {
     '#pfsBtn .pfs-i{font-size:13px;line-height:1;font-weight:700}',
     '#pfsBtn.on{background:rgba(255,203,77,.18);border-color:rgba(255,203,77,.66);color:#ffe9a8}',
     '@media (max-width:339px){#pfsBtn .pfs-t{display:none}#pfsBtn{padding:0 8px}}',
+    '#pfsToast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:2147483100;',
+    'transform:translateX(-50%) translateY(10px);pointer-events:none;opacity:0;',
+    'padding:7px 14px;border-radius:999px;background:rgba(8,12,20,.88);border:1px solid rgba(255,255,255,.24);',
+    'color:#eaf1ff;font:800 12px/1 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;',
+    'letter-spacing:-.01em;box-shadow:0 6px 20px rgba(0,0,0,.45);',
+    'transition:opacity .18s ease,transform .18s ease}',
+    '#pfsToast.show{opacity:1;transform:translateX(-50%) translateY(0)}',
     /* 켜짐 — 화면을 꽉 채운다 */
     'html.pfs-on body{padding-top:env(safe-area-inset-top) !important;padding-bottom:env(safe-area-inset-bottom) !important}',
     'html.pfs-on .pfs-hide{display:none !important}',
@@ -7309,36 +7332,100 @@ if (window.CustomBG) {
     } catch (e) { }
   }
 
+  /* ── 화면에 잠깐 뜨는 안내(터치는 통과) ───────────────── */
+  var toastEl = null, toastT = 0;
+  function toast(text) {
+    if (!document.body) return;
+    if (!toastEl || !toastEl.parentNode) {
+      toastEl = document.createElement('div');
+      toastEl.id = 'pfsToast';
+      toastEl.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { if (toastEl) toastEl.classList.remove('show'); }, 900);
+  }
+
   /* ── 공개 API ───────────────────────────────────────── */
-  function set(v) { on = !!v; save(); apply(); return on; }
+  /* 한 번의 사용자 동작 = 상태 변화 한 번.
+     게임 자체 클릭 처리와 이 모듈이 같은 버튼에 붙어 있어도(게임이 toggle 이 아니라
+     on/off 를 부르더라도) 같은 클릭 안에서 상태가 두 번 바뀌지 않는다. */
+  function guard(force) {
+    if (force) return true;
+    var now = (root.Date && Date.now) ? Date.now() : 0;
+    if (busy) return false;                     /* 같은 클릭 처리 안의 두 번째 호출 */
+    if (now && now - lastAt < 60) return false; /* 붙어 있는 이벤트(pointerup→click) 중복 */
+    busy = true;
+    lastAt = now;
+    if (root.Promise) root.Promise.resolve().then(function () { busy = false; });
+    else setTimeout(function () { busy = false; }, 0);
+    return true;
+  }
+
+  function set(v, force) {
+    if (!guard(force)) return on;
+    on = !!v;
+    save();
+    apply();
+    return on;
+  }
+
+  function toggle(userGesture) {
+    var was = on;
+    var v = set(!on);
+    if (v === was) return on;                    /* 겹친 호출로 막힌 경우 — 그대로 */
+    if (PFS.feedback !== false && userGesture !== false) {
+      toast(v ? '전체화면' : '전체화면 해제 · 일반 화면');
+    }
+    return v;
+  }
 
   var PFS = {
-    version: 1,
+    version: 2,
+    feedback: true,
     isOn: function () { return on; },
     set: set,
     on: function () { return set(true); },
     off: function () { return set(false); },
-    toggle: function () { return set(!on); },
-    /* 게임의 기존 버튼을 전체화면 버튼으로 쓴다 (중복 버튼을 만들지 않는다) */
-    bind: function (el, render) {
+    toggle: function () { return toggle(true); },
+    /* 게임의 기존 버튼을 전체화면 버튼으로 쓴다 (중복 버튼을 만들지 않는다)
+       opts.noClick=true — 게임이 이미 클릭 처리를 갖고 있을 때(그리기만 맡는다) */
+    bind: function (el, render, opts) {
       if (!el) return null;
-      for (var i = 0; i < bound.length; i++) if (bound[i].el === el) return el;
+      opts = opts || {};
+      var i;
+      for (i = 0; i < bound.length; i++) {
+        if (bound[i].el === el) {
+          if (render) bound[i].render = render;
+          return el;
+        }
+      }
+      /* 이 버튼이 이 게임의 '자기 버튼'임을 표시 — 공용 버튼이 겹쳐 뜨지 않게 */
+      try {
+        if (opts.own !== false && el.setAttribute && !el.hasAttribute('data-pfs-own')) {
+          el.setAttribute('data-pfs-own', '');
+        }
+      } catch (e) { }
       /* 게임이 이미 자기 버튼을 쓰면, 자동으로 만든 버튼은 지운다(중복 방지) */
       if (btn && el.getAttribute && el.getAttribute('data-pfs-own') !== null) {
         try { btn.parentNode.removeChild(btn); } catch (e) { }
         btn = null;
       }
-      bound.push({ el: el, render: render || null });
-      el.addEventListener('click', function (e) {
-        if (e) { e.preventDefault(); }
-        PFS.toggle();
-      });
+      bound.push({ el: el, render: render || null, noClick: !!opts.noClick });
+      if (!opts.noClick) {
+        el.addEventListener('click', function (e) {
+          if (e && e.preventDefault) e.preventDefault();
+          toggle(true);
+        });
+      }
       try { (render || defaultRender)(el, on); } catch (e) { }
       return el;
     },
-    attach: function (selector, render) {
+    attach: function (selector, render, opts) {
       var list = document.querySelectorAll(selector || '[data-pfs]');
-      for (var i = 0; i < list.length; i++) PFS.bind(list[i], render);
+      for (var i = 0; i < list.length; i++) PFS.bind(list[i], render, opts);
       return list.length;
     },
     onChange: function (fn) { if (typeof fn === 'function') { listeners.push(fn); try { fn(on); } catch (e) { } } },
@@ -7353,7 +7440,7 @@ if (window.CustomBG) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (opts.top) document.documentElement.style.setProperty('--pfs-top', opts.top);
       if (opts.right) document.documentElement.style.setProperty('--pfs-right', opts.right);
-      btn.addEventListener('click', function (e) { e.preventDefault(); PFS.toggle(); });
+      btn.addEventListener('click', function (e) { e.preventDefault(); toggle(true); });
       document.body.appendChild(btn);
       apply();
       return btn;
@@ -7364,21 +7451,49 @@ if (window.CustomBG) {
   root.PFS = PFS;
 
   /* ── 기본 버튼 표시 여부 ──────────────────────────────────
-     게임이 자기 상단 버튼(data-pfs-own)을 화면에 보여 주고 있으면 기본 버튼은 숨긴다.
-     자기 버튼이 없는 화면(예: 1945 기체 선택)에서는 기본 버튼이 위쪽에 뜬다. */
+     게임이 자기 상단 버튼(data-pfs-own)을 화면에 보여 주고 '실제로 눌릴 수 있으면'
+     기본 버튼은 숨긴다. 시작 안내·모달에 가려져 있으면 기본 버튼을 대신 띄운다.
+     자기 버튼이 없는 화면(예: 1945 기체 선택)에서도 기본 버튼이 위쪽에 뜬다. */
+  function hitTest(el) {
+    if (!document.elementFromPoint) return true;   /* 판단 불가 — 보이는 것으로 본다 */
+    var r = el.getBoundingClientRect();
+    var w = root.innerWidth, h = root.innerHeight;
+    var x = Math.min(w - 1, Math.max(0, r.left + r.width / 2));
+    var y = Math.min(h - 1, Math.max(0, r.top + r.height / 2));
+    var top = document.elementFromPoint(x, y);
+    if (!top) return true;
+    if (top === el || el.contains(top) || top.contains(el)) return true;
+    try {
+      if (top.closest && top.closest('[data-pfs-own]')) return true;
+    } catch (e) { }
+    return false;                                   /* 다른 창에 가려져 눌리지 않는다 */
+  }
+
   function ownVisible() {
     var list = document.querySelectorAll('[data-pfs-own]');
-    var w = root.innerWidth, h = root.innerHeight;
-    for (var i = 0; i < list.length; i++) {
-      var el = list[i];
-      var r = el.getBoundingClientRect();
-      if (r.width < 5 || r.height < 5) continue;
-      if (r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
-      var st = root.getComputedStyle(el);
-      if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
-      return true;
+    if (!list.length) return false;
+    /* 공용 버튼이 같은 자리에 떠 있으면 그 자신이 '가림'으로 잡혀 판단이 흔들린다.
+       잠깐 감춰 두고(화면에는 그리지 않음) 순수하게 게임 버튼만 본다. */
+    var prev = btn ? btn.style.display : null;
+    if (btn && prev !== 'none') btn.style.display = 'none';
+    var w = root.innerWidth, h = root.innerHeight, found = false;
+    try {
+      for (var i = 0; i < list.length; i++) {
+        var el = list[i];
+        if (el.id === 'pfsBtn') continue;
+        var r = el.getBoundingClientRect();
+        if (r.width < 5 || r.height < 5) continue;
+        if (r.bottom < 0 || r.top > h || r.right < 0 || r.left > w) continue;
+        var st = root.getComputedStyle(el);
+        if (st.visibility === 'hidden' || st.display === 'none' || st.opacity === '0') continue;
+        if (!hitTest(el)) continue;               /* 가려진 버튼은 없는 것으로 본다 */
+        found = true;
+        break;
+      }
+    } finally {
+      if (btn && prev !== null) btn.style.display = prev;
     }
-    return false;
+    return found;
   }
 
   function syncAuto() {
