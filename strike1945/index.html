@@ -592,7 +592,7 @@
     LAYOUT.aspect = (aspect > 0 ? aspect : 390 / 844);
     var cx;
     if (wide) {
-      var a = Math.max(1.08, Math.min(3.4, LAYOUT.aspect));
+      var a = Math.max(1.0, Math.min(5.0, LAYOUT.aspect));
       W = Math.round(H * a);
       cx = Math.round(W / 2);
       BOSS_LENS.part.cx = cx; BOSS_LENS.part.cy = 398;
@@ -4879,7 +4879,7 @@
     var w = Math.max(240, box.width), h = Math.max(360, box.height);
     /* 화면 비율로 배치를 정한다 — 가로(landscape)면 월드 폭이 넓어진다(높이 844 그대로) */
     var oldW = S.W;
-    if (S.setLayout) S.setLayout((w / h) > 1.02, w / h);
+    if (S.setLayout) S.setLayout((w / h) >= 1.0, w / h);
     viewW = S.W; viewH = S.H;
     if (S.W !== oldW && R.onLayout) { try { R.onLayout(S.W / oldW); } catch (e) {} }
     ss = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
@@ -5750,7 +5750,8 @@
     var W = viewW, H = 844;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, cv.width, cv.height);
-    var sc = cv.width / W;
+    /* 높이를 기준으로 맞춘다 — 폭 비율이 아주 극단이어도 위아래가 잘리지 않는다 */
+    var sc = cv.height / H;
     var shake = f.shake || 0;
     shakeX = (Math.random() - 0.5) * shake;
     shakeY = (Math.random() - 0.5) * shake;
