@@ -2564,25 +2564,45 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
 /* ===== 한판 7포커 · 30_ai.js — 승률 추정(몬테카를로) · 성향 3단계 (2~4인) =====
    보이는 카드만으로 무작위 시뮬레이션 → 승률 p → 팟 오즈로 콜/레이즈/다이.
    상대가 여럿이면 각 상대의 빈자리를 모두 채워 '모두를 이길 확률'을 구한다.
-   생각 시간은 패 강도와 무관하게 성향 범위에서 뽑는다(티 방지). */
+   생각 시간은 패 강도와 무관하게 성향 범위에서 뽑는다(티 방지).
+
+   ── 2026-12-04 정석호 님 "승률도 낮고 AI가 금방 포기해서 재미가 떨어진다" ──
+   원인: 예전 기준(thr 0.45~0.60)이 '2인전의 공정 승률 0.5'를 그대로 3~4인전에도 썼다.
+   4인전에서 평범한 패의 승률은 0.25 근처라, 4~5구에서 베팅이 조금만 들어와도 기준 미달 → 다이.
+   끝까지 남는 AI만 아주 좋은 패를 쥐고 쇼다운에 와서 사용자 체감 승률도 낮았다.
+   고침: 기준을 '공정 몫(fair = 1/인원)의 rel 배'로 잡아 인원이 늘어도 같은 감각으로 판단하고,
+   · 기준에 조금 못 미쳐도 값이 싸면 '얇게' 따라오고(grace·thinCall·cheapCall),
+   · 콜 금액을 팟 오즈와 견줘 진짜로 값이 비쌀 때만 접으며(margin·potOdds),
+   · 6·7구 가산(late·river)·레이즈 받을 때 가산(vsRaise)을 크게 낮춰 쇼다운까지 따라오게 했다.
+   카드 배분·족보·베팅 규칙은 그대로, AI 판단 확률표만 손댐. */
 (function () {
   'use strict';
   var P7 = window.P7 = window.P7 || {};
   var R = P7.rules, E = P7.engine, U = P7.util;
 
-  /* 성향 — thr(콜 최소 승률) · raise(레이즈 빈도) · bluff(블러프 빈도)
-     late/river — 6구·7구에서 더해지는 추가 기준(끝까지 무리하게 따라오지 않게)
-     pricey — 콜 금액이 팟의 이 비율을 넘으면 약한 패로는 접는다
-     vsRaise — 앞사람이 올린 베팅을 받았을 때 더 요구하는 승률(과감한 콜 축소)
-     2026-12-01 정석호 님 "승률이 너무 낮은 것 같다" → 레이즈·블러프·큰 콜을 줄이고(위 설정),
-     리버에서 얇게 따라오지 않게 조정. 규칙·덱·카드 배분은 그대로, AI 판단 확률표만 손댐. */
+  /* 성향 — rel: 콜 최소 승률을 '공정 몫(fair)의 몇 배'로 (0.70 = 평균 패보다 조금 약해도 콜)
+     raise/bluff — 레이즈·블러프 빈도, raiseEdge — 레이즈를 지를 만큼 기준을 넘는 폭
+     late/river — 6구·7구에서 더해지는 기준(작게 — 끝까지 따라오게)
+     vsRaise — 앞사람이 올린 베팅을 받았을 때 더 요구하는 승률
+     margin — 팟 오즈보다 이만큼은 확실히 앞서야 콜(비싼 콜은 접는다)
+     grace/thinCall — 기준에 이만큼 모자라도 값이 싸면 이 확률로 따라온다
+     cheapPot/cheapCall — 콜 금액이 팟의 이 비율 이하면 이 확률로 그냥 따라온다
+     신중(초보) = 잘 못 두는 AI: 값싼 콜은 다 따라오지만 큰 베팅 앞에서는 물러난다
+     표준 = 어중간한 패로도 6~7구까지 따라와 승부를 본다
+     공격(고수) = 레이즈·블러프가 많고 큰 콜은 신중하게 */
   var LEVELS = {
-    cautious: { name: '신중', thr: 0.60, raise: 0.15, bluff: 0.02, late: 0.03, river: 0.06,
-                pricey: 0.42, vsRaise: 0.10, think: [1500, 2600] },
-    normal: { name: '표준', thr: 0.52, raise: 0.22, bluff: 0.04, late: 0.02, river: 0.05,
-              pricey: 0.46, vsRaise: 0.08, think: [900, 1800] },
-    aggr: { name: '공격', thr: 0.45, raise: 0.40, bluff: 0.10, late: 0.02, river: 0.05,
-            pricey: 0.50, vsRaise: 0.06, think: [550, 1300] }
+    cautious: { name: '신중', rel: 0.55, raise: 0.03, bluff: 0.06, raiseEdge: 0.40,
+                late: 0.02, river: 0.05, vsRaise: 0.04, margin: 0.01, pricey: 0.90,
+                grace: 0.12, thinCall: 0.85, cheapPot: 0.60, cheapCall: 0.95,
+                think: [1500, 2600] },
+    normal: { name: '표준', rel: 0.62, raise: 0.10, bluff: 0.18, raiseEdge: 0.26,
+              late: 0.01, river: 0.04, vsRaise: 0.02, margin: 0.01, pricey: 1.80,
+              grace: 0.10, thinCall: 0.80, cheapPot: 0.60, cheapCall: 0.90,
+              think: [900, 1800] },
+    aggr: { name: '공격', rel: 0.74, raise: 0.30, bluff: 0.30, raiseEdge: 0.14,
+            late: 0.02, river: 0.06, vsRaise: 0.05, margin: 0.02, pricey: 1.20,
+            grace: 0.06, thinCall: 0.60, cheapPot: 0.40, cheapCall: 0.80,
+            think: [550, 1300] }
   };
 
   function keyOf(c) { return c.s + '_' + c.r; }
@@ -2689,39 +2709,56 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   function decideBet(h, pid, level, iters) {
     var cfg = LEVELS[level] || LEVELS.normal;
     var me = h.p[pid];
+    var opts = E.betOptions(h, pid);
     var need = E.needOf(h, pid);
     var pot = Math.max(1, h.pot);
-    var p = equity(h, pid, iters || 280);
-    var opts = E.betOptions(h, pid);
+    var p = equity(h, pid, iters || 260);
     var canRaise = !!(enabled(opts, 'half') || enabled(opts, 'full') || enabled(opts, 'quarter') || enabled(opts, 'ddang') || enabled(opts, 'ping'));
     var r = Math.random();
-    var pricey = need > pot * (cfg.pricey || 0.55);
-    /* 끝거리로 갈수록 기준을 조금 더 높인다 — 6구에서 얇게 따라오던 것을 줄이고,
-       7구(더 이상 카드가 없음)에서는 약한 패로 큰 콜을 하지 않는다.
-       앞사람이 올려 놓았으면(레이즈를 받았으면) 한 단계 더 높은 패를 요구한다 —
-       약한 패로 큰 베팅을 따라가는 것을 줄이고, 보여 준 강한 패에는 잘 접어 준다. */
+
+    /* 기준 = 공정 몫(살아 있는 인원 1/n) × 성향 rel × 인원 보정(seatMul).
+       2인 0.50 · 3인 0.33 · 4인 0.25 가 '평균 패'이므로, 인원이 늘어도 같은 감각이 된다.
+       (예전엔 4인에서도 0.5 기준을 써서 평범한 패가 늘 미달 → 4~5구 조기 다이)
+       3~4인전은 한 판에 세 명을 이겨야 하니 공정 몫 대비 배수를 조금 더 잡는다. */
+    var aliveN = Math.max(2, E.aliveSeats(h).length);
+    var fair = 1 / aliveN;
+    var seatMul = aliveN <= 2 ? 1 : (aliveN === 3 ? 1.15 : 1.30);
     var facingRaise = need > 0 && h.lastAggressor && h.lastAggressor !== pid;
-    var thr = cfg.thr
-      + (h.round === '7th' ? (cfg.river || 0) : (h.round === '6th' ? (cfg.late || 0) : 0))
-      + (facingRaise ? (cfg.vsRaise || 0) : 0);
+    var thr = fair * cfg.rel * seatMul
+      + (h.round === '7th' ? cfg.river : (h.round === '6th' ? cfg.late : 0))
+      + (facingRaise ? cfg.vsRaise : 0);
+    /* 비싼 콜(팟의 pricey 배가 넘는 베팅)만 팟 오즈로 한 번 더 거른다 —
+       보통 베팅에는 패 강도 기준만 쓰고, 진짜로 값이 나쁠 때만 접는다 */
+    var potOdds = need > 0 ? need / (pot + need) : 0;
+    var pricey = need > pot * cfg.pricey;
+    var callThr = pricey ? Math.max(thr, potOdds + cfg.margin) : thr;
+    var cheapPot = pot * cfg.cheapPot;
+    var callOpt = enabled(opts, 'call');
+    var checkOpt = enabled(opts, 'check');
+    var fold = { kind: 'fold' };
 
+    /* 1) 공짜로 넘길 수 있을 때 — 강하면 레이즈, 아니면 체크(가끔 블러프) */
     if (!need) {
-      if (p > thr + 0.08 && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
-      if (p < 0.34 && canRaise && r < cfg.bluff * 0.8) return raiseKind(h, pid, p, level, true);
-      if (enabled(opts, 'check')) return { kind: 'check' };
-      return { kind: 'fold' };
+      if (p > thr + cfg.raiseEdge && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
+      if (p < fair * 0.9 && canRaise && r < cfg.bluff) return raiseKind(h, pid, p, level, true);
+      if (checkOpt) return { kind: 'check' };
+      return fold;
+    }
+    if (!callOpt) return checkOpt ? { kind: 'check' } : fold;
+
+    /* 2) 부를 만한가 — 넘으면 콜(아주 강하면 레이즈) */
+    if (p >= callThr) {
+      if (p > thr + cfg.raiseEdge && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
+      return { kind: 'call' };
     }
 
-    if (p < thr - 0.04) {
-      var callOpt = enabled(opts, 'call');
-      if (callOpt && need <= pot * (cfg.cheap || 0.05) && r < 0.45) return { kind: 'call' };
-      if (canRaise && r < cfg.bluff) return raiseKind(h, pid, p, level, true);
-      return { kind: 'fold' };
-    }
-    if (pricey && p < thr + 0.10) return { kind: 'fold' };
-    if (p > thr + 0.14 && canRaise && r < cfg.raise) return raiseKind(h, pid, p, level, false);
-    if (enabled(opts, 'call')) return { kind: 'call' };
-    return { kind: 'fold' };
+    /* 3) 기준에 조금 모자라도 값이 싸면 얇게 따라온다 — 4~5구에서 판이 일찍 끝나지 않게 */
+    if (p >= callThr - cfg.grace && need <= cheapPot && r < cfg.thinCall) return { kind: 'call' };
+    /* 4) 아주 싼 콜(앤티 수준)은 약한 패로도 대개 따라간다 */
+    if (need <= pot * 0.06 && r < cfg.cheapCall) return { kind: 'call' };
+    /* 5) 값이 비싸고 패가 약하면 접는다 — 다만 뻔한 블러프성 기습은 조금 */
+    if (canRaise && p > fair * 0.5 && r < cfg.bluff * 0.5) return raiseKind(h, pid, p, level, true);
+    return fold;
   }
 
   function thinkMs(level) {
@@ -8505,44 +8542,5 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
 </script>
 <script>window.GZ_CFG = { game: 'poker7' };</script>
 <script src="../portal_presence.js"></script>
-<script src="../portal_admin.js"></script>
-<script>
-/* 🛡️ 관리자 그림 — 카드 시트·카드 뒷면·배경 */
-(function () {
-  if (!window.PortalAdmin) return;
-  function backCss(on) {
-    var st = document.getElementById('paP7BackCss');
-    if (!on) { if (st && st.parentNode) st.parentNode.removeChild(st); return; }
-    if (st) return;
-    st = document.createElement('style');
-    st.id = 'paP7BackCss';
-    st.textContent = '.card.down .cimg{background-image:var(--pa-cardback)!important;background-size:cover!important;'
-      + 'background-position:center!important;background-repeat:no-repeat!important}'
-      + '.card.down{background:#0b1220}';
-    document.head.appendChild(st);
-  }
-  window.PA_APPLY_IMG = function (map) {
-    try {
-      var root = document.documentElement, seen = {};
-      for (var k in map) {
-        seen[k] = 1;
-        var u = map[k];
-        if (k === 'deck') root.style.setProperty('--deck', 'url("' + u + '")');
-        else if (k === 'back') { root.style.setProperty('--pa-cardback', 'url("' + u + '")'); backCss(true); }
-        else if (k.indexOf('bg:') === 0) root.style.setProperty('--bga-' + k.slice(3), 'url("' + u + '")');
-      }
-      if (!seen['deck']) root.style.removeProperty('--deck');
-      if (!seen['back']) { root.style.removeProperty('--pa-cardback'); backCss(false); }
-      var st = document.getElementById('paP7BgCss');
-      if (!st) { st = document.createElement('style'); st.id = 'paP7BgCss'; document.head.appendChild(st); }
-      var rules = '';
-      for (var k2 in map) if (k2.indexOf('bg:') === 0) rules += '--bga-' + k2.slice(3) + ':url("' + map[k2] + '");';
-      st.textContent = rules ? ':root{' + rules + '}' : '';
-      /* 지금 깔린 배경이 바뀐 슬롯이면 다시 그린다 */
-      if (window.P7 && P7.ui && P7.ui.applyBackground) P7.ui.applyBackground();
-    } catch (e) {}
-  };
-})();
-</script>
 </body>
 </html>
