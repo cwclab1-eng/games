@@ -2516,11 +2516,11 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   var P7 = window.P7 = window.P7 || {};
   var R = P7.rules, E = P7.engine, U = P7.util;
 
-  /* 성향 — rel: 콜 최소 승률을 '공정 몫(fair)의 몇 배'로 (0.70 = 평균 패보다 조금 약해도 콜)
+  /* 성향 — rel: 콜 최소 승률을 '공정 몫(fair)의 몇 배'로 (0.62 = 평균 패의 62%만 되어도 콜)
      raise/bluff — 레이즈·블러프 빈도, raiseEdge — 레이즈를 지를 만큼 기준을 넘는 폭
      late/river — 6구·7구에서 더해지는 기준(작게 — 끝까지 따라오게)
      vsRaise — 앞사람이 올린 베팅을 받았을 때 더 요구하는 승률
-     margin — 팟 오즈보다 이만큼은 확실히 앞서야 콜(비싼 콜은 접는다)
+     margin — 팟 오즈보다 이만큼은 확실히 앞서야 콜, pricey — 이 배를 넘는 큰 콜만 팟 오즈로 거른다
      grace/thinCall — 기준에 이만큼 모자라도 값이 싸면 이 확률로 따라온다
      cheapPot/cheapCall — 콜 금액이 팟의 이 비율 이하면 이 확률로 그냥 따라온다
      신중(초보) = 잘 못 두는 AI: 값싼 콜은 다 따라오지만 큰 베팅 앞에서는 물러난다
