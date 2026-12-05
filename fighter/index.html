@@ -911,7 +911,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="f471af57";
+const MF_VERSION="cccb27cb";
 /* == shared/portal_fullscreen.js == */
 /* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
    정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
@@ -7407,6 +7407,20 @@ const MF_VERSION="f471af57";
 
     drawDot(ctx, cfg.base, anim, idx, x, y, h, p.facing, { tint: cfg.tint, tintA: cfg.tintA });
     if (p.hitFlash > 0) dotFlash(ctx, cfg.base, anim, idx, x, y, h, p.facing, Math.min(0.26, p.hitFlash / 18), '#ff6a8a', 'source-over');
+
+    /* 발걸음 먼지 — 발이 땅에 닿는 순간(위상 π 마다) 한 번씩 */
+    if (anim === 'run') {
+      const stepIdx = Math.floor(p.walkPhase / Math.PI) % 2;
+      if (p._stepIdx === undefined) p._stepIdx = stepIdx;
+      if (stepIdx !== p._stepIdx) {
+        p._stepIdx = stepIdx;
+        for (let i = 0; i < 3; i++) {
+          R.dust.push({ x: x - p.facing * (3 + Math.random() * 8), y: y - 1,
+            life: 13 + Math.random() * 6, vx: -p.facing * (0.5 + Math.random() * 0.9),
+            r: 1.5 + Math.random() * 2.2 });
+        }
+      }
+    }
 
     /* 기술 궤적 — 검기·타격 호 */
     if (p.move) drawMoveFx(ctx, p, x, y, h);
