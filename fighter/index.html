@@ -911,7 +911,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="b4b89360";
+const MF_VERSION="f471af57";
 /* == shared/portal_fullscreen.js == */
 /* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
    정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
@@ -7003,7 +7003,6 @@ const MF_VERSION="b4b89360";
     ctx.save();
     ctx.translate(Math.round(x), Math.round(groundY));
     ctx.scale(facing < 0 ? -1 : 1, 1);
-    ctx.imageSmoothingEnabled = false;
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
     if (o.rot) ctx.rotate(o.rot * (facing < 0 ? -1 : 1));
     ctx.drawImage(sheet.canvas, i * fw, 0, fw, fh, dx, dy - (o.lift || 0), w, hh);
@@ -7023,7 +7022,6 @@ const MF_VERSION="b4b89360";
     ctx.globalAlpha = alpha;
     ctx.translate(Math.round(x), Math.round(groundY));
     ctx.scale(facing < 0 ? -1 : 1, 1);
-    ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sheet.canvas, i * dot.fw, 0, dot.fw, dot.fh,
       -dot.cx * s, -dot.fy * s, dot.fw * s, dot.fh * s);
     ctx.restore();
@@ -7896,6 +7894,8 @@ const MF_VERSION="b4b89360";
       if (!ctx) return;
       R.frame++;
       ctx.save();
+      /* 도트는 여기서 한 번만 끈다 — drawImage 마다 상태를 바꾸면 캔버스가 크게 느려진다. */
+      ctx.imageSmoothingEnabled = false;
       const sh = fs.shake || 0;
       if (sh > 0.1) ctx.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
       drawBg(ctx, fs);
