@@ -2904,7 +2904,11 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     return pool;
   }
 
-  /* 승률 추정: 내 카드 + 상대 오픈 카드만 알고, 남은 자리는 무작위로 채운다 */
+  /* 승률 추정: 내 카드 + 상대 오픈 카드만 알고, 남은 자리는 무작위로 채운다.
+     ── 2026-12-06 정석호 님 "상대가 내 패를 보는 것 같다" ──
+     버그: needs 를 상대 '전체 카드' 수로 세고 theirs 에 상대의 히든 카드(c.down)까지 넣어
+     AI 가 내 초이스·7구 히든 카드를 100% 훔쳐본 채 승률을 계산했다(히든 투페어·트리플이면 다이).
+     고침: 상대 카드는 오픈(!c.down)만 쓰고, 히든 자리는 pool(보이지 않는 카드)에서 무작위로 채운다. */
   function equity(h, pid, iters) {
     iters = iters || 300;
     var me = h.p[pid];
@@ -2912,10 +2916,12 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (!me || !me.alive || !opps.length) return me && me.alive ? 1 : 0;
     var pool = poolFor(h, pid);
     var myNeed = Math.max(0, 7 - me.cards.length);
-    var needs = opps.map(function (q) {
-      var o = h.p[q];
-      return Math.max(0, 7 - (o.cards ? o.cards.length : 0));
+    /* 상대도 내 히든 카드를 모른다 — 공개된 카드만 아는 것으로 치고 나머지 자리는 추정한다 */
+    var opens = {};
+    opps.forEach(function (q) {
+      opens[q] = (h.p[q] && h.p[q].cards ? h.p[q].cards : []).filter(function (c) { return !c.down; });
     });
+    var needs = opps.map(function (q) { return Math.max(0, 7 - opens[q].length); });
     var total = myNeed + needs.reduce(function (a, b) { return a + b; }, 0);
     if (total > pool.length) return 0.5;
 
@@ -2932,7 +2938,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       var myVal = R.evaluate7(mine);
       var at = myNeed, lost = false;
       for (var k = 0; k < opps.length; k++) {
-        var theirs = (h.p[opps[k]].cards || []).slice();
+        var theirs = opens[opps[k]].slice();
         for (var b = 0; b < needs[k]; b++) theirs.push(poolCopy[at + b]);
         at += needs[k];
         if (theirs.length < 5) continue;
