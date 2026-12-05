@@ -702,6 +702,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <div class="topBtns">
         <button id="btnSoundH" class="iconbtn jsSound" aria-label="소리">🔊</button>
         <button id="btnFsH" class="iconbtn jsFs" data-pfs-own aria-label="전체화면">⤡</button>
+        <button id="btnPortalH" class="iconbtn" aria-label="게임 포털로" title="게임 포털로">🏠</button>
       </div>
     </div>
 
@@ -996,6 +997,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
     <div class="resBtns">
       <button id="btnAgain" class="bigbtn primary">다음 판</button>
       <button id="btnHome" class="bigbtn ghost">홈으로</button>
+      <button id="btnPortal" class="bigbtn ghost">🏠 게임 포털</button>
     </div>
   </div>
 </div>
@@ -5670,6 +5672,19 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   }
   UI.goHome = goHome;
 
+  /* 🏠 게임 포털로 — 포털(/games/poker7/) 아래에서 열렸을 때만 이동한다.
+     일시정지 메뉴가 없는 게임이라 홈 화면·결과 화면에 두었다.
+     단독 파일(file://)·양이톡 안에서는 ../index.html 이 없으므로 안내만 한다. */
+  function goPortal() {
+    if (location.protocol === 'file:') {
+      if (P7.toast) P7.toast('게임 포털은 인터넷에서 열 수 있어요 · 저장한 파일에서는 포털로 갈 수 없습니다');
+      return;
+    }
+    try { (window.top || window).location.href = '../index.html'; }
+    catch (e) { location.href = '../index.html'; }
+  }
+  UI.goPortal = goPortal;
+
   function requestLeave() {
     if (P7.online && P7.online.on) { P7.online.confirmLeave(); return; }
     var mid = S.h && !S.h.done;
@@ -5828,6 +5843,10 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (bNow) bNow.addEventListener('click', function () { nextHandNow(); });
     var bPause = $('#btnPause');
     if (bPause) bPause.addEventListener('click', function () { toggleAutoPause(); });
+    var bPortalH = $('#btnPortalH');
+    if (bPortalH) bPortalH.addEventListener('click', function () { UI.goPortal(); });
+    var bPortal = $('#btnPortal');
+    if (bPortal) bPortal.addEventListener('click', function () { UI.goPortal(); });
     $('#btnHome').addEventListener('click', function () {
       autoCancel();
       U.show($('#resultModal'), false);

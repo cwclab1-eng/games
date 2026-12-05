@@ -3412,6 +3412,17 @@ const App = {
     this.resetGameKeys();
   },
 
+  /* 🏠 게임 포털로 — 포털(/games/block-duel/) 아래에서 열렸을 때만 이동한다.
+     단독 파일(file://)·양이톡 안에서는 ../index.html 이 없으므로 안내만 한다. */
+  goPortal() {
+    if (location.protocol === 'file:') {
+      this.toastBanner('게임 포털은 인터넷에서 열 수 있어요 · 저장한 파일에서는 포털로 갈 수 없습니다');
+      return;
+    }
+    try { (window.top || window).location.href = '../index.html'; }
+    catch (e) { location.href = '../index.html'; }
+  },
+
   toast(msg) {
     this.showOverlay({
       title: '알림',
@@ -3440,6 +3451,7 @@ const App = {
         buttons: [
           { label: '계속하기', primary: true, action: function () { self.pause(false); } },
           { label: '⚙️ 키 설정', action: function () { KeyCfg.open(self); } },
+          { label: '🏠 게임 포털로', action: function () { self.goPortal(); } },
           { label: '그만두기', action: function () { self.goHome(); } }
         ]
       });

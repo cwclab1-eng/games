@@ -560,6 +560,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
         <h2>일시정지</h2>
         <button class="btn pri" id="fp-resume">계속하기</button>
         <button class="btn ghost" id="fp-quit">필드 나가기</button>
+        <button class="btn ghost" id="fp-portal">🏠 게임 포털로</button>
       </div>
     </div>
   </div>
@@ -855,6 +856,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
       <button class="btn pri" id="pause-resume">계속하기</button>
       <button class="btn" id="pause-restart">다시 시작</button>
       <button class="btn ghost" id="pause-quit">타이틀로</button>
+      <button class="btn ghost" id="pause-portal">🏠 게임 포털로</button>
     </div>
   </div>
 
@@ -5248,6 +5250,16 @@ const MF_VERSION="a2d74973";
     document.getElementById('pause-resume').onclick = () => MF.ui.pause(false);
     document.getElementById('pause-restart').onclick = () => { MF.ui.pause(false); MF.game.startMatch(MF.game.lastOpts, true); };
     document.getElementById('pause-quit').onclick = () => { MF.ui.pause(false); MF.game.quit(); };
+    /* 🏠 게임 포털로 — 포털(/games/fighter/) 아래에서 열렸을 때만 이동한다.
+       단독 파일(file://)·양이톡 안에서는 ../index.html 이 없으므로 안내만 한다. */
+    const goPortal = () => {
+      if (location.protocol === 'file:') { MF.ui.toast('게임 포털은 인터넷에서 열 수 있어요 · 저장한 파일에서는 포털로 갈 수 없습니다'); return; }
+      try { (window.top || window).location.href = '../index.html'; } catch (e) { location.href = '../index.html'; }
+    };
+    const pp = document.getElementById('pause-portal');
+    if (pp) pp.onclick = goPortal;
+    const fpp = document.getElementById('fp-portal');
+    if (fpp) fpp.onclick = goPortal;
 
     document.getElementById('rot-go').onclick = () => { MF.enterLandscape(); MF.ui.updateRotate(); if (!MF.isPortrait()) MF.ui.show('title'); };
     document.getElementById('rot-anyway').onclick = () => { MF.ui.rotateMode = 'rot90'; MF.ui.forceLandscape = true; document.getElementById('rotate-overlay').classList.remove('on'); MF.layout(); MF.ui.show('title'); };

@@ -221,7 +221,7 @@ h1.title em{
   background:rgba(5,10,20,.82); backdrop-filter:blur(6px);
 }
 .pause-ov b{font-size:17px; font-weight:900}
-.pause-ov .row{display:flex; gap:10px}
+.pause-ov .row{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
 .btn{
   padding:12px 20px; border-radius:14px; font-weight:800; font-size:14px;
   background:rgba(255,255,255,.09); border:1px solid var(--line2);
@@ -809,6 +809,7 @@ html.fs #scr-play .board-wrap::after{background:radial-gradient(95% 70% at 50% 4
         <div class="row">
           <button class="btn primary" id="btnResume">계속하기</button>
           <button class="btn" id="btnQuit">그림 목록</button>
+          <button class="btn" id="btnPortal">🏠 게임 포털로</button>
         </div>
       </div>
     </div>
@@ -6216,6 +6217,11 @@ window.THUMB={1:"data:image/webp;base64,UklGRuJfAABXRUJQVlA4INZfAACwmAGdASqkAaQB
       showScreen('home'); buildHome();
     });
     $('#btnResume').addEventListener('click', resumeGame);
+    /* 🏠 게임 포털로 — 포털(/games/jigsaw/) 아래에서만 이동한다. 단독 파일에서는 안내만. */
+    $('#btnPortal').addEventListener('click', function () {
+      if (location.protocol === 'file:') { toast('게임 포털은 인터넷에서 열 수 있어요 · 저장한 파일에서는 포털로 갈 수 없습니다'); return; }
+      try { (window.top || window).location.href = '../index.html'; } catch (e) { location.href = '../index.html'; }
+    });
     $('#btnHint').addEventListener('click', function () {
       if (!C) C = HJ.Classic;
       if (C && C.active) { C.hint(); return; }

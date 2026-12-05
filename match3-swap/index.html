@@ -834,6 +834,7 @@
             <button class="btn" id="btnResume">계속하기</button>
             <button class="btn ghost" id="btnPauseRestart">다시 시작</button>
             <button class="btn ghost" id="btnGoalPause">🎯 스테이지 목표</button>
+            <button class="btn ghost" id="btnPausePortal">🏠 게임 포털로</button>
         </div>
     </div>
 </div>
@@ -4662,6 +4663,11 @@ $('btnPause').addEventListener('click', togglePause);
 $('btnResume').addEventListener('click', togglePause);
 $('btnRestart').addEventListener('click', function(){ startGame(); });
 $('btnPauseRestart').addEventListener('click', function(){ startGame(); });
+$('btnPausePortal').addEventListener('click', function(){
+    /* 🏠 게임 포털로 — 포털(/games/match3-swap/) 아래에서만 이동한다. 단독 파일에서는 안내만. */
+    if (location.protocol === 'file:') { toast('게임 포털은 인터넷에서 열 수 있어요 · 저장한 파일에서는 포털로 갈 수 없습니다'); return; }
+    try { (window.top || window).location.href = '../index.html'; } catch (e) { location.href = '../index.html'; }
+});
 $('btnFs').addEventListener('click', function(){ toggleFs(); });
 if (typeof bindHomeFsBtn === 'function') bindHomeFsBtn();
 $('btnAgain').addEventListener('click', function(){ startGame(); });

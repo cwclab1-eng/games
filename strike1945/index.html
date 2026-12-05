@@ -1091,13 +1091,31 @@
     return 1 + (st - 1) * 0.14;
   }
 
-  /* 한 스테이지 보스의 부위별 점수 [{id,name,max}] — 10점 단위로 반올림한다 */
+  /* 보스 내구도(체력) 배율 — 2026-12 '보스가 금방 죽는다' 상향.
+     부위 내구도를 1스테이지 2.8배 … 20스테이지 1.6배로 올린다.
+     · 왜 뒤로 갈수록 배율을 줄이나: 부위 배율(partScale)만으로도 20스테이지는 3.66배라
+       같은 배율을 그대로 곱하면 마지막 보스가 2분을 넘긴다.
+     · 1스테이지 1인·화력 P5 기준 교전 시간이 약 25~35초가 된다(파괴 감상 2초 ×4 포함). */
+  var BOSS_HP_MULT_1 = 2.8, BOSS_HP_MULT_20 = 1.6;
+  function bossHpMult(stage) {
+    var st = Math.max(1, Math.min(20, stage | 0));
+    return BOSS_HP_MULT_1 - (st - 1) * ((BOSS_HP_MULT_1 - BOSS_HP_MULT_20) / 19);
+  }
+
+  /* 한 스테이지 보스의 부위 내구도 [{id,name,max,baseMax}] — 10점 단위로 반올림한다.
+     · baseMax = 체력 상향 전의 부위 점수 — 파괴 보너스 점수는 이 값을 쓴다(점수 경제는 그대로).
+     · max     = 실제 내구도 = baseMax × bossHpMult(스테이지) */
   function partScores(stage, sup) {
     var k = partScale(stage) * (sup ? 1.25 : 1);
+    var hm = bossHpMult(stage);
     var out = [];
     for (var i = 0; i < PART_DEFS.length; i++) {
       var d = PART_DEFS[i];
-      out.push({ id: d.id, name: d.name, max: Math.max(10, Math.round(d.base * k / 10) * 10) });
+      var baseMax = Math.max(10, Math.round(d.base * k / 10) * 10);
+      out.push({
+        id: d.id, name: d.name, baseMax: baseMax,
+        max: Math.max(10, Math.round(baseMax * hm / 10) * 10)
+      });
     }
     return out;
   }
@@ -1365,8 +1383,8 @@
     var st = Math.max(1, Math.min(20, stage | 0));
     var info = stageInfo(st);
     var sup = !!info.super;
-    /* 체력은 곧 '부위 점수의 합'이다. 1스테이지 2,900점(500+600+800+1,000)에서
-       20스테이지 초대형 약 13,000점까지 오른다. 코어는 전체의 5%. */
+    /* 체력은 곧 '부위 내구도의 합'이다. 1스테이지 8,120점(500·600·800·1,000 의 2.8배)에서
+       20스테이지 초대형 약 21,000점까지 오른다(2026-12 체력 상향 — bossHpMult). 코어는 전체의 5%. */
     var parts = partScores(st, sup);
     var total = partsTotal(parts);
     var core = Math.max(50, Math.round(total * 0.05 / 10) * 10);
@@ -1616,7 +1634,7 @@
     var parts = [];
     for (var i = 0; i < sp.parts.length; i++) {
       var p = sp.parts[i];
-      parts.push({ id: p.id, name: p.name, max: p.max, remain: p.max, destroyed: false });
+      parts.push({ id: p.id, name: p.name, max: p.max, baseMax: p.baseMax || p.max, remain: p.max, destroyed: false });
     }
     this.boss = {
       x: W / 2, y: -140, hp: sp.hp, maxHp: sp.hp, r: sp.r, name: sp.name, kind: sp.kind,
@@ -1664,7 +1682,8 @@
     p.remain = 0;
     b.destroyedCount = 0;
     for (var i = 0; i < b.parts.length; i++) if (b.parts[i].destroyed) b.destroyedCount++;
-    var bonus = Math.round(p.max * 0.2);
+    /* 파괴 보너스는 체력 상향 전 점수(baseMax) 기준 — 체력만 올리고 점수 경제는 유지한다 */
+    var bonus = Math.round((p.baseMax || p.max) * 0.2);
     var s = killer || this.mainShip();
     if (s) s.score += bonus;
     var c = partCenter(b, idx) || { x: b.x, y: b.y };
@@ -2689,7 +2708,7 @@
     PART_DEFS: PART_DEFS, SCORE_PER_DMG: SCORE_PER_DMG, HOLD_T: HOLD_T,
     BOSS_LENS: BOSS_LENS, CORE_R: CORE_R, FOCUS_DEFS: FOCUS_DEFS,
     BOSS_CHARS: BOSS_CHARS, BOSS_CHAR_IDS: BOSS_CHAR_IDS,
-    partScale: partScale, partScores: partScores, partsTotal: partsTotal,
+    partScale: partScale, bossHpMult: bossHpMult, partScores: partScores, partsTotal: partsTotal,
     partFocus: partFocus, targetIdx: targetIdx, activeIdx: activeIdx, partProgress: partProgress,
     bossLens: bossLens, lensHit: lensHit,
     bossBox: bossBox, partAtPoint: partAtPoint, partCenter: partCenter, corePoint: corePoint,
@@ -4720,6 +4739,24 @@
     if (o2) o2.classList.add('hidden');
   };
 
+  /* 🏠 게임 포털로 — 포털(/games/strike1945/)에 올라온 웹판에서만 뜻이 있다.
+     · 단독 실행 HTML(window.STRIKE_ASSETS 가 있는 파일)이나 file:// 로 열면 ../index.html 이
+       없으므로 버튼을 아예 만들지 않는다(눌러서 깨지는 일이 없게).
+     · 양이톡처럼 iframe 안에 들어 있으면 같은 출처일 때 최상위 창을 포털로 보낸다. */
+  UI.canGoPortal = function () {
+    try {
+      if (window.STRIKE_ASSETS) return false;      /* 배경 내장 단독 실행 파일 */
+      if (location.protocol === 'file:') return false;
+      return true;
+    } catch (e) { return false; }
+  };
+  UI.goPortal = function () {
+    try {
+      if (window.self !== window.top) { window.top.location.href = '../index.html'; return; }
+    } catch (e) { /* 다른 출처 iframe — 아래로 내려가 내 창에서 이동한다 */ }
+    location.href = '../index.html';
+  };
+
   UI.pauseOverlay = function (opts) {
     var godRow = (opts && opts.god != null)
       ? '<div class="ovlrow"><button class="ob' + (opts.god ? ' primary' : '') + '" data-act="god">🛡️ 무적 모드: ' + (opts.god ? 'ON' : 'OFF') + '</button></div>'
@@ -4730,10 +4767,16 @@
       godRow +
       '<div class="ovlrow"><button class="ob" data-act="restart">이 스테이지 다시</button>' +
       '<button class="ob" data-act="stage">스테이지 선택</button></div>' +
-      '<div class="ovlrow"><button class="ob" data-act="home">타이틀로</button></div>' +
+      '<div class="ovlrow"><button class="ob" data-act="home">타이틀로</button>' +
+      (UI.canGoPortal() ? '<button class="ob" data-act="portal">🏠 게임 포털로</button>' : '') + '</div>' +
       '<p class="ovlnote">' + (opts && opts.note ? opts.note : '') + '</p>', 'pause');
     o.querySelectorAll('[data-act]').forEach(function (b) {
-      b.addEventListener('click', function () { opts.onAct(b.getAttribute('data-act')); });
+      b.addEventListener('click', function () {
+        var act = b.getAttribute('data-act');
+        /* 포털 이동은 화면 쪽에서 바로 처리한다 — 부르는 쪽마다 따로 처리하지 않아도 되게 */
+        if (act === 'portal') { UI.goPortal(); return; }
+        opts.onAct(act);
+      });
     });
   };
 
