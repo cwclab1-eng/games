@@ -262,6 +262,11 @@
     background:rgba(255,255,255,.07);border:1px solid var(--line)}
   .ob.primary{background:linear-gradient(180deg,#ffe08a,#f5b93a 55%,#d99a1f);color:#1b1204;border-color:rgba(255,230,150,.6);font-weight:900}
   .ovlnote{margin:4px 0 0;font-size:11.5px;color:var(--dim);text-align:center;line-height:1.6}
+  .ovlauto{margin:2px 0 0;font-size:12.5px;font-weight:800;color:#ffe08a;text-align:center;letter-spacing:-.01em}
+  .ovlauto b{font-size:15px;color:#fff6cf}
+  .ovlbar{height:4px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;margin:2px 2px 0}
+  .ovlbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffe08a,#f5b93a);transform-origin:left center;animation:ovlfill var(--d,3s) linear forwards}
+  @keyframes ovlfill{from{transform:scaleX(1)}to{transform:scaleX(0)}}
   .help{display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:#c3d1ea;line-height:1.6;max-height:52vh;overflow:auto}
   .help p{margin:0}
   .help b{color:#ffe7a1}
@@ -4724,6 +4729,15 @@
     pbT = setTimeout(function () { b.classList.remove('show'); }, ms || 1500);
   };
 
+  /* ── 자동 다음 스테이지 ─────────────────────────────────
+     결과 화면에서 기다리지 않고 넘어간다. 버튼을 누르거나 화면을 닫으면
+     반드시 해제한다(남은 타이머가 뒤늦게 출격시키는 일이 없게). */
+  var autoNextT = 0, autoNextIv = 0;
+  UI.cancelAutoNext = function () {
+    if (autoNextT) { clearTimeout(autoNextT); autoNextT = 0; }
+    if (autoNextIv) { clearInterval(autoNextIv); autoNextIv = 0; }
+  };
+
   /* ── 오버레이 ─────────────────────────────────────────── */
   function overlay(html, cls, sel) {
     var o = $(sel || '#ovl');
@@ -4733,6 +4747,7 @@
     return o;
   }
   UI.hideOverlay = function () {
+    UI.cancelAutoNext();
     if (gbRAF) { cancelAnimationFrame(gbRAF); gbRAF = 0; }
     $('#ovl').classList.add('hidden');
     var o2 = $('#ovl2');
@@ -4783,6 +4798,9 @@
   UI.resultOverlay = function (k) {
     var isClear = k.win;
     var st = S.stageInfo(k.stage);
+    /* 자동 진행 — 클리어하고 다음 스테이지가 있을 때만. k.auto = { seconds: 3 } */
+    var auto = (isClear && k.stage < 20 && k.auto && k.auto.seconds > 0) ? k.auto : null;
+    var autoSecs = auto ? Math.max(1, Math.round(auto.seconds)) : 0;
     var html =
       '<h2 class="' + (isClear ? 'win' : 'lose') + '">' + (isClear ? 'STAGE ' + k.stage + ' 클리어!' : 'GAME OVER') + '</h2>' +
       '<p class="ovlsub">' + esc(st.name) + ' · ' + esc(st.area) + ' 상공</p>' +
@@ -4792,15 +4810,40 @@
       (isClear && k.boss ? '<p class="ovlsub">' + esc(k.boss) + ' 격추</p>' : '') +
       (k.best ? '<p class="ovlbest">최고 기록 ' + nf(k.best) + '점</p>' : '') +
       '<div class="ovlrow">' +
-      (isClear && k.stage < 20 ? '<button class="ob primary" data-act="next">다음 스테이지 ▶</button>' : '') +
+      (isClear && k.stage < 20 ? '<button class="ob primary" data-act="next">' + (auto ? '바로 출격 ▶' : '다음 스테이지 ▶') + '</button>' : '') +
       (!isClear ? '<button class="ob primary" data-act="retry">다시 도전</button>' : '') +
       '</div><div class="ovlrow"><button class="ob" data-act="stage">스테이지 선택</button>' +
       '<button class="ob" data-act="home">타이틀로</button></div>' +
+      (auto
+        ? '<p class="ovlauto"><b class="ovlautoN">' + autoSecs + '</b>초 뒤 다음 스테이지로 자동 출격합니다...</p>' +
+          '<div class="ovlbar"><i style="--d:' + autoSecs + 's"></i></div>'
+        : '') +
+      (isClear && k.stage < 20 && k.autoNote ? '<p class="ovlnote">' + esc(k.autoNote) + '</p>' : '') +
       (isClear && k.stage >= 20 ? '<p class="ovlbest">🏆 20 스테이지 전부 클리어 — 독도까지 왔습니다!</p>' : '');
     var o = overlay(html, 'result');
     o.querySelectorAll('[data-act]').forEach(function (b) {
-      b.addEventListener('click', function () { k.onAct(b.getAttribute('data-act')); });
+      b.addEventListener('click', function () {
+        UI.cancelAutoNext();
+        k.onAct(b.getAttribute('data-act'));
+      });
     });
+    UI.cancelAutoNext();
+    if (auto) {
+      var left = autoSecs, nEl = o.querySelector('.ovlautoN');
+      autoNextIv = setInterval(function () {
+        left--;
+        /* 0 이하로 내려가는 순간은 timeout 이 맡는다 — 여기서 타이머를 지우면
+           같은 시각에 걸린 timeout 이 먼저 지워져 영영 안 넘어갈 수 있다 */
+        if (left < 1) { if (autoNextIv) { clearInterval(autoNextIv); autoNextIv = 0; } return; }
+        if (nEl) nEl.textContent = left;
+      }, 1000);
+      autoNextT = setTimeout(function () {
+        UI.cancelAutoNext();
+        var box = $('#ovl');
+        if (!box || box.classList.contains('hidden')) return;   /* 이미 다른 화면으로 나갔다 */
+        k.onAct('next');
+      }, autoSecs * 1000);
+    }
   };
 
   UI.helpOverlay = function (onClose) {
@@ -6725,9 +6768,14 @@
     }
     setTimeout(function () {
       if (!App.running) return;
+      /* 스테이지를 깨면 버튼을 기다리지 않고 3초 뒤 자동으로 다음 스테이지로 출격한다.
+         20스테이지(마지막)와 온라인 참가자는 제외 — 참가자는 방장이 시작하면 따라간다. */
+      var autoNext = App.stage < 20 && !(App.mode === 'online' && App.role === 'guest');
       UI.resultOverlay({
         win: true, stage: App.stage, score: e.score, stageScore: stageScore, boss: e.boss, best: best,
         carry: carry && carry[0],
+        auto: autoNext ? { seconds: 3 } : null,
+        autoNote: autoNext ? null : '방장이 다음 스테이지를 시작하면 함께 이어집니다',
         onAct: function (a) {
           if (a === 'next') nextStage();
           else quitTo(a === 'home' ? 'home' : 'stage');
@@ -7079,6 +7127,7 @@
       if (!App.running) return;
       UI.resultOverlay({
         win: win, stage: d.stage || App.stage, score: d.score || 0, best: UI.bestScore(d.stage || App.stage),
+        autoNote: win ? '방장이 다음 스테이지를 시작하면 함께 이어집니다' : null,
         onAct: function (a) {
           if (a === 'next' || a === 'retry') UI.toast('방장이 다음 스테이지를 시작하기를 기다립니다');
           else quitTo(a === 'home' ? 'home' : 'stage');
