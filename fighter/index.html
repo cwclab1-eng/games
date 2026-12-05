@@ -991,7 +991,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="c84e0d4d";
+const MF_VERSION="c3ea3fe0";
 /* == shared/portal_fullscreen.js == */
 /* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
    정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
@@ -4823,7 +4823,7 @@ const MF_VERSION="c84e0d4d";
     /* 피격 백색 플래시 */
     if (f.hitFlash > 0) {
       MF.dot.flash(ctx, pose.base, pose.anim, pose.idx, sx, baseY, dh, faceSign,
-        Math.min(.85, f.hitFlash / 5), '#ffffff', 'lighter');
+        Math.min(.55, f.hitFlash / 7), '#fff2dc', 'lighter');
     }
     ctx.restore();
 
