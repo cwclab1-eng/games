@@ -933,8 +933,16 @@ html.fs #scr-play .board-wrap::after{background:radial-gradient(95% 70% at 50% 4
    · 게임의 자기 버튼이 다른 창(시작 안내·모달)에 **가려져 있으면** 공용 버튼을
      대신 띄운다(예전에는 가려진 줄 모르고 공용 버튼을 숨겨, 위쪽 전체화면
      버튼이 아예 눌리지 않는 화면이 있었다).
-   · 전체화면이 실제로 바뀌었다는 것을 알 수 있게 아주 짧은 안내를 띄운다
-     (0.9초, 터치는 통과). PFS.feedback = false 로 끌 수 있다.
+   · 전체화면이 실제로 바뀌었다는 것을 알 수 있게 아주 짧은 안내를 띄울 수 있다
+     (0.9초, 터치는 통과). 게임 화면에서는 8px 여백 차이만으로는 바뀐 것을 알 수
+     없어서 이 안내가 기본으로 켜져 있다(PFS.feedback = false 로 끔).
+   · ── 알약 안내 겹침 정리 (2026-12-05 저녁, 정석호 님 영상) ──────
+     게임이 이미 자기 안내(1945 "전체화면으로 꽉 채웠어요", 사다리 "일반 화면으로
+     바꿨어요" 등)를 띄우는 화면에서는 이 알약이 **두 개 겹쳐** 보였다(정석호 님 영상).
+     그런 게임은 상태를 바꾸는 그 순간만 안내를 끄면 된다:
+       PFS.silent(function () { PFS.toggle(); });
+     — PFS.silent 는 하는 동안만 PFS.feedback 을 꺼 두고 끝나면 원래대로 돌린다.
+     안내가 따로 없는 게임은 그대로 두면 알약 하나만 뜬다(중복 없음).
 */
 (function (root) {
   'use strict';
@@ -1087,12 +1095,19 @@ html.fs #scr-play .board-wrap::after{background:radial-gradient(95% 70% at 50% 4
 
   var PFS = {
     version: 2,
-    feedback: true,
+    feedback: true,           /* 기본 켜짐 — 게임이 자기 안내를 띄우면 silent() 로 그 순간만 끈다 */
     isOn: function () { return on; },
     set: set,
     on: function () { return set(true); },
     off: function () { return set(false); },
     toggle: function () { return toggle(true); },
+    /* 게임이 자기 안내를 띄우는 화면에서 겹치지 않게 — 이 함수 동안만 알약 안내를 끈다 */
+    silent: function (fn) {
+      var prev = PFS.feedback;
+      PFS.feedback = false;
+      try { return (typeof fn === 'function') ? fn() : undefined; }
+      finally { PFS.feedback = prev; }
+    },
     /* 게임의 기존 버튼을 전체화면 버튼으로 쓴다 (중복 버튼을 만들지 않는다)
        opts.noClick=true — 게임이 이미 클릭 처리를 갖고 있을 때(그리기만 맡는다) */
     bind: function (el, render, opts) {

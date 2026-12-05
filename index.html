@@ -181,6 +181,26 @@
     background:rgba(255,255,255,.04);border:1px solid var(--line);
   }
   .hint b{color:var(--txt)}
+  /* ── 크롬 '홈 화면에 추가' 안내 칩 ── */
+  .install-tip{
+    display:flex;align-items:center;gap:9px;
+    padding:10px 12px;border-radius:14px;
+    font-size:12.5px;line-height:1.5;color:#dfe7ff;
+    background:linear-gradient(120deg, rgba(90,209,255,.15), rgba(255,203,77,.12)), rgba(255,255,255,.04);
+    border:1px solid rgba(90,209,255,.34);
+    box-shadow:0 8px 20px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.07);
+  }
+  .install-tip[hidden]{display:none}
+  .install-tip .it-ico{flex:0 0 auto;font-size:16px;line-height:1}
+  .install-tip .it-txt{flex:1 1 auto;min-width:0;letter-spacing:-.01em}
+  .install-tip .it-txt b{color:#fff;font-weight:800}
+  .install-tip .it-x{
+    flex:0 0 auto;width:26px;height:26px;padding:0;border-radius:50%;
+    display:grid;place-items:center;cursor:pointer;
+    border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);
+    color:#c9d4ee;font-size:12px;line-height:1;-webkit-tap-highlight-color:transparent;
+  }
+  .install-tip .it-x:hover{background:rgba(255,255,255,.15);color:#fff}
   footer{text-align:center;font-size:11.5px;color:#6d789a;padding:2px 0 6px}
   @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
 </style>
@@ -227,6 +247,12 @@
       <span class="admstate" id="gzAdminState"></span>
     </div>
   </header>
+
+  <div class="install-tip" id="gzInstallTip" hidden>
+    <span class="it-ico" aria-hidden="true">📲</span>
+    <span class="it-txt">크롬 우상단 <b>⋮</b> → <b>'홈 화면에 추가'</b>로 열면 주소창·하단 안내 없이 진짜 전체화면이에요</span>
+    <button class="it-x" id="gzInstallTipX" type="button" aria-label="안내 닫기">✕</button>
+  </div>
 
   <section class="gzsect" id="gzMe" hidden>
     <div class="gzme">
@@ -549,6 +575,30 @@
 <script src="./portal_fullscreen.js"></script>
 <script src="./portal_presence.js"></script>
 <script src="./portal_admin.js"></script>
+<script>
+/* '홈 화면에 추가' 안내 — 홈 화면 앱(전체화면)으로 열었거나 한 번 닫은 기기에서는 뜨지 않는다 */
+(function () {
+  var el = document.getElementById('gzInstallTip');
+  if (!el) return;
+  var KEY = 'gamezone.installtip.v1';
+  var standalone = false;
+  try {
+    standalone = !!(window.matchMedia && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: fullscreen)').matches
+    )) || window.navigator.standalone === true;
+  } catch (e) { standalone = false; }
+  var off = false;
+  try { off = localStorage.getItem(KEY) === '1'; } catch (e) { }
+  if (standalone || off) return;
+  el.hidden = false;
+  var x = document.getElementById('gzInstallTipX');
+  if (x) x.addEventListener('click', function () {
+    try { localStorage.setItem(KEY, '1'); } catch (e) { }
+    el.hidden = true;
+  });
+})();
+</script>
 <script>
 /* 홈 화면에 앱으로 설치할 수 있게 서비스 워커를 등록한다(캐시하지 않음) */
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
