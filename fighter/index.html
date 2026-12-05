@@ -171,6 +171,8 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 /* 원터치 스킬 4종 — 필드에서만 보인다(1:1 대전은 버튼 조합 그대로) */
 #skills{position:absolute; right:10px; bottom:170px; display:none; gap:6px;}
 #controls.field #skills{display:flex;}
+#controls.fight #skills{display:flex;}
+#skills .sk.active{transform:scale(.92); filter:brightness(1.35);}
 #skills .sk{position:relative; box-sizing:border-box; width:44px; height:44px; border-radius:50%;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   border:2px solid rgba(255,255,255,.26); background:rgba(16,10,26,.58); color:#cfd6ea;
@@ -250,6 +252,46 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 .thumb .lk{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:16px;}
 .gal-desc{font-size:11px; color:#c7bcdd; line-height:1.6;}
 .gal-desc b{color:#fff;}
+
+/* ---------- 5단계: 미소녀 카드첩 · 카드 획득 연출 ---------- */
+#screen-cards{background:linear-gradient(150deg,#160b26,#07050d);}
+.cd-body{flex:1; display:flex; gap:14px; padding:2px 16px 10px; min-height:0;}
+.cd-grid{width:462px; display:flex; flex-direction:column; gap:6px; justify-content:center;}
+.cd-row{display:flex; align-items:center; gap:4px;}
+.cd-row .lb{width:36px; font-size:9px; color:#b9a9d8; font-weight:800; line-height:1.1;}
+.cd-row .lb b{display:block; color:#fff; font-size:10px;}
+.cd-cell{position:relative; width:40px; height:53px; border-radius:6px; overflow:hidden; border:1px solid var(--line); background:#170f26; padding:0; flex:0 0 auto;}
+.cd-cell img{width:100%; height:100%; object-fit:cover; object-position:top;}
+.cd-cell .nm{position:absolute; left:0; right:0; bottom:0; font-size:7px; font-weight:800; text-align:center; padding:1px 0; background:rgba(0,0,0,.66); white-space:nowrap; overflow:hidden;}
+.cd-cell .rib{position:absolute; top:1px; right:1px; font-size:7px; font-weight:900; color:#ffd0e0; background:rgba(200,20,70,.85); border-radius:4px; padding:0 2px;}
+.cd-cell .lk{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px;}
+.cd-cell.sp{border-color:rgba(255,90,138,.55);}
+.cd-cell.on{border-color:var(--gold); box-shadow:0 0 0 2px rgba(255,209,102,.5), 0 0 12px rgba(255,209,102,.35);}
+.cd-view{flex:1; display:flex; gap:12px; min-height:0; align-items:center; justify-content:center;}
+.cd-pic{width:212px; height:283px; border-radius:12px; overflow:hidden; border:1px solid var(--line); background:#0b0714; flex:0 0 auto;}
+.cd-pic canvas{width:100%; height:100%; display:block;}
+.cd-side{flex:1; display:flex; flex-direction:column; gap:8px; min-width:0; max-width:250px; padding-top:14px;}
+
+#card-open{position:absolute; inset:0; z-index:40; display:none; align-items:center; justify-content:center;}
+#card-open.on{display:flex;}
+.co-dim{position:absolute; inset:0; background:radial-gradient(circle at 50% 42%, rgba(90,20,120,.55), rgba(3,2,8,.94)); animation:coFade .25s ease-out;}
+.co-wrap{position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; animation:coPop .45s cubic-bezier(.2,1.5,.5,1);}
+.co-kicker{font-size:13px; font-weight:900; letter-spacing:3px; color:#ffd166;
+  text-shadow:0 0 18px rgba(255,209,102,.7);}
+.co-kicker.sp{color:#ff9cc0; text-shadow:0 0 20px rgba(255,90,138,.85);}
+.co-kicker.dupe{color:#9fd0ff; text-shadow:0 0 16px rgba(120,190,255,.65);}
+.co-card{position:relative; width:208px; height:277px; border-radius:12px; overflow:hidden;
+  box-shadow:0 18px 50px rgba(0,0,0,.75), 0 0 42px rgba(255,120,190,.28);}
+.co-card canvas{width:100%; height:100%; display:block;}
+.co-shine{position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(115deg, transparent 36%, rgba(255,255,255,.42) 48%, transparent 60%);
+  transform:translateX(-140%); animation:coShine 1.1s .25s ease-out forwards;}
+.co-name{font-size:14px; font-weight:900; color:#fff;}
+.co-sub{font-size:10.5px; color:#cbbfe2; max-width:380px; text-align:center; line-height:1.45;}
+#co-btn{padding:6px 24px; font-size:13px; margin-top:2px;}
+@keyframes coPop{0%{transform:scale(.72) translateY(14px); opacity:0;} 60%{opacity:1;} 100%{transform:scale(1) translateY(0); opacity:1;}}
+@keyframes coShine{0%{transform:translateX(-140%);} 100%{transform:translateX(140%);}}
+@keyframes coFade{from{opacity:0;} to{opacity:1;}}
 
 /* ---------- 설정/도움말 ---------- */
 #screen-help .dim{background:rgba(5,3,10,.94);}
@@ -495,6 +537,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
           <button class="btn" id="m-online">🌐 온라인 대전</button>
           <button class="btn sm" id="m-forge">🔨 대장간</button>
           <button class="btn ghost sm" id="m-ai">🤖 AI 대전</button>
+          <button class="btn ghost sm" id="m-cards">🃏 카드첩</button>
           <button class="btn ghost sm" id="m-gal">📖 도감</button>
           <button class="btn ghost sm" id="m-help">⚙️ 조작·설정</button>
         </div>
@@ -788,7 +831,10 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
   <div class="screen" id="screen-gallery">
     <div class="gal-head">
       <h2>📖 도감 <span id="gal-count" style="font-size:12px;color:#a99bc4"></span></h2>
-      <button class="btn ghost" id="gal-back">← 뒤로</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="gal-cards">🃏 카드첩</button>
+        <button class="btn ghost" id="gal-back">← 뒤로</button>
+      </div>
     </div>
     <div class="gal-body">
       <div class="gal-list" id="gal-list"></div>
@@ -803,6 +849,40 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
           <div class="gal-desc" id="gal-desc" style="max-height:132px;overflow:auto"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 🃏 미소녀 카드첩 -->
+  <div class="screen" id="screen-cards">
+    <div class="dim"></div>
+    <div class="gal-head">
+      <h2>🃏 미소녀 카드첩 <span id="cd-count" style="font-size:12px;color:#a99bc4"></span></h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="cd-gal">💥 파괴 도감</button>
+        <button class="btn ghost" id="cd-back">← 뒤로</button>
+      </div>
+    </div>
+    <div class="cd-body">
+      <div class="cd-grid" id="cd-grid"></div>
+      <div class="cd-view">
+        <div class="cd-pic"><canvas id="cd-cv" width="300" height="400"></canvas></div>
+        <div class="cd-side">
+          <div id="cd-desc" class="gal-desc"></div>
+          <button class="btn ghost" id="cd-save" style="padding:6px 10px;font-size:11.5px">⬇ 카드 이미지 저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 카드 획득 연출 -->
+  <div id="card-open">
+    <div class="co-dim"></div>
+    <div class="co-wrap">
+      <div class="co-kicker" id="co-kicker">CARD GET!</div>
+      <div class="co-card"><canvas id="co-cv" width="300" height="400"></canvas><div class="co-shine"></div></div>
+      <div class="co-name" id="co-name"></div>
+      <div class="co-sub" id="co-sub"></div>
+      <button class="btn pri" id="co-btn">계속</button>
     </div>
   </div>
 
@@ -911,7 +991,7 @@ button{font-family:inherit; color:inherit; border:0; background:none; cursor:poi
 window.MF_ASSETS = window.MF_ASSETS || null;
 </script>
 <script>
-const MF_VERSION="cccb27cb";
+const MF_VERSION="c84e0d4d";
 /* == shared/portal_fullscreen.js == */
 /* ===== 공용 · 인앱 전체화면 (portal_fullscreen.js) =====
    정석호 님 요청 (2026-12-05): "시작시 전체화면 / 화면상단 전체화면 해제버튼 / 하단안내 금지"
@@ -1949,6 +2029,109 @@ const MF_VERSION="cccb27cb";
   });
 })();
 
+/* == data/duel_skills.js == */
+/* ===== data/duel_skills.js — 1:1 대전 원터치 스킬 4종 (필드와 같은 스킬) =====
+   ⚡ 질풍 돌진 · 🌀 선풍참 · 🔥 기공 파동 · 💥 천지개벽(초필)
+   필드의 스킬과 같은 이름·쿨타임을 쓰되, 1:1 격투 엔진의 판정(부위 배분·가드·히트스톱)을
+   그대로 타도록 기술 데이터(MF.MOVES)에 'sk_*' 기술로 얹는다. */
+(function () {
+  const MF = window.MF = window.MF || {};
+
+  /* ---- 버튼·쿨타임·게이지 (60Hz 프레임) ---- */
+  MF.DUEL_SKILLS = [
+    { idx: 0, id: 'gale', moveId: 'sk_gale', icon: '⚡', name: '질풍 돌진', short: '질풍',
+      color: '#8fe3ff', cd: 330, meter: 0, desc: '전방으로 파고들며 5연속 참격 · 돌진 무적' },
+    { idx: 1, id: 'whirl', moveId: 'sk_whirl', icon: '🌀', name: '선풍참', short: '선풍',
+      color: '#c7b3ff', cd: 300, meter: 0, desc: '제자리 360° 회전 4연베기 · 강한 넉백' },
+    { idx: 2, id: 'wave', moveId: 'sk_wave', icon: '🔥', name: '기공 파동', short: '기공',
+      color: '#ffb15c', cd: 400, meter: 0, desc: '멀리 꿰뚫는 기공탄 · 중단' },
+    { idx: 3, id: 'apoc', moveId: 'sk_apoc', icon: '💥', name: '천지개벽', short: '천지',
+      color: '#ff5a8a', cd: 780, meter: 100, desc: '초필 · 화면 전체 연쇄 폭발과 낙뢰' }
+  ];
+
+  function hit(o) {
+    return Object.assign({
+      dmg: 40, partDmg: 10, zone: 'mid', level: 'high', hitstun: 14, blockstun: 12,
+      push: 6, hitstop: 8, box: { x0: 28, x1: 140, y0: 100, y1: 260 }
+    }, o);
+  }
+
+  /* ---- 기술 정의 ----
+     sym: 좌우 대칭 판정 · full: 화면 전체 판정(어디에 있든 맞는다)
+     anim: 도트 시트에서 쓸 동작(run·attack1·attack2·attack3) */
+  function skillMoves() {
+    const galeHits = [];
+    [7, 11, 15, 19].forEach(f => galeHits.push(hit({
+      start: f, end: f + 1, dmg: 40, partDmg: 9, zone: 'mid', hitstun: 13, push: 4, hitstop: 7,
+      box: { x0: 10, x1: 150, y0: 90, y1: 250 }
+    })));
+    galeHits.push(hit({
+      start: 24, end: 27, dmg: 62, partDmg: 16, zone: 'mid', hitstun: 26, push: 20, hitstop: 13,
+      knockdown: true, box: { x0: 10, x1: 165, y0: 80, y1: 275 }
+    }));
+
+    const whirlHits = [];
+    [7, 12, 17].forEach(f => whirlHits.push(hit({
+      start: f, end: f + 2, dmg: 46, partDmg: 11, zone: 'all', scope: 'all', sym: true,
+      hitstun: 16, push: 5, hitstop: 8, box: { x0: -160, x1: 160, y0: 40, y1: 290 }
+    })));
+    whirlHits.push(hit({
+      start: 23, end: 27, dmg: 72, partDmg: 18, zone: 'all', scope: 'all', sym: true,
+      hitstun: 30, push: 30, hitstop: 14, knockdown: true, box: { x0: -175, x1: 175, y0: 30, y1: 300 }
+    }));
+
+    const apocHits = [];
+    for (let i = 0; i < 8; i++) {
+      apocHits.push(hit({
+        start: 16 + i * 5, end: 18 + i * 5, dmg: 52, partDmg: 12, zone: 'all', scope: 'all', full: true,
+        hitstun: 17, push: 3, hitstop: 6, box: { x0: -9999, x1: 0, y0: 0, y1: 320 }
+      }));
+    }
+    apocHits.push(hit({
+      start: 60, end: 66, dmg: 190, partDmg: 46, zone: 'all', scope: 'all', full: true,
+      hitstun: 44, push: 34, hitstop: 20, knockdown: true, launch: 10, box: { x0: -9999, x1: 0, y0: 0, y1: 330 }
+    }));
+
+    return {
+      sk_gale: {
+        id: 'sk_gale', name: '질풍 돌진', kind: 'skill', pose: 'punch', anim: 'run',
+        zone: 'mid', scope: 'part', startup: 5, recovery: 6, total: 34,
+        invuln: [1, 26], advance: { f0: 6, f1: 26, dx: 250 }, hits: galeHits
+      },
+      sk_whirl: {
+        id: 'sk_whirl', name: '선풍참', kind: 'skill', pose: 'kick', anim: 'attack2',
+        zone: 'all', scope: 'all', startup: 6, recovery: 8, total: 38,
+        advance: { f0: 6, f1: 26, dx: 26 }, hits: whirlHits
+      },
+      sk_wave: {
+        id: 'sk_wave', name: '기공 파동', kind: 'skill', pose: 'punch', anim: 'attack1',
+        zone: 'mid', scope: 'part', startup: 10, recovery: 20, total: 38,
+        hits: [],
+        proj: {
+          start: 10, speed: 21, dmg: 235, partDmg: 58, zone: 'mid', level: 'projectile',
+          hitstun: 30, blockstun: 22, hitstop: 15, y: 150, w: 96, h: 104,
+          color: '#ffb15c', shape: 'wave', push: 26, knockdown: false
+        }
+      },
+      sk_apoc: {
+        id: 'sk_apoc', name: '천지개벽', kind: 'skill', pose: 'aura', anim: 'attack3',
+        zone: 'all', scope: 'all', startup: 10, recovery: 26, total: 96,
+        invuln: [1, 24], advance: { f0: 8, f1: 22, dx: 40 }, hits: apocHits, ultimate: true
+      }
+    };
+  }
+
+  MF.SKILL_MOVES = skillMoves();
+
+  /* 모든 캐릭터가 같은 4스킬을 쓴다 — 기술표에는 나오지 않고 원터치 버튼으로만 나간다 */
+  MF.installDuelSkills = function () {
+    Object.keys(MF.MOVES || {}).forEach(id => {
+      Object.keys(MF.SKILL_MOVES).forEach(k => { MF.MOVES[id][k] = MF.SKILL_MOVES[k]; });
+    });
+  };
+  MF.installDuelSkills();
+})();
+
 /* == data/field.js == */
 /* ===== data/field.js — 4단계: 5장 필드·잡몹·드롭·강화 수치 =====
    순수 데이터. 렌더·DOM 을 모른다. */
@@ -2253,6 +2436,152 @@ const MF_VERSION="cccb27cb";
   MF.DOT_ORDER = ["hero", "warrior", "knight", "hunt", "wizard"];
 })();
 
+/* == 00_dot.js == */
+/* ===== 00_dot.js — 도트 스프라이트 그리기 공용 (필드·1:1 대전·선택창) =====
+   LuizMelo CC0 시트를 프레임 단위로 그린다. ctx.imageSmoothingEnabled=false 로 픽셀을 살리고,
+   시트에서 잰 발바닥 기준선(fy)·몸 중심(cx)에 맞춰 지면에 세운다(모든 동작이 같은 캔버스에
+   정렬돼 있어 프레임이 바뀌어도 발이 뜨지 않는다). 파이터는 제 색으로 물들여(tint) 같은 시트라도
+   서로 다르게 보인다. */
+(function () {
+  const MF = window.MF = window.MF || {};
+
+  const FPS = { idle: 7, run: 13, attack1: 17, attack2: 17, attack3: 15, hurt: 13, death: 9, jump: 12, fall: 12 };
+  const tintCache = {};
+
+  function art(key) { return MF.art && MF.art.get ? MF.art.get(key) : null; }
+
+  /* 시트 한 장 — 사용 프레임 수(use)가 있으면 그만큼만 돌린다(끝의 흰 참격 프레임을 잘라 씀) */
+  function sheet(ch, anim) {
+    const dot = MF.DOT && MF.DOT[ch];
+    if (!dot) return null;
+    const a = dot.anims[anim] ? anim : (dot.anims.attack1 ? 'attack1' : (dot.anims.idle ? 'idle' : null));
+    if (!a) return null;
+    const img = art('dot/' + ch + '/' + a);
+    if (!img) return null;
+    const n = (dot.use && dot.use[a]) || dot.anims[a];
+    return { img, n, dot, anim: a };
+  }
+
+  /* 두 색을 섞는다 — 틴트는 '흰색↔색' 을 섞어 곱하기(multiply)로 얹는다.
+     곱하기만 쓰면 그림이 검게 죽고, 덮어쓰기(source-atop)만 쓰면 허옇게 뜬다.
+     흰색을 섞어 두면 밝은 부분은 살아 있고 색만 옮겨 간다. */
+  function mixHex(a, b, k) {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    const r = Math.round(((pa >> 16) & 255) * (1 - k) + ((pb >> 16) & 255) * k);
+    const g = Math.round(((pa >> 8) & 255) * (1 - k) + ((pb >> 8) & 255) * k);
+    const bl = Math.round((pa & 255) * (1 - k) + (pb & 255) * k);
+    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  }
+
+  /* 시트 전체에 색을 입힌 캔버스를 한 번만 만들어 캐시한다.
+     mode 'tint'  : 곱하기 + 알파 되돌리기 — 색만 옮기고 명암은 그대로
+     mode 'flash' : 실루엣을 통째로 밝게 (피격 깜빡임) */
+  function tinted(ch, anim, tint, alpha, mode) {
+    const key = ch + '|' + anim + '|' + (tint || '-') + '|' + (alpha || 0) + '|' + (mode || 'tint');
+    if (tintCache[key]) return tintCache[key];
+    const sh = sheet(ch, anim);
+    if (!sh) return null;
+    let cv = sh.img;
+    if (tint) {
+      cv = document.createElement('canvas');
+      cv.width = sh.img.naturalWidth; cv.height = sh.img.naturalHeight;
+      const c2 = cv.getContext('2d');
+      c2.imageSmoothingEnabled = false;
+      c2.drawImage(sh.img, 0, 0);
+      if (mode === 'flash') {
+        c2.globalCompositeOperation = 'source-atop';
+        c2.globalAlpha = alpha === undefined ? 0.9 : alpha;
+        c2.fillStyle = tint;
+        c2.fillRect(0, 0, cv.width, cv.height);
+      } else {
+        c2.globalCompositeOperation = 'multiply';
+        c2.fillStyle = mixHex('#ffffff', tint, alpha === undefined ? 0.5 : alpha);
+        c2.fillRect(0, 0, cv.width, cv.height);
+        c2.globalCompositeOperation = 'destination-in';
+        c2.drawImage(sh.img, 0, 0);
+      }
+      c2.globalAlpha = 1;
+      c2.globalCompositeOperation = 'source-over';
+    }
+    tintCache[key] = { canvas: cv, n: sh.n, dot: sh.dot, anim: sh.anim };
+    return tintCache[key];
+  }
+
+  /* tFrames/durFrames 를 주면 그 구간에 맞춰 0..n-1, 없으면 FPS 로 계속 돈다 */
+  function animFrame(ch, anim, tFrames, durFrames) {
+    const dot = MF.DOT && MF.DOT[ch];
+    if (!dot) return 0;
+    const n = (dot.use && dot.use[anim]) || dot.anims[anim] || dot.anims.attack1 || 1;
+    if (durFrames) return Math.min(n - 1, Math.max(0, Math.floor((tFrames / durFrames) * n)));
+    return Math.floor((tFrames * (FPS[anim] || 8)) / 60) % n;
+  }
+
+  function frameCount(ch, anim) {
+    const dot = MF.DOT && MF.DOT[ch];
+    if (!dot) return 1;
+    return (dot.use && dot.use[anim]) || dot.anims[anim] || 1;
+  }
+
+  /* 도트 한 장 그리기 — x 는 몸 중심, groundY 는 발바닥, h 는 캐릭터 키(dp) */
+  function draw(ctx, ch, anim, idx, x, groundY, h, facing, o) {
+    o = o || {};
+    const tint = o.tint === undefined ? null : o.tint;
+    const tintA = o.tintA === undefined ? 0.45 : o.tintA;
+    const sh = tinted(ch, anim, tint, tintA);
+    if (!sh) return false;
+    const dot = sh.dot;
+    const fw = dot.fw, fh = dot.fh;
+    const s = h / Math.max(1, dot.h);
+    const i = Math.max(0, Math.min(sh.n - 1, idx | 0));
+    const w = fw * s * (o.sx || 1);
+    const hh = fh * s, dy = -dot.fy * s;
+    const dx = -dot.cx * s * (o.sx || 1);
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(groundY));
+    ctx.scale(facing < 0 ? -1 : 1, 1);
+    if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+    if (o.rot) ctx.rotate(o.rot * (facing < 0 ? -1 : 1));
+    ctx.drawImage(sh.canvas, i * fw, 0, fw, fh, dx, dy - (o.lift || 0), w, hh);
+    ctx.restore();
+    return true;
+  }
+
+  /* 피격 깜빡임 — 같은 프레임을 실루엣으로 한 번 더 */
+  function flash(ctx, ch, anim, idx, x, groundY, h, facing, alpha, color, blend) {
+    const sh = tinted(ch, anim, color || '#ffffff', 0.92, 'flash');
+    if (!sh) return;
+    const dot = sh.dot;
+    const s = h / Math.max(1, dot.h);
+    const i = Math.max(0, Math.min(sh.n - 1, idx | 0));
+    ctx.save();
+    ctx.globalCompositeOperation = blend || 'lighter';
+    ctx.globalAlpha = alpha;
+    ctx.translate(Math.round(x), Math.round(groundY));
+    ctx.scale(facing < 0 ? -1 : 1, 1);
+    ctx.drawImage(sh.canvas, i * dot.fw, 0, dot.fw, dot.fh,
+      -dot.cx * s, -dot.fy * s, dot.fw * s, dot.fh * s);
+    ctx.restore();
+  }
+
+  /* 걷기 위상(rad) → run 프레임. 위상은 실제 이동 거리로 돌려 발이 미끄러지지 않게 한다 */
+  function walkFrame(ch, phase) {
+    const n = frameCount(ch, 'run');
+    const k = ((((phase / (Math.PI * 2)) % 1) + 1) % 1);
+    return Math.floor(k * n) % n;
+  }
+
+  /* 캐릭터 몸 높이(dp) — 시트의 idle 높이(h) 대비 비율로 잡는다 */
+  function heightOf(ch, px) {
+    const dot = MF.DOT && MF.DOT[ch];
+    if (!dot) return px;
+    return px;
+  }
+
+  function tintCount() { return Object.keys(tintCache).length; }
+
+  MF.dot = { fps: FPS, sheet, tinted, animFrame, frameCount, draw, flash, walkFrame, heightOf, tintCount };
+})();
+
 /* == 01_math.js == */
 /* ===== 01_math.js — 수학·난수·해시 (시뮬은 DOM을 모른다) ===== */
 (function () {
@@ -2333,6 +2662,8 @@ const MF_VERSION="cccb27cb";
       /* 3단계: 버튼 조합 버퍼·대기 중인 기술·연타 버퍼 */
       cmd: { buf: [], pend: null, queue: null },
       pressQ: null, landT: 0, goingBack: false, latch: [],
+      /* 5단계: 원터치 스킬 쿨타임 4칸 · 대기 버퍼 */
+      skCd: [0, 0, 0, 0], skQ: null, skLatch: [],
       /* 2단계: 부위 표시·실시간 파괴 상태 */
       lastZone: null, lastScope: null, zonePulse: 0,
       pulseParts: { accessory: 0, top: 0, bottom: 0, shoes: 0 },
@@ -2436,6 +2767,7 @@ const MF_VERSION="cccb27cb";
     f.combo = 0; f.comboTimer = 0; f.juggle = 0; f.hitFlash = 0;
     f.state = 'IDLE'; f.stateFrame = 0; f.invuln = 0; f.parry = 0; f.buffer = [];
     f.cmd = { buf: [], pend: null, queue: null }; f.pressQ = null; f.landT = 0; f.latch = [];
+    f.skCd = [0, 0, 0, 0]; f.skQ = null; f.skLatch = [];
     f.dmgTaken = 0;
     f.repaired = T.REPAIR_TIME;
     f.lastZone = null; f.zonePulse = 0;
@@ -2519,6 +2851,13 @@ const MF_VERSION="cccb27cb";
 
   MF.hitWorldBox = function (f, h) {
     const fx = f.facing;
+    /* 화면 전체 판정(천지개벽) — 어디에 서 있든 맞는다 */
+    if (h.full) return { x0: -9999, x1: 9999, y0: f.y + h.box.y0, y1: f.y + h.box.y1 };
+    /* 좌우 대칭 판정(선풍참) — 등 뒤도 함께 벤다 */
+    if (h.sym) {
+      const a = Math.min(h.box.x0, h.box.x1), b = Math.max(h.box.x0, h.box.x1);
+      return { x0: f.x + a, x1: f.x + b, y0: f.y + h.box.y0, y1: f.y + h.box.y1 };
+    }
     const x0 = fx > 0 ? f.x + h.box.x0 : f.x - h.box.x1;
     const x1 = fx > 0 ? f.x + h.box.x1 : f.x - h.box.x0;
     return { x0, x1, y0: f.y + h.box.y0, y1: f.y + h.box.y1 };
@@ -2793,8 +3132,10 @@ const MF_VERSION="cccb27cb";
       const hb = MF.hitWorldBox(att, act.hit);
       const hurt = MF.hurtbox(foe);
       if (!MF.math.rectOverlap(hb, hurt)) return;
-      if (att.facing > 0 && foe.x < att.x - 10) return;
-      if (att.facing < 0 && foe.x > att.x + 10) return;
+      if (!act.hit.sym && !act.hit.full) {
+        if (att.facing > 0 && foe.x < att.x - 10) return;
+        if (att.facing < 0 && foe.x > att.x + 10) return;
+      }
       pending.push({ att, foe, hit: act.hit, index: act.index, mv: att.move.def });
     });
 
@@ -2878,9 +3219,39 @@ const MF_VERSION="cccb27cb";
     return {
       x: inp.x || 0, y: inp.y || 0,
       hand: !!inp.hand, foot: !!inp.foot, high: !!inp.high, low: !!inp.low,
-      guard: !!inp.guard
+      guard: !!inp.guard,
+      sk1: !!inp.sk1, sk2: !!inp.sk2, sk3: !!inp.sk3, sk4: !!inp.sk4
     };
   }
+
+  /* ---- 원터치 스킬 4종 (1:1 대전) ----
+     필드와 같은 ⚡질풍·🌀선풍·🔥기공·💥천지. 쿨타임·초필 게이지를 확인하고
+     기술(sk_*)로 내보낸다. 가드·부위 파괴·히트스톱은 기존 격투 엔진을 그대로 탄다. */
+  MF.castDuelSkill = function (m, f, idx) {
+    const def = MF.DUEL_SKILLS && MF.DUEL_SKILLS[idx];
+    if (!def) return false;
+    if (!f.skCd) f.skCd = [0, 0, 0, 0];
+    if (f.skCd[idx] > 0) {
+      m.events.push({ type: 'skdeny', idx: idx, reason: 'cd', side: f.side, x: f.x, y: f.y, t: 0 });
+      return false;
+    }
+    if (def.meter && f.meter < def.meter) {
+      m.events.push({ type: 'skdeny', idx: idx, reason: 'meter', side: f.side, x: f.x, y: f.y, t: 0 });
+      return false;
+    }
+    if (!MF.canAct(f)) {
+      if (f.hitstun > 0 || f.down > 0 || f.state === 'KO' || f.state === 'WIN' || f.state === 'LOSE' || f.airborne) return false;
+      f.skQ = { idx: idx, frames: T.INPUT_BUFFER };
+      return false;
+    }
+    if (!MF.startMove(m, f, def.moveId)) return false;
+    f.skCd[idx] = def.cd;
+    if (def.meter) f.meter = Math.max(0, f.meter - def.meter);
+    m.stats.skills = (m.stats.skills || 0) + 1;
+    m.events.push({ type: 'skill', idx: idx, id: def.id, name: def.name, side: f.side, x: f.x, y: f.y, t: 0 });
+    if (def.id === 'apoc') { m.hitstop = Math.max(m.hitstop, 10); m.darken = 44; }
+    return true;
+  };
 
   /* ---- 버튼 조합 버퍼 ----
      최근 0.9초(T.CMD_WINDOW) 안에 눌린 버튼을 순서대로 쌓고, 끝부분이 커맨드와 맞으면 기술이 나간다.
@@ -3010,6 +3381,16 @@ const MF_VERSION="cccb27cb";
     if (f.invuln > 0) f.invuln--;
 
     if (f.state === 'KO' || f.state === 'WIN' || f.state === 'LOSE') return;
+
+    /* ---- 원터치 스킬 4종 ---- */
+    if (f.skLatch && f.skLatch.length) { const si = f.skLatch.shift(); MF.castDuelSkill(m, f, si); }
+    for (let si = 0; si < 4; si++) {
+      if (pressed('sk' + (si + 1))) { MF.castDuelSkill(m, f, si); break; }
+    }
+    if (f.skQ) {
+      if (--f.skQ.frames <= 0) f.skQ = null;
+      else if (MF.canAct(f)) { const q = f.skQ; f.skQ = null; MF.castDuelSkill(m, f, q.idx); }
+    }
 
     /* ---- 버튼 입력 수집 (동시 누름 = 잡기) ---- */
     const fresh = [];
@@ -3168,7 +3549,7 @@ const MF_VERSION="cccb27cb";
     const a = m.p1, b = m.p2;
     if (a.state === 'KO' || b.state === 'KO') return;
     const dx = b.x - a.x;
-    const minDist = 78;
+    const minDist = 96;
     if (Math.abs(dx) < minDist) {
       const overlap = minDist - Math.abs(dx);
       const dir = dx >= 0 ? 1 : -1;
@@ -3243,6 +3624,8 @@ const MF_VERSION="cccb27cb";
       if (f.zonePulse > 0) f.zonePulse--;
       if (f.guardFlash > 0) f.guardFlash--;
       if (f.landT > 0) f.landT--;
+      if (!f.skCd) f.skCd = [0, 0, 0, 0];
+      for (let si = 0; si < 4; si++) if (f.skCd[si] > 0) f.skCd[si]--;
       MF.PART_ORDER.forEach(k => { if (f.pulseParts[k] > 0) f.pulseParts[k]--; });
       MF.refreshDamageRatios(f);
     });
@@ -3293,6 +3676,10 @@ const MF_VERSION="cccb27cb";
       ['hand', 'foot', 'high', 'low'].forEach(k => {
         if (h1[k] && !(m.lastInputs[0][k])) m.p1.latch.push(k);
         if (h2[k] && !(m.lastInputs[1][k])) m.p2.latch.push(k);
+      });
+      ['sk1', 'sk2', 'sk3', 'sk4'].forEach((k, i) => {
+        if (h1[k] && !(m.lastInputs[0][k])) m.p1.skLatch.push(i);
+        if (h2[k] && !(m.lastInputs[1][k])) m.p2.skLatch.push(i);
       });
       if (m.p1.latch.length > 4) m.p1.latch.splice(0, m.p1.latch.length - 4);
       if (m.p2.latch.length > 4) m.p2.latch.splice(0, m.p2.latch.length - 4);
@@ -3454,6 +3841,30 @@ const MF_VERSION="cccb27cb";
       const foeAttacking = past.state === 'ATTACK' && past.moveFrame < past.moveStartup + 3;
       const foeRecovering = past.state === 'ATTACK' && past.moveFrame > past.moveStartup + 8;
 
+      /* ---- 원터치 스킬 — 사람처럼 버튼 하나로 내보낸다 ---- */
+      if (ai.skillT === undefined) ai.skillT = 36;
+      if (ai.skillT > 0) ai.skillT--;
+      if (ai.skillT <= 0 && ai.seqCD <= 0 && !me.move && me.hitstun <= 0 && roll < 0.16 + ai.cfg.special * 0.4) {
+        const ready = [];
+        for (let si = 0; si < 4; si++) {
+          const d = MF.DUEL_SKILLS[si];
+          if (!d) continue;
+          if ((me.skCd ? me.skCd[si] : 0) <= 0 && (!d.meter || me.meter >= d.meter)) ready.push(si);
+        }
+        if (ready.length) {
+          let pickIdx = ready[0];
+          if (dist > 300 && ready.indexOf(2) >= 0) pickIdx = 2;
+          else if (dist < 190 && ready.indexOf(1) >= 0) pickIdx = 1;
+          else if (dist < 330 && ready.indexOf(0) >= 0) pickIdx = 0;
+          else if (ready.indexOf(3) >= 0 && me.meter >= MF.TUNING.SUPER_COST) pickIdx = 3;
+          inp['sk' + (pickIdx + 1)] = true;
+          inp.x = (dist > 150 && pickIdx !== 1) ? dir : 0;
+          ai.skillT = 30 + Math.floor(MF.math.rnd(m.rng) * 40);
+          p.name = 'wait'; p.left = 2;
+          return inp;
+        }
+      }
+
       /* 구역 노리기 — 상대의 가장 약한 부위에 맞는 구역을 고른다 */
       let targetPlan = null;
       if (ai.cfg.target) {
@@ -3532,7 +3943,7 @@ const MF_VERSION="cccb27cb";
   const KEY = 'mf.save.v1';
 
   const DEFAULT = () => ({
-    v: 2, created: Date.now(),
+    v: 3, created: Date.now(),
     settings: { control: 'standard', vibrate: true, shake: 1, lefty: false, aiLevel: 3, rounds: 3, enhanceInDuel: true },
     stats: { matches: 0, wins: 0, losses: 0, fullBreaks: 0, perfects: 0, partsBroken: 0 },
     gallery: {},
@@ -3546,7 +3957,7 @@ const MF_VERSION="cccb27cb";
   function safeParse(s) {
     try {
       const o = JSON.parse(s);
-      if (!o || (o.v !== 1 && o.v !== 2)) return null;
+      if (!o || (o.v !== 1 && o.v !== 2 && o.v !== 3)) return null;
       return migrate(o);
     } catch (e) { return null; }
   }
@@ -3569,7 +3980,7 @@ const MF_VERSION="cccb27cb";
         d.enh.pity.armor = o.enh.pity.armor | 0;
       }
     }
-    d.v = 2;
+    d.v = 3;
     return d;
   }
 
@@ -3583,6 +3994,11 @@ const MF_VERSION="cccb27cb";
       MF.CHAR_ORDER.forEach(id => {
         const g = MF.store.data.gallery[id] || (MF.store.data.gallery[id] = { card: false, win: false, parts: [false, false, false, false], full: false, seen: false, wins: 0, losses: 0 });
         if (!Array.isArray(g.parts)) g.parts = [false, false, false, false];
+        /* 5단계: 미소녀 카드첩 — 기본 카드(n)·스페셜 카드(s) */
+        if (!g.cards || typeof g.cards !== 'object') g.cards = { n: !!g.card, s: false };
+        if (g.cards.n === undefined) g.cards.n = !!g.card;
+        if (g.cards.s === undefined) g.cards.s = false;
+        g.card = g.cards.n;
       });
       return MF.store.data;
     },
@@ -3620,6 +4036,41 @@ const MF_VERSION="cccb27cb";
         if (g.full) n++;
       });
       return { n, total };
+    },
+
+    /* ================= 5단계: 미소녀 카드첩 ================= */
+    cardsOf(id) {
+      const g = MF.store.load().gallery[id];
+      return (g && g.cards) || { n: false, s: false };
+    },
+    /* 승리 보상 — 처음엔 기본 카드, 다음엔 스페셜(파괴) 카드, 그 뒤는 중복 보상 */
+    grantCard(id) {
+      const d = MF.store.load();
+      const g = d.gallery[id];
+      if (!g) return { kind: 'none' };
+      if (!g.cards) g.cards = { n: !!g.card, s: false };
+      let kind = 'dupe';
+      if (!g.cards.n) { g.cards.n = true; kind = 'normal'; }
+      else if (!g.cards.s) { g.cards.s = true; kind = 'special'; }
+      const out = { kind: kind, charId: id, gold: 0, ws: 0, as: 0 };
+      if (kind === 'dupe') {
+        out.gold = 900; out.ws = 3; out.as = 3;
+        d.inv.gold = (d.inv.gold | 0) + out.gold;
+        d.inv.ws = (d.inv.ws | 0) + out.ws;
+        d.inv.as = (d.inv.as | 0) + out.as;
+      }
+      MF.store.save();
+      return out;
+    },
+    cardRate() {
+      const d = MF.store.load();
+      let n = 0, total = MF.CHAR_ORDER.length * 2;
+      MF.CHAR_ORDER.forEach(id => {
+        const c = (d.gallery[id] && d.gallery[id].cards) || {};
+        if (c.n) n++;
+        if (c.s) n++;
+      });
+      return { n: n, total: total, pct: Math.round(n / total * 100) };
     },
     recordMatch(p1Char, p2Char, result) {
       const d = MF.store.load();
@@ -3946,13 +4397,14 @@ const MF_VERSION="cccb27cb";
       canvas.style.width = W + 'px';
       canvas.style.height = H + 'px';
       R.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      R.ctx.imageSmoothingEnabled = false;   /* 도트 스프라이트를 또렷하게 */
     },
 
     camera(m) {
       const a = m.p1, b = m.p2;
       const mid = (a.x + b.x) / 2;
       const gap = Math.abs(a.x - b.x);
-      let zoom = 1.14 - MF.math.clamp((gap - 120) / 520, 0, 1) * 0.26;
+      let zoom = 0.94 - MF.math.clamp((gap - 120) / 520, 0, 1) * 0.26;   /* 도트가 또렷하게 보이는 크기 */
       const scale = (W / T.VIEW_WIDTH) * zoom;
       const half = W / (2 * scale);
       const cx = MF.math.clamp(mid, half, T.STAGE_WIDTH - half);
@@ -3973,6 +4425,7 @@ const MF_VERSION="cccb27cb";
 
       ctx.save();
       ctx.clearRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = false;
       ctx.translate(R.shakeX, R.shakeY);
 
       drawStage(ctx, m, cam);
@@ -4144,22 +4597,21 @@ const MF_VERSION="cccb27cb";
 
   /* ---- 반대 방향 전환 대비 연출 (1:1 대전) ----
      왼쪽↔오른쪽으로 돌아설 때 옛 자리에 밝은 잔상 + 역광 림라이트 + 발밑 링 섬광.
-     필드와 같은 규칙: 잔상은 새 방향의 반대쪽으로 밀리며 0.16초쯤 남는다. */
+     필드와 같은 규칙: 잔상은 새 방향의 반대쪽으로 밀리며 0.16초쯤 남는다.
+     이제 잔상도 도트 프레임으로 그린다(고해상도 일러스트를 전투에 쓰지 않는다). */
   const TURN_FX = {};
   const TURN_MS = 220;
   function drawTurnGhost(ctx, x, y, h, fx) {
     const k = 1 - Math.min(1, (performance.now() - fx.t0) / TURN_MS);
     const ease = k * k;
     if (k <= 0) return;
-    const img = fx.img;
-    if (!img) return;
-    const w = h * (img.width / img.height);
+    if (!fx.ch) return;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 1; i <= 2; i++) {
-      ctx.globalAlpha = 0.19 * ease / i;
+      ctx.globalAlpha = 0.16 * ease / i;
       const off = fx.dir * (i * 30 + (1 - k) * 36);
-      ctx.drawImage(img, x + off - w / 2, y - h, w, h);
+      MF.dot.draw(ctx, fx.ch, fx.anim, fx.idx, x + off, y, h, -fx.dir, { tint: fx.tint, tintA: fx.tintA });
     }
     const fl = ctx.createRadialGradient(x, y - h * 0.55, h * 0.02, x, y - h * 0.55, h * 0.55);
     fl.addColorStop(0, 'rgba(255,255,255,' + (0.20 * ease).toFixed(3) + ')');
@@ -4168,18 +4620,18 @@ const MF_VERSION="cccb27cb";
     ctx.globalAlpha = 1;
     ctx.fillStyle = fl;
     ctx.beginPath(); ctx.arc(x, y - h * 0.55, h * 0.55, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 0.42 * ease;
+    ctx.globalAlpha = 0.34 * ease;
     ctx.shadowColor = '#e6f7ff';
     ctx.shadowBlur = 10 + 22 * ease;
-    ctx.drawImage(img, x - w / 2, y - h, w, h);
+    MF.dot.flash(ctx, fx.ch, fx.anim, fx.idx, x, y, h, -fx.dir, 0.34 * ease, '#e8f8ff', 'lighter');
     ctx.shadowBlur = 0;
     /* 발밑에서 퍼지는 흰 링 */
-    const rr = h * (0.26 + 0.30 * (1 - k));
+    const rr2 = h * (0.26 + 0.30 * (1 - k));
     ctx.globalAlpha = 0.5 * ease;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3 * ease + 1;
     ctx.beginPath();
-    ctx.ellipse(x, y, rr, rr * 0.26, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y, rr2, rr2 * 0.26, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -4190,20 +4642,99 @@ const MF_VERSION="cccb27cb";
     return fx ? Math.max(0, 1 - (performance.now() - fx.t0) / TURN_MS) : 0;
   };
 
-  function drawFighter(ctx, m, f, cam, x2, y2) {
-    let key = poseKey(f);
-    /* 전진·후진은 실제 걷기 프레임으로 — 다리가 교차하며 걷는다 */
-    if ((f.state === 'WALK_F' || f.state === 'WALK_B') && !f.move) {
-      const a = f.data.art;
-      const wk = MF.pickWalk(MF.walkFrames(a), m.frame * WALK_RATE);
-      if (wk) key = wk;
+  /* ---------- 1:1 대전 배우 — 도트 스프라이트 ----------
+     필드와 같은 CC0 도트 시트를 쓴다. 상태(대기·걷기·공격·피격·점프·다운·KO)에 따라
+     동작과 프레임을 고르고, 시트의 발바닥 기준선에 맞춰 지면에 세운다.
+     고해상도 일러스트는 승리 카드·도감·부위 파괴 컷인에서만 쓴다. */
+  const DOT_FPS = { idle: 7, run: 13, attack1: 17, attack2: 17, attack3: 15, hurt: 13, death: 9, jump: 12, fall: 12 };
+  const ANIM_T = {};                 // 상태별 경과 프레임(렌더 전용)
+  const WALK_PHASE = {};             // 걷기 위상(rad) — 실제 이동 거리로 돈다
+
+  function dotCfg(f) {
+    const c = (MF.DOT_ROLE && MF.DOT_ROLE[f.charId]) || { base: 'hero', tint: f.data.color, tintA: 0.45 };
+    /* 1:1 대전은 크게 그려서 색을 조금만 옮긴다 — 시트 고유의 색(하얀 도복·붉은 갑주)을 살린다 */
+    return { base: c.base, tint: c.tint, tintA: Math.min(0.36, c.tintA === undefined ? 0.36 : c.tintA) };
+  }
+
+  function tickAnim(f, key) {
+    if (!ANIM_T[f.charId + f.side]) ANIM_T[f.charId + f.side] = {};
+    const bag = ANIM_T[f.charId + f.side];
+    bag[key] = (bag[key] || 0) + 1;
+    return bag[key];
+  }
+  function resetAnim(f, key) {
+    if (!ANIM_T[f.charId + f.side]) ANIM_T[f.charId + f.side] = {};
+    ANIM_T[f.charId + f.side][key] = 0;
+  }
+
+  /* 지금 보여야 할 도트 동작/프레임 */
+  function dotPoseOf(f, m) {
+    const cfg = dotCfg(f);
+    const base = cfg.base;
+    const nOf = a => MF.dot.frameCount(base, a);
+    const pick = (anim, idx) => ({ anim: anim, idx: idx, base: base, cfg: cfg });
+
+    if (f.state === 'KO') {
+      const t = tickAnim(f, 'ko');
+      const n = nOf('death');
+      return pick('death', Math.min(n - 1, Math.floor(t / 7)));
     }
-    const img = MF.art.get(key);
-    if (!img) { drawFallback(ctx, f, cam, x2); return; }
+    if (f.state === 'DOWN') {
+      const p = 1 - (f.down || 0) / (T.DOWN_FRAMES || 40);
+      const n = nOf('death');
+      return pick('death', Math.min(n - 1, Math.floor(p * n)));
+    }
+    if (f.airborne) {
+      const anim = f.vy > 0 ? 'jump' : 'fall';
+      const t = tickAnim(f, anim);
+      return pick(anim, Math.min(nOf(anim) - 1, Math.floor(t / 5)));
+    }
+    if (f.hitstun > 0 || f.stagger > 0 || f.state === 'HITSTUN' || f.state === 'LAUNCHED' ||
+      f.state === 'STAGGER' || f.state === 'GUARD_CRUSH' || f.state === 'BLOCKSTUN') {
+      const t = tickAnim(f, 'hurt');
+      const n = nOf('hurt');
+      return pick('hurt', Math.min(n - 1, Math.floor(t / 4)));
+    }
+    if (f.move) {
+      const mv = f.move.def;
+      const anim = mv.anim || (mv.pose === 'kick' ? 'attack2' : (mv.pose === 'aura' ? 'attack3' : 'attack1'));
+      const n = nOf(anim);
+      let start = 1, end = 10;
+      if (mv.hits && mv.hits.length) {
+        start = Math.max(1, mv.hits[0].start - 2);
+        end = Math.max(start + 1, mv.hits[mv.hits.length - 1].end);
+      } else if (mv.proj) {
+        start = Math.max(1, mv.proj.start - 3);
+        end = Math.max(start + 1, mv.proj.start + 6);
+      } else {
+        end = Math.max(6, (mv.total || 20) - 6);
+      }
+      const fr = f.move.frame;
+      const k = MF.math.clamp((fr - start) / Math.max(1, end - start + 2), 0, 1);
+      const idx = Math.min(n - 1, Math.floor(k * n));
+      return pick(anim, idx);
+    }
+    if (f.state === 'WALK_F' || f.state === 'WALK_B') {
+      const key = f.charId + f.side;
+      const dir = (f.state === 'WALK_F' ? 1 : -1);
+      WALK_PHASE[key] = (WALK_PHASE[key] || 0) + Math.abs(f.vx || 0) * 0.085 * dir;
+      const n = nOf('run');
+      const k = ((((WALK_PHASE[key] / (Math.PI * 2)) % 1) + 1) % 1);
+      return pick('run', Math.floor(k * n) % n);
+    }
+    if (f.state === 'WIN') {
+      const t = tickAnim(f, 'win');
+      return pick('idle', Math.floor(t / 8) % nOf('idle'));
+    }
+    const t = tickAnim(f, 'idle');
+    return pick('idle', Math.floor((t * (DOT_FPS.idle || 7)) / 60) % nOf('idle'));
+  }
+
+  function drawFighter(ctx, m, f, cam, x2, y2) {
+    const pose = dotPoseOf(f, m);
     const x = x2(f.x);
     const groundY = T.GROUND_Y;
-    const h = 300 * cam.scale;
-    const w = h * (img.width / img.height);
+    const h0 = 300 * cam.scale;
     let sx = x, sy = groundY - (f.y || 0) * cam.scale;
 
     /* ---- 자연스러운 동작: 호흡·걸음 바운스·점프 늘어남·착지 눌림·기울기 ---- */
@@ -4214,83 +4745,100 @@ const MF_VERSION="cccb27cb";
     /* 방향 전환 — 공격·피격 중이 아니면 몸을 돌리는 보간을 쓴다 */
     const turn = MF.turn(f, f.facing, 7);
     const bk = Math.max(0, Math.min(1, Math.abs(turn.v)));
-    const turnK = (f.move || f.hitstun > 0 || f.state === 'LAUNCHED' || f.state === 'DOWN' || f.state === 'KO') ? 1 : bk;
-    const faceSign = (f.move || f.hitstun > 0) ? f.facing : (turn.v < 0 ? -1 : 1);
+    const busy = (f.move || f.hitstun > 0 || f.state === 'LAUNCHED' || f.state === 'DOWN' || f.state === 'KO');
+    const turnK = busy ? 1 : bk;
+    const faceSign = busy ? f.facing : (turn.v < 0 ? -1 : 1);
 
     /* 반대 방향 전환 대비 연출 — 잔상·림라이트·스파크 */
-    const tfx = TURN_FX[f.side] || (TURN_FX[f.side] = { t0: -1e9, dir: 1, img: null });
+    const tfx = TURN_FX[f.side] || (TURN_FX[f.side] = { t0: -1e9, dir: 1, ch: null });
     if (turn.started && !f.move) {
-      tfx.t0 = performance.now(); tfx.dir = -f.facing; tfx.img = img;
+      tfx.t0 = performance.now(); tfx.dir = -f.facing;
+      tfx.ch = pose.base; tfx.anim = pose.anim; tfx.idx = pose.idx;
+      tfx.tint = pose.cfg.tint; tfx.tintA = pose.cfg.tintA;
       for (let i = 0; i < 6; i++) {
-        R.parts.push({ x: sx - f.facing * (8 + Math.random() * 16), y: sy - h * 0.12,
+        R.parts.push({ x: sx - f.facing * (8 + Math.random() * 16), y: sy - h0 * 0.12,
           vx: -f.facing * (0.8 + Math.random() * 1.8), vy: -1.0 - Math.random() * 1.2,
           life: 14 + Math.random() * 8, max: 22, r: 1.2 + Math.random() * 1.6,
           c: i % 2 ? '#ffffff' : '#bfeaff', g: 0.12, front: true });
       }
       if (MF.vibrate) MF.vibrate(5);
     }
-    if (performance.now() - tfx.t0 < TURN_MS) drawTurnGhost(ctx, sx, sy, h, tfx);
+    if (performance.now() - tfx.t0 < TURN_MS) drawTurnGhost(ctx, sx, sy, h0, tfx);
+
+    /* 발밑 먼지 — 걷는 동안 발이 땅을 딛는 순간 */
+    if (f.state === 'WALK_F' || f.state === 'WALK_B') {
+      const key = f.charId + f.side + 'dust';
+      if (!R.dustT) R.dustT = {};
+      R.dustT[key] = (R.dustT[key] || 0) + 1;
+      if (R.dustT[key] % 11 === 0) {
+        R.parts.push({ x: sx - f.facing * 10, y: sy - 2, vx: -f.facing * (0.4 + Math.random() * 0.7), vy: -0.5 - Math.random() * 0.5,
+          life: 16, max: 16, r: 1.6 + Math.random() * 2, c: 'rgba(224,214,196,.7)', g: -0.02 });
+      }
+    }
+
+    /* ---- 기술 잔상 (질풍 돌진·천지개벽) ---- */
+    if (f.move && f.move.def.anim) {
+      const id = f.move.id;
+      const fr = f.move.frame;
+      if (id === 'sk_gale' && fr >= 6 && fr <= 28) {
+        for (let i = 1; i <= 3; i++) {
+          MF.dot.draw(ctx, pose.base, pose.anim, pose.idx, sx - f.facing * i * 34, sy, h0, faceSign,
+            { tint: pose.cfg.tint, tintA: pose.cfg.tintA, alpha: 0.14 / i });
+        }
+      }
+    }
 
     ctx.save();
-    ctx.translate(sx, sy);
-    ctx.scale(faceSign, 1);
-    if (turnK < 1) { ctx.translate(0, -h * 0.012 * (1 - turnK)); ctx.scale(0.32 + 0.68 * turnK, 1 + 0.05 * (1 - turnK)); }
-    ctx.rotate(mo.rot * faceSign);
+    /* 세로 눌림/늘어남(착지·점프)과 기울기를 도트에 그대로 적용한다 */
+    const syScale = Math.max(0.8, Math.min(1.2, mo.sy));
+    const sxScale = Math.max(0.85, Math.min(1.15, mo.sx));
+    const lying = (f.state === 'KO' || f.state === 'DOWN' || f.state === 'LAUNCHED');
+    const rotK = lying ? 0 : mo.rot * 0.5;
+    const dh = h0 * syScale;
+    const baseY = sy - (h0 - dh);       // 발은 고정, 머리 쪽만 늘었다 줄었다
 
-    /* 자세가 바뀔 때 이전 자세를 짧게 겹쳐 그려 딱딱 끊기지 않게 한다 */
-    const fade = R.poseFade[f.side] || (R.poseFade[f.side] = { key: null, prev: null, t: 0 });
-    const isWalkKey = k => !!k && k.indexOf('/walk') >= 0;
-    if (fade.key !== key) {
-      /* 걷기 프레임끼리는 겹쳐 그리지 않는다 — 잔상이 번져 보이지 않게 */
-      fade.prev = (isWalkKey(fade.key) && isWalkKey(key)) ? null : fade.key;
-      fade.key = key; fade.t = 7;
-    }
-    if (fade.t > 0 && fade.prev) {
-      const pimg = MF.art.get(fade.prev);
-      if (pimg) {
-        const pw = h * mo.sy * (pimg.width / pimg.height);
+    /* 좌↔우 턴 보간 — 폭을 접었다 펴는 대신 살짝 눌러 준다 */
+    const push = turnK < 1 ? (1 - turnK) : 0;
+
+    MF.dot.draw(ctx, pose.base, pose.anim, pose.idx, sx, baseY - push * 2, dh, faceSign,
+      { tint: pose.cfg.tint, tintA: pose.cfg.tintA, sx: sxScale, rot: rotK * faceSign });
+
+    /* 부위 파괴 — 깨진 부위에 뜯긴 천 조각이 붙어 펄럭인다(고해상도 아트 대신) */
+    MF.PART_ORDER.forEach((k, i) => {
+      if (!f.parts[k] || !f.parts[k].broken) return;
+      const band = MF.PART_BAND[k] || [0.4, 0.6];
+      const yy = baseY - dh * (1 - (band[0] + band[1]) / 2) * 0.92;
+      for (let j = 0; j < 2; j++) {
+        const sw = Math.sin(m.frame * 0.11 + i * 2 + j * 1.7) * 4;
         ctx.save();
-        ctx.globalAlpha = 0.45 * (fade.t / 7);
-        ctx.drawImage(pimg, -pw / 2, -h * mo.sy, pw, h * mo.sy);
+        ctx.globalAlpha = 0.75;
+        ctx.fillStyle = j ? 'rgba(243,236,224,.9)' : 'rgba(205,191,174,.9)';
+        ctx.translate(sx + (i - 1.5) * 7 + sw, yy + (j ? 5 : -3));
+        ctx.rotate(m.frame * 0.03 + i + j);
+        ctx.fillRect(-3, -2, 7 + (i % 2) * 3, 4);
         ctx.restore();
       }
-      fade.t--;
-    }
-
-    /* 기술 잔상 */
-    if (f.move && f.move.frame >= (f.move.def.hits[0] ? f.move.def.hits[0].start : 99) && f.move.frame < (f.move.def.hits[0] ? f.move.def.hits[0].end + 4 : 0)) {
-      ctx.globalAlpha = 0.22;
-      for (let i = 1; i <= 2; i++) {
-        ctx.drawImage(img, -w / 2 - i * 12 * f.facing, -h * mo.sy, w, h * mo.sy);
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    const dw2 = w * mo.sx, top = -h * mo.sy;
-    ctx.drawImage(img, -dw2 / 2, top, dw2, h * mo.sy);
-
-    /* ---- 실시간 점진 파괴 레이어 (모든 자세에서 유지) ---- */
-    drawFighterDamage(ctx, f, img, w, h * mo.sy, top);
+    });
 
     /* 피격 백색 플래시 */
     if (f.hitFlash > 0) {
-      ctx.globalAlpha = Math.min(.8, f.hitFlash / 5);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(img, -w / 2, top, w, h * mo.sy);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 1;
+      MF.dot.flash(ctx, pose.base, pose.anim, pose.idx, sx, baseY, dh, faceSign,
+        Math.min(.85, f.hitFlash / 5), '#ffffff', 'lighter');
     }
     ctx.restore();
 
-    if (f.move) drawAttackFx(ctx, f, cam, sx, sy, h);
+    if (f.move) drawAttackFx(ctx, f, cam, sx, sy, h0);
 
-    if (f.state === 'GUARD') drawGuardArc(ctx, sx - f.facing * 26, sy - h * 0.55, h);
-    if (f.parry > 0) drawGuardArc(ctx, sx - f.facing * 20, sy - h * 0.55, h, '#ffd166');
-    if (f.guardCrush > 0) drawGuardArc(ctx, sx, sy - h * 0.5, h * 1.1, '#ff5a6e');
-    if (f.state === 'WIN') drawAura(ctx, sx, sy - h * 0.5, h, f.data.color);
+    if (f.state === 'GUARD') drawGuardArc(ctx, sx - f.facing * 26, sy - h0 * 0.55, h0);
+    if (f.parry > 0) drawGuardArc(ctx, sx - f.facing * 20, sy - h0 * 0.55, h0, '#ffd166');
+    if (f.guardCrush > 0) drawGuardArc(ctx, sx, sy - h0 * 0.5, h0 * 1.1, '#ff5a6e');
+    if (f.state === 'WIN') drawAura(ctx, sx, sy - h0 * 0.5, h0, f.data.color);
+    if (f.move && (f.move.id === 'sk_apoc' || f.move.def.kind === 'super')) {
+      drawAura(ctx, sx, sy - h0 * 0.5, h0 * 1.05, f.move.id === 'sk_apoc' ? '#ff5a8a' : f.data.color);
+    }
     if (f.invuln > 0 && !f.airborne) {
-      ctx.save(); ctx.globalAlpha = .35; ctx.strokeStyle = '#9fd0ff'; ctx.lineWidth = 2;
-      ctx.strokeRect(sx - w * .35, sy - h, w * .7, h); ctx.restore();
+      ctx.save(); ctx.globalAlpha = .28; ctx.strokeStyle = '#9fd0ff'; ctx.lineWidth = 2;
+      ctx.strokeRect(sx - h0 * .16, sy - h0, h0 * .32, h0); ctx.restore();
     }
   }
 
@@ -4307,7 +4855,7 @@ const MF_VERSION="cccb27cb";
 
     /* 걸음 — 몸이 접지 순간에 살짝 내려앉고, 다리가 모이는 순간에 돌아온다(발이 뜨지 않게) */
     if (f.state === 'WALK_F' || f.state === 'WALK_B') {
-      const ph = t * WALK_RATE;                       // 프레임 선택과 같은 위상
+      const ph = WALK_PHASE[f.charId + f.side] || (t * WALK_RATE);   // 도트 프레임과 같은 위상
       offY += (1 - Math.abs(Math.sin(ph))) * 2.0;
       rot += Math.sin(ph * 2) * 0.012;
       sy *= 1 + (1 - Math.abs(Math.sin(ph))) * 0.004;
@@ -4485,6 +5033,50 @@ const MF_VERSION="cccb27cb";
 
   function drawAttackFx(ctx, f, cam, sx, sy, h) {
     const mv = f.move.def, fr = f.move.frame;
+    if (mv.id === 'sk_apoc') { drawApocalypse(ctx, f, cam, sx, sy, h); return; }
+
+    /* ⚡ 질풍 돌진 — 돌진 자리에 푸른 참격이 연달아 남는다 */
+    if (mv.id === 'sk_gale') {
+      if (fr < 5 || fr > 30) return;
+      const k = 1 - (fr - 5) / 26;
+      for (let i = 0; i < 3; i++) {
+        const px = sx - f.facing * (18 + i * 44) * cam.scale;
+        MF.fx.slash(ctx, px, sy - h * 0.48, (44 + i * 8) * cam.scale, f.facing, k * (1 - i * 0.22), 'rgba(150,225,255,.95)');
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.35 * k;
+      const g = ctx.createLinearGradient(sx - f.facing * 120 * cam.scale, 0, sx + f.facing * 40 * cam.scale, 0);
+      g.addColorStop(0, 'rgba(120,220,255,0)');
+      g.addColorStop(1, 'rgba(190,245,255,.85)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(sx, sy - h * 0.45, 110 * cam.scale, 34 * cam.scale, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    /* 🌀 선풍참 — 좌우로 큰 회전 베기와 발밑 회오리 */
+    if (mv.id === 'sk_whirl') {
+      if (fr < 5 || fr > 32) return;
+      const k = 1 - (fr - 5) / 27;
+      const r = 96 * cam.scale;
+      MF.fx.slash(ctx, sx, sy - h * 0.52, r, 1, k, 'rgba(200,170,255,.95)', { big: fr < 26 });
+      MF.fx.slash(ctx, sx, sy - h * 0.52, r, -1, k, 'rgba(200,170,255,.95)', { big: fr < 26 });
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.55 * k;
+      ctx.strokeStyle = 'rgba(226,200,255,.95)';
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 2; i++) {
+        const a = f.move.frame * 0.22 + i * Math.PI;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy - h * (0.16 + i * 0.34), r * (0.92 - i * 0.16), r * (0.24 - i * 0.05), 0, a, a + Math.PI * 1.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
     const h0 = mv.hits[0];
     if (!h0) return;
     const t0 = h0.start - 2, t1 = h0.end + 5;
@@ -4497,6 +5089,66 @@ const MF_VERSION="cccb27cb";
     const zc = isAll ? 'rgba(224,166,255,.95)' : (isKick ? 'rgba(160,220,255,.95)' : 'rgba(255,240,190,.95)');
     const r = (isKick ? 78 : 58) * cam.scale;
     MF.fx.slash(ctx, cx, cy, r, f.facing, k, zc, { big: mv.kind === 'super', inward: !!isAll && !isKick });
+  }
+
+  /* 💥 천지개벽 — 화면 전체 연쇄 폭발 + 낙뢰 (1:1 대전) */
+  function drawApocalypse(ctx, f, cam, sx, sy, h) {
+    const fr = f.move.frame;
+    if (fr < 8 || fr > 92) return;
+    const fade = Math.min(1, (fr - 8) / 8) * Math.min(1, (92 - fr) / 14);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    /* 하늘에서 내리꽂는 번개 */
+    const bolts = 5;
+    for (let b = 0; b < bolts; b++) {
+      const t0 = 10 + b * 9;
+      const age = fr - t0;
+      if (age < 0 || age > 12) continue;
+      const k = 1 - age / 12;
+      const bx = 80 + b * 150 + Math.sin(b * 2.1) * 40;
+      ctx.globalAlpha = 0.85 * k;
+      ctx.strokeStyle = 'rgba(255,240,200,.95)';
+      ctx.lineWidth = 3.4 * k + 1;
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.moveTo(bx, 0);
+      let y = 0, xx = bx;
+      while (y < T.GROUND_Y) {
+        y += 26; xx += Math.sin((y + b * 37) * 0.16) * 16;
+        ctx.lineTo(xx, y);
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    /* 연쇄 폭발 — 지면을 따라 터진다 */
+    const n = 14;
+    for (let i = 0; i < n; i++) {
+      const t0 = 14 + i * 4;
+      const age = fr - t0;
+      if (age < 0 || age > 18) continue;
+      const k = 1 - age / 18;
+      const ex = 40 + ((i * 137) % 760);
+      const ey = T.GROUND_Y - ((i * 53) % 150) - 10;
+      const r = (26 + (i % 4) * 12) * (0.6 + (1 - k) * 1.4);
+      const g = ctx.createRadialGradient(ex, ey, 1, ex, ey, r);
+      g.addColorStop(0, 'rgba(255,255,230,' + (0.9 * k).toFixed(3) + ')');
+      g.addColorStop(0.4, 'rgba(255,170,90,' + (0.75 * k).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(255,60,110,0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    /* 화면 풀 플래시 */
+    if (fr >= 14 && fr <= 22) {
+      ctx.globalAlpha = 0.30 * (1 - (fr - 14) / 8);
+      ctx.fillStyle = '#ffd9e6';
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.restore();
   }
 
   function drawFallback(ctx, f, cam, x2) {
@@ -4552,8 +5204,26 @@ const MF_VERSION="cccb27cb";
       g.addColorStop(1, 'rgba(255,90,40,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.ellipse(0, 0, 44 * s, 30 * s, 0, 0, Math.PI * 2); ctx.fill();
-    } else if (p.shape === 'blade') {
-      const g = ctx.createLinearGradient(-40 * s, 0, 40 * s, 0);
+    } else if (p.shape === 'wave') {
+      /* 기공 파동 — 꿰뚫는 타원 구슬 + 뒤로 끓는 기운 */
+      const s2 = s * (1 + 0.05 * Math.sin(p.anim * 0.5));
+      for (let i = 3; i >= 1; i--) {
+        ctx.globalAlpha = 0.16 * (4 - i);
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.ellipse(-i * 16 * s2, 0, 30 * s2, 22 * s2, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 54 * s2);
+      g.addColorStop(0, 'rgba(255,255,235,.98)');
+      g.addColorStop(0.35, 'rgba(255,205,120,.92)');
+      g.addColorStop(0.75, 'rgba(255,120,60,.55)');
+      g.addColorStop(1, 'rgba(255,80,40,0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(0, 0, 54 * s2, 40 * s2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,244,210,.9)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.ellipse(0, 0, 38 * s2, 26 * s2, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (p.shape === 'blade') {      const g = ctx.createLinearGradient(-40 * s, 0, 40 * s, 0);
       g.addColorStop(0, 'rgba(255,255,255,0)');
       g.addColorStop(.5, col);
       g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -4623,6 +5293,26 @@ const MF_VERSION="cccb27cb";
           const a = Math.random() * Math.PI * 2;
           R.parts.push({ x: fx2, y: fy2, vx: Math.cos(a) * 2.6, vy: Math.sin(a) * 2.2 - 1, life: 20, max: 20, r: 2, c: e.kind === 'super' ? '#d9b0ff' : '#ffe9b0', g: 0.05, front: true });
         }
+      } else if (e.type === 'skill') {
+        /* 원터치 스킬 발동 — 이름이 크게 뜨고, 발밑에 같은 색 고리가 퍼진다 */
+        const who = e.side === 0 ? m.p1 : m.p2;
+        const def = MF.DUEL_SKILLS[e.idx] || {};
+        const fx2 = x2(who.x), fy2 = y2((who.y || 0) + 268);
+        R.floats.push({ x: fx2, y: fy2, txt: def.icon + ' ' + e.name, life: 52, c: def.color || '#fff', size: 17 });
+        for (let i = 0; i < 16; i++) {
+          const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 5;
+          R.parts.push({ x: fx2, y: fy2 + 40, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.55 - 1.6, life: 24 + Math.random() * 10, max: 34, r: 2 + Math.random() * 2.4, c: def.color || '#fff', g: 0.03, front: true });
+        }
+        m.shake = Math.max(m.shake, 5);
+        if (MF.vibrate) MF.vibrate(18);
+        if (e.id === 'apoc') { m.shake = Math.max(m.shake, 12); if (MF.vibrate) MF.vibrate([25, 40, 25]); }
+      } else if (e.type === 'skdeny') {
+        /* 아직 못 쓰는 스킬 — 이유를 짧게 알려 준다 */
+        const who = e.side === 0 ? m.p1 : m.p2;
+        const def = MF.DUEL_SKILLS[e.idx] || {};
+        const left = (who.skCd && who.skCd[e.idx]) || 0;
+        const txt = e.reason === 'meter' ? '게이지 부족' : ('쿨타임 ' + Math.max(1, Math.ceil(left / 60)) + '초');
+        R.floats.push({ x: x2(who.x), y: y2((who.y || 0) + 238), txt: txt, life: 30, c: '#9a92b2', size: 12, sub: true });
       } else if (e.type === 'parry' || e.type === 'crush') {
         for (let i = 0; i < 12; i++) {
           const a = Math.random() * Math.PI * 2;
@@ -5221,6 +5911,7 @@ const MF_VERSION="cccb27cb";
     if (controls) {
       controls.classList.toggle('on', name === 'fight' || name === 'field');
       controls.classList.toggle('field', name === 'field');
+      controls.classList.toggle('fight', name === 'fight');
     }
     if (name !== 'fight' && name !== 'field') MF.ui.resetInput();
     MF.ui.updateRotate();
@@ -5238,20 +5929,20 @@ const MF_VERSION="cccb27cb";
   };
 
   /* 원터치 스킬 4종 — 남은 쿨타임을 부채꼴로 덮고, 준비되면 테두리가 빛난다 */
-  MF.ui.paintSkills = function (fs) {
-    if (!fs || !fs.player) return;
+  MF.ui.paintSkillDock = function (f, defs) {
+    if (!f) return;
     const dock = document.getElementById('skills');
     if (!dock) return;
-    const p = fs.player;
     for (let i = 0; i < dock.children.length; i++) {
       const node = dock.children[i];
-      const def = MF.SKILLS[i];
+      const def = defs[i];
       if (!def) continue;
-      const cd = p.skCd[i] | 0;
-      const meterOk = !def.meter || p.meter >= def.meter;
+      const cd = (f.skCd && f.skCd[i]) | 0;
+      const meterOk = !def.meter || f.meter >= def.meter;
       const ready = cd <= 0 && meterOk;
       node.classList.toggle('ready', ready);
       node.classList.toggle('lock', !meterOk && cd <= 0);
+      node.classList.toggle('active', !!f.move && (f.move.id === def.moveId));
       const cv = node.querySelector('.cd');
       if (cv) {
         if (cd > 0) {
@@ -5264,6 +5955,11 @@ const MF_VERSION="cccb27cb";
         }
       }
     }
+  };
+
+  MF.ui.paintSkills = function (fs) {
+    if (!fs || !fs.player) return;
+    MF.ui.paintSkillDock(fs.player, MF.SKILLS);
   };
 
   /* ---------- 터치 ----------
@@ -5702,6 +6398,15 @@ const MF_VERSION="cccb27cb";
     const unlocked = MF.PART_ORDER.filter((k, i) => glm.parts[i]).map(k => MF.PART_LABEL[k]);
     let html = '<div>' + c.name + ' vs ' + opp.name + ' · 스코어 <b>' + result.wins[0] + ' : ' + result.wins[1] +
       '</b> · 최대 콤보 <b>' + match.stats.maxCombo + '히트</b> · 부위 파괴 <b>' + match.stats.partsBroken + '회</b></div>';
+    /* 승리 카드 보상 */
+    const wonCard = MF.cards && MF.cards.winnerChar ? MF.cards.winnerChar(match) : null;
+    if (wonCard) {
+      const cs = MF.store.cardsOf(wonCard);
+      html += '<div style="color:#ff9cc0">🃏 <b>' + MF.CHARS[wonCard].name + '</b> 카드 — ' +
+        (cs.n ? '✅ 기본' : '⬜ 기본') + ' · ' + (cs.s ? '✅ 스페셜' : '⬜ 스페셜') + '</div>';
+    }
+    const crate = MF.store.cardRate();
+    html += '<div style="color:#9a92b2;font-size:11px">🃏 카드첩 ' + crate.n + '/' + crate.total + ' (' + crate.pct + '%) — 카드첩에서 크게 보고 이미지로 저장할 수 있습니다.</div>';
     if (glm.full) html += '<div style="color:#ffd166">🏆 <b>' + c.name + ' 전신 격파</b> 도감 해금!</div>';
     else if (unlocked.length) html += '<div>📖 ' + c.name + ' 도감 해금: <b>' + unlocked.join(' · ') + '</b> 파괴</div>';
     const cnt = MF.store.unlockedCount();
@@ -6919,113 +7624,11 @@ const MF_VERSION="cccb27cb";
   function sy(fs, d) { return F.GROUND_Y - (d || 0) * F.DEPTH_PX; }
   function art(key) { return MF.art.get(key); }
 
-  /* ---------- 도트 시트 ---------- */
-  const FPS = { idle: 7, run: 13, attack1: 17, attack2: 17, attack3: 15, hurt: 13, death: 9, jump: 12, fall: 12 };
-  const tintCache = {};
-
-  function sheetOf(ch, anim) {
-    const dot = MF.DOT && MF.DOT[ch];
-    if (!dot) return null;
-    const a = dot.anims[anim] ? anim : (dot.anims.attack1 ? 'attack1' : (dot.anims.idle ? 'idle' : null));
-    if (!a) return null;
-    const img = art('dot/' + ch + '/' + a);
-    if (!img) return null;
-    const n = (dot.use && dot.use[a]) || dot.anims[a];
-    return { img, n, dot, anim: a };
-  }
-
-  /* 두 색을 섞는다 — 틴트는 '흰색↔색' 을 섞어 곱하기(multiply)로 얹는다.
-     곱하기만 쓰면 그림이 검게 죽고, 덮어쓰기(source-atop)만 쓰면 하얗게 뜬다.
-     흰색을 섞어 두면 밝은 부분은 살아 있고 색만 옮겨 간다. */
-  function mixHex(a, b, k) {
-    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-    const r = Math.round(((pa >> 16) & 255) * (1 - k) + ((pb >> 16) & 255) * k);
-    const g = Math.round(((pa >> 8) & 255) * (1 - k) + ((pb >> 8) & 255) * k);
-    const bl = Math.round((pa & 255) * (1 - k) + (pb & 255) * k);
-    return 'rgb(' + r + ',' + g + ',' + bl + ')';
-  }
-
-  /* 시트 전체에 색을 입힌 캔버스를 한 번만 만들어 캐시한다.
-     mode 'tint'  : 곱하기 + 알파 되돌리기 — 색만 옮기고 명암은 그대로
-     mode 'flash' : 실루엣을 통째로 밝게 (피격 깜빡임) */
-  function tintedSheet(ch, anim, tint, alpha, mode) {
-    const key = ch + '|' + anim + '|' + (tint || '-') + '|' + (alpha || 0) + '|' + (mode || 'tint');
-    if (tintCache[key]) return tintCache[key];
-    const sh = sheetOf(ch, anim);
-    if (!sh) return null;
-    let cv = sh.img;
-    if (tint) {
-      cv = document.createElement('canvas');
-      cv.width = sh.img.naturalWidth; cv.height = sh.img.naturalHeight;
-      const c2 = cv.getContext('2d');
-      c2.imageSmoothingEnabled = false;
-      c2.drawImage(sh.img, 0, 0);
-      if (mode === 'flash') {
-        c2.globalCompositeOperation = 'source-atop';
-        c2.globalAlpha = alpha === undefined ? 0.9 : alpha;
-        c2.fillStyle = tint;
-        c2.fillRect(0, 0, cv.width, cv.height);
-      } else {
-        c2.globalCompositeOperation = 'multiply';
-        c2.fillStyle = mixHex('#ffffff', tint, alpha === undefined ? 0.5 : alpha);
-        c2.fillRect(0, 0, cv.width, cv.height);
-        c2.globalCompositeOperation = 'destination-in';
-        c2.drawImage(sh.img, 0, 0);
-      }
-      c2.globalAlpha = 1;
-      c2.globalCompositeOperation = 'source-over';
-    }
-    tintCache[key] = { canvas: cv, n: sh.n, dot: sh.dot, anim: sh.anim };
-    return tintCache[key];
-  }
-
-  function animFrame(ch, anim, tFrames, durFrames) {
-    const dot = MF.DOT && MF.DOT[ch];
-    if (!dot) return 0;
-    const n = (dot.use && dot.use[anim]) || dot.anims[anim] || dot.anims.attack1 || 1;
-    if (durFrames) return Math.min(n - 1, Math.max(0, Math.floor((tFrames / durFrames) * n)));
-    return Math.floor((tFrames * (FPS[anim] || 8)) / 60) % n;
-  }
-
-  /* 도트 한 장 그리기 — x 는 몸 중심, groundY 는 발바닥, h 는 캐릭터 키(dp) */
-  function drawDot(ctx, ch, anim, idx, x, groundY, h, facing, o) {
-    o = o || {};
-    const tint = o.tint === undefined ? null : o.tint;
-    const tintA = o.tintA === undefined ? 0.45 : o.tintA;
-    const sheet = tintedSheet(ch, anim, tint, tintA);
-    if (!sheet) return false;
-    const dot = sheet.dot;
-    const fw = dot.fw, fh = dot.fh;
-    const s = h / Math.max(1, dot.h);
-    const i = Math.max(0, Math.min(sheet.n - 1, idx | 0));
-    const w = fw * s, hh = fh * s;
-    const dx = -dot.cx * s, dy = -dot.fy * s;
-    ctx.save();
-    ctx.translate(Math.round(x), Math.round(groundY));
-    ctx.scale(facing < 0 ? -1 : 1, 1);
-    if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
-    if (o.rot) ctx.rotate(o.rot * (facing < 0 ? -1 : 1));
-    ctx.drawImage(sheet.canvas, i * fw, 0, fw, fh, dx, dy - (o.lift || 0), w, hh);
-    ctx.restore();
-    return true;
-  }
-
-  /* 피격 깜빡임 — 같은 프레임을 흰 실루엣으로 한 번 더 */
-  function dotFlash(ctx, ch, anim, idx, x, groundY, h, facing, alpha, color, blend) {
-    const sheet = tintedSheet(ch, anim, color || '#ffffff', 0.92, 'flash');
-    if (!sheet) return;
-    const dot = sheet.dot;
-    const s = h / Math.max(1, dot.h);
-    const i = Math.max(0, Math.min(sheet.n - 1, idx | 0));
-    ctx.save();
-    ctx.globalCompositeOperation = blend || 'lighter';
-    ctx.globalAlpha = alpha;
-    ctx.translate(Math.round(x), Math.round(groundY));
-    ctx.scale(facing < 0 ? -1 : 1, 1);
-    ctx.drawImage(sheet.canvas, i * dot.fw, 0, dot.fw, dot.fh,
-      -dot.cx * s, -dot.fy * s, dot.fw * s, dot.fh * s);
-    ctx.restore();
-  }
+  /* ---------- 도트 시트 (00_dot.js 공용) ---------- */
+  const drawDot = MF.dot.draw;
+  const dotFlash = MF.dot.flash;
+  const animFrame = MF.dot.animFrame;
+  const sheetOf = MF.dot.sheet;
 
   /* ---------- 배경 ---------- */
   function drawBg(ctx, fs) {
@@ -7900,7 +8503,7 @@ const MF_VERSION="cccb27cb";
         walkFrameCount: p ? ((MF.DOT[cfg.base] || { anims: {} }).anims.run || 0) : 0,
         turnFx: +turnK().toFixed(3), turnSparks: R.sparks.length, flash: R.flash,
         dots: MF.DOT ? Object.keys(MF.DOT).length : 0,
-        tinted: Object.keys(tintCache).length
+        tinted: MF.dot.tintCount()
       };
     },
     draw(fs) {
@@ -8408,13 +9011,19 @@ const MF_VERSION="cccb27cb";
     if (i.guard) v |= 16;
     v |= ((i.x | 0) + 1) << 5;
     v |= ((i.y | 0) + 1) << 7;
-    return v & 0x1ff;
+    /* 5단계: 원터치 스킬 4종 (비트 9~12) */
+    if (i.sk1) v |= 1 << 9;
+    if (i.sk2) v |= 1 << 10;
+    if (i.sk3) v |= 1 << 11;
+    if (i.sk4) v |= 1 << 12;
+    return v & 0x1fff;
   }
 
   function unpackInput(v) {
     return {
       hand: !!(v & 1), foot: !!(v & 2), high: !!(v & 4), low: !!(v & 8), guard: !!(v & 16),
-      x: ((v >> 5) & 3) - 1, y: ((v >> 7) & 3) - 1
+      x: ((v >> 5) & 3) - 1, y: ((v >> 7) & 3) - 1,
+      sk1: !!(v & (1 << 9)), sk2: !!(v & (1 << 10)), sk3: !!(v & (1 << 11)), sk4: !!(v & (1 << 12))
     };
   }
 
@@ -9470,7 +10079,23 @@ const MF_VERSION="cccb27cb";
   }
   MF.rpgRadar = drawRadar;
 
-  /* ---------- 무대(발판 위 캐릭터) ---------- */
+  /* ---------- 무대(발판 위 캐릭터) ----------
+     5단계: 고해상도 일러스트 대신 도트 스프라이트를 움직여 보여 준다.
+     고해상도 아트는 카드·도감·초상화에만 쓴다. */
+  function dotStageCfg(c) {
+    return (MF.DOT_ROLE && MF.DOT_ROLE[c.id]) || { base: 'hero', tint: c.color, tintA: 0.4 };
+  }
+
+  function stageDotFrame(c, mode, t) {
+    const cfg = dotStageCfg(c);
+    const base = cfg.base;
+    const n = a => MF.dot.frameCount(base, a);
+    if (mode === 'walk') return { base: base, cfg: cfg, anim: 'run', idx: Math.floor(t * 0.22) % n('run') };
+    if (mode === 'attack') return { base: base, cfg: cfg, anim: 'attack1', idx: Math.floor(t * 0.30) % n('attack1') };
+    if (mode === 'skill') return { base: base, cfg: cfg, anim: 'attack3', idx: Math.floor(t * 0.20) % n('attack3') };
+    return { base: base, cfg: cfg, anim: 'idle', idx: Math.floor(t * 0.11) % n('idle') };
+  }
+
   function frameFor(c, mode, t) {
     const a = c.art;
     if (mode === 'walk') {
@@ -9556,24 +10181,24 @@ const MF_VERSION="cccb27cb";
     x.fill();
     x.restore();
 
-    /* 캐릭터 */
-    const img = frameFor(c, mode, t);
+    /* 캐릭터 — 도트 스프라이트(대기·걷기·공격·기술) */
+    const dot = stageDotFrame(c, mode, t);
+    const img = null;
     const bob = mode === 'walk' ? Math.abs(Math.sin(t * 0.30)) * H * 0.012
       : Math.sin(t * 0.055) * H * 0.006;
-    const h = H * 0.80;
-    if (img) {
-      const w = h * (img.width / img.height);
+    const h = H * 0.70;
+    if (dot) {
+      const w = h * 1.35;
       /* 그림자 */
       x.save();
       x.globalAlpha = 0.42;
       x.fillStyle = '#000';
-      x.beginPath(); x.ellipse(cx, py + ry * 0.15, w * 0.30, ry * 0.5, 0, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(cx, py + ry * 0.15, h * 0.30, ry * 0.5, 0, 0, Math.PI * 2); x.fill();
       x.restore();
       x.save();
-      x.translate(cx, py - ry * 0.15 - bob);
-      if (mode === 'skill') x.rotate(Math.sin(t * 0.05) * 0.02);
-      else if (mode === 'walk') x.rotate(-0.012);
-      x.drawImage(img, -w / 2, -h, w, h);
+      x.imageSmoothingEnabled = false;
+      MF.dot.draw(x, dot.base, dot.anim, dot.idx, cx, py - ry * 0.15 - bob, h, 1,
+        { tint: dot.cfg.tint, tintA: Math.min(0.40, dot.cfg.tintA === undefined ? 0.40 : dot.cfg.tintA) });
       x.restore();
 
       /* 걷기 먼지 */
@@ -9662,6 +10287,10 @@ const MF_VERSION="cccb27cb";
       MF.CHAR_ORDER.forEach(id => {
         const a = MF.CHARS[id].art;
         [a.idle, a.punch, a.aura].concat(MF.walkFrames(a)).forEach(k => k && keys.push(k));
+        /* 무대 도트 시트 */
+        const cfg = MF.DOT_ROLE && MF.DOT_ROLE[id];
+        const sheet = cfg && MF.DOT && MF.DOT[cfg.base];
+        if (sheet) Object.keys(sheet.anims).forEach(an => keys.push('dot/' + cfg.base + '/' + an));
       });
       if (MF.art && MF.art.preload) MF.art.preload(keys);
     },
@@ -9712,6 +10341,415 @@ const MF_VERSION="cccb27cb";
   };
 })();
 
+/* == 18_cards.js == */
+/* ===== 18_cards.js — 미소녀 카드 획득 연출 · 카드첩(도감) =====
+   1:1 대전(AI·보스·필드 보스·온라인)에서 이기면 상대의 고해상도 미소녀 카드를 얻는다.
+   · 처음 이기면 '기본 카드' → 두 번째는 '스페셜(파괴) 카드' → 그 뒤는 중복 보상(골드·강화석).
+   · 카드는 전투 중 모션 스프라이트로 쓰지 않는다. 승리 연출·카드첩에서만 보여 준다. */
+(function () {
+  const MF = window.MF = window.MF || {};
+
+  const C = {
+    cur: null, onDone: null, anim: 0, raf: 0,
+    sel: 'yuri', selKind: 'n', inited: false
+  };
+  MF.cards = C;
+
+  function $(id) { return document.getElementById(id); }
+  function art(k) { return MF.art.get(k); }
+
+  /* ---------- 카드 정보 ---------- */
+  function infoOf(id, kind) {
+    const c = MF.CHARS[id];
+    const s = kind === 's';
+    return {
+      charId: id, kind: s ? 's' : 'n',
+      name: c.name, nameEn: c.nameEn || '', style: c.style, armorName: c.armorName,
+      artKey: s ? c.gallery.full : c.art.idle,
+      label: s ? '스페셜 카드' : '미소녀 카드',
+      sub: s ? '파괴 · 화보' : '전신',
+      stars: s ? 4 : 3,
+      accent: s ? '#ff5a8a' : '#ffd166',
+      accent2: s ? '#ffb15c' : '#8f6bff',
+      bg1: s ? '#3a0a1e' : '#241040',
+      bg2: '#080510',
+      quote: (c.tagline || '')
+    };
+  }
+  C.infoOf = infoOf;
+
+  function roundRect(x, W, H, r) {
+    r = Math.min(r, W / 2, H / 2);
+    x.beginPath();
+    x.moveTo(r, 0);
+    x.arcTo(W, 0, W, H, r);
+    x.arcTo(W, H, 0, H, r);
+    x.arcTo(0, H, 0, 0, r);
+    x.arcTo(0, 0, W, 0, r);
+    x.closePath();
+  }
+
+  /* 카드 한 장 그리기 — phase 0~1 은 홀로그램 빛이 지나가는 위치 */
+  function drawCard(x, W, H, info, phase, o) {
+    o = o || {};
+    x.save();
+    x.clearRect(0, 0, W, H);
+
+    /* 배경 */
+    const g = x.createLinearGradient(0, 0, W * 0.4, H);
+    g.addColorStop(0, info.bg1);
+    g.addColorStop(0.62, info.bg2);
+    g.addColorStop(1, '#05030a');
+    x.fillStyle = g;
+    roundRect(x, W, H, W * 0.07);
+    x.fill();
+
+    x.save();
+    roundRect(x, W, H, W * 0.07);
+    x.clip();
+
+    /* 뒤에 깔리는 빛무리 */
+    const glow = x.createRadialGradient(W / 2, H * 0.46, 2, W / 2, H * 0.5, W * 0.72);
+    glow.addColorStop(0, info.kind === 's' ? 'rgba(255,120,160,.34)' : 'rgba(150,110,255,.32)');
+    glow.addColorStop(0.6, info.kind === 's' ? 'rgba(255,80,120,.10)' : 'rgba(110,70,200,.10)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = glow;
+    x.fillRect(0, 0, W, H);
+
+    /* 별·입자 */
+    for (let i = 0; i < 26; i++) {
+      const a = i * 2.399, r = (0.12 + ((i * 37) % 100) / 100 * 0.42) * W;
+      const px = W / 2 + Math.cos(a) * r, py = H * 0.42 + Math.sin(a) * r * 1.25;
+      x.globalAlpha = 0.10 + ((i * 13) % 10) / 40;
+      x.fillStyle = i % 3 ? '#ffffff' : info.accent;
+      x.beginPath(); x.arc(px, py, 0.8 + (i % 4) * 0.6, 0, Math.PI * 2); x.fill();
+    }
+    x.globalAlpha = 1;
+
+    /* 캐릭터 아트 */
+    const img = art(info.artKey);
+    if (img) {
+      const maxH = H * 0.80, maxW = W * 0.94;
+      const sc = Math.min(maxW / img.width, maxH / img.height);
+      const dw = img.width * sc, dh = img.height * sc;
+      x.drawImage(img, W / 2 - dw / 2, H * 0.955 - dh, dw, dh);
+      /* 발밑 그림자 */
+      const sh = x.createRadialGradient(W / 2, H * 0.955, 2, W / 2, H * 0.955, W * 0.34);
+      sh.addColorStop(0, 'rgba(0,0,0,.55)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = sh;
+      x.beginPath(); x.ellipse(W / 2, H * 0.955, W * 0.34, H * 0.035, 0, 0, Math.PI * 2); x.fill();
+    } else {
+      x.fillStyle = 'rgba(255,255,255,.10)';
+      x.fillRect(W * 0.18, H * 0.22, W * 0.64, H * 0.66);
+    }
+
+    /* 위쪽 띠 — 카드 이름 */
+    const top = x.createLinearGradient(0, 0, 0, H * 0.2);
+    top.addColorStop(0, 'rgba(4,2,8,.92)');
+    top.addColorStop(1, 'rgba(4,2,8,0)');
+    x.fillStyle = top;
+    x.fillRect(0, 0, W, H * 0.2);
+    x.textAlign = 'left';
+    x.fillStyle = info.accent;
+    x.font = '900 ' + Math.round(W * 0.055) + 'px Pretendard, sans-serif';
+    x.fillText(info.label, W * 0.06, H * 0.085);
+    x.fillStyle = 'rgba(255,255,255,.62)';
+    x.font = '800 ' + Math.round(W * 0.035) + 'px Pretendard, sans-serif';
+    x.fillText('한판 미소녀 파이터 · No.' + (MF.CHAR_ORDER.indexOf(info.charId) + 1 < 10 ? '0' : '') + (MF.CHAR_ORDER.indexOf(info.charId) + 1), W * 0.06, H * 0.125);
+    /* 별 */
+    x.textAlign = 'right';
+    x.fillStyle = info.accent;
+    x.font = '900 ' + Math.round(W * 0.05) + 'px Pretendard, sans-serif';
+    x.fillText('★'.repeat(info.stars), W * 0.94, H * 0.09);
+
+    /* 아래쪽 띠 — 이름 */
+    const bot = x.createLinearGradient(0, H * 0.78, 0, H);
+    bot.addColorStop(0, 'rgba(4,2,8,0)');
+    bot.addColorStop(0.45, 'rgba(4,2,8,.82)');
+    bot.addColorStop(1, 'rgba(4,2,8,.97)');
+    x.fillStyle = bot;
+    x.fillRect(0, H * 0.76, W, H * 0.24);
+    x.textAlign = 'center';
+    x.font = '900 ' + Math.round(W * 0.125) + 'px Pretendard, sans-serif';
+    x.shadowColor = 'rgba(0,0,0,.85)';
+    x.shadowBlur = Math.round(W * 0.04);
+    x.fillStyle = '#fff';
+    x.fillText(info.name, W / 2, H * 0.884, W * 0.84);
+    x.shadowBlur = 0;
+    x.shadowColor = 'rgba(0,0,0,.9)';
+    x.shadowBlur = Math.round(W * 0.02);
+    x.fillStyle = info.accent;
+    x.font = '800 ' + Math.round(W * 0.045) + 'px Pretendard, sans-serif';
+    x.fillText(info.style + ' · ' + info.armorName, W / 2, H * 0.932, W * 0.80);
+    x.shadowBlur = 0;
+    x.fillStyle = 'rgba(255,255,255,.62)';
+    x.font = '700 ' + Math.round(W * 0.032) + 'px Pretendard, sans-serif';
+    x.fillText('“' + info.quote + '”', W / 2, H * 0.968, W * 0.84);
+
+    /* 홀로그램 빛 지나가기 */
+    if (phase !== undefined) {
+      const bx = -W * 0.6 + (W * 2.2) * phase;
+      x.save();
+      x.translate(bx, 0);
+      x.rotate(-0.22);
+      const holo = x.createLinearGradient(0, -H, 0, H);
+      holo.addColorStop(0, 'rgba(255,255,255,0)');
+      holo.addColorStop(0.45, 'rgba(255,255,255,.30)');
+      holo.addColorStop(0.5, 'rgba(255,220,255,.55)');
+      holo.addColorStop(0.55, 'rgba(180,255,255,.28)');
+      holo.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = holo;
+      x.fillRect(-W * 0.22, -H, W * 0.44, H * 2);
+      x.restore();
+    }
+
+    /* 미획득이면 어둡게 + 물음표 */
+    if (o.locked) {
+      x.fillStyle = 'rgba(3,2,6,.90)';
+      x.fillRect(0, 0, W, H);
+      x.textAlign = 'center';
+      x.fillStyle = 'rgba(255,255,255,.30)';
+      x.font = '900 ' + Math.round(W * 0.34) + 'px Pretendard, sans-serif';
+      x.fillText('?', W / 2, H * 0.56);
+      x.fillStyle = 'rgba(255,255,255,.55)';
+      x.font = '800 ' + Math.round(W * 0.055) + 'px Pretendard, sans-serif';
+      x.fillText('미획득', W / 2, H * 0.70);
+      x.fillStyle = 'rgba(255,255,255,.32)';
+      x.font = '700 ' + Math.round(W * 0.04) + 'px Pretendard, sans-serif';
+      x.fillText(info.kind === 's' ? '이 캐릭터를 두 번 이기면 해금' : '이 캐릭터를 이기면 획득', W / 2, H * 0.755);
+    }
+    x.restore();
+
+    /* 테두리 */
+    x.strokeStyle = info.kind === 's' ? 'rgba(255,90,138,.95)' : 'rgba(255,209,102,.92)';
+    x.lineWidth = Math.max(2, W * 0.012);
+    roundRect(x, W, H, W * 0.07);
+    x.stroke();
+    x.strokeStyle = 'rgba(255,255,255,.22)';
+    x.lineWidth = 1;
+    roundRect(x, W * 0.022, H * 0.016, W * 0.956, H * 0.968, W * 0.055);
+    x.stroke();
+    x.restore();
+  }
+  C.drawCard = drawCard;
+
+  /* ---------- 획득 연출 모달 ---------- */
+  function buildOpen() {
+    if ($('card-open')) return;
+    const d = document.createElement('div');
+    d.id = 'card-open';
+    d.innerHTML =
+      '<div class="co-dim"></div>' +
+      '<div class="co-wrap">' +
+      '<div class="co-kicker" id="co-kicker">CARD GET!</div>' +
+      '<div class="co-card"><canvas id="co-cv" width="300" height="400"></canvas><div class="co-shine"></div></div>' +
+      '<div class="co-name" id="co-name"></div>' +
+      '<div class="co-sub" id="co-sub"></div>' +
+      '<button class="btn pri" id="co-btn">계속</button>' +
+      '</div>';
+    document.getElementById('app').appendChild(d);
+    d.addEventListener('pointerdown', e => {
+      if (e.target && e.target.id === 'co-btn') return;
+      C.close();
+    });
+    const b = d.querySelector('#co-btn');
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); C.close(); });
+  }
+
+  function animOpen() {
+    const cv = $('co-cv');
+    if (!cv || !C.cur) return;
+    const x = cv.getContext('2d');
+    const info = infoOf(C.cur.id, C.cur.kind);
+    C.anim += 0.028;
+    const phase = Math.min(1, C.anim);
+    drawCard(x, cv.width, cv.height, info, phase * 1.4 - 0.2);
+    if (C.anim < 2.4) C.raf = requestAnimationFrame(animOpen);
+    else { drawCard(x, cv.width, cv.height, info, 1.6); }
+  }
+
+  function preloadCards() {
+    if (!MF.art || !MF.art.preload) return Promise.resolve();
+    const keys = [];
+    MF.CHAR_ORDER.forEach(id => {
+      keys.push(MF.CHARS[id].art.idle);
+      keys.push(MF.CHARS[id].gallery.full);
+    });
+    return MF.art.preload(keys);
+  }
+
+  /* opts: { title, sub, onDone } */
+  C.show = function (charId, opts) {
+    opts = opts || {};
+    if (!MF.CHARS[charId]) { if (opts.onDone) opts.onDone(null); return; }
+    const res = MF.store.grantCard(charId);
+    C.cur = { id: charId, kind: res.kind === 'special' ? 's' : 'n', res: res };
+    preloadCards().then(() => {
+      if (!C.isOpen() || !C.cur) return;
+      const cv = $('co-cv');
+      if (cv) drawCard(cv.getContext('2d'), cv.width, cv.height, infoOf(C.cur.id, C.cur.kind), 1.2);
+    });
+    buildOpen();
+    const info = infoOf(charId, C.cur.kind);
+    const kicker = $('co-kicker');
+    const name = $('co-name');
+    const sub = $('co-sub');
+    const btn = $('co-btn');
+    let head = 'CARD GET!', subTxt = '';
+    if (res.kind === 'normal') { head = 'CARD GET!'; subTxt = info.name + '의 미소녀 카드를 얻었습니다 · 카드첩에 추가'; }
+    else if (res.kind === 'special') { head = 'SPECIAL CARD!'; subTxt = info.name + '의 스페셜(파괴) 카드 해금! · 카드첩에서 크게 볼 수 있습니다'; }
+    else if (res.kind === 'dupe') { head = 'DUPLICATE'; subTxt = '이미 가진 카드 — 🪙 ' + res.gold + ' · 🔷 ' + res.ws + ' · 🟡 ' + res.as + ' 보상'; }
+    if (opts.title) head = opts.title;
+    if (kicker) { kicker.textContent = head; kicker.className = 'co-kicker ' + (res.kind === 'special' ? 'sp' : (res.kind === 'dupe' ? 'dupe' : '')); }
+    if (name) name.textContent = info.name + ' · ' + (res.kind === 'special' ? '스페셜 카드' : '미소녀 카드');
+    if (sub) sub.textContent = opts.sub || subTxt;
+    if (btn) btn.textContent = opts.onDone ? '계속' : '닫기';
+
+    const ov = $('card-open');
+    ov.classList.add('on');
+    C.anim = 0;
+    if (C.raf) cancelAnimationFrame(C.raf);
+    C.raf = requestAnimationFrame(animOpen);
+    C.onDone = opts.onDone || null;
+    if (MF.vibrate) MF.vibrate(res.kind === 'special' ? [30, 40, 30] : 22);
+  };
+
+  C.close = function () {
+    const ov = $('card-open');
+    if (ov) ov.classList.remove('on');
+    if (C.raf) { cancelAnimationFrame(C.raf); C.raf = 0; }
+    const cb = C.onDone;
+    C.onDone = null;
+    C.anim = 0;
+    if (cb) cb(C.cur ? C.cur.res : null);
+  };
+
+  C.isOpen = function () { const ov = $('card-open'); return !!(ov && ov.classList.contains('on')); };
+
+  /* ---------- 카드첩 화면 ---------- */
+  C.build = function () {
+    const grid = $('cd-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const d = MF.store.load();
+    const rows = [
+      { key: 'n', label: '기본', sub: '미소녀' },
+      { key: 's', label: '스페셜', sub: '파괴' }
+    ];
+    rows.forEach(row => {
+      const line = document.createElement('div');
+      line.className = 'cd-row';
+      const lb = document.createElement('div');
+      lb.className = 'lb';
+      lb.innerHTML = '<b>' + row.label + '</b>' + row.sub;
+      line.appendChild(lb);
+      MF.CHAR_ORDER.forEach(id => {
+        const info = infoOf(id, row.key);
+        const owned = !!(d.gallery[id] && d.gallery[id].cards && d.gallery[id].cards[row.key]);
+        const b = document.createElement('button');
+        b.className = 'cd-cell' + (owned ? '' : ' locked') + (C.sel === id && C.selKind === row.key ? ' on' : '') + (row.key === 's' ? ' sp' : '');
+        b.title = MF.CHARS[id].name + ' · ' + info.label + (owned ? '' : ' (미획득)');
+        b.innerHTML = '<img src="' + MF.art.url(owned ? info.artKey : info.artKey) + '" alt=""' + (owned ? '' : ' style="filter:grayscale(1) brightness(.5)"') + '>' +
+          '<div class="nm">' + (owned ? MF.CHARS[id].name : '???') + '</div>' +
+          (row.key === 's' ? '<div class="rib">S</div>' : '') +
+          (owned ? '' : '<div class="lk">🔒</div>');
+        b.onclick = () => { C.sel = id; C.selKind = row.key; C.build(); };
+        line.appendChild(b);
+      });
+      grid.appendChild(line);
+    });
+    C.paint();
+  };
+
+  C.paint = function () {
+    const cv = $('cd-cv');
+    const d = MF.store.load();
+    if (!cv) return;
+    const owned = !!(d.gallery[C.sel] && d.gallery[C.sel].cards && d.gallery[C.sel].cards[C.selKind]);
+    const info = infoOf(C.sel, C.selKind);
+    const x = cv.getContext('2d');
+    drawCard(x, cv.width, cv.height, info, undefined, { locked: !owned });
+    const rate = MF.store.cardRate();
+    const cnt = $('cd-count');
+    if (cnt) cnt.textContent = '획득 ' + rate.n + '/' + rate.total + ' (' + rate.pct + '%)';
+    const desc = $('cd-desc');
+    if (desc) {
+      const c = MF.CHARS[C.sel];
+      desc.innerHTML = '<b style="font-size:14px">' + c.name + '</b> · ' + c.style + '<br>' +
+        '<span style="color:' + (C.selKind === 's' ? '#ff9cc0' : '#ffd166') + '">' + info.label + '</span> ' +
+        (owned ? '✅ 획득' : '🔒 미획득') + '<br>' +
+        (owned
+          ? '“' + c.tagline + '”<br><span style="color:#9a92b2">' + c.desc + '</span>'
+          : (C.selKind === 's'
+            ? '<span style="color:#9a92b2">이 캐릭터에게 <b>두 번</b> 이기면 스페셜(파괴) 카드가 열립니다.</span>'
+            : '<span style="color:#9a92b2">1:1 대전·보스전·필드 보스·온라인에서 이기면 획득합니다.</span>'));
+    }
+    const save = $('cd-save');
+    if (save) save.style.opacity = owned ? 1 : .45;
+  };
+
+  C.showScreen = function () {
+    /* 열었을 때 — 지금 고른 카드가 없으면 가진 카드 중 첫 장을 보여 준다 */
+    const d = MF.store.load();
+    const owned = (id, k) => !!(d.gallery[id] && d.gallery[id].cards && d.gallery[id].cards[k]);
+    if (!owned(C.sel, C.selKind)) {
+      let found = null;
+      MF.CHAR_ORDER.some(id => ['s', 'n'].some(k => { if (owned(id, k)) { found = { id: id, k: k }; return true; } return false; }));
+      if (found) { C.sel = found.id; C.selKind = found.k; }
+    }
+    C.build();
+    MF.ui.show('cards');
+    preloadCards().then(() => { if (MF.ui.screen === 'cards') C.paint(); });
+  };
+
+  /* 카드 이미지 저장 (900×1200) */
+  C.saveImage = function () {
+    const d = MF.store.load();
+    const owned = !!(d.gallery[C.sel] && d.gallery[C.sel].cards && d.gallery[C.sel].cards[C.selKind]);
+    if (!owned) { MF.ui.toast('아직 얻지 못한 카드입니다'); return; }
+    const W = 900, H = 1200;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const x = cv.getContext('2d');
+    x.fillStyle = '#05030a'; x.fillRect(0, 0, W, H);
+    const info = infoOf(C.sel, C.selKind);
+    drawCard(x, W, H, info, undefined);
+    try {
+      cv.toBlob(b => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = '미소녀카드_' + info.name + '_' + (C.selKind === 's' ? '스페셜' : '기본') + '.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        MF.ui.toast('카드 이미지를 저장했습니다');
+      }, 'image/png');
+    } catch (e) { MF.ui.toast('저장할 수 없습니다'); }
+  };
+
+  /* ---------- 화면 연결 ---------- */
+  C.init = function () {
+    if (C.inited) return;
+    C.inited = true;
+    const on = (id, fn) => { const n = $(id); if (n) n.onclick = fn; };
+    on('cd-back', () => MF.ui.show('title'));
+    on('cd-gal', () => MF.ui.showGallery());
+    on('cd-save', () => C.saveImage());
+    on('gal-cards', () => C.showScreen());
+    on('m-cards', () => C.showScreen());
+  };
+
+  /* 대전 결과에서 카드 보상 대상 고르기 — 온라인은 내 쪽 기준 */
+  C.winnerChar = function (m) {
+    const r = m.result;
+    if (!r) return null;
+    const isGuest = !!(m.opts && m.opts.online && MF.online && MF.online.role === 'guest');
+    const mySide = isGuest ? 1 : 0;
+    if (r.winner !== mySide) return null;
+    return mySide === 0 ? m.p2.charId : m.p1.charId;
+  };
+})();
+
 /* == 11_boot.js == */
 /* ===== 11_boot.js — 부트·고정 60Hz 루프·게임 흐름 ===== */
 (function () {
@@ -9747,6 +10785,12 @@ const MF_VERSION="cccb27cb";
       Object.keys(g1).forEach(k => keys.push(g1[k]));
       Object.keys(g2).forEach(k => keys.push(g2[k]));
       keys.push('stage/' + MF.CHARS[opts.p1].stage);
+      /* 1:1 대전 배우 — 도트 시트(대기·걷기·공격·피격·다운) */
+      [opts.p1, opts.p2].forEach(id => {
+        const cfg = MF.DOT_ROLE && MF.DOT_ROLE[id];
+        const sheet = cfg && MF.DOT && MF.DOT[cfg.base];
+        if (sheet) Object.keys(sheet.anims).forEach(a => keys.push('dot/' + cfg.base + '/' + a));
+      });
       MF.render.reset();
       await MF.art.preload(keys);
 
@@ -9784,21 +10828,31 @@ const MF_VERSION="cccb27cb";
       m._resultShown = true;
       const opts = m.opts;
       m.result.perfect = (m.result.winner === 0 && m.p1.dmgTaken === 0) || (m.result.winner === 1 && m.p2.dmgTaken === 0);
-      if (opts.online) {
-        if (MF.online && MF.online.sendResult) MF.online.sendResult(m.result.winner);
+      if (opts.online && MF.online && MF.online.sendResult) MF.online.sendResult(m.result.winner);
+
+      const finish = () => {
+        if (opts.online) {
+          MF.portal.state('lobby');
+          MF.ui.showResult(m, m.result);
+          if (MF.modes && MF.modes.paintOnlineResult) MF.modes.paintOnlineResult();
+          return;
+        }
+        if (opts.fieldBoss) {
+          MF.portal.state('fighting');
+          if (MF.modes && MF.modes.onFieldBossResult) MF.modes.onFieldBossResult(m);
+          return;
+        }
+        MF.store.recordMatch(opts.p1, opts.p2, m.result);
         MF.portal.state('lobby');
         MF.ui.showResult(m, m.result);
-        if (MF.modes && MF.modes.paintOnlineResult) MF.modes.paintOnlineResult();
-        return;
-      }
-      if (opts.fieldBoss) {
-        MF.portal.state('fighting');
-        if (MF.modes && MF.modes.onFieldBossResult) MF.modes.onFieldBossResult(m);
-        return;
-      }
-      MF.store.recordMatch(opts.p1, opts.p2, m.result);
-      MF.portal.state('lobby');
-      MF.ui.showResult(m, m.result);
+      };
+
+      /* 승리 → 상대(보스)의 미소녀 카드 획득 연출을 먼저 보여 주고 결과 화면으로 */
+      const cardChar = (MF.cards && MF.cards.winnerChar) ? MF.cards.winnerChar(m) : null;
+      if (cardChar) {
+        if (!opts.online && !opts.fieldBoss) MF.store.recordMatch(opts.p1, opts.p2, m.result);
+        MF.cards.show(cardChar, { onDone: finish });
+      } else finish();
     },
 
     quit() {
@@ -9875,6 +10929,7 @@ const MF_VERSION="cccb27cb";
       if (m.result && !m._resultShown && m.state === 'ko' && m.ko < 0) MF.game.onResult(m);
       const pad = document.getElementById('pad');
       if (pad) pad.classList.toggle('super-ready', m.p1.meter >= MF.TUNING.SUPER_COST);
+      if (MF.ui.paintSkillDock && (MF.game.steps++ % 3) === 0) MF.ui.paintSkillDock(m.p1, MF.DUEL_SKILLS);
       const ctl = document.getElementById('controls');
       if (ctl) ctl.style.opacity = (m.closeup || m.fullbreak) ? '0' : '';
       if (ctl) ctl.style.transition = 'opacity .15s';
@@ -9949,6 +11004,7 @@ const MF_VERSION="cccb27cb";
     MF.ui.init();
     if (MF.rpg && MF.rpg.init) MF.rpg.init();
     if (MF.modes && MF.modes.init) MF.modes.init();
+    if (MF.cards && MF.cards.init) MF.cards.init();
     MF.portal.init();
     MF.ui.show('title');
     MF.layout();
