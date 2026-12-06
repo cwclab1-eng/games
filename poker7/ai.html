@@ -2246,7 +2246,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
    좌석: h.seats = ['me','op'] (2인) · ['me','op','p2'] (3인) · ['me','op','p2','p3'] (4인)
    좌석 순서 = 시계 방향. 베팅은 보스(오픈패가 가장 센 사람)부터 이 순서대로 돕니다.
 
-   · 칩 단위 10 올림, 레이즈 4구 1회 / 5·6·7구 2회, 팟 상한(기본 켜짐)
+   · 칩 단위 10 올림, 레이즈 4~7구 각 3회(선 레이즈 → 재하프 → 역재하프), 팟 상한(기본 켜짐)
    · 올인 차액은 사이드팟으로 정확히 나눠 각 팟의 생존자끼리 정산
    · 다이한 좌석에는 카드를 더 주지 않고, 그 사람이 낸 칩은 팟에 남는다
 */
@@ -2255,7 +2255,8 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   var P7 = window.P7 = window.P7 || {};
   var R = P7.rules, U = P7.util;
   var UNIT = 10;
-  var RAISES = { '4th': 1, '5th': 2, '6th': 2, '7th': 2 };
+  /* 2026-12-06 — 4구도 5·6·7구와 같이 3회. 하프를 친 쪽도 상대 재하프에 다시 역재하프할 수 있다. */
+  var RAISES = { '4th': 3, '5th': 3, '6th': 3, '7th': 3 };
   var ROUND_NO = { '4th': 4, '5th': 5, '6th': 6, '7th': 7 };
   var NEXT = { '4th': '5th', '5th': '6th', '6th': '7th' };
   var SEAT_IDS = ['me', 'op', 'p2', 'p3'];
