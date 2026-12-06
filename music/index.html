@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070b17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>달빛그대 OST — 해가 지는 자리 · 그림자 · 달이 뜨는 동안</title>
+<meta name="description" content="웹소설 《달빛그대》(파리하늘) 1~3화 엔딩 시로 만든 OST — 해가 지는 자리, 그림자, 달이 뜨는 동안. 엔딩 시 전문과 함께 듣는 달빛·밤바다 플레이어.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#05070f;
+    --bg2:#0a1020;
+    --card:rgba(18,26,47,.78);
+    --line:rgba(150,180,255,.14);
+    --txt:#eaf0ff;
+    --dim:#93a1c4;
+    --moon:#ffe6a8;
+    --moon2:#ffc85e;
+    --sky:#7fc4ff;
+    --violet:#b79bff;
+    --r:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;min-height:100dvh;
+    background:
+      radial-gradient(600px 420px at 82% -6%, rgba(255,230,168,.20), transparent 62%),
+      radial-gradient(700px 520px at 6% 6%, rgba(127,196,255,.13), transparent 60%),
+      radial-gradient(900px 700px at 50% 108%, rgba(120,90,220,.22), transparent 62%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg2) 46%, #070c1a 100%);
+    color:var(--txt);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:calc(14px + env(safe-area-inset-top)) 14px calc(160px + env(safe-area-inset-bottom));
+    display:flex;justify-content:center;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      radial-gradient(1.4px 1.4px at 12% 14%, rgba(255,255,255,.75), transparent 60%),
+      radial-gradient(1.2px 1.2px at 74% 9%, rgba(255,255,255,.6), transparent 60%),
+      radial-gradient(1.1px 1.1px at 38% 26%, rgba(255,255,255,.5), transparent 60%),
+      radial-gradient(1.3px 1.3px at 88% 32%, rgba(255,255,255,.55), transparent 60%),
+      radial-gradient(1px 1px at 22% 42%, rgba(255,255,255,.4), transparent 60%),
+      radial-gradient(1.2px 1.2px at 62% 52%, rgba(255,255,255,.35), transparent 60%);
+    opacity:.85;
+  }
+  .wrap{position:relative;z-index:1;width:100%;max-width:560px;display:flex;flex-direction:column;gap:16px}
+
+  /* 상단 바 */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .home{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:9px 14px;border-radius:999px;text-decoration:none;
+    color:var(--txt);font-size:13px;font-weight:700;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);
+    backdrop-filter:blur(8px);
+  }
+  .home:active{transform:scale(.97)}
+  .moonbtn{
+    font-size:11px;letter-spacing:.12em;font-weight:800;color:var(--moon);
+    padding:8px 12px;border-radius:999px;border:1px solid rgba(255,214,140,.3);
+    background:rgba(255,214,140,.1);
+  }
+
+  /* 히어로 */
+  .hero{text-align:center;padding:6px 4px 2px;display:flex;flex-direction:column;align-items:center;gap:8px}
+  .moonmark{
+    width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 34% 30%, #fff6dc, #ffd97a 46%, #f0a232 100%);
+    box-shadow:0 0 38px rgba(255,208,120,.55), 0 0 90px rgba(255,190,90,.25);
+    position:relative;
+  }
+  .moonmark::after{
+    content:"";position:absolute;inset:-14px;border-radius:50%;
+    border:1px dashed rgba(255,225,160,.28);
+  }
+  h1{margin:4px 0 0;font-size:clamp(25px,8vw,33px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+  h1 em{
+    font-style:normal;
+    background:linear-gradient(100deg,#fff2c9,var(--moon2) 42%,var(--violet));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{margin:0;font-size:12.5px;color:var(--dim);line-height:1.55}
+  .sub b{color:#cfd8ff;font-weight:700}
+
+  /* 트랙 목록 */
+  .section-label{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--dim);padding:0 4px;text-transform:uppercase}
+  .section-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+
+  .tracks{display:flex;flex-direction:column;gap:10px}
+  .track{
+    display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    padding:13px 14px;border-radius:var(--r);cursor:pointer;
+    background:linear-gradient(180deg,rgba(24,34,60,.86),rgba(16,23,42,.9));
+    border:1px solid var(--line);color:var(--txt);
+    font-family:inherit;
+    transition:transform .14s ease, border-color .2s, box-shadow .2s, background .2s;
+  }
+  .track:active{transform:scale(.988)}
+  .track .no{
+    flex:0 0 auto;width:38px;height:38px;border-radius:12px;
+    display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--moon);
+    background:rgba(255,214,140,.10);border:1px solid rgba(255,214,140,.26);
+  }
+  .track .meta{flex:1;min-width:0}
+  .track .name{font-size:15px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track .desc{font-size:11.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .track .play{
+    flex:0 0 auto;width:40px;height:40px;border-radius:50%;
+    display:grid;place-items:center;font-size:14px;color:#1a1204;
+    background:linear-gradient(160deg,#ffe6ab,#ffc85e);
+    box-shadow:0 6px 16px rgba(255,200,94,.22);
+  }
+  .track.on{
+    border-color:rgba(255,214,140,.62);
+    background:linear-gradient(180deg,rgba(58,46,26,.85),rgba(28,26,44,.92));
+    box-shadow:0 12px 34px rgba(255,190,90,.18), inset 0 0 0 1px rgba(255,225,160,.2);
+  }
+  .track.on .play{background:linear-gradient(160deg,#fff8e6,#ffd977)}
+  .track .eq{display:none;gap:2px;align-items:flex-end;height:14px}
+  .track.on.playing .eq{display:inline-flex}
+  .track.on.playing .eq ~ .ico{display:none}
+  .track .eq i{width:2.5px;background:var(--moon);border-radius:2px;animation:eq .9s ease-in-out infinite}
+  .track .eq i:nth-child(2){animation-delay:.15s}
+  .track .eq i:nth-child(3){animation-delay:.3s}
+  @keyframes eq{0%,100%{height:4px}50%{height:13px}}
+
+  /* 시 카드 */
+  .poems{display:flex;flex-direction:column;gap:12px}
+  .poem{
+    position:relative;padding:18px 18px 20px;border-radius:var(--r);
+    background:linear-gradient(180deg,rgba(16,24,45,.82),rgba(11,16,32,.9));
+    border:1px solid var(--line);
+    transition:border-color .25s, box-shadow .25s, background .25s;
+  }
+  .poem.on{
+    border-color:rgba(255,214,140,.5);
+    box-shadow:0 16px 40px rgba(255,190,90,.14);
+    background:linear-gradient(180deg,rgba(34,32,52,.86),rgba(16,18,36,.93));
+  }
+  .poem .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--moon);
+    background:rgba(255,214,140,.1);border:1px solid rgba(255,214,140,.26);
+    padding:4px 9px;border-radius:999px;
+  }
+  .poem h2{margin:9px 0 2px;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
+  .poem .who{font-size:11.5px;color:var(--dim);margin-bottom:10px}
+  .poem p{
+    margin:0;white-space:pre-line;font-size:14px;line-height:2.02;
+    color:#dbe4ff;font-family:"Nanum Myeongjo","Apple SD Gothic Neo",serif;letter-spacing:.01em;
+  }
+  .poem .listen{
+    margin-top:14px;display:inline-flex;align-items:center;gap:6px;
+    padding:9px 13px;border-radius:12px;cursor:pointer;font-family:inherit;
+    font-size:12.5px;font-weight:700;color:#1a1204;
+    background:linear-gradient(160deg,#ffe6ab,#ffc85e);border:0;
+  }
+  .poem .listen:active{transform:scale(.98)}
+
+  /* 하단 플레이어 */
+  .playerbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(8,12,24,.62),rgba(5,8,18,.97) 58%);
+    backdrop-filter:blur(14px);
+    border-top:1px solid rgba(150,180,255,.14);
+  }
+  .playerbar .inner{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:7px}
+  .now{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);padding:0 2px;min-height:16px}
+  .now .dot{width:6px;height:6px;border-radius:50%;background:var(--moon2);box-shadow:0 0 10px var(--moon2);flex:0 0 auto}
+  .now b{color:#ffe9bd;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  audio{width:100%;height:40px;display:block;filter:invert(.92) hue-rotate(180deg) saturate(1.1)}
+
+  footer.note{padding:2px 6px 4px;font-size:11.5px;color:#7d89ad;line-height:1.65;text-align:center}
+  footer.note a{color:#a9bbe6;text-decoration:none;border-bottom:1px solid rgba(169,187,230,.35)}
+
+  @media (min-width:600px){
+    .tracks{gap:11px}
+    .track{padding:14px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <a class="home" href="../" aria-label="게임 포털로 돌아가기">🏠 게임 포털로</a>
+    <span class="moonbtn">🌙 OST</span>
+  </div>
+
+  <header class="hero">
+    <div class="moonmark" aria-hidden="true"></div>
+    <h1><em>달빛그대</em> OST</h1>
+    <p class="sub">웹소설 《달빛그대》 엔딩 시 · 작가 <b>파리하늘</b><br>1~3화의 시를 노래로 옮겼습니다</p>
+  </header>
+
+  <div class="section-label">트랙 · 3곡</div>
+
+  <div class="tracks" id="tracks">
+    <button class="track" type="button" data-ep="1">
+      <span class="no">01</span>
+      <span class="meta">
+        <span class="name">해가 지는 자리</span>
+        <span class="desc">1화 엔딩 시 · 2:30</span>
+      </span>
+      <span class="play">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="ico" aria-hidden="true">▶</span>
+      </span>
+    </button>
+
+    <button class="track" type="button" data-ep="2">
+      <span class="no">02</span>
+      <span class="meta">
+        <span class="name">그림자</span>
+        <span class="desc">2화 엔딩 시 · 3:01</span>
+      </span>
+      <span class="play">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="ico" aria-hidden="true">▶</span>
+      </span>
+    </button>
+
+    <button class="track" type="button" data-ep="3">
+      <span class="no">03</span>
+      <span class="meta">
+        <span class="name">달이 뜨는 동안</span>
+        <span class="desc">3화 엔딩 시 · 3:01</span>
+      </span>
+      <span class="play">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="ico" aria-hidden="true">▶</span>
+      </span>
+    </button>
+  </div>
+
+  <div class="section-label">엔딩 시 전문</div>
+
+  <div class="poems" id="poems">
+    <section class="poem" id="poem1" data-ep="1">
+      <span class="badge">1화 · 엔딩 시</span>
+      <h2>해가 지는 자리</h2>
+      <div class="who">《달빛그대》 1화 〈해가 지는 자리〉</div>
+      <p>해가 진다고 빛이 없어지는 건 아니야
+잠깐, 다른 데서 오는 거야
+해는 바다가 아니라 섬 뒤로 지고
+사람들은 다들 바다 쪽만 봤어
+나는 해가 진 자리에서 눈을 떠
+어스름에 밝아진 한 사람을 보았어</p>
+      <button class="listen" type="button" data-ep="1">▶ 이 시의 노래 듣기</button>
+    </section>
+
+    <section class="poem" id="poem2" data-ep="2">
+      <span class="badge">2화 · 엔딩 시</span>
+      <h2>그림자</h2>
+      <div class="who">《달빛그대》 2화 〈낮에는 바다가 너무 밝다〉</div>
+      <p>낮의 바다는 너무 밝아서
+누가 옆에 있는지 몰라
+우리는 하루 종일
+서로의 그림자만 밟고 걸었어
+해가 기울어야 사람이 보여
+그래서 나는 저녁을 기다렸어</p>
+      <button class="listen" type="button" data-ep="2">▶ 이 시의 노래 듣기</button>
+    </section>
+
+    <section class="poem" id="poem3" data-ep="3">
+      <span class="badge">3화 · 엔딩 시</span>
+      <h2>달이 뜨는 동안</h2>
+      <div class="who">《달빛그대》 3화 〈달이 뜨는 동안〉</div>
+      <p>달은 바다에서 뜨지 않아
+내가 서 있는 쪽에서 떠
+그래서 같은 달을 보면서도
+너와 나는 다른 하늘을 봐
+그걸 알게 된 밤
+우리는 처음으로 같은 곳을 봤어</p>
+      <button class="listen" type="button" data-ep="3">▶ 이 시의 노래 듣기</button>
+    </section>
+  </div>
+
+  <footer class="note">
+    웹소설 《달빛그대》는 문피아에서 연재 중입니다 — <a href="https://www.munpia.com/novel/detail/629167" target="_blank" rel="noopener">작품 보러 가기</a><br>
+    음악·노래: 아르미 · 시: 파리하늘
+  </footer>
+</div>
+
+<div class="playerbar">
+  <div class="inner">
+    <div class="now" id="now"><span class="dot" aria-hidden="true"></span><span id="nowText">트랙을 골라 주세요</span></div>
+    <audio id="player" controls preload="metadata" playsinline src="ep1.mp3"></audio>
+  </div>
+</div>
+
+<script>
+(function () {
+  var TRACKS = {
+    1: { file: 'ep1.mp3', title: '해가 지는 자리', label: '1화 엔딩 시 〈해가 지는 자리〉' },
+    2: { file: 'ep2.mp3', title: '그림자', label: '2화 엔딩 시 〈그림자〉' },
+    3: { file: 'ep3.mp3', title: '달이 뜨는 동안', label: '3화 엔딩 시 〈달이 뜨는 동안〉' }
+  };
+  var player = document.getElementById('player');
+  var nowText = document.getElementById('nowText');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.track'));
+  var poems = Array.prototype.slice.call(document.querySelectorAll('.poem'));
+  var current = 0;
+
+  function paint(ep, playing) {
+    rows.forEach(function (r) {
+      var on = String(ep) === r.getAttribute('data-ep');
+      r.classList.toggle('on', on);
+      r.classList.toggle('playing', on && !!playing);
+    });
+    poems.forEach(function (p) {
+      p.classList.toggle('on', String(ep) === p.getAttribute('data-ep'));
+    });
+  }
+
+  function select(ep, autoPlay) {
+    var t = TRACKS[ep];
+    if (!t) return;
+    current = ep;
+    if (player.getAttribute('src') !== t.file) {
+      player.setAttribute('src', t.file);
+      player.load();
+    }
+    nowText.textContent = t.label;
+    paint(ep, autoPlay);
+    if (autoPlay) {
+      var p = player.play();
+      if (p && p.catch) p.catch(function () { /* 자동재생이 막히면 사용자가 재생 버튼을 누르면 됩니다 */ });
+    }
+    try {
+      var u = new URL(location.href);
+      if (u.searchParams.get('ep') !== String(ep)) {
+        u.searchParams.set('ep', String(ep));
+        history.replaceState(null, '', u.pathname + '?ep=' + ep + u.hash);
+      }
+    } catch (e) {}
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () {
+      var ep = parseInt(r.getAttribute('data-ep'), 10);
+      if (ep === current && !player.paused) { player.pause(); return; }
+      if (ep === current && player.paused && player.currentTime > 0) { player.play(); return; }
+      select(ep, true);
+    });
+  });
+
+  poems.forEach(function (p) {
+    var b = p.querySelector('.listen');
+    if (b) b.addEventListener('click', function () { select(parseInt(b.getAttribute('data-ep'), 10), true); });
+  });
+
+  player.addEventListener('play', function () { paint(current, true); });
+  player.addEventListener('pause', function () { paint(current, false); });
+  player.addEventListener('ended', function () { paint(current, false); });
+
+  /* ?ep=1 · ?ep=2 · ?ep=3 로 들어오면 그 트랙을 선택·강조 */
+  var ep = 0;
+  try {
+    ep = parseInt(new URL(location.href).searchParams.get('ep') || '0', 10);
+  } catch (e) {}
+  if (TRACKS[ep]) {
+    select(ep, true);
+    var poem = document.getElementById('poem' + ep);
+    if (poem) {
+      window.setTimeout(function () {
+        try { poem.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { poem.scrollIntoView(); }
+      }, 260);
+    }
+  } else {
+    var saved = 0;
+    try { saved = parseInt(localStorage.getItem('dg_ost_ep') || '0', 10); } catch (e) {}
+    if (TRACKS[saved]) { select(saved, false); }
+    else { paint(1, false); nowText.textContent = '트랙을 골라 주세요'; }
+  }
+
+  /* 다음 곡 자동 이어듣기 */
+  player.addEventListener('ended', function () {
+    var next = current >= 3 ? 1 : current + 1;
+    select(next, true);
+  });
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () {
+      try { localStorage.setItem('dg_ost_ep', r.getAttribute('data-ep')); } catch (e) {}
+    });
+  });
+})();
+</script>
+</body>
+</html>
