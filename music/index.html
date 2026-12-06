@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#070b17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>달빛그대 OST — 해가 지는 자리 · 그림자 · 달이 뜨는 동안</title>
-<meta name="description" content="웹소설 《달빛그대》(파리하늘) 1~3화 엔딩 시로 만든 OST — 해가 지는 자리, 그림자, 달이 뜨는 동안. 엔딩 시 전문과 함께 듣는 달빛·밤바다 플레이어.">
+<title>달빛그대 OST — 해가 지는 자리 · 그림자 · 달이 뜨는 동안 (풀 가사)</title>
+<meta name="description" content="웹소설 《달빛그대》(파리하늘) 1~3화 OST — 해가 지는 자리, 그림자, 달이 뜨는 동안. 1절·후렴·2절·브릿지 풀 가사와 엔딩 시 전문을 함께 보며 듣는 달빛 플레이어.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -131,8 +131,8 @@
   .track .eq i:nth-child(3){animation-delay:.3s}
   @keyframes eq{0%,100%{height:4px}50%{height:13px}}
 
-  /* 시 카드 */
-  .poems{display:flex;flex-direction:column;gap:12px}
+  /* 가사 카드 */
+  .poems{display:flex;flex-direction:column;gap:14px}
   .poem{
     position:relative;padding:18px 18px 20px;border-radius:var(--r);
     background:linear-gradient(180deg,rgba(16,24,45,.82),rgba(11,16,32,.9));
@@ -150,15 +150,48 @@
     background:rgba(255,214,140,.1);border:1px solid rgba(255,214,140,.26);
     padding:4px 9px;border-radius:999px;
   }
-  .poem h2{margin:9px 0 2px;font-size:16.5px;font-weight:800;letter-spacing:-.01em}
-  .poem .who{font-size:11.5px;color:var(--dim);margin-bottom:10px}
-  .poem p{
-    margin:0;white-space:pre-line;font-size:14px;line-height:2.02;
-    color:#dbe4ff;font-family:"Nanum Myeongjo","Apple SD Gothic Neo",serif;letter-spacing:.01em;
+  .poem h2{margin:9px 0 2px;font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .poem .who{font-size:11.5px;color:var(--dim);margin-bottom:12px;line-height:1.6}
+
+  /* 가사 절 구분 */
+  .lyrics{display:flex;flex-direction:column;gap:13px}
+  .sec{position:relative}
+  .sec .tag{
+    display:inline-block;margin-bottom:5px;
+    font-size:10.5px;font-weight:800;letter-spacing:.1em;
+    color:#c9b489;background:rgba(255,225,170,.07);
+    border:1px solid rgba(255,225,170,.18);
+    padding:2px 8px;border-radius:999px;
   }
+  .sec.chorus .tag{color:#1a1204;background:linear-gradient(160deg,#ffe6ab,#ffc85e);border-color:transparent}
+  .sec p{
+    margin:0;white-space:pre-line;
+    font-size:14.5px;line-height:1.95;letter-spacing:.01em;
+    color:#dbe4ff;
+    font-family:"Nanum Myeongjo","Apple SD Gothic Neo",serif;
+  }
+  .sec.chorus p{color:#fff1cf;font-weight:600}
+
+  /* 엔딩 시 원문 */
+  .ending{
+    margin-top:16px;padding:14px 14px 15px;border-radius:14px;
+    background:linear-gradient(180deg,rgba(255,214,140,.06),rgba(255,214,140,.02));
+    border:1px solid rgba(255,214,140,.2);
+  }
+  .ending .elabel{
+    display:flex;align-items:center;gap:6px;
+    font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--moon);
+    margin-bottom:8px;
+  }
+  .ending p{
+    margin:0;white-space:pre-line;
+    font-size:14px;line-height:2.02;color:#efe3c8;
+    font-family:"Nanum Myeongjo","Apple SD Gothic Neo",serif;letter-spacing:.01em;
+  }
+
   .poem .listen{
-    margin-top:14px;display:inline-flex;align-items:center;gap:6px;
-    padding:9px 13px;border-radius:12px;cursor:pointer;font-family:inherit;
+    margin-top:15px;display:inline-flex;align-items:center;gap:6px;
+    padding:10px 14px;border-radius:12px;cursor:pointer;font-family:inherit;
     font-size:12.5px;font-weight:700;color:#1a1204;
     background:linear-gradient(160deg,#ffe6ab,#ffc85e);border:0;
   }
@@ -184,6 +217,7 @@
   @media (min-width:600px){
     .tracks{gap:11px}
     .track{padding:14px 16px}
+    .poem{padding:20px 22px 22px}
   }
 </style>
 </head>
@@ -198,7 +232,7 @@
   <header class="hero">
     <div class="moonmark" aria-hidden="true"></div>
     <h1><em>달빛그대</em> OST</h1>
-    <p class="sub">웹소설 《달빛그대》 엔딩 시 · 작가 <b>파리하늘</b><br>1~3화의 시를 노래로 옮겼습니다</p>
+    <p class="sub">웹소설 《달빛그대》 1~3화 OST · 작가 <b>파리하늘</b><br>회차의 장면을 담은 풀 가사 · 엔딩 시 원문 수록</p>
   </header>
 
   <div class="section-label">트랙 · 3곡</div>
@@ -208,7 +242,7 @@
       <span class="no">01</span>
       <span class="meta">
         <span class="name">해가 지는 자리</span>
-        <span class="desc">1화 엔딩 시 · 2:30</span>
+        <span class="desc">1화 OST · 1절·후렴·2절·브릿지 · 2:40</span>
       </span>
       <span class="play">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -220,7 +254,7 @@
       <span class="no">02</span>
       <span class="meta">
         <span class="name">그림자</span>
-        <span class="desc">2화 엔딩 시 · 3:01</span>
+        <span class="desc">2화 OST · 1절·후렴·2절·브릿지 · 2:57</span>
       </span>
       <span class="play">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -232,7 +266,7 @@
       <span class="no">03</span>
       <span class="meta">
         <span class="name">달이 뜨는 동안</span>
-        <span class="desc">3화 엔딩 시 · 3:01</span>
+        <span class="desc">3화 OST · 1절·후렴·2절·브릿지 · 3:01</span>
       </span>
       <span class="play">
         <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -241,52 +275,204 @@
     </button>
   </div>
 
-  <div class="section-label">엔딩 시 전문</div>
+  <div class="section-label">풀 가사 · 엔딩 시</div>
 
   <div class="poems" id="poems">
+
     <section class="poem" id="poem1" data-ep="1">
-      <span class="badge">1화 · 엔딩 시</span>
+      <span class="badge">1화 · OST</span>
       <h2>해가 지는 자리</h2>
-      <div class="who">《달빛그대》 1화 〈해가 지는 자리〉</div>
-      <p>해가 진다고 빛이 없어지는 건 아니야
+      <div class="who">《달빛그대》 1화 〈해가 지는 자리〉 — 여수 여자만 해넘이, 섬 뒤로 진 해, 달빛 아래 처음 본 옆모습</div>
+
+      <div class="lyrics">
+        <div class="sec">
+          <span class="tag">1절</span>
+          <p>겨울 바다 냄새가 역 안으로 밀려와
+캐리어 바퀴만 대리석을 굴렀지
+간판이 반쯤 지워진 낡은 여관
+라디오 소리 낮게 깔린 골목 끝</p>
+        </div>
+        <div class="sec">
+          <span class="tag">프리코러스</span>
+          <p>해가 섬에 닿을 때 다들 숨을 멈췄어
+붉은 빛이 걷히고 어스름이 내려앉아</p>
+        </div>
+        <div class="sec chorus">
+          <span class="tag">후렴</span>
+          <p>해가 진다고 빛이 없어지는 건 아니야
+잠깐, 다른 데서 오는 거야
+해는 바다가 아니라 섬 뒤로 지고
+나는 그 자리에서 눈을 떠
+어스름에 밝아진 한 사람을 보았어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">2절</span>
+          <p>담요를 끌어안고 앉아 있던 사람
+한 짝뿐인 장갑에 캔커피 두 손
+달이 뜨자 얼굴 반쪽만 밝았는데
+어두운 쪽이 더 많아도 다 알 것 같았어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">브릿지</span>
+          <p>비가 오더니 우산 하나로 기울어
+내 어깨는 젖어도 너를 가리려 했어
+택시 안 세 번째 커브에 닿은 어깨
+아무도 물러나지 않던 그 3초</p>
+        </div>
+        <div class="sec chorus">
+          <span class="tag">후렴</span>
+          <p>해가 진다고 빛이 없어지는 건 아니야
+잠깐, 다른 데서 오는 거야
+해는 바다가 아니라 섬 뒤로 지고
+나는 그 자리에서 눈을 떠
+어스름에 밝아진 한 사람을 보았어</p>
+        </div>
+      </div>
+
+      <div class="ending">
+        <div class="elabel">1화 엔딩 시 원문</div>
+        <p>해가 진다고 빛이 없어지는 건 아니야
 잠깐, 다른 데서 오는 거야
 해는 바다가 아니라 섬 뒤로 지고
 사람들은 다들 바다 쪽만 봤어
 나는 해가 진 자리에서 눈을 떠
 어스름에 밝아진 한 사람을 보았어</p>
-      <button class="listen" type="button" data-ep="1">▶ 이 시의 노래 듣기</button>
+      </div>
+
+      <button class="listen" type="button" data-ep="1">▶ 이 곡 듣기</button>
     </section>
 
     <section class="poem" id="poem2" data-ep="2">
-      <span class="badge">2화 · 엔딩 시</span>
+      <span class="badge">2화 · OST</span>
       <h2>그림자</h2>
-      <div class="who">《달빛그대》 2화 〈낮에는 바다가 너무 밝다〉</div>
-      <p>낮의 바다는 너무 밝아서
+      <div class="who">《달빛그대》 2화 〈낮에는 바다가 너무 밝다〉 — 아침 일곱 시 식탁, 줄자로 잰 여관, 시장 골목, 너무 밝은 낮의 바다</div>
+
+      <div class="lyrics">
+        <div class="sec">
+          <span class="tag">1절</span>
+          <p>일곱 시 식탁엔 김이 오른 뚝배기
+생일 아니라고 하자 할머니가 웃으셨어
+물컵 하나에 손등이 닿았다 떨어져
+줄자 한쪽 끝을 네가 잡아 주었지</p>
+        </div>
+        <div class="sec">
+          <span class="tag">프리코러스</span>
+          <p>여든일곱, 이백사십, 백십이
+숫자를 부르면 네 목소리가 따라와</p>
+        </div>
+        <div class="sec chorus">
+          <span class="tag">후렴</span>
+          <p>낮의 바다는 너무 밝아서
+누가 옆에 있는지 몰라
+우리는 하루 종일 서로의 그림자만 밟고 걸었어
+해가 기울어야 사람이 보여
+그래서 나는 저녁을 기다렸어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">2절</span>
+          <p>시장 골목 귤 한 봉지 반 보 앞에서
+네가 소매를 잡아 끌고 금세 놓았어
+하얀 바다에 눈을 뜰 수가 없어서
+서로의 얼굴은 끝내 못 본 채 걸었어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">브릿지</span>
+          <p>우산 하나가 가운데서 멈춰 서서
+둘 다 젖은 어깨로 웃고 있었지
+"웃으시면 제가 이상해져서요"
+돌산대교 불빛이 창에 걸리던 밤</p>
+        </div>
+        <div class="sec chorus">
+          <span class="tag">후렴</span>
+          <p>낮의 바다는 너무 밝아서
+누가 옆에 있는지 몰라
+우리는 하루 종일 서로의 그림자만 밟고 걸었어
+해가 기울어야 사람이 보여
+그래서 나는 저녁을 기다렸어</p>
+        </div>
+      </div>
+
+      <div class="ending">
+        <div class="elabel">2화 엔딩 시 원문</div>
+        <p>낮의 바다는 너무 밝아서
 누가 옆에 있는지 몰라
 우리는 하루 종일
 서로의 그림자만 밟고 걸었어
 해가 기울어야 사람이 보여
 그래서 나는 저녁을 기다렸어</p>
-      <button class="listen" type="button" data-ep="2">▶ 이 시의 노래 듣기</button>
+      </div>
+
+      <button class="listen" type="button" data-ep="2">▶ 이 곡 듣기</button>
     </section>
 
     <section class="poem" id="poem3" data-ep="3">
-      <span class="badge">3화 · 엔딩 시</span>
+      <span class="badge">3화 · OST</span>
       <h2>달이 뜨는 동안</h2>
-      <div class="who">《달빛그대》 3화 〈달이 뜨는 동안〉</div>
-      <p>달은 바다에서 뜨지 않아
+      <div class="who">《달빛그대》 3화 〈달이 뜨는 동안〉 — 비 오지 않는 밤 포차, 돌산대교 부두의 달빛, 옥상 난간의 3초, 새벽 문 아래 사진 한 장</div>
+
+      <div class="lyrics">
+        <div class="sec">
+          <span class="tag">1절</span>
+          <p>비는 오지 않고 우산만 접힌 채
+비닐 천막 아래 숯불이 붉었어
+소주는 반 병이면 된다던 너는
+한 병을 비우고 웃음을 지웠어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">프리코러스</span>
+          <p>십 년 동안 남의 사연만 골라 놓고
+정작 내 얘기는 한 줄도 못 썼다고</p>
+        </div>
+        <div class="sec chorus">
+          <span class="tag">후렴</span>
+          <p>달은 바다에서 뜨지 않아
+내가 서 있는 쪽에서 떠
+그래서 같은 달을 보면서도 너와 나는 다른 하늘을 봐
+그걸 알게 된 밤
+우리는 처음으로 같은 곳을 봤어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">2절</span>
+          <p>사연은 스무 통 중에 세 통만 나가고
+나머지를 버리는 게 제일 힘들다고
+말이 되는 쪽으로 살라고 내가 말했지
+너는 "반칙인데요" 하며 웃었어</p>
+        </div>
+        <div class="sec">
+          <span class="tag">브릿지</span>
+          <p>옥상 난간, 비어 있는 한 칸
+잡힌 손목 위로 3초가 흘렀어
+"손은 안 잡을게요. 소매만 잡을게요."
+새벽 문 아래로 밀려든 사진 한 장</p>
+        </div>
+        <div class="sec chorus">
+          <span class="tag">후렴</span>
+          <p>달은 바다에서 뜨지 않아
+내가 서 있는 쪽에서 떠
+그래서 같은 달을 보면서도 너와 나는 다른 하늘을 봐
+그걸 알게 된 밤
+우리는 처음으로 같은 곳을 봤어</p>
+        </div>
+      </div>
+
+      <div class="ending">
+        <div class="elabel">3화 엔딩 시 원문</div>
+        <p>달은 바다에서 뜨지 않아
 내가 서 있는 쪽에서 떠
 그래서 같은 달을 보면서도
 너와 나는 다른 하늘을 봐
 그걸 알게 된 밤
 우리는 처음으로 같은 곳을 봤어</p>
-      <button class="listen" type="button" data-ep="3">▶ 이 시의 노래 듣기</button>
+      </div>
+
+      <button class="listen" type="button" data-ep="3">▶ 이 곡 듣기</button>
     </section>
+
   </div>
 
   <footer class="note">
     웹소설 《달빛그대》는 문피아에서 연재 중입니다 — <a href="https://www.munpia.com/novel/detail/629167" target="_blank" rel="noopener">작품 보러 가기</a><br>
-    음악·노래: 아르미 · 시: 파리하늘
+    음악·노래: 아르미 · 가사·시: 파리하늘
   </footer>
 </div>
 
@@ -300,9 +486,9 @@
 <script>
 (function () {
   var TRACKS = {
-    1: { file: 'ep1.mp3', title: '해가 지는 자리', label: '1화 엔딩 시 〈해가 지는 자리〉' },
-    2: { file: 'ep2.mp3', title: '그림자', label: '2화 엔딩 시 〈그림자〉' },
-    3: { file: 'ep3.mp3', title: '달이 뜨는 동안', label: '3화 엔딩 시 〈달이 뜨는 동안〉' }
+    1: { file: 'ep1.mp3', title: '해가 지는 자리', label: '1화 OST 〈해가 지는 자리〉 풀 가사' },
+    2: { file: 'ep2.mp3', title: '그림자', label: '2화 OST 〈그림자〉 풀 가사' },
+    3: { file: 'ep3.mp3', title: '달이 뜨는 동안', label: '3화 OST 〈달이 뜨는 동안〉 풀 가사' }
   };
   var player = document.getElementById('player');
   var nowText = document.getElementById('nowText');
@@ -372,7 +558,7 @@
     var poem = document.getElementById('poem' + ep);
     if (poem) {
       window.setTimeout(function () {
-        try { poem.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { poem.scrollIntoView(); }
+        try { poem.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { poem.scrollIntoView(); }
       }, 260);
     }
   } else {
