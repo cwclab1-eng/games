@@ -260,42 +260,106 @@
     return v;
   }
 
-  function candidates(st) {
-    var out = [], seen = {}, any = false;
-    for (var i = 0; i < st.board.length; i++) if (st.board[i] !== EMPTY) { any = true; break; }
-    if (!any) return [idx(10, 10)];
-    for (var j = 0; j < st.board.length; j++) {
-      if (st.board[j] !== EMPTY) continue;
-      var r = rowOf(j), c = colOf(j), near = false;
-      for (var dr = -2; dr <= 2 && !near; dr++) {
-        for (var dc = -2; dc <= 2; dc++) {
-          var rr = r + dr, cc = c + dc;
-          if (!inb(rr, cc)) continue;
-          if (st.board[idx(rr, cc)] !== EMPTY) { near = true; break; }
+  /* 후보 칸 ── 돌 주변 2칸 이내 빈 칸만 모은다.
+     484칸 × 5×5 를 매번 도는 대신, 돌마다 5×5 만 찍어 표시 배열(Uint8Array)에
+     체크하고 한 번만 훑는다. 수가 많아져도 비용이 칸 수에 거의 비례하게 유지된다. */
+  var NEI = new Uint8Array(N * N);
+  function candidates(st, out) {
+    var b = st.board, list = out || [], any = false, i, r, c, dr, dc, rr, cc, j;
+    NEI.fill(0);
+    for (i = 0; i < b.length; i++) {
+      if (b[i] === EMPTY) continue;
+      any = true;
+      r = rowOf(i); c = colOf(i);
+      var r0 = r - 2 < 0 ? 0 : r - 2, r1 = r + 2 > N - 1 ? N - 1 : r + 2;
+      var c0 = c - 2 < 0 ? 0 : c - 2, c1 = c + 2 > N - 1 ? N - 1 : c + 2;
+      for (rr = r0; rr <= r1; rr++) {
+        var base = rr * N;
+        for (cc = c0; cc <= c1; cc++) {
+          j = base + cc;
+          if (b[j] === EMPTY) NEI[j] = 1;
         }
       }
-      if (near && !seen[j]) { seen[j] = 1; out.push(j); }
     }
-    return out;
+    list.length = 0;
+    if (!any) { list.push(idx(10, 10)); return list; }
+    for (j = 0; j < NEI.length; j++) if (NEI[j]) list.push(j);
+    return list;
   }
 
-  function aiMove(st) {
+  function nowMs() {
+    return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  }
+
+  /* 한 수 평가 — 시간 예산을 넘기면 즉시 멈추고 지금까지의 최선수를 돌려준다.
+     opts.budget (ms, 기본 200) · opts.depth (기본 2: 상위 후보만 한 수 더 본다) */
+  var TOP_N = 14;          /* 깊이 탐색에 올릴 후보 수 */
+
+  function aiMove(st, opts) {
     if (st.over) return null;
-    var me = st.turn, must = st.pend[me], list;
-    if (must.length) list = must.slice();
-    else list = candidates(st);
-    if (!list.length) return null;
-    /* 합법 칸만 (안전장치) */
-    list = list.filter(function (i) { return st.board[i] === EMPTY; });
-    if (!list.length) return null;
-    var best = list[0], bestV = -Infinity, bestTie = Infinity;
-    for (var k = 0; k < list.length; k++) {
-      var v = evalCell(st, list[k], me);
-      if (v > bestV + 0.0001 || (Math.abs(v - bestV) < 0.0001 && list[k] < bestTie)) {
-        bestV = v; best = list[k]; bestTie = list[k];
+    opts = opts || {};
+    var budget = opts.budget > 0 ? opts.budget : 200;
+    var depth = opts.depth == null ? 2 : opts.depth;
+    var t0 = nowMs();
+    var me = st.turn, opp = other(me), list, i, k, v;
+
+    /* ① 강제 방어 — 막을 칸이 1~2개뿐이므로 그 안에서만 고른다(즉시) */
+    var must = st.pend[me];
+    if (must.length) {
+      list = [];
+      for (k = 0; k < must.length; k++) if (st.board[must[k]] === EMPTY) list.push(must[k]);
+      if (!list.length) return null;
+      var bmc = list[0], bmv = -Infinity, bt = Infinity;
+      for (k = 0; k < list.length; k++) {
+        v = evalCell(st, list[k], me);
+        if (v > bmv + 0.0001 || (Math.abs(v - bmv) < 0.0001 && list[k] < bt)) { bmv = v; bmc = list[k]; bt = list[k]; }
       }
+      return { r: rowOf(bmc), c: colOf(bmc), i: bmc, value: bmv, ms: nowMs() - t0 };
     }
-    return { r: rowOf(best), c: colOf(best), i: best, value: bestV };
+
+    list = candidates(st);
+    if (!list.length) return null;
+
+    /* ② 1수 휴리스틱 점수로 후보를 줄 세운다 (시간 예산 안에서) */
+    var scored = new Array(list.length);
+    var best = list[0], bestV = -Infinity, bestTie = Infinity, cut = false;
+    for (k = 0; k < list.length; k++) {
+      i = list[k];
+      if (st.board[i] !== EMPTY) { scored[k] = { i: i, v: -Infinity }; continue; }
+      v = evalCell(st, i, me);
+      scored[k] = { i: i, v: v };
+      if (v > bestV + 0.0001 || (Math.abs(v - bestV) < 0.0001 && i < bestTie)) { bestV = v; best = i; bestTie = i; }
+      if ((k & 31) === 31 && nowMs() - t0 > budget) { cut = true; break; }
+    }
+    if (cut || depth < 2 || scored.length < 2) {
+      return { r: rowOf(best), c: colOf(best), i: best, value: bestV, ms: nowMs() - t0, cut: !!cut };
+    }
+
+    /* ③ 상위 14개만 한 수 더 본다 — 내가 둔 뒤 상대 최선 응수를 빼서 고른다 */
+    scored.sort(function (x, y) { return (y.v - x.v) || (x.i - y.i); });
+    var top = scored.length > TOP_N ? scored.slice(0, TOP_N) : scored;
+    var deepBest = top[0].i, deepV = -Infinity, child, oppList, oppBest, j, n;
+    for (n = 0; n < top.length; n++) {
+      if (nowMs() - t0 > budget) break;
+      child = clone(st);
+      if (!play(child, top[n].i / N | 0, top[n].i % N).ok) continue;
+      if (child.over) {                       /* 내가 그 수로 이긴다 */
+        deepV = Infinity; deepBest = top[n].i; break;
+      }
+      oppList = child.pend[child.turn].length ? child.pend[child.turn] : candidates(child);
+      oppBest = -Infinity;
+      for (j = 0; j < oppList.length; j++) {
+        if (child.board[oppList[j]] !== EMPTY) continue;
+        v = evalCell(child, oppList[j], child.turn);
+        if (v > oppBest) oppBest = v;
+        if ((j & 31) === 31 && nowMs() - t0 > budget) break;
+      }
+      if (oppBest === -Infinity) oppBest = 0;
+      v = top[n].v - oppBest * 0.9;
+      if (v > deepV + 0.0001 || (Math.abs(v - deepV) < 0.0001 && top[n].i < deepBest)) { deepV = v; deepBest = top[n].i; }
+    }
+    var pick = (deepV === -Infinity) ? best : deepBest;
+    return { r: rowOf(pick), c: colOf(pick), i: pick, value: (deepV === -Infinity ? bestV : deepV), ms: nowMs() - t0 };
   }
 
   /* ── 전송용 직렬화 ─────────────────────────────────────── */
@@ -353,7 +417,7 @@
     create: create, clone: clone,
     play: play, legalCells: legalCells, mustDefend: mustDefend,
     runsOf: runsOf, endsOf: endsOf, scoreOf: scoreOf, cellInfo: cellInfo, isOver: isOver,
-    aiMove: aiMove, evalCell: evalCell,
+    aiMove: aiMove, evalCell: evalCell, candidates: candidates,
     encodeBoard: encodeBoard, decodeBoard: decodeBoard, pack: pack, unpack: unpack
   };
 });

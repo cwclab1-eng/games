@@ -1817,7 +1817,9 @@ body.focusing .bottb{visibility:hidden}
     aiTimer: 0, autoAt: 0, lastEv: 0, lastEvAt: 0, log: [], lastQ: null, bseq: 0,
     lastBannerText: '', undoReq: false, undoMine: '', rsOpen: false,
     rematchWait: false, peerAsk: false, cfTimer: 0,
-    sentMoveAt: 0
+    sentMoveAt: 0,
+    /* 그리기 캐시 — 수가 쌓여도 매 프레임 전체를 다시 그리지 않게 */
+    dirty: true, paintVer: 0, drawMs: 0, hudMs: 0, aiMs: 0, paintMs: 0, animAt: 0
   };
 
   var VIEW = { s: 1, x: 0, y: 0 };
@@ -1894,7 +1896,7 @@ body.focusing .bottb{visibility:hidden}
     if (id !== 'scr-game') { root.document.body.classList.remove('in-game'); A.focus = false; A.preview = -1; }
     syncFocusUI();
     if (id !== 'scr-game') root.document.body.classList.remove('focusing');
-    if (id === 'scr-game') { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); }
+    if (id === 'scr-game') { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); requestDraw(); }
     requestAnimationFrame(function () { layout(true); });
   }
   function openModal(id) { $(id).classList.remove('hidden'); }
@@ -1945,6 +1947,7 @@ body.focusing .bottb{visibility:hidden}
       GEO.cell = (size - GEO.m * 2) / (E.N - 1);
       WOOD = null;
     }
+    requestDraw();
     if (A.preview >= 0) placeFloat();
   }
 
@@ -2008,50 +2011,195 @@ body.focusing .bottb{visibility:hidden}
     WOOD = c;
   }
 
-  function stoneAt(x, y, color, rad, alpha) {
+  function stoneAt(x2, x, y, color, rad, alpha) {
     var g;
-    CX.save();
-    if (alpha != null) CX.globalAlpha = alpha;
-    CX.shadowColor = 'rgba(0,0,0,.42)';
-    CX.shadowBlur = rad * 0.75;
-    CX.shadowOffsetY = rad * 0.2;
-    CX.beginPath(); CX.arc(x, y, rad, 0, 6.283);
+    x2.save();
+    if (alpha != null) x2.globalAlpha = alpha;
+    x2.shadowColor = 'rgba(0,0,0,.42)';
+    x2.shadowBlur = rad * 0.75;
+    x2.shadowOffsetY = rad * 0.2;
+    x2.beginPath(); x2.arc(x, y, rad, 0, 6.283);
     if (color === B) {
-      g = CX.createRadialGradient(x - rad * 0.34, y - rad * 0.38, rad * 0.08, x, y, rad * 1.06);
+      g = x2.createRadialGradient(x - rad * 0.34, y - rad * 0.38, rad * 0.08, x, y, rad * 1.06);
       g.addColorStop(0, '#787c88'); g.addColorStop(.24, '#33363f'); g.addColorStop(.62, '#111318'); g.addColorStop(1, '#040507');
     } else {
-      g = CX.createRadialGradient(x - rad * 0.34, y - rad * 0.4, rad * 0.1, x, y, rad * 1.08);
+      g = x2.createRadialGradient(x - rad * 0.34, y - rad * 0.4, rad * 0.1, x, y, rad * 1.08);
       g.addColorStop(0, '#ffffff'); g.addColorStop(.46, '#f7f3e7'); g.addColorStop(.84, '#d8d0bd'); g.addColorStop(1, '#b6ac95');
     }
-    CX.fillStyle = g; CX.fill();
-    CX.shadowColor = 'transparent'; CX.shadowBlur = 0; CX.shadowOffsetY = 0;
-    CX.beginPath(); CX.arc(x, y, rad, 0, 6.283);
-    CX.strokeStyle = color === B ? 'rgba(255,255,255,.10)' : 'rgba(96,84,62,.38)';
-    CX.lineWidth = Math.max(0.5, rad * 0.07); CX.stroke();
-    CX.beginPath(); CX.arc(x - rad * 0.3, y - rad * 0.34, rad * 0.24, 0, 6.283);
-    CX.fillStyle = color === B ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.8)';
-    CX.fill();
+    x2.fillStyle = g; x2.fill();
+    x2.shadowColor = 'transparent'; x2.shadowBlur = 0; x2.shadowOffsetY = 0;
+    x2.beginPath(); x2.arc(x, y, rad, 0, 6.283);
+    x2.strokeStyle = color === B ? 'rgba(255,255,255,.10)' : 'rgba(96,84,62,.38)';
+    x2.lineWidth = Math.max(0.5, rad * 0.07); x2.stroke();
+    x2.beginPath(); x2.arc(x - rad * 0.3, y - rad * 0.34, rad * 0.24, 0, 6.283);
+    x2.fillStyle = color === B ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.8)';
+    x2.fill();
+    x2.restore();
+  }
+
+  /* ── 판 캐시 ─────────────────────────────────────────────
+     나무·돌·잠근 줄·마지막 수는 '판이 바뀌거나 확대/이동/크기가 바뀔 때'만
+     오프스크린 캔버스에 한 번 그리고, 매 프레임은 그 그림을 복사만 한다.
+     → 돌이 100개를 넘어도 프레임 비용이 늘지 않는다. (예전에는 매 프레임
+       돌마다 그라디언트·그림자를 새로 그려 느린 폰에서 화면·타이머가 멈췄다) */
+  var BC = { cv: null, cx: null, ver: -1, size: 0, dpr: 0 };
+
+  function paintBoard() {
+    var size = GEO.size;
+    if (!size) return;
+    var dpr = GEO.dpr, m = GEO.m, cell = GEO.cell;
+    var w = Math.round(size * dpr);
+    if (!BC.cv) { BC.cv = document.createElement('canvas'); BC.cx = BC.cv.getContext('2d'); }
+    if (BC.cv.width !== w || BC.cv.height !== w) { BC.cv.width = w; BC.cv.height = w; }
+    var x = BC.cx;
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, w, w);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!WOOD) buildWood();
+    if (WOOD) { try { x.drawImage(WOOD, 0, 0, size, size); } catch (e) { } }
+
+    var st = A.st;
+    var rad = cell * 0.46;
+    if (st) {
+      /* 돌 */
+      var b = st.board;
+      for (var i = 0; i < b.length; i++) {
+        if (!b[i]) continue;
+        stoneAt(x, m + E.colOf(i) * cell, m + E.rowOf(i) * cell, b[i], rad);
+      }
+      /* 완성된 오목 줄 — 금색 잠금 표시 */
+      for (var li = 0; li < st.lines.length; li++) {
+        var L = st.lines[li];
+        var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
+        var r0 = E.rowOf(L.s), c0 = E.colOf(L.s);
+        var r1 = r0 + dr * (L.n - 1), c1 = c0 + dc * (L.n - 1);
+        var x1 = m + c0 * cell, y1 = m + r0 * cell, x2 = m + c1 * cell, y2 = m + r1 * cell;
+        var pad = rad * 1.22;
+        var bx = Math.min(x1, x2) - pad, by = Math.min(y1, y2) - pad;
+        var bw = Math.abs(x2 - x1) + pad * 2, bh = Math.abs(y2 - y1) + pad * 2;
+        x.save();
+        x.strokeStyle = 'rgba(255,213,116,.95)';
+        x.lineWidth = Math.max(1.5, cell * 0.13);
+        x.shadowColor = 'rgba(255,190,60,.9)'; x.shadowBlur = cell * 0.7;
+        roundRect(x, bx, by, bw, bh, Math.min(bw, bh) * 0.42);
+        x.stroke();
+        x.restore();
+      }
+      /* 마지막 착수 */
+      if (st.last >= 0 && b[st.last]) {
+        var lx = m + E.colOf(st.last) * cell, ly = m + E.rowOf(st.last) * cell;
+        x.beginPath(); x.arc(lx, ly, rad * 0.32, 0, 6.283);
+        x.strokeStyle = 'rgba(255,215,120,.95)'; x.lineWidth = Math.max(1, rad * 0.2); x.stroke();
+      }
+    }
+    BC.ver = A.paintVer; BC.size = size; BC.dpr = dpr;
+  }
+
+  /* 판을 다시 그려야 하는가 — 숫자 비교만 해서 매 프레임 비용이 없다.
+     캐시는 판 좌표로 그려 두고 화면 변환은 복사할 때 건다(확대·이동은 캐시에 영향 없음) */
+  function boardStale() {
+    return !BC.cv || BC.ver !== A.paintVer || BC.size !== GEO.size || BC.dpr !== GEO.dpr;
+  }
+  /* 지금 움직이는 것(맥동하는 강제 방어 고리·미리보기)이 있는가 */
+  function boardAnim() {
+    var st = A.st;
+    if (A.preview >= 0) return true;
+    return !!(st && st.pend[st.turn] && st.pend[st.turn].length);
+  }
+  function requestDraw() { A.dirty = true; }
+
+  /* 매 프레임 바뀌는 표시만 다시 그린다 — 판 전체를 복사하지 않고,
+     표시가 있는 좁은 구역만 캐시에서 되돌린 뒤 새로 그린다. (느린 폰에서도 부드럽게) */
+  function drawLiveRegion() {
+    var st = A.st;
+    if (!st) return;
+    var size = GEO.size, m = GEO.m, cell = GEO.cell, dpr = GEO.dpr, rad = cell * 0.46;
+    var rects = [], k;
+    var forced = st.pend[st.turn] || [];
+    var boxes = [];
+    for (k = 0; k < forced.length; k++) boxes.push({ i: forced[k], r: rad * 1.6 });
+    var pv = (A.preview >= 0 && !st.board[A.preview]) ? A.preview : -1;
+    if (pv >= 0) boxes.push({ i: pv, r: rad * 1.8 });
+    if (!boxes.length) return;
+    CX.setTransform(1, 0, 0, 1, 0, 0);
+    var s = VIEW.s, vx = VIEW.x, vy = VIEW.y;
+    function pushRect(x0, y0, x1, y1) {
+      var X0 = Math.max(0, Math.floor((x0 * s + vx) * dpr)), Y0 = Math.max(0, Math.floor((y0 * s + vy) * dpr));
+      var X1 = Math.min(CV.width, Math.ceil((x1 * s + vx) * dpr)), Y1 = Math.min(CV.height, Math.ceil((y1 * s + vy) * dpr));
+      if (X1 > X0 && Y1 > Y0) rects.push([X0, Y0, X1 - X0, Y1 - Y0]);
+    }
+    for (k = 0; k < boxes.length; k++) {
+      var bx = m + E.colOf(boxes[k].i) * cell, by = m + E.rowOf(boxes[k].i) * cell, br = boxes[k].r;
+      pushRect(bx - br, by - br, bx + br, by + br);
+    }
+    if (pv >= 0) {                       /* 미리보기 십자선이 판을 가로지르므로 띠 모양으로 되돌린다 */
+      var px = m + E.colOf(pv) * cell, py = m + E.rowOf(pv) * cell;
+      pushRect(m - 2, py - rad * 1.6, m + (E.N - 1) * cell + 2, py + rad * 1.6);
+      pushRect(px - rad * 1.6, m - 2, px + rad * 1.6, m + (E.N - 1) * cell + 2);
+    }
+    for (k = 0; k < rects.length; k++) {
+      var R = rects[k];
+      CX.save();
+      CX.beginPath(); CX.rect(R[0], R[1], R[2], R[3]); CX.clip();
+      try { CX.drawImage(BC.cv, R[0], R[1], R[2], R[3], R[0], R[1], R[2], R[3]); } catch (e) { }
+      CX.restore();
+    }
+    CX.setTransform(dpr, 0, 0, dpr, 0, 0);
+    CX.save();
+    CX.translate(vx, vy); CX.scale(s, s);
+    drawLive(st, m, cell, rad);
     CX.restore();
   }
 
-  function draw() {
-    if (!CX) return;
-    layout(false);
-    var size = GEO.size, m = GEO.m, cell = GEO.cell, dpr = GEO.dpr;
-    if (!size) return;
-    CX.setTransform(dpr, 0, 0, dpr, 0, 0);
-    CX.clearRect(0, 0, size, size);
+  /* 확대(2.3배 등) 중에는 캐시를 늘리면 흐려지므로, 화면에 보이는 칸만 골라 또렷하게 직접 그린다 */
+  function drawZoomed(size, m, cell) {
     if (!WOOD) buildWood();
     CX.save();
     CX.translate(VIEW.x, VIEW.y);
     CX.scale(VIEW.s, VIEW.s);
     if (WOOD) { try { CX.drawImage(WOOD, 0, 0, size, size); } catch (e) { } }
-
     var st = A.st;
     var rad = cell * 0.46;
-    if (!st) { CX.restore(); return; }
+    if (st) {
+      var vx0 = -VIEW.x / VIEW.s, vy0 = -VIEW.y / VIEW.s;
+      var c0 = Math.max(0, Math.floor((vx0 - m) / cell) - 1), c1 = Math.min(E.N - 1, Math.ceil((vx0 + size / VIEW.s - m) / cell) + 1);
+      var r0 = Math.max(0, Math.floor((vy0 - m) / cell) - 1), r1 = Math.min(E.N - 1, Math.ceil((vy0 + size / VIEW.s - m) / cell) + 1);
+      var b = st.board, i, r, c;
+      for (r = r0; r <= r1; r++) {
+        for (c = c0; c <= c1; c++) {
+          i = r * E.N + c;
+          if (b[i]) stoneAt(CX, m + c * cell, m + r * cell, b[i], rad);
+        }
+      }
+      for (var li = 0; li < st.lines.length; li++) {
+        var L = st.lines[li];
+        var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
+        var rr0 = E.rowOf(L.s), cc0 = E.colOf(L.s);
+        var rr1 = rr0 + dr * (L.n - 1), cc1 = cc0 + dc * (L.n - 1);
+        var x1 = m + cc0 * cell, y1 = m + rr0 * cell, x2 = m + cc1 * cell, y2 = m + rr1 * cell;
+        var pad = rad * 1.22;
+        var bx = Math.min(x1, x2) - pad, by = Math.min(y1, y2) - pad;
+        var bw = Math.abs(x2 - x1) + pad * 2, bh = Math.abs(y2 - y1) + pad * 2;
+        CX.save();
+        CX.strokeStyle = 'rgba(255,213,116,.95)';
+        CX.lineWidth = Math.max(1.5, cell * 0.13);
+        CX.shadowColor = 'rgba(255,190,60,.9)'; CX.shadowBlur = cell * 0.7;
+        roundRect(CX, bx, by, bw, bh, Math.min(bw, bh) * 0.42);
+        CX.stroke(); CX.restore();
+      }
+      if (st.last >= 0 && st.board[st.last]) {
+        var lx = m + E.colOf(st.last) * cell, ly = m + E.rowOf(st.last) * cell;
+        CX.beginPath(); CX.arc(lx, ly, rad * 0.32, 0, 6.283);
+        CX.strokeStyle = 'rgba(255,215,120,.95)'; CX.lineWidth = Math.max(1, rad * 0.2); CX.stroke();
+      }
+    }
+    drawLive(st, m, cell, rad);
+    CX.restore();
+  }
 
-    /* 강제 방어 칸 — 빨간 점선 고리(맥동) */
+  /* 매 프레임 바뀌는 것만 — 강제 방어 맥동 고리·미리보기 */
+  function drawLive(st, m, cell, rad) {
+    if (!st) return;
     var pulse = 0.5 + 0.5 * Math.sin(nowMs() / 260);
     var forced = st.pend[st.turn] || [];
     for (var fi = 0; fi < forced.length; fi++) {
@@ -2063,41 +2211,6 @@ body.focusing .bottb{visibility:hidden}
       CX.strokeStyle = 'rgba(255,96,96,.95)'; CX.lineWidth = Math.max(1.1, cell * 0.1);
       CX.setLineDash([cell * 0.28, cell * 0.24]); CX.stroke(); CX.setLineDash([]);
     }
-
-    /* 돌 */
-    for (var i = 0; i < st.board.length; i++) {
-      var v = st.board[i];
-      if (!v) continue;
-      stoneAt(m + E.colOf(i) * cell, m + E.rowOf(i) * cell, v, rad);
-    }
-
-    /* 완성된 오목 줄 — 금색 잠금 표시 */
-    for (var li = 0; li < st.lines.length; li++) {
-      var L = st.lines[li];
-      var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
-      var r0 = E.rowOf(L.s), c0 = E.colOf(L.s);
-      var r1 = r0 + dr * (L.n - 1), c1 = c0 + dc * (L.n - 1);
-      var x1 = m + c0 * cell, y1 = m + r0 * cell, x2 = m + c1 * cell, y2 = m + r1 * cell;
-      var pad = rad * 1.22;
-      var bx = Math.min(x1, x2) - pad, by = Math.min(y1, y2) - pad;
-      var bw = Math.abs(x2 - x1) + pad * 2, bh = Math.abs(y2 - y1) + pad * 2;
-      CX.save();
-      CX.strokeStyle = 'rgba(255,213,116,.95)';
-      CX.lineWidth = Math.max(1.5, cell * 0.13);
-      CX.shadowColor = 'rgba(255,190,60,.9)'; CX.shadowBlur = cell * 0.7;
-      roundRect(CX, bx, by, bw, bh, Math.min(bw, bh) * 0.42);
-      CX.stroke();
-      CX.restore();
-    }
-
-    /* 마지막 착수 */
-    if (st.last >= 0 && st.board[st.last]) {
-      var lx = m + E.colOf(st.last) * cell, ly = m + E.rowOf(st.last) * cell;
-      CX.beginPath(); CX.arc(lx, ly, rad * 0.32, 0, 6.283);
-      CX.strokeStyle = 'rgba(255,215,120,.95)'; CX.lineWidth = Math.max(1, rad * 0.2); CX.stroke();
-    }
-
-    /* 미리보기 */
     if (A.preview >= 0 && !st.board[A.preview]) {
       var px2 = m + E.colOf(A.preview) * cell, py2 = m + E.rowOf(A.preview) * cell;
       CX.save();
@@ -2107,12 +2220,41 @@ body.focusing .bottb{visibility:hidden}
       CX.moveTo(px2, m); CX.lineTo(px2, m + (E.N - 1) * cell);
       CX.stroke();
       CX.restore();
-      stoneAt(px2, py2, st.turn, rad, 0.55);
+      stoneAt(CX, px2, py2, st.turn, rad, 0.55);
       CX.beginPath(); CX.arc(px2, py2, rad * (1.16 + 0.1 * pulse), 0, 6.283);
       CX.strokeStyle = 'rgba(255,214,120,.95)'; CX.lineWidth = Math.max(1.2, cell * 0.1);
       CX.setLineDash([cell * 0.26, cell * 0.2]); CX.stroke(); CX.setLineDash([]);
     }
-    CX.restore();
+  }
+
+  function draw() {
+    if (!CX || !GEO.size) return;
+    var t0 = nowMs();
+    var size = GEO.size, m = GEO.m, cell = GEO.cell, dpr = GEO.dpr;
+    var plain = (VIEW.s === 1 && VIEW.x === 0 && VIEW.y === 0);
+    /* 판은 그대로고 맥동 표시만 움직이는 경우 — 좁은 구역만 되돌려 그린다 */
+    if (plain && !A.dirty && BC.cv && !boardStale()) {
+      drawLiveRegion();
+      A.animAt = t0; A.drawMs = nowMs() - t0;
+      return;
+    }
+    A.animAt = t0;
+    CX.setTransform(1, 0, 0, 1, 0, 0);
+    CX.clearRect(0, 0, CV.width, CV.height);
+    CX.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (VIEW.s > 1.02) {
+      drawZoomed(size, m, cell);            /* 확대 중 — 또렷하게 보이는 칸만 직접 */
+    } else {
+      if (!BC.cv || boardStale()) { paintBoard(); A.paintMs = nowMs() - t0; }
+      CX.save();
+      CX.translate(VIEW.x, VIEW.y);
+      CX.scale(VIEW.s, VIEW.s);
+      if (BC.cv) { try { CX.drawImage(BC.cv, 0, 0, size, size); } catch (e) { } }
+      drawLive(A.st, m, cell, cell * 0.46);
+      CX.restore();
+    }
+    A.dirty = false;
+    A.drawMs = nowMs() - t0;
   }
 
   /* ── 판 위 손가락 ──────────────────────────────────────── */
@@ -2176,6 +2318,7 @@ body.focusing .bottb{visibility:hidden}
       VIEW.x = mx - PTR.startBX * s;
       VIEW.y = my - PTR.startBY * s;
       freePan(); syncZoomBtn();
+      requestDraw();
       return;
     }
     if (PTR.mode === 'tap') {
@@ -2189,6 +2332,7 @@ body.focusing .bottb{visibility:hidden}
     if (PTR.mode === 'pan') {
       VIEW.x += p.x - old.x; VIEW.y += p.y - old.y;
       freePan();
+      requestDraw();
     }
   }
   function onUp(ev) {
@@ -2216,6 +2360,7 @@ body.focusing .bottb{visibility:hidden}
     VIEW.s = s;
     VIEW.x = p.x - bx * s; VIEW.y = p.y - by * s;
     freePan(); syncZoomBtn();
+    requestDraw();
   }
 
   /* ── 차례·합법 여부 ─────────────────────────────────────── */
@@ -2273,6 +2418,7 @@ body.focusing .bottb{visibility:hidden}
     /* ② 확대된 상태에서 누르면 미리보기 돌 */
     if (SET.zoomtap) {
       A.preview = i;
+      requestDraw();
       sfx('tap');
       renderHud();
       return;
@@ -2297,6 +2443,7 @@ body.focusing .bottb{visibility:hidden}
     VIEW.x = clamp(S / 2 - bx * s, -(s - 1) * S, 0);
     VIEW.y = clamp(S / 2 - by * s, -(s - 1) * S, 0);
     syncZoomBtn();
+    requestDraw();
     syncFocusUI();
     renderHud();
     sfx('tap');
@@ -2304,6 +2451,7 @@ body.focusing .bottb{visibility:hidden}
   function resetView() {
     VIEW = { s: 1, x: 0, y: 0 };
     syncZoomBtn();
+    requestDraw();
   }
   function exitFocus(keepView) {
     if (!A.focus) return;
@@ -2311,6 +2459,7 @@ body.focusing .bottb{visibility:hidden}
     A.preview = -1;
     if (!keepView) { VIEW = { s: 1, x: 0, y: 0 }; }
     syncZoomBtn();
+    requestDraw();
     syncFocusUI();
     renderHud();
   }
@@ -2412,6 +2561,7 @@ body.focusing .bottb{visibility:hidden}
     if (A.preview < 0) return;
     var i = A.preview;
     A.preview = -1;
+    requestDraw();
     if (!A.focus) { enterFocus(i); return; }
     syncFocusUI();
     renderHud();
@@ -2448,8 +2598,10 @@ body.focusing .bottb{visibility:hidden}
       return;
     }
     A.hist.push(snap);
-    if (A.hist.length > 500) A.hist.shift();
+    if (A.hist.length > 120) A.hist.shift();
     A.log.push({ p: res.ev.actor, i: res.ev.placed });
+    A.paintVer++;
+    requestDraw();
     if (A.focus) { A.focus = false; A.preview = -1; VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); syncFocusUI(); }
     A.preview = -1;
     A.deadline = nowMs() + A.time * 1000;
@@ -2469,13 +2621,22 @@ body.focusing .bottb{visibility:hidden}
     scheduleAuto();
   }
 
+  var AI_BUDGET = 160;          /* AI 한 수 계산 상한(ms) — 느린 폰에서도 화면·타이머가 멈추지 않게 */
+  function aiThink() {
+    if (!A.st) return null;
+    var t0 = nowMs();
+    var m = E.aiMove(A.st, { budget: AI_BUDGET });
+    A.aiMs = nowMs() - t0;
+    return m;
+  }
+
   function scheduleAuto() {
     clearTimeout(A.aiTimer);
     if (!A.st || A.st.over) return;
     if (A.mode === 'ai' && A.st.turn !== A.stone) {
       A.aiTimer = setTimeout(function () {
         if (!A.st || A.st.over || A.mode !== 'ai' || A.st.turn === A.stone) return;
-        var m = E.aiMove(A.st);
+        var m = aiThink();
         if (m) doMove(m.r, m.c, { ai: 1 });
       }, 430 + Math.random() * 180);
     }
@@ -2493,7 +2654,7 @@ body.focusing .bottb{visibility:hidden}
     if (rem > 0) return;
     if (nowMs() - A.autoAt < 1500) return;
     A.autoAt = nowMs();
-    var m = E.aiMove(A.st);
+    var m = aiThink();
     if (m) {
       toast('시간 초과 — 자동으로 한 수 두었습니다', 2000);
       doMove(m.r, m.c, { auto: 1 });
@@ -2541,6 +2702,7 @@ body.focusing .bottb{visibility:hidden}
   function renderHud() {
     var st = A.st;
     if (!st) return;
+    var h0 = nowMs();
     if (A.focus && !canWrite()) { A.focus = false; A.preview = -1; VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); }
     syncFocusUI();
     if (A.mode === 'online') A.leftColor = A.myColor;
@@ -2567,6 +2729,7 @@ body.focusing .bottb{visibility:hidden}
     renderMovePanel();
     syncStatus();
     syncTimer();
+    A.hudMs = nowMs() - h0;
   }
 
   function renderMovePanel() {
@@ -2652,6 +2815,8 @@ body.focusing .bottb{visibility:hidden}
   /* ── 대국 시작/종료 ────────────────────────────────────── */
   function newState() {
     A.st = E.create({ first: (A.mode === 'local') ? A.stone : B });
+    A.paintVer++;
+    requestDraw();
     A.hist = [];
     A.log = [];
     A.focus = false; A.preview = -1;
@@ -2783,6 +2948,8 @@ body.focusing .bottb{visibility:hidden}
       if (h.st.pend[h.st.turn].length) continue;
       A.st = E.clone(h.st);
       A.hist = A.hist.slice(0, k);
+      A.paintVer++;
+      requestDraw();
       A.log.length = Math.min(A.log.length, h.lg || 0);
       A.over = false;
       A.preview = -1;
@@ -2965,6 +3132,8 @@ body.focusing .bottb{visibility:hidden}
         if (d.q != null && A.lastQ != null && d.q <= A.lastQ && !(A.st && d.st.m === A.st.mv)) return;
         if (d.q != null) A.lastQ = d.q;
         A.st = E.unpack(d.st);
+        A.paintVer++;
+        requestDraw();
         if (d.lg && d.lg.length) A.log = d.lg.slice();
         A.deadline = d.dn - A.offset;
         A.over = !!A.st.over;
@@ -3258,8 +3427,8 @@ body.focusing .bottb{visibility:hidden}
     function sw(id, key) {
       $(id).onclick = function () {
         SET[key] = !SET[key]; saveSet(); applySettingsUI(); sfx('tap');
-        if (key === 'coord') { WOOD = null; }
-        if (key === 'zoom' && !SET.zoom) { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); }
+        if (key === 'coord') { WOOD = null; A.paintVer++; requestDraw(); }
+        if (key === 'zoom' && !SET.zoom) { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); requestDraw(); }
       };
     }
     sw('swSound', 'sound'); sw('swVib', 'vib'); sw('swCoord', 'coord'); sw('swZoomTap', 'zoomtap'); sw('swZoom', 'zoom');
@@ -3346,8 +3515,10 @@ body.focusing .bottb{visibility:hidden}
 
   function loop() {
     if (!$('scr-game').classList.contains('hidden')) {
-      layout(false);
-      draw();
+      /* 판이 바뀌었으면 바로, 맥동 표시만 움직일 때는 초당 12번 정도만 그린다.
+         아무 변화가 없으면 프레임을 아예 건너뛰어 발열·배터리도 아낀다. */
+      if (A.dirty || boardStale()) draw();
+      else if (boardAnim() && nowMs() - (A.animAt || 0) > 80) draw();
     }
     requestAnimationFrame(loop);
   }
@@ -3422,7 +3593,10 @@ body.focusing .bottb{visibility:hidden}
     tap: function (i) { tapCell(i); },
     setTime: function (n) { A.time = n; A.deadline = nowMs() + n * 1000; },
     legal: function () { return A.st ? E.legalCells(A.st) : []; },
-    ai: function () { return A.st ? E.aiMove(A.st) : null; },
+    ai: function () { return A.st ? E.aiMove(A.st, { budget: AI_BUDGET }) : null; },
+    perf: function () { return { draw: Math.round(A.drawMs * 10) / 10, paint: Math.round(A.paintMs * 10) / 10, hud: Math.round(A.hudMs * 10) / 10, ai: Math.round(A.aiMs * 10) / 10, stones: A.st ? A.st.mv : 0 }; },
+    /* 시험용: 판을 밖에서 갈아끼운 뒤 다시 그리게 */
+    repaint: function () { A.paintVer++; requestDraw(); return A.paintVer; },
     cellXY: function (r, c) { return { x: VIEW.x + (GEO.m + c * GEO.cell) * VIEW.s, y: VIEW.y + (GEO.m + r * GEO.cell) * VIEW.s }; },
     geo: function () { return { size: GEO.size, m: GEO.m, cell: GEO.cell, view: VIEW }; },
     forceTurn: function () { return A.st ? A.st.turn : 0; }
