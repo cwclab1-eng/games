@@ -27,6 +27,7 @@
     matgo: { name: '한판 맞고', icon: '🎴', host: true },
     poker7: { name: '한판 7포커', icon: '🃏', host: true },
     jigsaw: { name: '한판 직소', icon: '🧩', host: true },
+    omok: { name: '한판 오오목', icon: '⚫', host: true },
     ladder: { name: '한판 사다리', icon: '🪜', host: true },
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },
@@ -553,6 +554,8 @@
     ladder: function () {
       return visible($('#scr-play'));
     },
+    /* 한판 오오목은 대국 화면에서 body.in-game 을 켠다 */
+    omok: function () { return document.body.classList.contains('in-game'); },
     'block-duel': function () {
       var g = $('#gameScreen');
       return !!g && visible(g) && g.classList.contains('onlineMode');
