@@ -1211,7 +1211,7 @@
   }
 
   /* ── 시작 ───────────────────────────────────────────────── */
-  var BEAT_T = 0, SWEEP_T = 0;
+  var BEAT_T = 0, SWEEP_T = 0, LISTENERS_ON = false;
   /* 하트비트 — 화면이 꺼졌거나 다른 탭을 보고 있으면 보내지 않는다.
      (돌아오면 visibilitychange 에서 즉시 한 번 보내므로 목록에서 잠깐 빠졌다 돌아온다) */
   function beat() { try { if (document.hidden) return; } catch (e) {} sendBeat(); }
@@ -1238,12 +1238,15 @@
       if (changed) paint();
     }, BEAT_MS);
     if (GAME_ID) watchStatus();
-    document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) { sendBeat(); statusCheck(); }
-    });
-    root.addEventListener('pagehide', function () { publish({ t: 'bye', uid: ME.uid }); });
-    root.addEventListener('focus', function () { sendBeat(); });
-    root.addEventListener('online', function () { sendBeat(); });
+    if (!LISTENERS_ON) {                  /* 이름을 바꾸거나 다시 로그인해도 한 번만 건다 */
+      LISTENERS_ON = true;
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { sendBeat(); statusCheck(); }
+      });
+      root.addEventListener('pagehide', function () { if (ME) publish({ t: 'bye', uid: ME.uid }); });
+      root.addEventListener('focus', function () { sendBeat(); });
+      root.addEventListener('online', function () { sendBeat(); });
+    }
   }
   function wirePortal() {
     injectCss();
