@@ -246,12 +246,12 @@ html.pfs-on .gamebar{padding-top:7px}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
 }
 .hud{padding:0 10px;display:flex;flex-direction:column;gap:6px}
-.bslot{min-height:48px;display:flex;align-items:stretch;justify-content:center}
+.bslot{height:58px;min-height:58px;max-height:58px;overflow:hidden;display:flex;align-items:stretch;justify-content:center}
 .bslot .banner{width:100%}
 .bslot .statusline{width:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 6px}
 .statusline{font-size:12.5px;font-weight:800;color:#cfdaef}
 .banner{
-  border-radius:13px;padding:9px 11px;font-size:12px;font-weight:800;line-height:1.35;
+  border-radius:13px;padding:7px 11px;font-size:11.5px;font-weight:800;line-height:1.32;
   display:flex;align-items:center;gap:8px;
 }
 .banner .bi{font-size:16px;line-height:1}
@@ -2342,8 +2342,8 @@ body.focusing .bottb{visibility:hidden}
       if (A.mode === 'online' && !A.connected) status = '연결을 기다리는 중…';
       if (A.focus) {
         status = A.preview >= 0
-          ? '미리보기 가로 ' + (E.colOf(A.preview) + 1) + ' · 세로 ' + (E.rowOf(A.preview) + 1) + ' — [착수 확정]을 누르세요'
-          : '확대했어요 — 둘 자리를 누른 뒤 [착수 확정]을 누르세요';
+          ? '미리보기 ' + (E.colOf(A.preview) + 1) + '·' + (E.rowOf(A.preview) + 1) + ' — [착수 확정]을 누르세요'
+          : '확대했어요 — 둘 자리를 고르세요';
       }
     }
     if (A._status !== status) { A._status = status; $('statusLine').textContent = status; }
