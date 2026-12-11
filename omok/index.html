@@ -50,7 +50,7 @@ input{-webkit-user-select:text;user-select:text}
   display:flex; flex-direction:column; overflow:hidden;
 }
 /* 전체화면 해제(일반 화면)일 때만 위아래로 8px 숨통 */
-html.pfs-off #app{inset:8px 0;height:auto}
+html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px)}
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 /* 모드 선택 화면 — 높이를 % 로 나눠 쓴다.
    위: 상단바(제 높이 고정) / 가운데: 선택 영역(남는 높이 전부를 고르게) / 아래: [시작하기](제 높이 고정)
