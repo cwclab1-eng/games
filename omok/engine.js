@@ -1,18 +1,15 @@
 /* =============================================================================
-   한판 오오목 (五五木) · 엔진  engine.js
+   한판 오목 (五五木) · 엔진  engine.js
    -----------------------------------------------------------------------------
-   규칙 (정석호 님 시안 기준)
+   규칙 (2026-12-12 정석호 님 개편)
    · 보드 22×22 (484칸). 흑·백 모두 쌍삼·금수 제한 없음.
-   · 자신의 '오목'(가로·세로·대각선 5돌 연속)을 먼저 5개 완성하면 최종 승리.
-     - 한 번 센 오목 줄은 잠기고 다시 세지 않는다(중복 카운트 금지).
-     - 한 수로 서로 다른 방향의 오목 두 개가 동시에 완성되면 2개로 센다.
-   · 오목을 완성하면(1~4번째), 상대는 다음 수에 그 오목의 '빈 끝점'(최대 2칸)만
-     둘 수 있다(강제 방어). 끝점이 1칸이면 1칸, 0칸이면 방어 없이 턴이 넘어간다.
-     방어로 놓은 돌이 새 오목을 만들면 그 오목도 상대에게 강제 방어를 건다(연쇄).
-   · 5번째 오목이 완성되는 순간은 방어 없이 즉시 끝난다.
+   · 한 판(국)은 5목(가로·세로·대각선 5돌 이상 연속)을 먼저 완성한 사람이 이긴다 → 1승.
+   · 매치는 3판 2선승제 — 먼저 2승을 올리면 최종 승리.
+   · 선공은 판마다 바뀐다(1국 흑 선공 → 2국 백 선공 → 3국 흑 선공). 선공 색은 화면(app)이 정한다.
+   · 5목이 완성되는 순간 그 판이 끝난다. 예전의 '오목 5개 모으기·강제 방어·잠금 줄'은 쓰지 않는다.
+   · 시간 초과는 그 판 패배, 기권은 매치 기권(즉시 종료) — 판정도 이 파일이 한다.
 
-   이 파일은 화면(DOM)을 전혀 모른다 — 브라우저·시험(Node 없이도 브라우저에서)에서
-   같은 코드를 그대로 돌려 검증한다.
+   이 파일은 화면(DOM)을 전혀 모른다 — 브라우저·시험에서 같은 코드를 그대로 돌려 검증한다.
    ============================================================================= */
 (function (root, factory) {
   'use strict';
@@ -24,7 +21,8 @@
 
   var N = 22;
   var EMPTY = 0, BLACK = 1, WHITE = 2;
-  var NEED = 5;                                 /* 이만큼 오목을 모으면 최종 승리 */
+  var NEED = 5;                                 /* 한 판 = 5목 연속 */
+  var WINS = 2;                                 /* 매치 = 3판 2선승 */
   var DIRS = [[0, 1], [1, 0], [1, 1], [1, -1]];  /* H, V, ＼, ／ */
 
   function idx(r, c) { return r * N + c; }
@@ -36,12 +34,11 @@
   /* ── 상태 ────────────────────────────────────────────────
      board   : Uint8Array(484)  0 빈칸 / 1 흑 / 2 백
      turn    : 지금 둘 차례(1|2)
-     sc      : {1:n, 2:n} 센 오목 개수
-     lines   : [{p, a, s, n, cells}] 센 오목 줄(잠금 표시용). p 색, a 방향, s 시작 칸, n 길이
-     pend    : {1:[칸...], 2:[칸...]} 강제 방어로 막아야 하는 칸
      last    : 마지막 착수 칸
-     over    : null | {winner, reason}
-     mv      : 수 번호(순서 어긋난 메시지 걸러내기)
+     over    : null | {winner, reason, line}
+               reason 'five'(5목) | 'time'(시간 초과) | 'resign'(기권)
+               line   {a, s, n, p, cells} — 이긴 5목 줄(하이라이트용)
+     mv      : 이번 판 수 번호
      ──────────────────────────────────────────────────────── */
   function create(opts) {
     opts = opts || {};
@@ -49,10 +46,6 @@
       n: N,
       board: new Uint8Array(N * N),
       turn: opts.first === WHITE ? WHITE : BLACK,
-      sc: { 1: 0, 2: 0 },
-      lines: [],
-      pend: { 1: [], 2: [] },
-      pdt: { 1: 0, 2: 0 },          /* 이번 강제 방어에서 막아야 하는 전체 칸 수(1/2 표시용) */
       last: -1,
       over: null,
       mv: 0
@@ -60,103 +53,57 @@
   }
 
   function clone(st) {
-    var lines = new Array(st.lines.length);
-    for (var i = 0; i < st.lines.length; i++) {
-      var L = st.lines[i];
-      lines[i] = { p: L.p, a: L.a, s: L.s, n: L.n, cells: L.cells.slice() };
-    }
     return {
       n: st.n,
       board: st.board.slice(),
       turn: st.turn,
-      sc: { 1: st.sc[1], 2: st.sc[2] },
-      lines: lines,
-      pend: { 1: st.pend[1].slice(), 2: st.pend[2].slice() },
-      pdt: { 1: st.pdt[1], 2: st.pdt[2] },
       last: st.last,
-      over: st.over ? { winner: st.over.winner, reason: st.over.reason } : null,
+      over: st.over ? {
+        winner: st.over.winner, reason: st.over.reason,
+        line: st.over.line ? {
+          a: st.over.line.a, s: st.over.line.s, n: st.over.line.n,
+          p: st.over.line.p, cells: st.over.line.cells.slice()
+        } : null
+      } : null,
       mv: st.mv
     };
   }
 
-  /* ── 줄 찾기 ──────────────────────────────────────────────
-     한 색의 '최대 연속 줄'이 5 이상이면 오목 줄 하나로 본다.
-     (6돌 연속은 오목 하나 — 늘어나도 다시 세지 않는다) */
-  function runsOf(board, p) {
-    var out = [];
+  /* ── 5목 줄 찾기 ───────────────────────────────────────────
+     i 를 지나는 p 의 연속 줄을 방향별로 재고, 5 이상인 가장 긴 줄을 돌려준다. */
+  function lineAt(board, i, p, a) {
+    var dr = DIRS[a][0], dc = DIRS[a][1];
+    var r = rowOf(i), c = colOf(i), s = i, n = 1;
+    var rr = r - dr, cc = c - dc;
+    while (inb(rr, cc) && board[idx(rr, cc)] === p) { s = idx(rr, cc); n++; rr -= dr; cc -= dc; }
+    rr = r + dr; cc = c + dc;
+    while (inb(rr, cc) && board[idx(rr, cc)] === p) { n++; rr += dr; cc += dc; }
+    return { a: a, s: s, n: n };
+  }
+
+  function cellsOf(a, s, n) {
+    var dr = DIRS[a][0], dc = DIRS[a][1], r = rowOf(s), c = colOf(s), out = [];
+    for (var k = 0; k < n; k++) { out.push(idx(r, c)); r += dr; c += dc; }
+    return out;
+  }
+
+  function winLineAt(board, i, p) {
+    var best = null;
     for (var a = 0; a < 4; a++) {
-      var dr = DIRS[a][0], dc = DIRS[a][1];
-      for (var r = 0; r < N; r++) {
-        for (var c = 0; c < N; c++) {
-          if (board[idx(r, c)] !== p) continue;
-          if (inb(r - dr, c - dc) && board[idx(r - dr, c - dc)] === p) continue;  /* 줄의 시작이 아님 */
-          var cells = [], rr = r, cc = c;
-          while (inb(rr, cc) && board[idx(rr, cc)] === p) { cells.push(idx(rr, cc)); rr += dr; cc += dc; }
-          if (cells.length >= 5) out.push({ a: a, s: cells[0], n: cells.length, cells: cells, p: p });
-        }
-      }
+      var L = lineAt(board, i, p, a);
+      if (L.n >= NEED && (!best || L.n > best.n)) best = L;
     }
-    return out;
+    if (!best) return null;
+    best.p = p;
+    best.cells = cellsOf(best.a, best.s, best.n);
+    return best;
   }
 
-  function sharesCell(x, y) {
-    for (var i = 0; i < x.length; i++) if (y.indexOf(x[i]) >= 0) return true;
-    return false;
-  }
-
-  /* 새로 센 줄만 돌려준다. 이미 센 줄이 늘어난 것이면 표시만 갱신(중복 계산 금지). */
-  function registerRuns(st, p) {
-    var runs = runsOf(st.board, p);
-    var fresh = [];
-    for (var i = 0; i < runs.length; i++) {
-      var run = runs[i], hit = null;
-      for (var k = 0; k < st.lines.length; k++) {
-        var L = st.lines[k];
-        if (L.p !== p || L.a !== run.a) continue;
-        if (sharesCell(L.cells, run.cells)) { hit = L; break; }
-      }
-      if (hit) {
-        hit.s = run.s; hit.n = run.n; hit.cells = run.cells;   /* 잠근 줄이 늘어남 — 점수 그대로 */
-      } else {
-        var L2 = { p: p, a: run.a, s: run.s, n: run.n, cells: run.cells };
-        st.lines.push(L2);
-        fresh.push(L2);
-      }
-    }
-    return fresh;
-  }
-
-  /* 줄의 빈 끝점(최대 2칸) */
-  function endsOf(st, L) {
-    var dr = DIRS[L.a][0], dc = DIRS[L.a][1];
-    var r0 = rowOf(L.s), c0 = colOf(L.s);
-    var r1 = r0 + dr * (L.n - 1), c1 = c0 + dc * (L.n - 1);
-    var out = [];
-    if (inb(r0 - dr, c0 - dc) && st.board[idx(r0 - dr, c0 - dc)] === EMPTY) out.push(idx(r0 - dr, c0 - dc));
-    if (inb(r1 + dr, c1 + dc) && st.board[idx(r1 + dr, c1 + dc)] === EMPTY) out.push(idx(r1 + dr, c1 + dc));
-    return out;
-  }
-
-  function prune(st) {
-    for (var p = 1; p <= 2; p++) {
-      st.pend[p] = st.pend[p].filter(function (i) { return st.board[i] === EMPTY; });
-      if (!st.pend[p].length) st.pdt[p] = 0;
-    }
-  }
-
-  /* ── 둘 수 있는 칸 ─────────────────────────────────────── */
-  function legalCells(st) {
-    if (st.over) return [];
-    var must = st.pend[st.turn];
-    if (must.length) return must.slice();
-    var out = [];
-    for (var i = 0; i < st.board.length; i++) if (st.board[i] === EMPTY) out.push(i);
-    return out;
-  }
-
-  function mustDefend(st) {
-    if (st.over) return [];
-    return st.pend[st.turn].slice();
+  /* 그 자리에 p 를 놓으면 가장 긴 연속이 몇 개인가(5 이상이면 그 자리가 승리 자리) */
+  function longestAt(board, i, p) {
+    var best = 0;
+    for (var a = 0; a < 4; a++) { var n = lineAt(board, i, p, a).n; if (n > best) best = n; }
+    return best;
   }
 
   /* ── 착수 ───────────────────────────────────────────────── */
@@ -166,59 +113,37 @@
     var i = idx(r, c);
     if (st.board[i] !== EMPTY) return { ok: false, code: 'occupied' };
     var actor = st.turn;
-    var must = st.pend[actor];
-    if (must.length && must.indexOf(i) < 0) return { ok: false, code: 'defend', cells: must.slice() };
-
     st.board[i] = actor;
     st.mv++;
     st.last = i;
-    if (must.length) {
-      st.pend[actor] = must.filter(function (x) { return x !== i; });
-      if (!st.pend[actor].length) st.pdt[actor] = 0;
+    var L = winLineAt(st.board, i, actor);
+    if (L) {
+      st.over = { winner: actor, reason: 'five', line: L };
+      return { ok: true, ev: { placed: i, actor: actor, win: true, line: L } };
     }
-    prune(st);
-
-    var fresh = registerRuns(st, actor);
-    st.sc[actor] += fresh.length;
-
-    var ev = {
-      placed: i, actor: actor, fresh: fresh.map(function (L) { return { a: L.a, s: L.s, n: L.n, cells: L.cells.slice() }; }),
-      gained: fresh.length, forcedCells: []
-    };
-
-    /* 5번째 오목 — 방어 없이 즉시 종료 */
-    if (st.sc[actor] >= NEED) {
-      st.over = { winner: actor, reason: 'five' };
-      ev.win = true;
-      return { ok: true, ev: ev };
-    }
-
-    var opp = other(actor), cells = [];
-    for (var k = 0; k < fresh.length; k++) {
-      var e = endsOf(st, fresh[k]);
-      for (var j = 0; j < e.length; j++) if (cells.indexOf(e[j]) < 0) cells.push(e[j]);
-    }
-    if (cells.length) {
-      var wasEmpty = !st.pend[opp].length;
-      var before = st.pend[opp].length;
-      var merged = st.pend[opp].slice();
-      for (var m = 0; m < cells.length; m++) if (merged.indexOf(cells[m]) < 0) merged.push(cells[m]);
-      st.pend[opp] = merged;
-      st.pdt[opp] = (wasEmpty ? 0 : st.pdt[opp]) + (merged.length - before);
-      ev.forcedFor = opp;
-      ev.forcedCells = cells.slice();
-    }
-    /* 방어 중이던 사람은 남은 방어를 마저 한다 */
-    st.turn = st.pend[actor].length ? actor : opp;
-    return { ok: true, ev: ev };
+    st.turn = other(actor);
+    return { ok: true, ev: { placed: i, actor: actor } };
   }
 
-  /* ── 판세(읽기 전용 도우미) ─────────────────────────────── */
-  function cellInfo(st, i) { return st.board[i]; }
-  function scoreOf(st, p) { return st.sc[p]; }
+  /* 시간 초과·기권처럼 판을 중간에 끝낼 때 */
+  function finish(st, winner, reason) {
+    if (st.over) return st.over;
+    st.over = { winner: winner, reason: reason || 'resign', line: null };
+    return st.over;
+  }
+
+  function legalCells(st) {
+    if (st.over) return [];
+    var out = [];
+    for (var i = 0; i < st.board.length; i++) if (st.board[i] === EMPTY) out.push(i);
+    return out;
+  }
+
   function isOver(st) { return !!st.over; }
+  function isEmpty(st, i) { return st.board[i] === EMPTY; }
 
   /* ── AI ─────────────────────────────────────────────────── */
+  /* i 에 p 를 놓았을 때 그 방향의 (연속 길이, 열린 끝 수) */
   function lineShape(board, i, p, a) {
     var dr = DIRS[a][0], dc = DIRS[a][1];
     var r = rowOf(i), c = colOf(i), len = 1, open = 0;
@@ -231,41 +156,54 @@
     return { len: len, open: open };
   }
 
+  /* 5목 한 판 — 4는 '다음 수 5목', 열린 4는 막을 수 없다 */
   function shapeValue(t) {
-    if (t.len >= 5) return 100000;
-    if (t.len === 4) return t.open >= 2 ? 6500 : (t.open === 1 ? 1600 : 0);
-    if (t.len === 3) return t.open >= 2 ? 900 : (t.open === 1 ? 140 : 0);
-    if (t.len === 2) return t.open >= 2 ? 90 : (t.open === 1 ? 22 : 0);
-    if (t.len === 1) return t.open >= 2 ? 12 : 4;
+    if (t.len >= NEED) return 1000000;
+    if (t.len === 4) return t.open >= 2 ? 150000 : (t.open === 1 ? 26000 : 0);
+    if (t.len === 3) return t.open >= 2 ? 4800 : (t.open === 1 ? 720 : 0);
+    if (t.len === 2) return t.open >= 2 ? 300 : (t.open === 1 ? 60 : 0);
+    if (t.len === 1) return t.open >= 2 ? 14 : 5;
     return 0;
+  }
+
+  /* 여기에 두면 양쪽이 열린 4(막을 수 없는 한 수 앞 위협)가 되는가 */
+  function openFourAt(board, i, p) {
+    for (var a = 0; a < 4; a++) {
+      var t = lineShape(board, i, p, a);
+      if (t.len === 4 && t.open >= 2) return true;
+    }
+    return false;
   }
 
   function evalCell(st, i, me) {
     var opp = other(me), b = st.board;
     if (b[i] !== EMPTY) return -Infinity;
-    var off = 0, def = 0, myOmok = 0, oppOmok = 0, a, t;
-    b[i] = me;
-    for (a = 0; a < 4; a++) { t = lineShape(b, i, me, a); if (t.len >= 5) myOmok++; off += shapeValue(t); }
-    b[i] = opp;
-    for (a = 0; a < 4; a++) { t = lineShape(b, i, opp, a); if (t.len >= 5) oppOmok++; def += shapeValue(t); }
-    b[i] = EMPTY;
-
+    var off = 0, def = 0, myFive = 0, oppFive = 0, myFour = 0, oppFour = 0, a, t;
+    for (a = 0; a < 4; a++) {
+      t = lineShape(b, i, me, a);
+      if (t.len >= NEED) myFive++;
+      else if (t.len === 4) myFour++;
+      off += shapeValue(t);
+    }
+    for (a = 0; a < 4; a++) {
+      t = lineShape(b, i, opp, a);
+      if (t.len >= NEED) oppFive++;
+      else if (t.len === 4) oppFour++;
+      def += shapeValue(t);
+    }
     var v = off + def * 0.86;
-    /* 내 오목은 곧 점수 — 5개째면 곧바로 승리 */
-    if (myOmok) v += 42000 * myOmok + (st.sc[me] >= NEED - 1 ? 800000 : 0);
-    /* 상대가 그 자리에 두면 오목 — 상대가 4개째면 반드시 막는다 */
-    if (oppOmok) v += (st.sc[opp] >= NEED - 1 ? 260000 : 26000) * oppOmok;
-    /* 초반엔 가운데가 좋다 */
-    if (st.mv < 8) v += 6 - Math.abs(rowOf(i) - 10.5) * 0.3 - Math.abs(colOf(i) - 10.5) * 0.3;
+    if (myFive) v += 900000 * myFive;                 /* 내가 두면 그 판 승리 */
+    if (oppFive) v += 700000 * oppFive;               /* 상대가 두면 그 판 패배 — 반드시 막는다 */
+    if (myFour >= 2) v += 420000;                     /* 한 수로 두 방향 4 → 막을 수 없음 */
+    if (oppFour >= 2) v += 240000;
+    if (st.mv < 12) v += 7 - Math.abs(rowOf(i) - 10.5) - Math.abs(colOf(i) - 10.5);
     return v;
   }
 
-  /* 후보 칸 ── 돌 주변 2칸 이내 빈 칸만 모은다.
-     484칸 × 5×5 를 매번 도는 대신, 돌마다 5×5 만 찍어 표시 배열(Uint8Array)에
-     체크하고 한 번만 훑는다. 수가 많아져도 비용이 칸 수에 거의 비례하게 유지된다. */
+  /* 후보 칸 ── 돌 주변 2칸 이내 빈 칸만 모은다(484칸 전수 계산을 피한다). */
   var NEI = new Uint8Array(N * N);
-  function candidates(st, out) {
-    var b = st.board, list = out || [], any = false, i, r, c, dr, dc, rr, cc, j;
+  function candidates(st) {
+    var b = st.board, list = [], any = false, i, r, c, dr, dc, rr, cc, j;
     NEI.fill(0);
     for (i = 0; i < b.length; i++) {
       if (b[i] === EMPTY) continue;
@@ -281,7 +219,6 @@
         }
       }
     }
-    list.length = 0;
     if (!any) { list.push(idx(10, 10)); return list; }
     for (j = 0; j < NEI.length; j++) if (NEI[j]) list.push(j);
     return list;
@@ -291,9 +228,13 @@
     return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
   }
 
-  /* 한 수 평가 — 시간 예산을 넘기면 즉시 멈추고 지금까지의 최선수를 돌려준다.
-     opts.budget (ms, 기본 200) · opts.depth (기본 2: 상위 후보만 한 수 더 본다) */
-  var TOP_N = 14;          /* 깊이 탐색에 올릴 후보 수 */
+  function mk(st, i, value, t0) {
+    return { r: rowOf(i), c: colOf(i), i: i, value: value, ms: nowMs() - t0 };
+  }
+
+  /* 한 수 — 시간 예산(기본 200ms)을 넘기면 지금까지의 최선수를 돌려준다.
+     opts.depth 1: 한 수 평가만, 2(기본): 상위 후보만 상대 응수를 한 수 더 본다 */
+  var TOP_N = 12;
 
   function aiMove(st, opts) {
     if (st.over) return null;
@@ -301,65 +242,93 @@
     var budget = opts.budget > 0 ? opts.budget : 200;
     var depth = opts.depth == null ? 2 : opts.depth;
     var t0 = nowMs();
-    var me = st.turn, opp = other(me), list, i, k, v;
+    var me = st.turn, opp = other(me), list = candidates(st), k, i, v;
 
-    /* ① 강제 방어 — 막을 칸이 1~2개뿐이므로 그 안에서만 고른다(즉시) */
-    var must = st.pend[me];
-    if (must.length) {
-      list = [];
-      for (k = 0; k < must.length; k++) if (st.board[must[k]] === EMPTY) list.push(must[k]);
-      if (!list.length) return null;
-      var bmc = list[0], bmv = -Infinity, bt = Infinity;
-      for (k = 0; k < list.length; k++) {
-        v = evalCell(st, list[k], me);
-        if (v > bmv + 0.0001 || (Math.abs(v - bmv) < 0.0001 && list[k] < bt)) { bmv = v; bmc = list[k]; bt = list[k]; }
-      }
-      return { r: rowOf(bmc), c: colOf(bmc), i: bmc, value: bmv, ms: nowMs() - t0 };
-    }
-
-    list = candidates(st);
-    if (!list.length) return null;
-
-    /* ② 1수 휴리스틱 점수로 후보를 줄 세운다 (시간 예산 안에서) */
-    var scored = new Array(list.length);
-    var best = list[0], bestV = -Infinity, bestTie = Infinity, cut = false;
+    /* ① 내가 바로 5목을 완성할 수 있으면 둔다 */
+    var winCell = -1;
     for (k = 0; k < list.length; k++) {
       i = list[k];
-      if (st.board[i] !== EMPTY) { scored[k] = { i: i, v: -Infinity }; continue; }
+      if (st.board[i] !== EMPTY) continue;
+      if (longestAt(st.board, i, me) >= NEED) { winCell = i; break; }
+    }
+    if (winCell >= 0) return mk(st, winCell, 1e9, t0);
+
+    /* ② 상대가 다음 수에 5목을 완성한다 → 그 자리를 막는다(여러 곳이면 가장 값 큰 곳) */
+    var blocks = [], bmc = -1, bmv = -Infinity;
+    for (k = 0; k < list.length; k++) {
+      i = list[k];
+      if (st.board[i] !== EMPTY) continue;
+      if (longestAt(st.board, i, opp) >= NEED) {
+        blocks.push(i);
+        v = evalCell(st, i, me);
+        if (v > bmv) { bmv = v; bmc = i; }
+      }
+    }
+    if (blocks.length) return mk(st, bmc, bmv, t0);
+
+    /* ③ 내가 열린 4를 만들 수 있으면 만든다 — 상대가 한쪽만 막아도 다음 수에 5목 */
+    var fourCell = -1, fourV = -Infinity;
+    for (k = 0; k < list.length; k++) {
+      i = list[k];
+      if (st.board[i] !== EMPTY) continue;
+      if (!openFourAt(st.board, i, me)) continue;
       v = evalCell(st, i, me);
-      scored[k] = { i: i, v: v };
+      if (v > fourV) { fourV = v; fourCell = i; }
+    }
+    if (fourCell >= 0) return mk(st, fourCell, fourV, t0);
+
+    /* ④ 상대가 열린 4를 만들 수 있으면 그 자리를 미리 막는다(열린 3 차단) */
+    var theirFour = [], tmc = -1, tmv = -Infinity;
+    for (k = 0; k < list.length; k++) {
+      i = list[k];
+      if (st.board[i] !== EMPTY) continue;
+      if (openFourAt(st.board, i, opp)) {
+        theirFour.push(i);
+        v = evalCell(st, i, me);
+        if (v > tmv) { tmv = v; tmc = i; }
+      }
+    }
+    if (theirFour.length) return mk(st, tmc, tmv, t0);
+
+    /* ⑤ 1수 점수로 후보 줄 세우기 (시간 예산 안에서) */
+    var scored = [];
+    var best = -1, bestV = -Infinity, bestTie = Infinity, cut = false;
+    for (k = 0; k < list.length; k++) {
+      i = list[k];
+      if (st.board[i] !== EMPTY) continue;
+      v = evalCell(st, i, me);
+      scored.push({ i: i, v: v });
       if (v > bestV + 0.0001 || (Math.abs(v - bestV) < 0.0001 && i < bestTie)) { bestV = v; best = i; bestTie = i; }
       if ((k & 31) === 31 && nowMs() - t0 > budget) { cut = true; break; }
     }
-    if (cut || depth < 2 || scored.length < 2) {
-      return { r: rowOf(best), c: colOf(best), i: best, value: bestV, ms: nowMs() - t0, cut: !!cut };
-    }
+    if (best < 0) return null;
+    if (cut || depth < 2 || scored.length < 2) return mk(st, best, bestV, t0);
 
-    /* ③ 상위 14개만 한 수 더 본다 — 내가 둔 뒤 상대 최선 응수를 빼서 고른다 */
+    /* ⑥ 상위 후보만 두어 보고, 그 수 뒤에 상대가 '바로 5목' 또는 '열린 4'를 만들 수 있으면 감점.
+       (모든 응수를 점수로 빼면 잡음이 커서, 확실한 위협만 본다) */
     scored.sort(function (x, y) { return (y.v - x.v) || (x.i - y.i); });
     var top = scored.length > TOP_N ? scored.slice(0, TOP_N) : scored;
-    var deepBest = top[0].i, deepV = -Infinity, child, oppList, oppBest, j, n;
+    var deepBest = top[0].i, deepV = -Infinity, n, child, oppList, j, oppWin, oppFour;
     for (n = 0; n < top.length; n++) {
       if (nowMs() - t0 > budget) break;
       child = clone(st);
-      if (!play(child, top[n].i / N | 0, top[n].i % N).ok) continue;
-      if (child.over) {                       /* 내가 그 수로 이긴다 */
-        deepV = Infinity; deepBest = top[n].i; break;
-      }
-      oppList = child.pend[child.turn].length ? child.pend[child.turn] : candidates(child);
-      oppBest = -Infinity;
+      if (!play(child, rowOf(top[n].i), colOf(top[n].i)).ok) continue;
+      if (child.over) { deepV = Infinity; deepBest = top[n].i; break; }   /* 그 수로 판을 이긴다 */
+      oppList = candidates(child);
+      oppWin = false; oppFour = false;
       for (j = 0; j < oppList.length; j++) {
-        if (child.board[oppList[j]] !== EMPTY) continue;
-        v = evalCell(child, oppList[j], child.turn);
-        if (v > oppBest) oppBest = v;
+        i = oppList[j];
+        if (child.board[i] !== EMPTY) continue;
+        if (longestAt(child.board, i, child.turn) >= NEED) { oppWin = true; break; }
+        if (!oppFour && openFourAt(child.board, i, child.turn)) oppFour = true;
         if ((j & 31) === 31 && nowMs() - t0 > budget) break;
       }
-      if (oppBest === -Infinity) oppBest = 0;
-      v = top[n].v - oppBest * 0.9;
+      if (oppWin) continue;                      /* 두면 상대가 바로 5목 — 후보에서 뺀다 */
+      v = top[n].v - (oppFour ? 120000 : 0);
       if (v > deepV + 0.0001 || (Math.abs(v - deepV) < 0.0001 && top[n].i < deepBest)) { deepV = v; deepBest = top[n].i; }
     }
-    var pick = (deepV === -Infinity) ? best : deepBest;
-    return { r: rowOf(pick), c: colOf(pick), i: pick, value: (deepV === -Infinity ? bestV : deepV), ms: nowMs() - t0 };
+    if (deepV === -Infinity) return mk(st, best, bestV, t0);
+    return mk(st, deepBest, deepV, t0);
   }
 
   /* ── 전송용 직렬화 ─────────────────────────────────────── */
@@ -376,48 +345,43 @@
     }
     return b;
   }
-  /* 방송용 요약 — 판·점수·잠근 줄·방어 칸·차례만 담는다 */
+  /* 방송용 요약 — 판·차례·마지막 수·끝난 판 결과(이긴 줄)만 담는다 */
   function pack(st) {
+    var o = st.over;
     return {
       b: encodeBoard(st.board),
       t: st.turn,
-      s: [st.sc[1], st.sc[2]],
-      l: st.lines.map(function (L) { return [L.p, L.a, L.s, L.n]; }),
-      p: { 1: st.pend[1].slice(), 2: st.pend[2].slice() },
-      pd: [st.pdt[1], st.pdt[2]],
       k: st.last,
-      o: st.over ? [st.over.winner, st.over.reason] : null,
-      m: st.mv
+      m: st.mv,
+      o: o ? [o.winner, o.reason,
+              o.line ? o.line.a : -1,
+              o.line ? o.line.s : -1,
+              o.line ? o.line.n : 0] : null
     };
   }
   function unpack(v) {
     var st = create();
     st.board = decodeBoard(String(v.b || ''));
     st.turn = v.t === WHITE ? WHITE : BLACK;
-    st.sc = { 1: (v.s && v.s[0]) | 0, 2: (v.s && v.s[1]) | 0 };
-    st.lines = (v.l || []).map(function (L) {
-      var cells = [], dr = DIRS[L[1]][0], dc = DIRS[L[1]][1];
-      var r = rowOf(L[2]), c = colOf(L[2]);
-      for (var i = 0; i < L[3]; i++) { cells.push(idx(r, c)); r += dr; c += dc; }
-      return { p: L[0], a: L[1], s: L[2], n: L[3], cells: cells };
-    });
-    st.pend = { 1: ((v.p && v.p[1]) || []).slice(), 2: ((v.p && v.p[2]) || []).slice() };
-    st.pdt = { 1: (v.pd && v.pd[0]) | 0, 2: (v.pd && v.pd[1]) | 0 };
-    if (!st.pend[1].length) st.pdt[1] = 0;
-    if (!st.pend[2].length) st.pdt[2] = 0;
     st.last = typeof v.k === 'number' ? v.k : -1;
-    st.over = v.o ? { winner: v.o[0], reason: v.o[1] } : null;
     st.mv = v.m | 0;
+    if (v.o) {
+      var line = null;
+      if (v.o[2] >= 0) {
+        line = { a: v.o[2], s: v.o[3], n: v.o[4], p: v.o[0], cells: cellsOf(v.o[2], v.o[3], v.o[4]) };
+      }
+      st.over = { winner: v.o[0], reason: v.o[1], line: line };
+    }
     return st;
   }
 
   return {
-    N: N, BLACK: BLACK, WHITE: WHITE, EMPTY: EMPTY, NEED: NEED, DIRS: DIRS,
+    N: N, BLACK: BLACK, WHITE: WHITE, EMPTY: EMPTY, NEED: NEED, WINS: WINS, DIRS: DIRS,
     idx: idx, rowOf: rowOf, colOf: colOf, other: other, inb: inb,
     create: create, clone: clone,
-    play: play, legalCells: legalCells, mustDefend: mustDefend,
-    runsOf: runsOf, endsOf: endsOf, scoreOf: scoreOf, cellInfo: cellInfo, isOver: isOver,
-    aiMove: aiMove, evalCell: evalCell, candidates: candidates,
+    play: play, finish: finish, legalCells: legalCells, isOver: isOver, isEmpty: isEmpty,
+    lineAt: lineAt, cellsOf: cellsOf, winLineAt: winLineAt, longestAt: longestAt,
+    aiMove: aiMove, evalCell: evalCell, candidates: candidates, shapeValue: shapeValue,
     encodeBoard: encodeBoard, decodeBoard: decodeBoard, pack: pack, unpack: unpack
   };
 });

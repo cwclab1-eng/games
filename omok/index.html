@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<title>한판 오목 — 22×22 강제방어 오목 · 오목 5개 · 강제 방어</title>
-<meta name="description" content="22×22 판에서 자신의 오목(5돌 연속)을 먼저 5개 완성하면 승리. 상대가 오목을 완성하면 반드시 양쪽 끝을 막아야 하는 강제 방어 규칙. AI 대전·온라인 1:1·한 폰 2인, 30/45/60초 모드.">
+<title>한판 오목 — 22×22 · 3판 2선승 · 먼저 5목을 완성하면 1승</title>
+<meta name="description" content="22×22 판에서 5목(5돌 연속)을 먼저 완성하면 그 판 승리 — 3판 2선승제. 판마다 선공이 바뀌고, 한 판이라도 5목을 만들면 1승을 올려 먼저 2승이면 최종 승리. AI 대전·온라인 1:1·한 폰 2인, 30/45/60초 모드.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1220'/%3E%3Ccircle cx='34' cy='50' r='17' fill='%23111'/%3E%3Ccircle cx='66' cy='50' r='17' fill='%23f6f1e4'/%3E%3C/svg%3E">
 <style>
 /* ===== 한판 오목 · style ===== */
@@ -310,8 +310,13 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
   border-radius:12px;padding:6px 10px;background:rgba(255,255,255,.035);
 }
 .cnt span{font-size:10.5px;font-weight:800;color:#8d9bba;letter-spacing:-.01em}
-.cnt b{font-size:20px;font-weight:900;line-height:1.05;color:#fff;display:flex;align-items:center;gap:6px}
-.cnt b .dots{display:flex;gap:3px}
+.cnt b{font-size:19px;font-weight:900;line-height:1.05;color:#fff;display:flex;align-items:center;gap:5px}
+.cnt b em{font-style:normal;font-size:12px;font-weight:800;color:#8d9bba}
+.cnt b .dots{display:flex;gap:3px;margin-left:1px}
+/* 가운데 — 남은 시간 + 현재 국·규칙 */
+.midcol{display:flex;flex-direction:column;align-items:center;gap:3px}
+.roundlbl{font-size:9.5px;font-weight:800;color:#8d9bba;letter-spacing:-.02em;white-space:nowrap}
+.roundlbl b{color:#ffd97a;font-weight:900}
 .cnt b .dot{width:7px;height:7px;border-radius:50%;background:#39445c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
 .cnt b .dot.on{background:linear-gradient(180deg,#ffe08f,#eda92c);box-shadow:0 0 8px rgba(245,193,78,.7)}
 .timerpill{
@@ -323,6 +328,26 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 .bottb{
   display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:7px;padding:8px 10px calc(9px + env(safe-area-inset-bottom));
 }
+/* ── 판(국) 결과 바 — 판은 그대로 보이게 두고 아래 HUD 자리를 덮는다 (2026-12-12) ── */
+.roundbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:7;
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg, rgba(7,12,24,.995) 0%, rgba(9,15,28,.96) 62%, rgba(9,15,28,.82) 100%);
+  border-top:1px solid rgba(245,193,78,.34);
+  box-shadow:0 -14px 34px rgba(0,0,0,.5);
+  animation:rbUp .26s cubic-bezier(.22,1.2,.4,1) both;
+}
+@keyframes rbUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.roundbar .rb-main{min-width:0}
+.rb-title{font-size:17px;font-weight:900;letter-spacing:-.03em;line-height:1.15;color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-title.lose{color:#cdd9ef}
+.rb-sub{font-size:10.5px;font-weight:700;color:#93a2c2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb-score{font-size:17px;font-weight:900;color:#fff;letter-spacing:.02em;white-space:nowrap}
+.rb-score b{color:#ffd97a}
+.roundbar .rb-btn{grid-column:1 / -1;margin-top:7px;min-height:46px;font-size:14.5px;border-radius:13px}
+.roundbar .rb-wait{grid-column:1 / -1;margin-top:7px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;font-size:12.5px;font-weight:800;color:#ffd97a}
+body.roundend .bottb{visibility:hidden}
 /* 확대 착수 바 — 하단 버튼 자리를 그대로 쓴다(화면 밀림 없음) */
 .focusbar{
   position:absolute;left:0;right:0;bottom:0;z-index:6;
@@ -361,6 +386,16 @@ body.focusing .bottb{visibility:hidden}
 .mrow .mt span{display:block;font-size:11.5px;line-height:1.5;color:#98a6c4}
 .mact{display:flex;gap:8px;margin-top:14px}
 .mact .btn{flex:1}
+/* ── 이미 돌이 놓인 자리 경고 (2026-12-12 정석호 님) ── */
+#mWarn .warnsheet{align-self:center;width:100%;max-width:340px;border-radius:20px;text-align:center;padding:20px 16px 16px;
+  border:1.5px solid rgba(255,140,120,.65);
+  background:linear-gradient(180deg,#241a22,#141a2a);
+  box-shadow:0 24px 60px rgba(0,0,0,.6), 0 0 0 3px rgba(255,120,90,.12);
+  animation:wpop .22s cubic-bezier(.2,1.3,.4,1) both;}
+#mWarn .warnicon{font-size:38px;line-height:1;filter:drop-shadow(0 6px 14px rgba(255,120,90,.45))}
+#mWarn h3{margin:6px 0 4px;font-size:17px;font-weight:900;color:#ffd9cd;display:block}
+#mWarn p{margin:0;font-size:13px;line-height:1.5;color:#d8c6c2;font-weight:700}
+#mWarn .mact{margin-top:14px}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid rgba(255,255,255,.07)}
 .setrow:first-of-type{border-top:0}
 .setrow .sl b{display:block;font-size:13.5px;font-weight:800}
@@ -539,7 +574,7 @@ body.focusing .bottb{visibility:hidden}
           <h1 class="logo">한판 오목</h1>
           <span class="seal">五五木</span>
         </div>
-        <p class="tagline">5개의 오목을 먼저,<br>승리는 단 하나!</p>
+        <p class="tagline">3판 2선승 — 먼저 5목을 완성하면 1승!<br>두 판 먼저 이기면 최종 승리</p>
       </div>
 
       <div class="home-actions">
@@ -601,9 +636,10 @@ body.focusing .bottb{visibility:hidden}
         <div class="sect">
           <div class="sect-h" id="stoneHead">플레이어 돌 선택</div>
           <div class="stone-row" id="stoneRow">
-            <button type="button" data-stone="1" class="on"><i class="st black"></i><b>흑돌</b><span>선공</span></button>
-            <button type="button" data-stone="2"><i class="st white"></i><b>백돌</b><span>후공</span></button>
+            <button type="button" data-stone="1" class="on"><i class="st black"></i><b>흑돌</b><span>1국 선공</span></button>
+            <button type="button" data-stone="2"><i class="st white"></i><b>백돌</b><span>1국 후공</span></button>
           </div>
+          <p class="sect-note">선공은 판마다 바뀝니다 — 1국 흑 → 2국 백 → 3국 흑.</p>
         </div>
 
         <div class="sect hidden" id="nameSect">
@@ -646,7 +682,7 @@ body.focusing .bottb{visibility:hidden}
         <span id="lobbyOpName">???</span>
         <span class="st white sm" id="lobbyOpStone"></span>
       </div>
-      <p class="hint">상대가 들어오면 바로 시작합니다.<br>22×22 · 오목 5개 · 강제 방어 · 30/45/60초</p>
+      <p class="hint">상대가 들어오면 바로 시작합니다.<br>22×22 · 3판 2선승 · 먼저 5목이면 1승 · 30/45/60초</p>
     </div>
     <div class="setup-foot">
       <button class="btn slate wide" id="btnLobbyCancel">나가기</button>
@@ -696,14 +732,17 @@ body.focusing .bottb{visibility:hidden}
       </div>
       <div class="counts">
         <div class="cnt">
-          <span id="cntMeLabel">내 오목 개수</span>
-          <b><span class="st black sm" id="cntMeStone"></span><span id="meCnt">0</span>
+          <span id="cntMeLabel">내 승수</span>
+          <b><span class="st black sm" id="cntMeStone"></span><span id="meCnt">0/2</span>
              <span class="dots" id="meDots"></span></b>
         </div>
-        <div class="timerpill" id="timerPill">⏱ 30</div>
+        <div class="midcol">
+          <div class="timerpill" id="timerPill">⏱ 30</div>
+          <div class="roundlbl" id="roundLbl">1국 · 3판 2선승</div>
+        </div>
         <div class="cnt">
-          <span id="cntOpLabel">상대 오목 개수</span>
-          <b><span class="st white sm" id="cntOpStone"></span><span id="opCnt">0</span>
+          <span id="cntOpLabel">상대 승수</span>
+          <b><span class="st white sm" id="cntOpStone"></span><span id="opCnt">0/2</span>
              <span class="dots" id="opDots"></span></b>
         </div>
       </div>
@@ -720,21 +759,32 @@ body.focusing .bottb{visibility:hidden}
       <button class="btn slate" id="btnFocusCancel" type="button">전체 보기</button>
       <button class="btn gold" id="btnFocusOk" type="button" disabled>착수 확정 · 턴 넘기기</button>
     </div>
+
+    <div class="roundbar hidden" id="roundBar">
+      <div class="rb-main">
+        <div class="rb-title" id="rbTitle">1국 흑 승리!</div>
+        <div class="rb-sub" id="rbSub">5목을 먼저 완성했습니다</div>
+      </div>
+      <div class="rb-score" id="rbScore">1 : 0</div>
+      <button class="btn gold rb-btn" id="btnNextRound" type="button">다음 판 시작</button>
+      <div class="rb-wait hidden" id="rbWait"><i class="wspin" aria-hidden="true"></i><span id="rbWaitText">상대가 다음 판을 준비하는 중…</span></div>
+    </div>
   </section>
 
   <!-- ══════════ 모달: 게임 방법 ══════════ -->
   <div class="modal hidden" id="mHow">
     <div class="sheet">
       <h3>📖 게임 방법</h3>
-      <p>《한판 오목》은 22×22 판에서 오목을 5개 먼저 모으는 게임입니다.</p>
+      <p>《한판 오목》은 22×22 판에서 5목을 먼저 만드는 사람이 그 판을 이기는 3판 2선승제 게임입니다.</p>
       <div class="mrow"><div class="mi">🔲</div><div class="mt"><b>보드 크기</b><span>22 × 22 (484칸)</span></div></div>
-      <div class="mrow"><div class="mi">👑</div><div class="mt"><b>승리 조건</b><span>자신의 오목 5개를 먼저 완성하면 승리합니다.</span></div></div>
-      <div class="mrow"><div class="mi">⏱</div><div class="mt"><b>착수 시간</b><span>30초 / 45초 / 60초 중 선택할 수 있습니다.</span></div></div>
-      <div class="mrow"><div class="mi">🛡</div><div class="mt"><b>강제 방어</b><span>상대가 오목을 완성하면, 반드시 그 오목의 양쪽 끝을 막아야 하며 다른 곳에는 둘 수 없습니다. (가장자리이거나 이미 돌로 막혀 있으면 남은 끝만 막습니다.)</span></div></div>
-      <div class="mrow"><div class="mi">🔗</div><div class="mt"><b>연쇄 방어</b><span>방어로 놓은 돌이 새 오목을 만들면, 그 오목도 상대가 막아야 합니다.</span></div></div>
-      <div class="mrow"><div class="mi">♊</div><div class="mt"><b>쌍삼 허용</b><span>흑·백 모두 쌍삼이 가능합니다.</span></div></div>
-      <div class="mrow"><div class="mi">✅</div><div class="mt"><b>금수 규칙 없음</b><span>흑·백 모두 별도의 금수 규칙이 없습니다.</span></div></div>
+      <div class="mrow"><div class="mi">👑</div><div class="mt"><b>한 판 승리 — 5목</b><span>가로·세로·대각선으로 내 돌 5개(이상)를 먼저 완성하면 그 판 승리(1승)입니다. 5목이 완성되는 순간 판이 끝납니다.</span></div></div>
+      <div class="mrow"><div class="mi">🏆</div><div class="mt"><b>3판 2선승제</b><span>먼저 2승을 올린 사람이 최종 승리합니다. 판이 끝나면 [다음 판 시작]을 눌러 이어갑니다(최대 3판).</span></div></div>
+      <div class="mrow"><div class="mi">🔄</div><div class="mt"><b>선공 교대</b><span>선공은 판마다 바뀝니다 — 1국 흑 선공 → 2국 백 선공 → 3국 흑 선공.</span></div></div>
+      <div class="mrow"><div class="mi">⏱</div><div class="mt"><b>착수 시간</b><span>30초 / 45초 / 60초 중 선택할 수 있습니다. 시간을 넘기면 그 판은 패배입니다.</span></div></div>
+      <div class="mrow"><div class="mi">⚑</div><div class="mt"><b>기권</b><span>기권하면 매치가 바로 끝납니다(상대 최종 승리).</span></div></div>
+      <div class="mrow"><div class="mi">♊</div><div class="mt"><b>쌍삼 허용 · 금수 없음</b><span>흑·백 모두 쌍삼이 가능하고 별도의 금수 규칙이 없습니다.</span></div></div>
       <div class="mrow"><div class="mi">👆</div><div class="mt"><b>확대해서 착수</b><span>판을 한 번 누르면 그 자리 주변이 크게 확대됩니다. 둘 자리를 누르면 미리보기 돌이 올라가고, [착수 확정 · 턴 넘기기]를 눌러야 실제로 둡니다. 두 손가락으로 직접 확대·이동할 수도 있습니다.</span></div></div>
+      <div class="mrow"><div class="mi">🚫</div><div class="mt"><b>이미 돌이 있는 자리</b><span>돌이 놓인 자리를 다시 누르면 경고가 뜹니다. 다른 빈 칸을 눌러 주세요.</span></div></div>
       <div class="mact"><button class="btn gold" id="btnHowClose">확인</button></div>
     </div>
   </div>
@@ -756,7 +806,7 @@ body.focusing .bottb{visibility:hidden}
   <div class="modal hidden" id="mMenu">
     <div class="sheet">
       <h3>☰ 메뉴</h3>
-      <p id="menuSub">22×22 · 오목 5개 · 강제 방어</p>
+      <p id="menuSub">22×22 · 3판 2선승 · 5목이면 1승</p>
       <button class="btn slate wide" id="btnMenuResume" style="margin-bottom:8px">계속하기</button>
       <button class="btn slate wide" id="btnMenuHow" style="margin-bottom:8px">📖 게임 방법</button>
       <button class="btn slate wide" id="btnMenuSet" style="margin-bottom:8px">⚙ 설정</button>
@@ -786,12 +836,12 @@ body.focusing .bottb{visibility:hidden}
         <span class="wtrophy" id="rsIcon">🏆</span>
         <span class="wlaurel r" aria-hidden="true">🌿</span>
       </div>
-      <div class="wtitle" id="rsTitle">흑 승리!</div>
-      <p class="wsub" id="rsSub">오목 5개를 먼저 완성했습니다.</p>
+      <div class="wtitle" id="rsTitle">최종 승리!</div>
+      <p class="wsub" id="rsSub">3판 2선승 — 2 : 0</p>
       <div class="wscore">
-        <div class="wside"><span id="rsMeLabel">흑</span><b id="rsMe">5</b></div>
+        <div class="wside"><span id="rsMeLabel">흑 승수</span><b id="rsMe">2</b></div>
         <div class="wcolon">:</div>
-        <div class="wside"><span id="rsOpLabel">백</span><b id="rsOp">0</b></div>
+        <div class="wside"><span id="rsOpLabel">백 승수</span><b id="rsOp">0</b></div>
       </div>
       <div class="wask" id="rsAsk">한 판 더 재대전할까요?</div>
       <div class="wacts">
@@ -799,6 +849,16 @@ body.focusing .bottb{visibility:hidden}
         <button class="btn gold wbtn main" id="btnRsAgain">재대전</button>
       </div>
       <div class="wwait hidden" id="rsWait"><i class="wspin" aria-hidden="true"></i><span id="rsWaitText">상대 수락을 기다리는 중…</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════ 모달: 이미 돌이 있는 자리 경고 ══════════ -->
+  <div class="modal hidden" id="mWarn">
+    <div class="sheet warnsheet">
+      <div class="warnicon">⚠️</div>
+      <h3>이미 돌이 놓인 자리입니다!</h3>
+      <p>다른 빈 칸에 놓아 주세요.</p>
+      <div class="mact"><button class="btn gold" id="btnWarnOk">확인</button></div>
     </div>
   </div>
 
@@ -1814,7 +1874,9 @@ body.focusing .bottb{visibility:hidden}
     deadline: 0, offset: 0,
     role: '', bus: null, forceBc: false, connected: false,
     peerAt: 0, peerName: '', started: false, hiTimer: 0, stateTimer: 0,
-    aiTimer: 0, autoAt: 0, lastEv: 0, lastEvAt: 0, log: [], lastQ: null, bseq: 0,
+    aiTimer: 0, autoAt: 0, roundAt: 0, log: [], lastQ: null, bseq: 0,
+    /* 매치(3판 2선승) — match = {round, wins:{1,2}, roundWinner, reason} */
+    match: null, roundOpen: false, nextWait: false, warnTimer: 0,
     lastBannerText: '', undoReq: false, undoMine: '', rsOpen: false,
     rematchWait: false, peerAsk: false, cfTimer: 0,
     sentMoveAt: 0,
@@ -1882,6 +1944,11 @@ body.focusing .bottb{visibility:hidden}
     } catch (e) { }
   }
   var toastT = 0;
+  function hideToast() {
+    var t = $('toast');
+    if (t) t.classList.remove('show');
+    clearTimeout(toastT);
+  }
   function toast(msg, ms) {
     var t = $('toast'); if (!t) return;
     t.textContent = msg;
@@ -2037,6 +2104,38 @@ body.focusing .bottb{visibility:hidden}
     x2.restore();
   }
 
+  /* ── 이긴 5목 줄 표시 — 판 캐시·확대 화면 공용 (2026-12-12) ── */
+  function winLineMark(g, st, m, cell, rad) {
+    var L = st && st.over && st.over.line;
+    if (!L || !L.cells || !L.cells.length) return;
+    var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
+    var r0 = E.rowOf(L.s), c0 = E.colOf(L.s);
+    var r1 = r0 + dr * (L.n - 1), c1 = c0 + dc * (L.n - 1);
+    var x1 = m + c0 * cell, y1 = m + r0 * cell, x2 = m + c1 * cell, y2 = m + r1 * cell;
+    g.save();
+    g.lineCap = 'round';
+    var pad = rad * 1.26;
+    var bx = Math.min(x1, x2) - pad, by = Math.min(y1, y2) - pad;
+    var bw = Math.abs(x2 - x1) + pad * 2, bh = Math.abs(y2 - y1) + pad * 2;
+    g.strokeStyle = 'rgba(255,214,120,.95)';
+    g.lineWidth = Math.max(2, cell * 0.15);
+    g.shadowColor = 'rgba(255,190,60,.95)'; g.shadowBlur = cell * 0.95;
+    roundRect(g, bx, by, bw, bh, Math.min(bw, bh) * 0.45);
+    g.stroke();
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2);
+    g.strokeStyle = 'rgba(255,238,180,.5)';
+    g.lineWidth = Math.max(1.4, cell * 0.1);
+    g.shadowBlur = cell * 0.5;
+    g.stroke();
+    for (var k = 0; k < L.cells.length; k++) {
+      var ci = L.cells[k];
+      g.beginPath(); g.arc(m + E.colOf(ci) * cell, m + E.rowOf(ci) * cell, rad * 1.02, 0, 6.283);
+      g.strokeStyle = 'rgba(255,224,148,.92)'; g.lineWidth = Math.max(1.2, cell * 0.09); g.shadowBlur = cell * 0.4;
+      g.stroke();
+    }
+    g.restore();
+  }
+
   /* ── 판 캐시 ─────────────────────────────────────────────
      나무·돌·잠근 줄·마지막 수는 '판이 바뀌거나 확대/이동/크기가 바뀔 때'만
      오프스크린 캔버스에 한 번 그리고, 매 프레임은 그 그림을 복사만 한다.
@@ -2067,24 +2166,8 @@ body.focusing .bottb{visibility:hidden}
         if (!b[i]) continue;
         stoneAt(x, m + E.colOf(i) * cell, m + E.rowOf(i) * cell, b[i], rad);
       }
-      /* 완성된 오목 줄 — 금색 잠금 표시 */
-      for (var li = 0; li < st.lines.length; li++) {
-        var L = st.lines[li];
-        var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
-        var r0 = E.rowOf(L.s), c0 = E.colOf(L.s);
-        var r1 = r0 + dr * (L.n - 1), c1 = c0 + dc * (L.n - 1);
-        var x1 = m + c0 * cell, y1 = m + r0 * cell, x2 = m + c1 * cell, y2 = m + r1 * cell;
-        var pad = rad * 1.22;
-        var bx = Math.min(x1, x2) - pad, by = Math.min(y1, y2) - pad;
-        var bw = Math.abs(x2 - x1) + pad * 2, bh = Math.abs(y2 - y1) + pad * 2;
-        x.save();
-        x.strokeStyle = 'rgba(255,213,116,.95)';
-        x.lineWidth = Math.max(1.5, cell * 0.13);
-        x.shadowColor = 'rgba(255,190,60,.9)'; x.shadowBlur = cell * 0.7;
-        roundRect(x, bx, by, bw, bh, Math.min(bw, bh) * 0.42);
-        x.stroke();
-        x.restore();
-      }
+      /* 이긴 5목 줄 — 금색 표시 */
+      winLineMark(x, st, m, cell, rad);
       /* 마지막 착수 */
       if (st.last >= 0 && b[st.last]) {
         var lx = m + E.colOf(st.last) * cell, ly = m + E.rowOf(st.last) * cell;
@@ -2100,11 +2183,9 @@ body.focusing .bottb{visibility:hidden}
   function boardStale() {
     return !BC.cv || BC.ver !== A.paintVer || BC.size !== GEO.size || BC.dpr !== GEO.dpr;
   }
-  /* 지금 움직이는 것(맥동하는 강제 방어 고리·미리보기)이 있는가 */
+  /* 지금 움직이는 것(미리보기 돌)이 있는가 */
   function boardAnim() {
-    var st = A.st;
-    if (A.preview >= 0) return true;
-    return !!(st && st.pend[st.turn] && st.pend[st.turn].length);
+    return A.preview >= 0;
   }
   function requestDraw() { A.dirty = true; }
 
@@ -2115,12 +2196,9 @@ body.focusing .bottb{visibility:hidden}
     if (!st) return;
     var size = GEO.size, m = GEO.m, cell = GEO.cell, dpr = GEO.dpr, rad = cell * 0.46;
     var rects = [], k;
-    var forced = st.pend[st.turn] || [];
-    var boxes = [];
-    for (k = 0; k < forced.length; k++) boxes.push({ i: forced[k], r: rad * 1.6 });
     var pv = (A.preview >= 0 && !st.board[A.preview]) ? A.preview : -1;
-    if (pv >= 0) boxes.push({ i: pv, r: rad * 1.8 });
-    if (!boxes.length) return;
+    if (pv < 0) return;
+    var boxes = [{ i: pv, r: rad * 1.8 }];
     CX.setTransform(1, 0, 0, 1, 0, 0);
     var s = VIEW.s, vx = VIEW.x, vy = VIEW.y;
     function pushRect(x0, y0, x1, y1) {
@@ -2171,22 +2249,8 @@ body.focusing .bottb{visibility:hidden}
           if (b[i]) stoneAt(CX, m + c * cell, m + r * cell, b[i], rad);
         }
       }
-      for (var li = 0; li < st.lines.length; li++) {
-        var L = st.lines[li];
-        var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
-        var rr0 = E.rowOf(L.s), cc0 = E.colOf(L.s);
-        var rr1 = rr0 + dr * (L.n - 1), cc1 = cc0 + dc * (L.n - 1);
-        var x1 = m + cc0 * cell, y1 = m + rr0 * cell, x2 = m + cc1 * cell, y2 = m + rr1 * cell;
-        var pad = rad * 1.22;
-        var bx = Math.min(x1, x2) - pad, by = Math.min(y1, y2) - pad;
-        var bw = Math.abs(x2 - x1) + pad * 2, bh = Math.abs(y2 - y1) + pad * 2;
-        CX.save();
-        CX.strokeStyle = 'rgba(255,213,116,.95)';
-        CX.lineWidth = Math.max(1.5, cell * 0.13);
-        CX.shadowColor = 'rgba(255,190,60,.9)'; CX.shadowBlur = cell * 0.7;
-        roundRect(CX, bx, by, bw, bh, Math.min(bw, bh) * 0.42);
-        CX.stroke(); CX.restore();
-      }
+      for (var li = 0; li < 0; li++) { }        /* (예전 잠금 줄 그리기 자리 — 이제 이긴 5목 줄만 그린다) */
+      winLineMark(CX, st, m, cell, rad);
       if (st.last >= 0 && st.board[st.last]) {
         var lx = m + E.colOf(st.last) * cell, ly = m + E.rowOf(st.last) * cell;
         CX.beginPath(); CX.arc(lx, ly, rad * 0.32, 0, 6.283);
@@ -2197,20 +2261,10 @@ body.focusing .bottb{visibility:hidden}
     CX.restore();
   }
 
-  /* 매 프레임 바뀌는 것만 — 강제 방어 맥동 고리·미리보기 */
+  /* 매 프레임 바뀌는 것만 — 미리보기 돌·십자선 */
   function drawLive(st, m, cell, rad) {
     if (!st) return;
     var pulse = 0.5 + 0.5 * Math.sin(nowMs() / 260);
-    var forced = st.pend[st.turn] || [];
-    for (var fi = 0; fi < forced.length; fi++) {
-      var fp = forced[fi], fr = E.rowOf(fp), fc = E.colOf(fp);
-      var fx = m + fc * cell, fy = m + fr * cell;
-      CX.beginPath(); CX.arc(fx, fy, rad * (1.05 + 0.16 * pulse), 0, 6.283);
-      CX.fillStyle = 'rgba(255,86,86,' + (0.13 + 0.11 * pulse) + ')'; CX.fill();
-      CX.beginPath(); CX.arc(fx, fy, rad * (1.02 + 0.1 * pulse), 0, 6.283);
-      CX.strokeStyle = 'rgba(255,96,96,.95)'; CX.lineWidth = Math.max(1.1, cell * 0.1);
-      CX.setLineDash([cell * 0.28, cell * 0.24]); CX.stroke(); CX.setLineDash([]);
-    }
     if (A.preview >= 0 && !st.board[A.preview]) {
       var px2 = m + E.colOf(A.preview) * cell, py2 = m + E.rowOf(A.preview) * cell;
       CX.save();
@@ -2386,36 +2440,19 @@ body.focusing .bottb{visibility:hidden}
   }
 
   function tapCell(i) {
-    if (!A.st || A.st.over) return;
+    if (!A.st) return;
+    /* ⓪ 판이 끝났으면 — 다음 판으로 안내 */
+    if (A.st.over) { toast('판이 끝났습니다 — [다음 판 시작]을 눌러 주세요', 2200); return; }
+    /* ① 이미 돌이 놓인 자리 — 확실한 경고 팝업 (확대 상태는 그대로 둔다) */
+    if (A.st.board[i]) { warnOccupied(); return; }
     if (!canWrite()) {
       if (A.mode === 'online' && !A.connected) toast('연결을 기다리는 중입니다');
       else toast('상대 차례입니다');
       return;
     }
-    var must = E.mustDefend(A.st);
-    var legal = E.legalCells(A.st);
-    /* ① 처음 누르면 그 자리 주변을 확대 (둘 수 없는 자리라도 일단 확대해서 고를 수 있게) */
-    if (SET.zoomtap && !A.focus) {
-      enterFocus(i);
-      if (legal.indexOf(i) < 0) {
-        if (must.length) toast('강제 방어 중입니다 — 빨간 테두리 자리를 골라 주세요');
-        else if (A.st.board[i]) toast('이미 돌이 있는 자리예요 — 빈 자리를 눌러 주세요');
-        sfx('bad');
-      }
-      return;
-    }
-    if (legal.indexOf(i) < 0) {
-      if (must.length) {
-        toast('강제 방어 중입니다 — 표시된 자리에만 둘 수 있어요');
-        sfx('bad'); vib('bad');
-        var b = $('bannerSlot') || $('banner');
-        b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 320);
-      } else if (A.st.board[i]) {
-        sfx('bad');
-      }
-      return;
-    }
-    /* ② 확대된 상태에서 누르면 미리보기 돌 */
+    /* ② 처음 누르면 그 자리 주변을 확대 */
+    if (SET.zoomtap && !A.focus) { enterFocus(i); return; }
+    /* ③ 확대된 상태에서 누르면 미리보기 돌 */
     if (SET.zoomtap) {
       A.preview = i;
       requestDraw();
@@ -2426,6 +2463,29 @@ body.focusing .bottb{visibility:hidden}
     /* 확대 끔 — 한 번에 착수 */
     A.preview = -1;
     requestPlay(E.rowOf(i), E.colOf(i));
+  }
+
+  /* ── 이미 돌이 놓인 자리 경고 ───────────────────────────────
+     2026-12-12 정석호 님: 이미 둔 자리를 다시 누르면 조용히 넘기지 않고
+     '이미 돌이 놓인 자리입니다! 다른 빈 칸에 놓아 주세요.' 경고 팝업을 띄운다.
+     확인(또는 2.6초 뒤 자동으로) 닫히고, 확대 상태는 그대로 두어 바로 다시 고를 수 있다. */
+  function warnOccupied() {
+    sfx('bad'); vib('bad');
+    A.preview = -1;
+    var m = $('mWarn');
+    if (!m) { toast('이미 돌이 놓인 자리입니다! 다른 빈 칸에 놓아 주세요', 2400); return; }
+    m.classList.remove('hidden');
+    var card = m.querySelector('.warnsheet');
+    if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+    clearTimeout(A.warnTimer);
+    A.warnTimer = setTimeout(closeWarn, 2600);
+    requestDraw();
+    renderHud();
+  }
+  function closeWarn() {
+    clearTimeout(A.warnTimer);
+    var m = $('mWarn');
+    if (m) m.classList.add('hidden');
   }
 
   /* ── 확대 착수 모드 ────────────────────────────────────────
@@ -2593,8 +2653,7 @@ body.focusing .bottb{visibility:hidden}
     var snap = { st: E.clone(A.st), dl: A.deadline, lg: A.log.length };
     var res = E.play(A.st, r, c);
     if (!res.ok) {
-      if (res.code === 'defend') toast('강제 방어 중입니다 — 표시된 자리에만 둘 수 있어요');
-      else if (res.code === 'occupied') sfx('bad');
+      if (res.code === 'occupied') { sfx('bad'); warnOccupied(); }
       return;
     }
     A.hist.push(snap);
@@ -2609,15 +2668,16 @@ body.focusing .bottb{visibility:hidden}
   }
 
   function afterMove(ev) {
-    if (ev.gained > 0) {
-      A.lastEv = ev.gained; A.lastEvAt = nowMs();
-      sfx('omok'); vib('omok');
-    } else {
-      sfx('place'); vib('place');
+    A.paintVer++;
+    requestDraw();
+    if (ev.win) {
+      sfx('win'); vib('omok');
+      endRound(ev.actor, 'five');          /* 5목 → 그 판 승리(1승) */
+      return;
     }
+    sfx('place'); vib('place');
     renderHud();
     if (A.mode === 'online' && A.role === 'host') { broadcastState(); }
-    if (ev.win) { finishGame(A.st.over.winner, A.st.over.reason); return; }
     scheduleAuto();
   }
 
@@ -2652,35 +2712,19 @@ body.focusing .bottb{visibility:hidden}
     if (A.mode === 'online' && A.role !== 'host') return;   /* 손님은 표시만 */
     var rem = Math.ceil((A.deadline - nowMs()) / 1000);
     if (rem > 0) return;
-    if (nowMs() - A.autoAt < 1500) return;
+    if (nowMs() - A.autoAt < 1200) return;
     A.autoAt = nowMs();
-    var m = aiThink();
-    if (m) {
-      toast('시간 초과 — 자동으로 한 수 두었습니다', 2000);
-      doMove(m.r, m.c, { auto: 1 });
-    }
+    /* 시간 초과 — 그 판은 시간을 넘긴 쪽 패배, 상대에게 1승 (2026-12-12 개편) */
+    var loser = A.st.turn, winner = 3 - loser;
+    E.finish(A.st, winner, 'time');
+    A.paintVer++;
+    requestDraw();
+    toast(colorName(loser) + ' 시간 초과 — ' + colorName(winner) + ' 1승', 2600);
+    sfx('bad'); vib('bad');
+    endRound(winner, 'time');
   }
 
   /* ── HUD ──────────────────────────────────────────────── */
-  function defenseHint(st, cell) {
-    for (var k = 0; k < st.lines.length; k++) {
-      var L = st.lines[k];
-      var ends = E.endsOf(st, L);
-      if (ends.indexOf(cell) < 0) continue;
-      var dr = E.DIRS[L.a][0], dc = E.DIRS[L.a][1];
-      var r0 = E.rowOf(L.s), c0 = E.colOf(L.s);
-      var sr = r0 - dr, sc = c0 - dc;
-      var atStart = (E.rowOf(cell) === sr && E.colOf(cell) === sc);
-      var words;
-      if (L.a === 0) words = atStart ? '왼쪽 끝' : '오른쪽 끝';
-      else if (L.a === 1) words = atStart ? '위쪽 끝' : '아래쪽 끝';
-      else if (L.a === 2) words = atStart ? '왼쪽 위 끝' : '오른쪽 아래 끝';
-      else words = atStart ? '오른쪽 위 끝' : '왼쪽 아래 끝';
-      return words;
-    }
-    return '표시된 자리';
-  }
-
   function playerName(color) {
     if (A.mode === 'ai') return color === A.stone ? (A.myName || '나') : '컴퓨터';
     if (A.mode === 'local') return (color === B ? '흑' : '백') + (color === A.stone ? ' (1P)' : ' (2P)');
@@ -2693,9 +2737,9 @@ body.focusing .bottb{visibility:hidden}
     return color === A.myColor ? '나' : (A.opName || '상대');
   }
 
-  function dots(el, n) {
-    var h = '';
-    for (var i = 0; i < E.NEED; i++) h += '<span class="dot' + (i < n ? ' on' : '') + '"></span>';
+  function dots(el, n, total) {
+    var t = total || MATCH_WINS, h = '';
+    for (var i = 0; i < t; i++) h += '<span class="dot' + (i < n ? ' on' : '') + '"></span>';
     el.innerHTML = h;
   }
 
@@ -2720,12 +2764,15 @@ body.focusing .bottb{visibility:hidden}
     $('chipMe').classList.toggle('on', st.turn === L && !st.over);
     $('chipOp').classList.toggle('on', st.turn === R && !st.over);
 
-    $('cntMeLabel').textContent = (A.mode === 'local' ? (L === B ? '흑' : '백') : '내') + ' 오목 개수';
-    $('cntOpLabel').textContent = (A.mode === 'local' ? (R === B ? '흑' : '백') : '상대') + ' 오목 개수';
-    $('meCnt').textContent = st.sc[L];
-    $('opCnt').textContent = st.sc[R];
-    dots($('meDots'), st.sc[L]);
-    dots($('opDots'), st.sc[R]);
+    $('cntMeLabel').textContent = (A.mode === 'local' ? colorName(L) : '내') + ' 승수';
+    $('cntOpLabel').textContent = (A.mode === 'local' ? colorName(R) : '상대') + ' 승수';
+    var wl = matchWins(L), wr = matchWins(R);
+    $('meCnt').textContent = wl + '/' + MATCH_WINS;
+    $('opCnt').textContent = wr + '/' + MATCH_WINS;
+    dots($('meDots'), wl, MATCH_WINS);
+    dots($('opDots'), wr, MATCH_WINS);
+    var rl = $('roundLbl');
+    if (rl) rl.innerHTML = '<b>' + roundNo() + '국</b> · 3판 2선승';
     renderMovePanel();
     syncStatus();
     syncTimer();
@@ -2755,43 +2802,28 @@ body.focusing .bottb{visibility:hidden}
     var L = A.leftColor, R = 3 - L;
     var status = '', banner = null;
     var turn = st.turn;
-    var must = st.pend[turn] || [];
     var turnName = (turn === L) ? shortName(L) : shortName(R);
     var mine = (A.mode === 'local') ? true : (turn === mySide());
 
-    if (st.over) {
-      status = '대국이 끝났습니다';
-    } else if (must.length) {
-      var total = st.pdt[turn] || must.length;
-      var done = Math.max(0, total - must.length);
-      var hint = defenseHint(st, must[0]);
-      if (mine) {
-        $('bannerIcon').textContent = '⚠️';
-        $('bannerText').innerHTML = '강제 방어 <b>' + (done + 1) + '/' + total + '</b> — ' + esc(hint) + '을 막아야 합니다.'
-          + '<br><span style="font-weight:700;font-size:11px;opacity:.85">다른 곳에는 둘 수 없습니다.</span>';
-        banner = 'def';
-        status = '막아야 할 자리를 눌러 주세요';
-      } else {
-        $('bannerIcon').textContent = '✨';
-        $('bannerText').innerHTML = '오목이 완성되었습니다!'
-          + '<br><span style="font-weight:700;font-size:11px;opacity:.85">상대가 양쪽 끝을 막는 중…</span>';
-        banner = 'mint';
-        status = turnName + ' 님이 막는 중입니다…';
-      }
-    } else if (nowMs() - A.lastEvAt < 2400 && A.lastEv > 0) {
-      $('bannerIcon').textContent = '✨';
-      $('bannerText').innerHTML = '오목이 완성되었습니다! <b>+' + A.lastEv + '</b>'
-        + '<br><span style="font-weight:700;font-size:11px;opacity:.85">상대는 반드시 양쪽 끝을 막아야 합니다.</span>';
+    if (A.match && A.match.roundWinner) {
+      status = roundNo() + '국 종료 — [다음 판 시작]을 눌러 주세요';
+    } else if (st.over) {
+      status = '판이 끝났습니다';
+    } else if (A.focus) {
+      /* 확대 중에는 미리보기 안내가 가장 중요 — 판 시작 배너보다 먼저 */
+      status = A.preview >= 0
+        ? '미리보기 ' + (E.colOf(A.preview) + 1) + '·' + (E.rowOf(A.preview) + 1) + ' — [착수 확정]을 누르세요'
+        : '확대했어요 — 둘 자리를 고르세요';
+    } else if (A.mode === 'online' && !A.connected) {
+      status = '연결을 기다리는 중…';
+    } else if (A.roundAt && nowMs() - A.roundAt < 2800) {
+      $('bannerIcon').textContent = '🎯';
+      $('bannerText').innerHTML = '<b>' + roundNo() + '국 시작</b> — ' + colorName(firstColorOf(roundNo())) + ' 선공'
+        + '<br><span style="font-weight:700;font-size:11px;opacity:.85">먼저 5목을 완성하면 1승 · 3판 2선승</span>';
       banner = 'gold';
       status = turnName + ' 차례입니다';
     } else {
       status = (A.mode === 'local') ? (turnName + ' 차례입니다') : (mine ? '당신의 차례입니다.' : '상대의 차례입니다.');
-      if (A.mode === 'online' && !A.connected) status = '연결을 기다리는 중…';
-      if (A.focus) {
-        status = A.preview >= 0
-          ? '미리보기 ' + (E.colOf(A.preview) + 1) + '·' + (E.rowOf(A.preview) + 1) + ' — [착수 확정]을 누르세요'
-          : '확대했어요 — 둘 자리를 고르세요';
-      }
     }
     if (A._status !== status) { A._status = status; $('statusLine').textContent = status; }
     var bn = $('banner');
@@ -2812,9 +2844,23 @@ body.focusing .bottb{visibility:hidden}
     p.classList.toggle('hot', rem <= 5 && A.st && !A.st.over);
   }
 
-  /* ── 대국 시작/종료 ────────────────────────────────────── */
-  function newState() {
-    A.st = E.create({ first: (A.mode === 'local') ? A.stone : B });
+  /* ── 대국 · 매치(3판 2선승) ────────────────────────────────
+     한 판(국) = 5목을 먼저 완성하면 1승. 먼저 2승이면 최종 승리.
+     선공은 판마다 바뀐다(1국 흑 → 2국 백 → 3국 흑). */
+  var MATCH_WINS = 2, MATCH_ROUNDS = 3;
+
+  function firstBase() { return (A.mode === 'local') ? A.stone : B; }
+  function firstColorOf(n) { return (n % 2 === 1) ? firstBase() : 3 - firstBase(); }
+  function colorName(p) { return p === B ? '흑' : '백'; }
+  function roundNo() { return A.match ? A.match.round : 1; }
+  function matchWins(p) { return (A.match && A.match.wins) ? (A.match.wins[p] || 0) : 0; }
+  function matchScoreText() {
+    var L = A.leftColor;
+    return matchWins(L) + ' : ' + matchWins(3 - L) + ' (' + roundNo() + '국 진행 중)';
+  }
+
+  function newState(first) {
+    A.st = E.create({ first: first || B });
     A.paintVer++;
     requestDraw();
     A.hist = [];
@@ -2823,18 +2869,28 @@ body.focusing .bottb{visibility:hidden}
     VIEW = { s: 1, x: 0, y: 0 };
     syncFocusUI();
     A.over = false;
-    A.preview = -1;
-    A.lastEv = 0; A.lastEvAt = 0;
     A.deadline = nowMs() + A.time * 1000;
     A.autoAt = 0;
+    A.roundAt = 0;
+  }
+
+  /* 새 매치 — 1국부터. */
+  function newMatch() {
+    A.match = { round: 1, wins: { 1: 0, 2: 0 }, roundWinner: 0, reason: '' };
+    A.roundOpen = false; A.nextWait = false;
+    A.rsOpen = false;
+    closeRoundBar();
+    closeModal('mResult');
+    newState(firstColorOf(1));
+    A.roundAt = nowMs();
   }
 
   function startLocalGame() {
-    newState();
+    A.myName = ($('inName') && $('inName').value.trim()) || getName() || '나';
+    A.opName = A.mode === 'ai' ? '컴퓨터' : (A.mode === 'local' ? (A.stone === B ? '백 (2P)' : '흑 (2P)') : '상대');
+    newMatch();
     A.started = true;
     A.myColor = A.stone;
-    A.myName = ($('inName') && $('inName').value.trim()) || getName() || '나';
-    A.opName = A.mode === 'ai' ? '컴퓨터' : '백 (플레이어 2)';
     root.document.body.classList.add('in-game');
     go('scr-game');
     renderHud();
@@ -2887,26 +2943,92 @@ body.focusing .bottb{visibility:hidden}
     }
   }
 
-  function finishGame(winner, reason) {
+  /* ── 판(국) 종료 → 매치 진행 ─────────────────────────────── */
+  function roundWho(winner) {
+    if (A.mode === 'local') return colorName(winner);
+    if (A.mode === 'ai') return winner === A.stone ? (A.myName || '나') : '컴퓨터';
+    return winner === A.myColor ? (A.myName || '나') : (A.opName || '상대');
+  }
+  function roundReasonText(winner, reason) {
+    if (reason === 'time') return colorName(3 - winner) + ' 시간 초과';
+    if (reason === 'resign') return '기권으로 끝남';
+    return '5목을 먼저 완성';
+  }
+
+  function setNextWait(on, text) {
+    var b = $('btnNextRound'), w = $('rbWait');
+    if (!b) return;
+    b.classList.toggle('hidden', !!on);
+    b.disabled = !!on;
+    w.classList.toggle('hidden', !on);
+    if (on && text) $('rbWaitText').textContent = text;
+  }
+
+  function closeRoundBar() {
+    var bar = $('roundBar');
+    if (bar) bar.classList.add('hidden');
+    document.body.classList.remove('roundend');
+    setNextWait(false);
+    A.roundOpen = false;
+  }
+
+  /* 판 결과 바 — 판과 이긴 5목 줄이 보이도록 아래 HUD 자리에만 띄운다 */
+  function showRoundResult(winner, reason) {
+    var m = A.match; if (!m) return;
+    var L = A.leftColor;
+    var meWin = (A.mode === 'local') ? true : (winner === mySide());
+    var title = (A.mode === 'local')
+      ? (roundNo() + '국 ' + colorName(winner) + ' 승리!')
+      : (roundNo() + '국 ' + (meWin ? '승리!' : '패배…'));
+    $('rbTitle').textContent = title;
+    $('rbTitle').className = 'rb-title' + (meWin ? '' : ' lose');
+    $('rbSub').textContent = roundWho(winner) + ' — ' + roundReasonText(winner, reason)
+      + ' · 다음은 ' + (roundNo() + 1) + '국(' + colorName(firstColorOf(roundNo() + 1)) + ' 선공)';
+    $('rbScore').innerHTML = '<b>' + (m.wins[L] || 0) + '</b> : ' + (m.wins[3 - L] || 0);
+    hideToast();
+    var bar = $('roundBar');
+    if (bar) bar.classList.remove('hidden');
+    document.body.classList.add('roundend');
+    A.roundOpen = true;
+    A.nextWait = false;
+    setNextWait(false);
+    if (A.mode === 'online' && A.role === 'guest') $('btnNextRound').textContent = '다음 판 시작';
+    updateNextBtn();
+  }
+
+  function updateNextBtn() {
+    var b = $('btnNextRound');
+    if (!b) return;
+    b.textContent = (A.mode === 'online' && A.role === 'guest') ? '다음 판 시작' : '다음 판 시작';
+    if (roundNo() >= MATCH_ROUNDS) b.textContent = '마지막 국';
+  }
+
+  /* 최종 결과 — 화면 폭 전체 큰 배너 */
+  function showMatchResult(winner, reason) {
     A.over = true;
     A.rsOpen = true;
     A.rematchWait = false; A.peerAsk = false;
     clearTimeout(A.aiTimer);
+    closeRoundBar();
+    var m = A.match || { wins: { 1: 0, 2: 0 } };
     var L = A.leftColor, R = 3 - L;
     var meWin = (A.mode === 'local') ? true : (winner === mySide());
+    var wme = m.wins[L] || 0, wop = m.wins[R] || 0;
     var icon = '🏆', title, sub;
     if (A.mode === 'local') {
-      title = (winner === B ? '흑' : '백') + ' 승리!';
-      sub = reason === 'resign' ? '기권으로 끝났습니다.' : '오목 ' + A.st.sc[winner] + '개를 먼저 완성했습니다.';
+      title = colorName(winner) + ' 최종 승리!';
+      sub = reason === 'resign'
+        ? colorName(3 - winner) + ' 기권 — 매치가 끝났습니다 (' + wme + ' : ' + wop + ')'
+        : '3판 2선승 — ' + wme + ' : ' + wop;
       sfx('win');
     } else if (meWin) {
-      title = '승리!';
-      sub = reason === 'resign' ? '상대가 기권했습니다.' : '오목 5개를 먼저 완성했습니다.';
+      title = '최종 승리!';
+      sub = roundWho(winner) + ' — 3판 2선승 ' + wme + ' : ' + wop + (reason === 'resign' ? ' (상대 기권)' : '');
       sfx('win');
     } else {
-      title = '패배…';
+      title = '최종 패배…';
       icon = '💧';
-      sub = reason === 'resign' ? '내가 기권했습니다.' : '상대가 오목 5개를 먼저 완성했습니다.';
+      sub = roundWho(winner) + ' — 3판 2선승 ' + wme + ' : ' + wop + (reason === 'resign' ? ' (기권)' : '');
       sfx('lose');
     }
     $('rsIcon').textContent = icon;
@@ -2914,28 +3036,107 @@ body.focusing .bottb{visibility:hidden}
     rt.textContent = title;
     rt.className = 'wtitle' + (meWin ? '' : ' lose');
     $('rsSub').textContent = sub;
-    $('rsMeLabel').textContent = (A.mode === 'local' ? (L === B ? '흑 오목' : '백 오목') : '내 오목');
-    $('rsOpLabel').textContent = (A.mode === 'local' ? (R === B ? '흑 오목' : '백 오목') : '상대 오목');
-    $('rsMe').textContent = A.st.sc[L];
-    $('rsOp').textContent = A.st.sc[R];
+    $('rsMeLabel').textContent = (A.mode === 'local' ? colorName(L) + ' 승수' : '내 승수');
+    $('rsOpLabel').textContent = (A.mode === 'local' ? colorName(R) + ' 승수' : '상대 승수');
+    $('rsMe').textContent = wme;
+    $('rsOp').textContent = wop;
+    hideToast();
     rematchUI();
     if (meWin) confetti(18); else { var cb = $('rsConf'); if (cb) cb.innerHTML = ''; }
     openModal('mResult');
     renderHud();
+  }
+
+  function endRound(winner, reason) {
+    if (!A.match) newMatch();
+    var m = A.match;
+    if (m.roundWinner) { renderHud(); return; }
+    m.roundWinner = winner;
+    m.reason = reason || 'five';
+    m.wins[winner] = (m.wins[winner] || 0) + 1;
+    clearTimeout(A.aiTimer);
+    A.over = true;
+    A.preview = -1;
+    A.paintVer++;
+    requestDraw();
+    if (m.wins[winner] >= MATCH_WINS) showMatchResult(winner, m.reason);
+    else showRoundResult(winner, m.reason);
+    renderHud();
     if (A.mode === 'online' && A.role === 'host') broadcastState();
+  }
+
+  function beginRound(n) {
+    if (!A.match || n > MATCH_ROUNDS) return;
+    A.match.round = n;
+    A.match.roundWinner = 0;
+    A.match.reason = '';
+    A.roundOpen = false;
+    A.nextWait = false;
+    A.rsOpen = false;
+    closeRoundBar();
+    closeModal('mResult');
+    newState(firstColorOf(n));
+    A.roundAt = nowMs();
+    renderHud();
+    toast(n + '국 시작 — ' + colorName(firstColorOf(n)) + ' 선공', 2400);
+    sfx('tap');
+    if (A.mode === 'online' && A.role === 'host') broadcastState();
+    scheduleAuto();
+  }
+
+  function nextRound() {
+    if (!A.match || !A.match.roundWinner) return;
+    if (matchWins(1) >= MATCH_WINS || matchWins(2) >= MATCH_WINS) return;
+    if (roundNo() >= MATCH_ROUNDS) return;
+    if (A.mode === 'online' && A.role !== 'host') {
+      if (A.nextWait) return;
+      A.nextWait = true;
+      netSend({ t: 'next' });
+      setNextWait(true, '상대가 다음 판을 시작하는 중…');
+      return;
+    }
+    beginRound(roundNo() + 1);
+  }
+
+  /* 온라인에서 상대 상태로 판 결과·최종 결과 화면을 맞춘다 */
+  function syncRoundUI() {
+    if (!A.match) return;
+    var m = A.match;
+    if (!m.roundWinner) {
+      if (A.roundOpen) closeRoundBar();
+      if (A.rsOpen) closeModal('mResult');
+      A.rsOpen = false; A.nextWait = false;
+      return;
+    }
+    if (matchWins(m.roundWinner) >= MATCH_WINS) {
+      if (A.roundOpen) closeRoundBar();
+      if (!A.rsOpen) showMatchResult(m.roundWinner, m.reason);
+    } else {
+      if (A.rsOpen) { A.rsOpen = false; closeModal('mResult'); }
+      if (!A.roundOpen) showRoundResult(m.roundWinner, m.reason);
+    }
   }
 
   function resign() {
     if (!A.st || A.st.over) { toast('이미 끝난 대국입니다'); return; }
     var loser = (A.mode === 'local') ? A.st.turn : mySide();
     var winner = 3 - loser;
-    A.st.over = { winner: winner, reason: 'resign' };
+    E.finish(A.st, winner, 'resign');
+    A.paintVer++; requestDraw();
     if (A.mode === 'online') {
-      if (A.role === 'host') { finishGame(winner, 'resign'); }
+      if (A.role === 'host') endMatchByResign(winner);
       else { netSend({ t: 'resign' }); toast('기권을 알렸습니다'); }
     } else {
-      finishGame(winner, 'resign');
+      endMatchByResign(winner);
     }
+  }
+  /* 기권은 매치 기권 — 남은 판과 상관없이 바로 최종 결과 */
+  function endMatchByResign(winner) {
+    if (!A.match) newMatch();
+    A.match.roundWinner = winner;
+    A.match.reason = 'resign';
+    showMatchResult(winner, 'resign');
+    if (A.mode === 'online' && A.role === 'host') broadcastState();
   }
 
   /* ── 무르기 ───────────────────────────────────────────── */
@@ -2945,7 +3146,6 @@ body.focusing .bottb{visibility:hidden}
       var h = A.hist[k];
       if (h.st.over) continue;
       if (h.st.turn !== requester) continue;
-      if (h.st.pend[h.st.turn].length) continue;
       A.st = E.clone(h.st);
       A.hist = A.hist.slice(0, k);
       A.paintVer++;
@@ -2954,7 +3154,6 @@ body.focusing .bottb{visibility:hidden}
       A.over = false;
       A.preview = -1;
       A.deadline = nowMs() + A.time * 1000;
-      A.lastEv = 0; A.lastEvAt = 0;
       closeModal('mResult');
       A.rematchWait = false; A.peerAsk = false;
       renderHud();
@@ -2966,6 +3165,7 @@ body.focusing .bottb{visibility:hidden}
 
   function undoPress() {
     if (!A.st) return;
+    if (A.st.over || (A.match && A.match.roundWinner)) { toast('판이 끝나 무를 수 없어요'); return; }
     if (A.mode === 'online') {
       if (!A.connected) { toast('연결을 기다리는 중입니다'); return; }
       netSend({ t: 'undo-req' });
@@ -2988,7 +3188,21 @@ body.focusing .bottb{visibility:hidden}
   function broadcastState() {
     if (!A.bus || !A.st || A.role !== 'host') return;
     A.bseq = (A.bseq || 0) + 1;
-    netSend({ t: 'st', q: A.bseq, st: E.pack(A.st), dn: A.deadline, tm: A.time, hc: A.hostColor, hn: nowMs(), lg: A.log.slice(-14) });
+    netSend({ t: 'st', q: A.bseq, st: E.pack(A.st), dn: A.deadline, tm: A.time, hc: A.hostColor, hn: nowMs(), lg: A.log.slice(-14), mt: matchPack() });
+  }
+
+  function matchPack() {
+    var m = A.match;
+    if (!m) return { r: 1, w: [0, 0], rw: 0, rs: '' };
+    return { r: m.round, w: [m.wins[1] || 0, m.wins[2] || 0], rw: m.roundWinner || 0, rs: m.reason || '' };
+  }
+  function applyMatch(mt) {
+    if (!mt) return;
+    if (!A.match) A.match = { round: 1, wins: { 1: 0, 2: 0 }, roundWinner: 0, reason: '' };
+    A.match.round = (mt.r | 0) || 1;
+    A.match.wins = { 1: (mt.w && mt.w[0]) | 0, 2: (mt.w && mt.w[1]) | 0 };
+    A.match.roundWinner = (mt.rw | 0) || 0;
+    A.match.reason = mt.rs || '';
   }
 
   function setPill(kind, text) {
@@ -3079,13 +3293,13 @@ body.focusing .bottb{visibility:hidden}
     clearInterval(A.hiTimer);
     A.hostColor = A.stone;
     A.myColor = A.hostColor;
-    newState();
-    netSend({ t: 'cfg', hc: A.hostColor, tm: A.time, hn: nowMs() });
+    newMatch();
+    netSend({ t: 'cfg', hc: A.hostColor, tm: A.time, hn: nowMs(), mt: matchPack() });
     broadcastState();
     root.document.body.classList.add('in-game');
     go('scr-game');
     renderHud();
-    toast('대국 시작!');
+    toast('대국 시작! 1국 ' + colorName(firstColorOf(1)) + ' 선공');
   }
 
   function joinAsGuest(auto) {
@@ -3117,11 +3331,12 @@ body.focusing .bottb{visibility:hidden}
         A.myColor = 3 - A.hostColor;
         A.started = true;
         clearInterval(A.hiTimer);
-        if (!A.st) newState();
+        if (d.mt) applyMatch(d.mt);
+        if (!A.st) { A.match = null; newMatch(); }
         root.document.body.classList.add('in-game');
         go('scr-game');
         renderHud();
-        toast('대국 시작!');
+        toast('대국 시작! 1국 ' + colorName(firstColorOf(1)) + ' 선공');
         break;
       case 'st':
         if (A.role !== 'guest') return;
@@ -3134,16 +3349,19 @@ body.focusing .bottb{visibility:hidden}
         A.st = E.unpack(d.st);
         A.paintVer++;
         requestDraw();
-        if (d.lg && d.lg.length) A.log = d.lg.slice();
+        if (d.lg) A.log = d.lg.slice();
+        if (d.mt) applyMatch(d.mt);
         A.deadline = d.dn - A.offset;
         A.over = !!A.st.over;
         if (!A.started) { A.started = true; go('scr-game'); }
         renderHud();
-        if (A.st.over) {
-          if (!A.rsOpen) { A.rsOpen = true; finishGame(A.st.over.winner, A.st.over.reason); }
-        } else if (A.rsOpen) {
-          A.rsOpen = false; A.rematchWait = false; A.peerAsk = false; closeModal('mResult');
-        }
+        syncRoundUI();
+        break;
+      case 'next':
+        if (A.role !== 'host') return;
+        if (!A.match || !A.match.roundWinner) return;
+        if (matchWins(1) >= MATCH_WINS || matchWins(2) >= MATCH_WINS) return;
+        beginRound(A.match.round + 1);
         break;
       case 'mv':
         if (A.role !== 'host' || !A.st || A.st.over) return;
@@ -3171,8 +3389,9 @@ body.focusing .bottb{visibility:hidden}
         break;
       case 'resign':
         if (A.role !== 'host' || !A.st) return;
-        A.st.over = { winner: A.hostColor, reason: 'resign' };
-        finishGame(A.hostColor, 'resign');
+        E.finish(A.st, A.hostColor, 'resign');
+        A.paintVer++; requestDraw();
+        endMatchByResign(A.hostColor);
         break;
       case 'rematch':
         /* 서로 신청했으면 그대로 성사 — 한쪽만 신청했으면 수락을 묻는다 */
@@ -3194,13 +3413,11 @@ body.focusing .bottb{visibility:hidden}
   }
 
   function hostRematch() {
-    newState();
-    A.rsOpen = false;
+    newMatch();
     A.rematchWait = false; A.peerAsk = false;
-    closeModal('mResult');
     broadcastState();
     renderHud();
-    toast('재대전 — 새 대국을 시작합니다');
+    toast('재대전 — 새 매치를 시작합니다 (1국 ' + colorName(firstColorOf(1)) + ' 선공)');
   }
 
   /* ── 초대 공유 ────────────────────────────────────────── */
@@ -3331,10 +3548,12 @@ body.focusing .bottb{visibility:hidden}
     clearInterval(A.hiTimer);
     if (A.bus) { try { A.bus.send({ t: 'bye' }); A.bus.close(); } catch (e) { } A.bus = null; }
     A.st = null; A.hist = []; A.started = false; A.over = false; A.rsOpen = false;
+    A.match = null; A.roundOpen = false; A.nextWait = false;
     A.rematchWait = false; A.peerAsk = false;
-    clearTimeout(A.cfTimer);
+    clearTimeout(A.cfTimer); clearTimeout(A.warnTimer);
     document.body.classList.remove('in-game');
-    closeModal('mResult'); closeModal('mMenu'); closeModal('mUndo');
+    closeRoundBar();
+    closeModal('mResult'); closeModal('mMenu'); closeModal('mUndo'); closeModal('mWarn');
     go('scr-home');
   }
 
@@ -3396,9 +3615,9 @@ body.focusing .bottb{visibility:hidden}
 
     /* 게임 화면 */
     $('btnUndo').onclick = undoPress;
-    $('btnMenu').onclick = function () { $('menuSub').textContent = (A.time + '초 모드 · ' + (A.mode === 'ai' ? 'AI 대전' : A.mode === 'online' ? '온라인 1:1' : '한 폰 2인')); openModal('mMenu'); };
+    $('btnMenu').onclick = function () { $('menuSub').textContent = (A.time + '초 모드 · ' + (A.mode === 'ai' ? 'AI 대전' : A.mode === 'online' ? '온라인 1:1' : '한 폰 2인') + ' · ' + roundNo() + '국 · 3판 2선승'); openModal('mMenu'); };
     $('btnResign').onclick = function () {
-      confirmBox('기권', '정말 기권할까요? 상대가 승리합니다.', '기권', function () { closeModal('mMenu'); resign(); });
+      confirmBox('기권', '정말 기권할까요? 기권하면 매치가 바로 끝나고 상대가 최종 승리합니다.', '기권', function () { closeModal('mMenu'); resign(); });
     };
     $('btnZoomReset').onclick = function () { if (A.focus) exitFocus(); else resetView(); };
     $('btnFocusOk').onclick = confirmFocus;
@@ -3412,12 +3631,18 @@ body.focusing .bottb{visibility:hidden}
     $('btnMenuSet').onclick = function () { closeModal('mMenu'); applySettingsUI(); openModal('mSet'); };
     $('btnMenuResign').onclick = function () {
       closeModal('mMenu');
-      confirmBox('기권', '정말 기권할까요? 상대가 승리합니다.', '기권', function () { resign(); });
+      confirmBox('기권', '정말 기권할까요? 기권하면 매치가 바로 끝나고 상대가 최종 승리합니다.', '기권', function () { resign(); });
     };
     $('btnMenuLeave').onclick = function () {
       closeModal('mMenu');
       confirmBox('나가기', '대국을 나갈까요? 지금까지 둔 판은 사라집니다.', '나가기', function () { homeFromGame(); });
     };
+
+    /* 판 결과 바 — [다음 판 시작] */
+    $('btnNextRound').onclick = function () { sfx('tap'); nextRound(); };
+    /* 이미 돌이 놓인 자리 경고 */
+    $('btnWarnOk').onclick = function () { closeWarn(); };
+    $('mWarn').onclick = function (e) { if (e.target === $('mWarn')) closeWarn(); };
 
     /* 게임 방법·설정 닫기 */
     $('btnHowClose').onclick = function () { closeModal('mHow'); };
@@ -3526,7 +3751,7 @@ body.focusing .bottb{visibility:hidden}
   function tickTimer() {
     syncTimer();
     enforceTimer();
-    /* 강제 방어·오목 배너 갱신 */
+    /* 판 시작·종료 배너 갱신 */
     if (!$('scr-game').classList.contains('hidden')) syncStatus();
   }
 
@@ -3588,7 +3813,7 @@ body.focusing .bottb{visibility:hidden}
   root.OMOK_TEST = {
     state: function () { return A.st ? E.pack(A.st) : null; },
     full: function () { return A.st; },
-    app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, focus: A.focus, zoomtap: SET.zoomtap, confirm: SET.zoomtap, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
+    app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, focus: A.focus, zoomtap: SET.zoomtap, confirm: SET.zoomtap, match: A.match, round: roundNo(), roundOpen: A.roundOpen, nextWait: A.nextWait, warn: !!($('mWarn') && !$('mWarn').classList.contains('hidden')), rsOpen: A.rsOpen, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
     play: function (r, c) { return requestPlay(r, c); },
     tap: function (i) { tapCell(i); },
     setTime: function (n) { A.time = n; A.deadline = nowMs() + n * 1000; },
@@ -3599,7 +3824,12 @@ body.focusing .bottb{visibility:hidden}
     repaint: function () { A.paintVer++; requestDraw(); return A.paintVer; },
     cellXY: function (r, c) { return { x: VIEW.x + (GEO.m + c * GEO.cell) * VIEW.s, y: VIEW.y + (GEO.m + r * GEO.cell) * VIEW.s }; },
     geo: function () { return { size: GEO.size, m: GEO.m, cell: GEO.cell, view: VIEW }; },
-    forceTurn: function () { return A.st ? A.st.turn : 0; }
+    forceTurn: function () { return A.st ? A.st.turn : 0; },
+    next: function () { return nextRound(); },
+    beginRound: function (n) { beginRound(n); },
+    match: function () { return A.match ? { round: A.match.round, wins: [A.match.wins[1] || 0, A.match.wins[2] || 0], roundWinner: A.match.roundWinner, reason: A.match.reason } : null; },
+    warnOpen: function () { return !!($('mWarn') && !$('mWarn').classList.contains('hidden')); },
+    closeWarn: function () { closeWarn(); }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
