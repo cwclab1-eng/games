@@ -655,7 +655,11 @@
   }
   function loadDevice() {
     return idbAll(ST_DEV).then(function (arr) {
-      (arr || []).forEach(function (r) { if (r && r.game) dev[r.game] = r; });
+      (arr || []).forEach(function (r) {
+        if (!r || !r.game) return;
+        if (PAGE_GAME && r.game !== PAGE_GAME) return;    /* 게임 페이지는 그 게임 것만 */
+        dev[r.game] = r;
+      });
       deviceReady = true;
       return arr;
     }).catch(function () { deviceReady = true; return []; });
@@ -896,13 +900,21 @@
   }
   function loadImgCache() {
     return idbAll(ST_IMGC).then(function (arr) {
-      (arr || []).forEach(function (r) { if (r && r.key) imgShared[r.key] = { at: r.at || 0, activeId: r.activeId || '', list: r.list || [] }; });
+      (arr || []).forEach(function (r) {
+        if (!r || !r.key) return;
+        if (PAGE_GAME && r.key.indexOf(PAGE_GAME + '/') !== 0) return;   /* 게임 페이지는 그 게임 것만 */
+        imgShared[r.key] = { at: r.at || 0, activeId: r.activeId || '', list: r.list || [] };
+      });
       applyAllImgHooks();
     }).catch(function () {});
   }
   function loadImgDevice() {
     return idbAll(ST_IMG).then(function (arr) {
-      (arr || []).forEach(function (r) { if (r && r.key) imgDev[r.key] = r; });
+      (arr || []).forEach(function (r) {
+        if (!r || !r.key) return;
+        if (PAGE_GAME && r.key.indexOf(PAGE_GAME + '/') !== 0) return;   /* 게임 페이지는 그 게임 것만 */
+        imgDev[r.key] = r;
+      });
       applyAllImgHooks();
     }).catch(function () {});
   }
@@ -2157,18 +2169,32 @@
   }
 
   /* ── 시작 ───────────────────────────────────────────────── */
-  /* 닉네임이 바뀌면(로그아웃·닉네임 변경) 권한을 다시 판단한다 */
+  /* 닉네임이 바뀌면(로그아웃·닉네임 변경) 권한을 다시 판단한다.
+     예전에는 1.5초마다 localStorage 를 읽었다(모든 게임 페이지에서 계속).
+     2026-12-11 최적화: 닉네임이 실제로 바뀌는 순간(포털 접속 모듈의 gz-nick 이벤트·
+     다른 탭의 storage 변경·탭 복귀)에만 확인하고, 안전망으로 5초/15초에 한 번만 돈다. */
   var lastNick = '';
-  setInterval(function () {
-    var n = currentNick();
-    if (n === lastNick) return;
-    lastNick = n;
-    paintAll();
-    if (!isAdmin()) {
-      var p = DOC.getElementById('paPanel');
-      if (p && p.parentNode) p.parentNode.removeChild(p);
-    }
-  }, 1500);
+  function nickTick() {
+    try {
+      var n = currentNick();
+      if (n === lastNick) return;
+      lastNick = n;
+      paintAll();
+      if (!isAdmin()) {
+        var p = DOC.getElementById('paPanel');
+        if (p && p.parentNode) p.parentNode.removeChild(p);
+      }
+    } catch (e) {}
+  }
+  try { root.addEventListener('gz-nick', nickTick); } catch (e) {}
+  try {
+    root.addEventListener('storage', function (e) {
+      if (!e || !e.key || e.key === 'gamezone.profile.v1') nickTick();
+    });
+  } catch (e) {}
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) nickTick(); });
+  setInterval(function () { if (!document.hidden) nickTick(); }, IS_PORTAL ? 5000 : 15000);
+  lastNick = currentNick();
   try {
     var c = JSON.parse(root.localStorage.getItem('gamezone.admin.cfg.v2') || 'null');
     if (c && (c.adultGames || c.sets)) cfg = { at: c.at || 0, adultGames: c.adultGames || {}, sets: c.sets || {} };

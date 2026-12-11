@@ -161,10 +161,10 @@ body{position:fixed;inset:0}
   color:#ffb347;text-shadow:0 0 8px rgba(255,140,40,.9)}
 .mBelly .ledbox b{color:#ffe08a;font-size:11px;letter-spacing:0}
 .mBelly .bars{display:flex;gap:2px;align-items:flex-end;height:16px}
-.mBelly .bars i{width:3px;border-radius:1px;background:linear-gradient(180deg,#ffd45c,#a8680c);animation:eq 1.1s infinite ease-in-out}
+.mBelly .bars i{width:3px;height:15px;border-radius:1px;background:linear-gradient(180deg,#ffd45c,#a8680c);transform-origin:bottom;animation:eq 1.1s infinite ease-in-out}
 .mBelly .bars i:nth-child(2){animation-delay:.18s}.mBelly .bars i:nth-child(3){animation-delay:.36s}
 .mBelly .bars i:nth-child(4){animation-delay:.54s}.mBelly .bars i:nth-child(5){animation-delay:.72s}
-@keyframes eq{0%,100%{height:5px}50%{height:15px}}
+@keyframes eq{0%,100%{transform:scaleY(.34)}50%{transform:scaleY(1)}}
 .mBelly .tray{width:74px;height:20px;border-radius:6px;position:relative;
   background:linear-gradient(180deg,#05050a,#2a2418 70%,#0c0a06);
   box-shadow:inset 0 2px 6px rgba(0,0,0,.95),0 1px 0 rgba(255,225,160,.35)}
@@ -1263,34 +1263,42 @@ select{width:100%;height:36px;border-radius:9px;background:#1a2133;color:#e8eefc
       PFS.button();
       if (!btn) return;
     }
-    btn.style.display = ownVisible() ? 'none' : '';
+    var want = ownVisible() ? 'none' : '';
+    if (btn.style.display !== want) btn.style.display = want;   /* 바뀔 때만 쓴다 */
   }
   PFS.syncAuto = syncAuto;
 
   /* ── 부팅: 가능한 한 빨리 클래스를 건다(깜빡임 방지) ──── */
   injectCSS();
   apply();
-  var _autoT = 0;
+  var _autoT = 0, _autoAt = 0;
   function boot() {
     injectCSS();
     apply();
     syncAuto();
   }
-  function tick() {
+  /* 기본 버튼 표시 판단은 화면 배치를 강제로 계산한다(getBoundingClientRect·elementFromPoint).
+     2026-12-11 최적화: 0.7초마다 계속 돌리지 않고 화면이 바뀌는 계기에서만, 1.2초에 한 번을 넘지 않게. */
+  function tick(force) {
     if (!document.body) return;
+    var now = Date.now();
+    if (!force && now - _autoAt < 1200) return;
+    if (document.hidden) return;
+    _autoAt = now;
     syncAuto();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   root.addEventListener('load', boot);
   /* 화면이 바뀔 때(게임 화면 전환) 기본 버튼을 다시 판단한다 — 아주 가볍게 */
-  ['click', 'pointerup', 'resize', 'orientationchange'].forEach(function (ev) {
+  ['click', 'pointerup', 'resize', 'orientationchange', 'transitionend', 'animationend'].forEach(function (ev) {
     root.addEventListener(ev, function () {
       clearTimeout(_autoT);
-      _autoT = setTimeout(tick, 120);
+      _autoT = setTimeout(tick, 160);
     }, true);
   });
-  setInterval(tick, 700);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { clearTimeout(_autoT); _autoT = setTimeout(tick, 200); } });
+  setInterval(tick, 4000);
 })(window);
 </script>
 <script>/* ===== ../shared/custom_bg.js ===== */
@@ -4547,11 +4555,17 @@ window.SlotBest = (function () {
     var id = DU_GIRLS[Math.min(DU_GIRLS.length, Math.max(1, stage)) - 1];
     return bgById(id);
   }
+  /* 배경 8장을 한꺼번에 미리 받아 두면 디코딩된 그림이 메모리를 크게 차지한다(폰에서 느려짐).
+     2026-12-11: 지금 단계와 다음 단계만 미리 받고, 나머지는 그 단계에 오를 때 받는다. */
   function preloadGirls() {
-    DU_GIRLS.forEach(function (id) {
-      var b = bgById(id); if (!b) return;
+    [1, 2].forEach(function (stage) {
+      var b = girlItem(stage); if (!b) return;
       var im = new Image(); im.src = bgSrc(b);
     });
+  }
+  function prefetchGirl(stage) {
+    var b = girlItem(stage); if (!b) return;
+    try { var im = new Image(); im.src = bgSrc(b); } catch (e) {}
   }
   /* 단계가 오르면 다음 배경을 크로스페이드 */
   function showGirl(stage, instant) {
@@ -4564,6 +4578,7 @@ window.SlotBest = (function () {
     }
     var b = girlItem(stage);
     if (!b) return;
+    prefetchGirl(stage + 1);                     /* 다음 단계 배경만 미리 */
     var src = bgSrc(b);
     if (instant) {
       du.layer = Math.min(stage, 2) % 2 === 0 ? 1 : 0;

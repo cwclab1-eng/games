@@ -312,32 +312,45 @@
       PFS.button();
       if (!btn) return;
     }
-    btn.style.display = ownVisible() ? 'none' : '';
+    var want = ownVisible() ? 'none' : '';
+    if (btn.style.display !== want) btn.style.display = want;   /* 바뀔 때만 쓴다 */
   }
   PFS.syncAuto = syncAuto;
 
   /* ── 부팅: 가능한 한 빨리 클래스를 건다(깜빡임 방지) ──── */
   injectCSS();
   apply();
-  var _autoT = 0;
+  var _autoT = 0, _autoAt = 0;
   function boot() {
     injectCSS();
     apply();
     syncAuto();
   }
-  function tick() {
+  /* 기본 버튼 표시 판단은 화면 배치를 강제로 계산한다(getBoundingClientRect·
+     elementFromPoint). 2026-12-11 최적화: 0.7초마다 계속 돌리지 않고
+       · 화면이 바뀌는 계기(클릭·화면 크기·탭 복귀)에서만
+       · 그마저도 1.2초에 한 번을 넘지 않게 묶어서
+     돌린다. 게임이 60fps 로 도는 중에 매번 배치를 다시 계산하던 것이
+     '하다 보면 느려진다'의 한 원인이었다. */
+  function tick(force) {
     if (!document.body) return;
+    var now = Date.now();
+    if (!force && now - _autoAt < 1200) return;
+    if (document.hidden) return;                 /* 화면이 꺼져 있으면 쉰다 */
+    _autoAt = now;
     syncAuto();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   root.addEventListener('load', boot);
   /* 화면이 바뀔 때(게임 화면 전환) 기본 버튼을 다시 판단한다 — 아주 가볍게 */
-  ['click', 'pointerup', 'resize', 'orientationchange'].forEach(function (ev) {
+  ['click', 'pointerup', 'resize', 'orientationchange', 'transitionend', 'animationend'].forEach(function (ev) {
     root.addEventListener(ev, function () {
       clearTimeout(_autoT);
-      _autoT = setTimeout(tick, 120);
+      _autoT = setTimeout(tick, 160);
     }, true);
   });
-  setInterval(tick, 700);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { clearTimeout(_autoT); _autoT = setTimeout(tick, 200); } });
+  /* 안전망 — 다른 경로로 화면이 바뀐 경우를 4초에 한 번만 확인한다 */
+  setInterval(tick, 4000);
 })(window);

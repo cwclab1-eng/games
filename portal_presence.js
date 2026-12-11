@@ -332,6 +332,13 @@
   var STATUS_LOCK = 0;  /* setStatus() 로 직접 지정한 시각 */
 
   function saveMe() { jset(LS_KEY, ME); }
+  /* 닉네임이 바뀌었다고 알린다 — 관리자 권한(portal_admin)은 이 신호에 권한을 다시 판단한다.
+     (예전처럼 1.5초마다 화면을 확인하지 않게) */
+  function nickChanged() {
+    try {
+      root.dispatchEvent(new CustomEvent('gz-nick', { detail: { uid: ME && ME.uid, nick: ME && ME.nick } }));
+    } catch (e) {}
+  }
   function cleanNick(v) {
     return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 10);
   }
@@ -579,6 +586,35 @@
     if (Date.now() - STATUS_LOCK < 4000) return;      /* setStatus() 우선 */
     var st = detectPlaying() ? 'playing' : 'online';
     if (st !== STATUS) { STATUS = st; sendBeat(); }
+  }
+
+  /* ── 상태 감시(게임 페이지) ────────────────────────────────
+     예전에는 1.5초마다 detectPlaying() 을 돌렸다. 그 함수는 getComputedStyle·
+     getClientRects 로 화면 배치를 매번 강제로 계산해서, 게임이 60fps 로 도는
+     중에 끊김을 만들었다(2026-12-11 최적화). 이제는
+       · body class 가 바뀔 때(MutationObserver)
+       · 탭이 다시 보일 때
+       · 손가락으로 화면을 눌렀을 때(대국 시작·화면 전환은 대개 탭으로 일어난다)
+       · 12초에 한 번(다른 경로로 바뀐 경우의 안전망)
+     에만 확인한다. 탭이 가려져 있으면 아예 돌지 않는다. */
+  var STATUS_T = 0, STATUS_MO = null, STATUS_AT = 0;
+  function statusCheck() {
+    try { if (document.hidden) return; } catch (e) {}
+    var now = Date.now();
+    if (now - STATUS_AT < 900) return;          /* 연속 호출은 묶는다 */
+    STATUS_AT = now;
+    tickStatus();
+  }
+  function watchStatus() {
+    if (STATUS_T) return;
+    if (document.body && typeof MutationObserver === 'function') {
+      try {
+        STATUS_MO = new MutationObserver(statusCheck);
+        STATUS_MO.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      } catch (e) { STATUS_MO = null; }
+    }
+    document.addEventListener('click', statusCheck, true);
+    STATUS_T = setInterval(statusCheck, 12000);
   }
 
   /* ── 화면 그리기 ────────────────────────────────────────── */
@@ -886,7 +922,7 @@
       err.textContent = '가입하는 중…';
       var prev = ME ? { uid: ME.uid, nick: ME.nick } : null;
       if (ME) {
-        ME.nick = v; saveMe(); sendBeat(); paint(); regSet(ME.uid, v, ph);
+        ME.nick = v; saveMe(); nickChanged(); sendBeat(); paint(); regSet(ME.uid, v, ph);
       } else {
         ME = { uid: randUid(), nick: v, since: Date.now() };
         saveMe(); startPresence(); paint(); regSet(ME.uid, v, ph);
@@ -1175,6 +1211,10 @@
   }
 
   /* ── 시작 ───────────────────────────────────────────────── */
+  var BEAT_T = 0, SWEEP_T = 0;
+  /* 하트비트 — 화면이 꺼졌거나 다른 탭을 보고 있으면 보내지 않는다.
+     (돌아오면 visibilitychange 에서 즉시 한 번 보내므로 목록에서 잠깐 빠졌다 돌아온다) */
+  function beat() { try { if (document.hidden) return; } catch (e) {} sendBeat(); }
   function startPresence() {
     if (!ME) return;
     Bus.join();
@@ -1186,25 +1226,25 @@
       if (!nickOwner(ME.nick, ME.uid)) regSet(ME.uid, ME.nick);
     }, 1500);
     sendBeat();
-    setTimeout(sendBeat, 700);
-    setTimeout(sendBeat, 2000);
-    setInterval(sendBeat, BEAT_MS);
-    setInterval(function () {
+    setTimeout(beat, 700);
+    setTimeout(beat, 2000);
+    if (!BEAT_T) BEAT_T = setInterval(beat, BEAT_MS);
+    if (!SWEEP_T) SWEEP_T = setInterval(function () {
+      if (document.hidden) return;                    /* 화면이 꺼져 있으면 쉰다 */
       var now = Date.now(), changed = false;
       for (var k in PEERS) {
         if (now - (PEERS[k].seen || 0) > DEAD_MS) { delete PEERS[k]; changed = true; }
       }
       if (changed) paint();
     }, BEAT_MS);
-    if (GAME_ID) setInterval(tickStatus, 1500);
+    if (GAME_ID) watchStatus();
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) { sendBeat(); tickStatus(); }
+      if (!document.hidden) { sendBeat(); statusCheck(); }
     });
     root.addEventListener('pagehide', function () { publish({ t: 'bye', uid: ME.uid }); });
     root.addEventListener('focus', function () { sendBeat(); });
     root.addEventListener('online', function () { sendBeat(); });
   }
-
   function wirePortal() {
     injectCss();
     if (!ME) { renameModal(true); }
@@ -1263,7 +1303,7 @@
       return hashPw(pw).then(function (h) {
         if (acc.entry && acc.entry.ph && h !== acc.entry.ph) return { ok: false, error: 'pw' };
         ME = { uid: acc.uid, nick: (acc.entry && acc.entry.nick) || cleanNick(nick), since: Date.now() };
-        saveMe();
+        saveMe(); nickChanged();
         if (!acc.entry.ph && h) regSet(acc.uid, ME.nick, h);   /* 옛 계정 — 이번 비밀번호로 잠근다 */
         startPresence(); paint();
         var w = $('#gzModal'); if (w && w.parentNode) w.parentNode.removeChild(w);
@@ -1295,7 +1335,7 @@
       if (ME) return ME;
       if (nickOwner(v, null)) return null;     /* 다른 사람이 쓰는 이름이면 거절 */
       ME = { uid: randUid(), nick: v, since: Date.now() };
-      saveMe(); startPresence(); paint(); regSet(ME.uid, v);
+      saveMe(); nickChanged(); startPresence(); paint(); regSet(ME.uid, v);
       if (IS_PORTAL) { var w = $('#gzModal'); if (w && w.parentNode) w.parentNode.removeChild(w); }
       return ME;
     },
@@ -1303,7 +1343,7 @@
       var v = cleanNick(nick);
       if (!ME || v.length < 2) return false;
       if (nickOwner(v, ME.uid)) return false;
-      ME.nick = v; saveMe(); sendBeat(); paint(); regSet(ME.uid, v);
+      ME.nick = v; saveMe(); nickChanged(); sendBeat(); paint(); regSet(ME.uid, v);
       return true;
     }
   };
