@@ -21,7 +21,8 @@
   --r:18px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;height:100%}
+/* 화면 밖으로 절대 넘치지 않게 html·body 를 100% 로 잠근다 (2026-12-11 2차) */
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden}
 body{
   background:
     radial-gradient(900px 560px at 6% -8%, rgba(245,193,78,.13), transparent 60%),
@@ -37,24 +38,27 @@ body{
   overflow:hidden;
 }
 input{-webkit-user-select:text;user-select:text}
-/* 높이는 '실제로 보이는 화면'을 기준으로 잡는다.
-   100dvh 는 인앱 브라우저에서 화면보다 큰 값으로 잡히는 경우가 있어
-   (2026-12-11 정석호 님 폰: 모드 선택 화면의 [시작하기] 버튼이 화면 아래로 잘림)
-   가장 작은 뷰포트(100svh)를 기본으로 쓰고, JS가 보이는 높이(visualViewport)로 덮어쓴다. */
+/* #app 은 '보이는 화면'에 고정한다 (2026-12-11 2차 수정 — 정석호 님 전체화면 캡처).
+   · 인앱 브라우저가 노치·제스처 바 안전영역을 알려 주면 portal_fullscreen.js 가
+     body 에 위아래 padding 을 !important 로 준다. #app 이 일반 흐름에 있으면 그
+     padding 만큼 아래로 밀려 [시작하기] 가 화면 밖으로 나갔다(상단 여백은 margin:auto
+     로 가운데 정렬되며 크게 벌어졌다).
+   · position:fixed + inset:0 은 body padding 과 무관하게 화면 100%에 정확히 붙고,
+     height:100% 로 잠가 두어 어떤 화면 크기에서도 넘치지 않는다. */
 #app{
-  height:100vh; height:100dvh; height:100svh; height:var(--app-h, 100svh);
-  display:flex; flex-direction:column;
-  max-width:520px; margin:0 auto; position:relative; overflow:hidden;
+  position:fixed; inset:0; width:100%; height:100%; max-width:520px; margin:0 auto;
+  display:flex; flex-direction:column; overflow:hidden;
 }
-/* 전체화면(PFS) 상태 — 높이는 그대로 보이는 화면 기준 */
-html.pfs-on #app{height:var(--app-h, 100svh)}
-html.pfs-off #app{height:calc(var(--app-h, 100svh) - 8px)}
+/* 전체화면 해제(일반 화면)일 때만 위아래로 8px 숨통 */
+html.pfs-off #app{inset:8px 0;height:auto}
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
-/* 모드 선택 화면 — 가운데 선택 영역만 줄어들고 [시작하기] 버튼은 항상 화면 안에 남는다 */
+/* 모드 선택 화면 — 높이를 % 로 나눠 쓴다.
+   위: 상단바(제 높이 고정) / 가운데: 선택 영역(남는 높이 전부를 고르게) / 아래: [시작하기](제 높이 고정)
+   → 어느 화면 크기에서도 버튼이 화면 아래로 사라지지 않는다. */
 #scr-setup{height:100%;display:flex;flex-direction:column;min-height:0}
-#scr-setup .scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
-/* 내용이 짧은 큰 화면에서는 세로 가운데로, 넘칠 때는 auto 여백이 0 이 되어 위에서부터 보인다 */
-.setup-body{width:100%;margin:auto 0;padding-bottom:2px}
+#scr-setup .topbar{flex:0 0 auto}
+#scr-setup .scroll{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 14px 2px}
+.setup-body{width:100%;flex:1 0 auto;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-evenly}
 #scr-setup .setup-foot{flex:0 0 auto}
 .hidden{display:none !important}
 
@@ -137,7 +141,6 @@ html.pfs-off #app{height:calc(var(--app-h, 100svh) - 8px)}
 .topbar{
   display:flex;align-items:center;gap:10px;padding:calc(6px + env(safe-area-inset-top)) 14px 6px;flex:0 0 auto;
 }
-html.pfs-on .topbar{padding-top:6px}
 .topctr{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 .topctr b{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
 .topctr small{font-size:11px;color:var(--dim)}
@@ -201,7 +204,7 @@ html.pfs-on .topbar{padding-top:6px}
   color:var(--txt);font:700 15px/1.2 inherit;padding:13px 14px;outline:none;
 }
 .inp:focus{border-color:rgba(245,193,78,.65);background:rgba(245,193,78,.07)}
-.setup-foot{padding:8px 14px calc(10px + env(safe-area-inset-bottom));flex:0 0 auto}
+.setup-foot{padding:8px 14px max(12px, env(safe-area-inset-bottom));flex:0 0 auto}
 .setup-foot .btn{width:100%}
 
 /* ── 온라인 대기 ── */
@@ -229,7 +232,6 @@ html.pfs-on .topbar{padding-top:6px}
 .gamebar{
   display:flex;align-items:center;gap:6px;padding:calc(7px + env(safe-area-inset-top)) 10px 6px;
 }
-html.pfs-on .gamebar{padding-top:7px}
 .pchip{
   flex:1;min-width:0;display:flex;align-items:center;gap:8px;border-radius:14px;padding:7px 9px;
   border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.045);
@@ -345,7 +347,7 @@ body.focusing .bottb{visibility:hidden}
 /* ── 모달 ── */
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,7,14,.72);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 .modal .sheet{
-  width:100%;max-width:420px;max-height:88vh;overflow-y:auto;border-radius:20px;padding:18px 16px 16px;
+  width:100%;max-width:420px;max-height:88%;overflow-y:auto;border-radius:20px;padding:18px 16px 16px;
   background:linear-gradient(180deg,#16213a,#111a2c);border:1px solid rgba(255,255,255,.12);
   box-shadow:0 24px 60px rgba(0,0,0,.6);
 }
@@ -373,7 +375,7 @@ body.focusing .bottb{visibility:hidden}
 #mResult .wincard{
   position:relative;align-self:center;width:100%;max-width:100%;overflow:hidden;
   display:flex;flex-direction:column;justify-content:center;
-  min-height:min(76vh,760px);
+  min-height:min(76%,760px);
   padding:calc(24px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));
   text-align:center;
   background:
@@ -432,7 +434,6 @@ body.focusing .bottb{visibility:hidden}
 /* ── 짧은 화면(안드로이드 인앱 브라우저 640~740px) — 시작 버튼이 화면 밖으로 밀리지 않게 ── */
 @media (max-height:760px){
   .topbar{padding:calc(4px + env(safe-area-inset-top)) 12px 4px;gap:8px}
-  html.pfs-on .topbar{padding-top:4px}
   .topctr b{font-size:15px}
   .topctr small{font-size:10.5px}
   .scroll{padding:2px 12px 6px}
@@ -464,7 +465,6 @@ body.focusing .bottb{visibility:hidden}
   .ver{font-size:10.5px}
   /* 대국 */
   .gamebar{padding:calc(4px + env(safe-area-inset-top)) 8px 4px;gap:5px}
-  html.pfs-on .gamebar{padding-top:4px}
   .pchip{padding:5px 8px;border-radius:12px;gap:6px}
   .pchip .pname{font-size:11.5px}
   .pchip .ptime{font-size:9.5px}
@@ -524,36 +524,6 @@ body.focusing .bottb{visibility:hidden}
   .home-actions{gap:8px}
 }
 </style>
-<script>
-/* 보이는 화면 높이로 앱 높이를 맞춘다.
-   인앱 브라우저(안드로이드 웹뷰)에서 100dvh 가 실제 보이는 화면보다 큰 값으로
-   잡히면 맨 아래 [시작하기] 버튼이 화면 밖으로 밀린다(2026-12-11 정석호 님 폰).
-   visualViewport 높이(정말 보이는 영역)를 우선 쓰고, 없으면 innerHeight. */
-(function () {
-  var root = document.documentElement;
-  var last = 0;
-  function fit() {
-    var vv = window.visualViewport;
-    var h = (vv && vv.height) ? vv.height : (window.innerHeight || 0);
-    if (!h || h < 240) return;
-    h = Math.round(h);
-    if (h === last) return;
-    last = h;
-    root.style.setProperty('--app-h', h + 'px');
-    root.setAttribute('data-app-h', h);
-  }
-  fit();
-  window.addEventListener('resize', fit, { passive: true });
-  window.addEventListener('orientationchange', function () { setTimeout(fit, 120); setTimeout(fit, 400); });
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', fit, { passive: true });
-    window.visualViewport.addEventListener('scroll', fit, { passive: true });
-  }
-  document.addEventListener('DOMContentLoaded', fit);
-  window.addEventListener('load', fit);
-  setTimeout(fit, 300);
-})();
-</script>
 </head>
 <body>
 <div id="app">
