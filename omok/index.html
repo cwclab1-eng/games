@@ -277,6 +277,18 @@ html.pfs-on .gamebar{padding-top:7px}
 .bottb{
   display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:7px;padding:8px 10px calc(9px + env(safe-area-inset-bottom));
 }
+/* 확대 착수 바 — 하단 버튼 자리를 그대로 쓴다(화면 밀림 없음) */
+.focusbar{
+  position:absolute;left:0;right:0;bottom:0;z-index:6;
+  display:grid;grid-template-columns:0.85fr 1.55fr;gap:8px;
+  padding:8px 10px calc(9px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg, rgba(7,12,24,.98), rgba(7,12,24,.86));
+  border-top:1px solid rgba(245,193,78,.22);
+}
+.focusbar .btn{min-height:54px;font-size:13.5px}
+#btnFocusOk{opacity:.45;filter:saturate(.6)}
+#btnFocusOk.ready{opacity:1;filter:none;box-shadow:0 8px 24px rgba(240,178,44,.4), inset 0 1px 0 rgba(255,255,255,.65)}
+body.focusing .bottb{visibility:hidden}
 .bottb button{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.045);
@@ -531,6 +543,11 @@ html.pfs-on .gamebar{padding-top:7px}
       <button id="btnMenu"><span>☰</span>메뉴</button>
       <button id="btnResign"><span>⚑</span>기권</button>
     </div>
+
+    <div class="focusbar hidden" id="focusBar">
+      <button class="btn slate" id="btnFocusCancel" type="button">전체 보기</button>
+      <button class="btn gold" id="btnFocusOk" type="button" disabled>착수 확정 · 턴 넘기기</button>
+    </div>
   </section>
 
   <!-- ══════════ 모달: 게임 방법 ══════════ -->
@@ -545,7 +562,7 @@ html.pfs-on .gamebar{padding-top:7px}
       <div class="mrow"><div class="mi">🔗</div><div class="mt"><b>연쇄 방어</b><span>방어로 놓은 돌이 새 오목을 만들면, 그 오목도 상대가 막아야 합니다.</span></div></div>
       <div class="mrow"><div class="mi">♊</div><div class="mt"><b>쌍삼 허용</b><span>흑·백 모두 쌍삼이 가능합니다.</span></div></div>
       <div class="mrow"><div class="mi">✅</div><div class="mt"><b>금수 규칙 없음</b><span>흑·백 모두 별도의 금수 규칙이 없습니다.</span></div></div>
-      <div class="mrow"><div class="mi">👆</div><div class="mt"><b>확대·미리보기</b><span>판을 두 손가락으로 벌려 확대할 수 있고, 같은 자리를 두 번 누르면 착수됩니다. (설정에서 한 번 누르기로 바꿀 수 있습니다.)</span></div></div>
+      <div class="mrow"><div class="mi">👆</div><div class="mt"><b>확대해서 착수</b><span>판을 한 번 누르면 그 자리 주변이 크게 확대됩니다. 둘 자리를 누르면 미리보기 돌이 올라가고, [착수 확정 · 턴 넘기기]를 눌러야 실제로 둡니다. 두 손가락으로 직접 확대·이동할 수도 있습니다.</span></div></div>
       <div class="mact"><button class="btn gold" id="btnHowClose">확인</button></div>
     </div>
   </div>
@@ -557,7 +574,7 @@ html.pfs-on .gamebar{padding-top:7px}
       <div class="setrow"><div class="sl"><b>효과음</b><span>돌 놓는 소리·오목 완성 소리</span></div><button class="sw on" id="swSound" aria-label="효과음"></button></div>
       <div class="setrow"><div class="sl"><b>진동</b><span>착수할 때 짧게 울림</span></div><button class="sw on" id="swVib" aria-label="진동"></button></div>
       <div class="setrow"><div class="sl"><b>좌표 표시</b><span>판 위·왼쪽에 1~22 숫자</span></div><button class="sw on" id="swCoord" aria-label="좌표"></button></div>
-      <div class="setrow"><div class="sl"><b>두 번 눌러 착수</b><span>끄면 한 번에 바로 둡니다</span></div><button class="sw on" id="swConfirm" aria-label="두 번 눌러 착수"></button></div>
+      <div class="setrow"><div class="sl"><b>탭하면 확대해서 착수</b><span>끄면 한 번에 바로 둡니다</span></div><button class="sw on" id="swZoomTap" aria-label="탭하면 확대해서 착수"></button></div>
       <div class="setrow"><div class="sl"><b>판 확대(핀치 줌)</b><span>두 손가락으로 확대·이동</span></div><button class="sw on" id="swZoom" aria-label="확대"></button></div>
       <div class="mact"><button class="btn gold" id="btnSetClose">확인</button></div>
     </div>
@@ -1583,10 +1600,11 @@ html.pfs-on .gamebar{padding-top:7px}
 
   /* ── 설정 저장 ─────────────────────────────────────────── */
   var SET_KEY = 'omok.settings.v1';
-  var SET = { sound: true, vib: true, coord: true, confirm: true, zoom: true };
+  var SET = { sound: true, vib: true, coord: true, zoomtap: true, zoom: true };
   try {
     var raw = JSON.parse(localStorage.getItem(SET_KEY) || 'null');
     if (raw) for (var k in SET) if (k in raw) SET[k] = !!raw[k];
+    if (raw && raw.confirm === false) SET.zoomtap = false;   /* 예전 '두 번 눌러 착수' 설정 존중 */
   } catch (e) { }
   function saveSet() { try { localStorage.setItem(SET_KEY, JSON.stringify(SET)); } catch (e) { } }
 
@@ -1599,7 +1617,7 @@ html.pfs-on .gamebar{padding-top:7px}
     mode: 'ai', time: 30, stone: B,
     st: null, hist: [], over: false, preview: -1,
     leftColor: B, myColor: B, hostColor: B,
-    myName: '나', opName: '상대',
+    myName: '나', opName: '상대', focus: false,
     deadline: 0, offset: 0,
     role: '', bus: null, forceBc: false, connected: false,
     peerAt: 0, peerName: '', started: false, hiTimer: 0, stateTimer: 0,
@@ -1679,7 +1697,9 @@ html.pfs-on .gamebar{padding-top:7px}
   /* ── 화면 전환 ─────────────────────────────────────────── */
   function go(id) {
     qa('.screen').forEach(function (s) { s.classList.toggle('hidden', s.id !== id); });
-    if (id !== 'scr-game') root.document.body.classList.remove('in-game');
+    if (id !== 'scr-game') { root.document.body.classList.remove('in-game'); A.focus = false; A.preview = -1; }
+    syncFocusUI();
+    if (id !== 'scr-game') root.document.body.classList.remove('focusing');
     if (id === 'scr-game') { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); }
     requestAnimationFrame(function () { layout(true); });
   }
@@ -1922,7 +1942,7 @@ html.pfs-on .gamebar{padding-top:7px}
   }
   function syncZoomBtn() {
     var b = $('btnZoomReset');
-    if (b) b.classList.toggle('hidden', !(VIEW.s > 1.02));
+    if (b) b.classList.toggle('hidden', !(VIEW.s > 1.02) || A.focus);
   }
 
   function onDown(ev) {
@@ -2033,6 +2053,16 @@ html.pfs-on .gamebar{padding-top:7px}
     }
     var must = E.mustDefend(A.st);
     var legal = E.legalCells(A.st);
+    /* ① 처음 누르면 그 자리 주변을 확대 (둘 수 없는 자리라도 일단 확대해서 고를 수 있게) */
+    if (SET.zoomtap && !A.focus) {
+      enterFocus(i);
+      if (legal.indexOf(i) < 0) {
+        if (must.length) toast('강제 방어 중입니다 — 빨간 테두리 자리를 골라 주세요');
+        else if (A.st.board[i]) toast('이미 돌이 있는 자리예요 — 빈 자리를 눌러 주세요');
+        sfx('bad');
+      }
+      return;
+    }
     if (legal.indexOf(i) < 0) {
       if (must.length) {
         toast('강제 방어 중입니다 — 표시된 자리에만 둘 수 있어요');
@@ -2044,14 +2074,72 @@ html.pfs-on .gamebar{padding-top:7px}
       }
       return;
     }
-    if (SET.confirm && A.preview !== i) {
+    /* ② 확대된 상태에서 누르면 미리보기 돌 */
+    if (SET.zoomtap) {
       A.preview = i;
       sfx('tap');
-      syncStatus();
+      renderHud();
       return;
     }
+    /* 확대 끔 — 한 번에 착수 */
     A.preview = -1;
     requestPlay(E.rowOf(i), E.colOf(i));
+  }
+
+  /* ── 확대 착수 모드 ────────────────────────────────────────
+     ① 판을 한 번 누르면 그 자리 주변을 2.3배로 확대(중심 이동)
+     ② 확대된 판에서 둘 자리를 누르면 미리보기 돌
+     ③ [착수 확정 · 턴 넘기기] 를 눌러야 실제로 두고, 전체 보기로 돌아간다 */
+  var FOCUS_ZOOM = 2.3;
+  function enterFocus(i) {
+    if (!GEO.size) return;
+    A.focus = true;
+    A.preview = -1;
+    var s = FOCUS_ZOOM, S = GEO.size;
+    var bx = GEO.m + E.colOf(i) * GEO.cell, by = GEO.m + E.rowOf(i) * GEO.cell;
+    VIEW.s = s;
+    VIEW.x = clamp(S / 2 - bx * s, -(s - 1) * S, 0);
+    VIEW.y = clamp(S / 2 - by * s, -(s - 1) * S, 0);
+    syncZoomBtn();
+    syncFocusUI();
+    renderHud();
+    sfx('tap');
+  }
+  function resetView() {
+    VIEW = { s: 1, x: 0, y: 0 };
+    syncZoomBtn();
+  }
+  function exitFocus(keepView) {
+    if (!A.focus) return;
+    A.focus = false;
+    A.preview = -1;
+    if (!keepView) { VIEW = { s: 1, x: 0, y: 0 }; }
+    syncZoomBtn();
+    syncFocusUI();
+    renderHud();
+  }
+  function syncFocusUI() {
+    var bar = $('focusBar');
+    if (!bar) return;
+    var on = !!A.focus && !$('scr-game').classList.contains('hidden');
+    bar.classList.toggle('hidden', !on);
+    document.body.classList.toggle('focusing', on);
+    var ok = $('btnFocusOk');
+    var legal = (A.st && A.preview >= 0) ? E.legalCells(A.st) : [];
+    var good = A.preview >= 0 && legal.indexOf(A.preview) >= 0;
+    ok.classList.toggle('ready', good);
+    ok.disabled = !good;
+    ok.textContent = good
+      ? ('착수 확정 · 턴 넘기기  ' + (E.colOf(A.preview) + 1) + '·' + (E.rowOf(A.preview) + 1))
+      : '착수 확정 · 턴 넘기기';
+  }
+  function confirmFocus() {
+    if (!A.focus || A.preview < 0) return;
+    var legal = A.st ? E.legalCells(A.st) : [];
+    if (legal.indexOf(A.preview) < 0) { toast('여기에는 둘 수 없어요'); sfx('bad'); return; }
+    var i = A.preview, r = E.rowOf(i), c = E.colOf(i);
+    exitFocus();
+    requestPlay(r, c);
   }
 
   /* ── 착수 실행 ─────────────────────────────────────────── */
@@ -2078,6 +2166,7 @@ html.pfs-on .gamebar{padding-top:7px}
     A.hist.push(snap);
     if (A.hist.length > 500) A.hist.shift();
     A.log.push({ p: res.ev.actor, i: res.ev.placed });
+    if (A.focus) { A.focus = false; A.preview = -1; VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); syncFocusUI(); }
     A.preview = -1;
     A.deadline = nowMs() + A.time * 1000;
     afterMove(res.ev);
@@ -2168,6 +2257,8 @@ html.pfs-on .gamebar{padding-top:7px}
   function renderHud() {
     var st = A.st;
     if (!st) return;
+    if (A.focus && !canWrite()) { A.focus = false; A.preview = -1; VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); }
+    syncFocusUI();
     if (A.mode === 'online') A.leftColor = A.myColor;
     else A.leftColor = A.stone;
     var L = A.leftColor, R = 3 - L;
@@ -2249,8 +2340,10 @@ html.pfs-on .gamebar{padding-top:7px}
     } else {
       status = (A.mode === 'local') ? (turnName + ' 차례입니다') : (mine ? '당신의 차례입니다.' : '상대의 차례입니다.');
       if (A.mode === 'online' && !A.connected) status = '연결을 기다리는 중…';
-      if (A.preview >= 0 && mine) {
-        status = '미리보기 ' + (E.colOf(A.preview) + 1) + '·' + (E.rowOf(A.preview) + 1) + ' — 한 번 더 누르면 착수';
+      if (A.focus) {
+        status = A.preview >= 0
+          ? '미리보기 가로 ' + (E.colOf(A.preview) + 1) + ' · 세로 ' + (E.rowOf(A.preview) + 1) + ' — [착수 확정]을 누르세요'
+          : '확대했어요 — 둘 자리를 누른 뒤 [착수 확정]을 누르세요';
       }
     }
     if (A._status !== status) { A._status = status; $('statusLine').textContent = status; }
@@ -2277,6 +2370,9 @@ html.pfs-on .gamebar{padding-top:7px}
     A.st = E.create({ first: (A.mode === 'local') ? A.stone : B });
     A.hist = [];
     A.log = [];
+    A.focus = false; A.preview = -1;
+    VIEW = { s: 1, x: 0, y: 0 };
+    syncFocusUI();
     A.over = false;
     A.preview = -1;
     A.lastEv = 0; A.lastEvAt = 0;
@@ -2703,7 +2799,7 @@ html.pfs-on .gamebar{padding-top:7px}
     $('swSound').classList.toggle('on', SET.sound);
     $('swVib').classList.toggle('on', SET.vib);
     $('swCoord').classList.toggle('on', SET.coord);
-    $('swConfirm').classList.toggle('on', SET.confirm);
+    $('swZoomTap').classList.toggle('on', SET.zoomtap);
     $('swZoom').classList.toggle('on', SET.zoom);
   }
 
@@ -2795,7 +2891,9 @@ html.pfs-on .gamebar{padding-top:7px}
     $('btnResign').onclick = function () {
       confirmBox('기권', '정말 기권할까요? 상대가 승리합니다.', '기권', function () { closeModal('mMenu'); resign(); });
     };
-    $('btnZoomReset').onclick = function () { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); };
+    $('btnZoomReset').onclick = function () { if (A.focus) exitFocus(); else resetView(); };
+    $('btnFocusOk').onclick = confirmFocus;
+    $('btnFocusCancel').onclick = function () { exitFocus(); toast('전체 보기로 돌아왔어요'); };
 
     /* 메뉴 */
     $('btnMenuResume').onclick = function () { closeModal('mMenu'); };
@@ -2822,7 +2920,7 @@ html.pfs-on .gamebar{padding-top:7px}
         if (key === 'zoom' && !SET.zoom) { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); }
       };
     }
-    sw('swSound', 'sound'); sw('swVib', 'vib'); sw('swCoord', 'coord'); sw('swConfirm', 'confirm'); sw('swZoom', 'zoom');
+    sw('swSound', 'sound'); sw('swVib', 'vib'); sw('swCoord', 'coord'); sw('swZoomTap', 'zoomtap'); sw('swZoom', 'zoom');
 
     /* 확인 모달 */
     $('cfNo').onclick = function () { closeModal('mConfirm'); pendingConfirm = null; };
@@ -2964,7 +3062,7 @@ html.pfs-on .gamebar{padding-top:7px}
   root.OMOK_TEST = {
     state: function () { return A.st ? E.pack(A.st) : null; },
     full: function () { return A.st; },
-    app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, confirm: SET.confirm, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
+    app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, focus: A.focus, zoomtap: SET.zoomtap, confirm: SET.zoomtap, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
     play: function (r, c) { return requestPlay(r, c); },
     tap: function (i) { tapCell(i); },
     setTime: function (n) { A.time = n; A.deadline = nowMs() + n * 1000; },
