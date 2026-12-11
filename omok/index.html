@@ -46,7 +46,7 @@ input{-webkit-user-select:text;user-select:text}
    · position:fixed + inset:0 은 body padding 과 무관하게 화면 100%에 정확히 붙고,
      height:100% 로 잠가 두어 어떤 화면 크기에서도 넘치지 않는다. */
 #app{
-  position:fixed; inset:0; width:100%; height:100%; max-width:520px; margin:0 auto;
+  position:fixed; inset:0; width:100%; height:100%; height:100dvh; max-width:520px; margin:0 auto;
   display:flex; flex-direction:column; overflow:hidden;
 }
 /* 전체화면 해제(일반 화면)일 때만 위아래로 8px 숨통 */
