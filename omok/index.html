@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<title>오오목 五五木 — 22×22 강제방어 오목</title>
+<title>한판 오목 — 22×22 강제방어 오목 · 오목 5개 · 강제 방어</title>
 <meta name="description" content="22×22 판에서 자신의 오목(5돌 연속)을 먼저 5개 완성하면 승리. 상대가 오목을 완성하면 반드시 양쪽 끝을 막아야 하는 강제 방어 규칙. AI 대전·온라인 1:1·한 폰 2인, 30/45/60초 모드.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b1220'/%3E%3Ccircle cx='34' cy='50' r='17' fill='%23111'/%3E%3Ccircle cx='66' cy='50' r='17' fill='%23f6f1e4'/%3E%3C/svg%3E">
 <style>
-/* ===== 한판 오오목 · style ===== */
+/* ===== 한판 오목 · style ===== */
 :root{
   --bg:#070c18; --bg2:#0e1628; --card:#131d33; --card2:#1a2742;
   --line:rgba(255,255,255,.10); --txt:#eef3ff; --dim:#93a1bf;
@@ -94,7 +94,7 @@ html.pfs-off #app{height:calc(100dvh - 16px)}
 .home-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:6px}
 .logo-row{position:relative;display:flex;align-items:flex-start;justify-content:center;width:100%}
 .logo{
-  margin:0; font-size:clamp(64px,20vw,104px); line-height:.94; font-weight:900; letter-spacing:-.045em;
+  margin:0; font-size:clamp(38px,12.4vw,62px); line-height:1.02; font-weight:900; letter-spacing:-.03em; white-space:nowrap;
   background:linear-gradient(178deg,#fff8e2 2%,#ffe6a8 16%,#f9c752 44%,#dd9a26 66%,#f5d488 84%,#ad7416 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 2px 0 #a2741d) drop-shadow(0 5px 0 #7d5510) drop-shadow(0 10px 18px rgba(0,0,0,.65));
@@ -102,11 +102,11 @@ html.pfs-off #app{height:calc(100dvh - 16px)}
   padding:6px 8px 12px;
 }
 .seal{
-  position:absolute; right:6%; top:8%;
-  writing-mode:vertical-rl; text-orientation:upright;
-  font:800 11px/1.15 inherit; letter-spacing:.06em; color:#fff2e2;
+  position:absolute; right:2%; top:2%;
+  white-space:nowrap;
+  font:800 11px/1 inherit; letter-spacing:.14em; color:#fff2e2;
   background:linear-gradient(180deg,#c8322c,#9c1f1d); border:1.5px solid rgba(255,220,200,.55);
-  border-radius:4px; padding:7px 5px; transform:rotate(7deg);
+  border-radius:5px; padding:6px 7px; transform:rotate(6deg);
   box-shadow:0 4px 12px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.18);
 }
 .tagline{
@@ -340,7 +340,7 @@ html.pfs-on .gamebar{padding-top:7px}
 @keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .spacer{flex:1}
 @media (max-height:680px){
-  .logo{font-size:clamp(52px,17vw,78px)}
+  .logo{font-size:clamp(34px,11.4vw,54px)}
   .tagline{font-size:13.5px}
   .btn.xl{min-height:52px;font-size:16.5px}
   .home-actions{gap:8px}
@@ -358,7 +358,7 @@ html.pfs-on .gamebar{padding-top:7px}
     <div class="home-wrap">
       <div class="home-hero">
         <div class="logo-row">
-          <h1 class="logo">오오목</h1>
+          <h1 class="logo">한판 오목</h1>
           <span class="seal">五五木</span>
         </div>
         <p class="tagline">5개의 오목을 먼저,<br>승리는 단 하나!</p>
@@ -376,7 +376,7 @@ html.pfs-on .gamebar{padding-top:7px}
         <button class="btn slate" id="btnHowHome">📖 게임 방법</button>
         <button class="btn slate" id="btnRank">🏆 랭킹 <i>준비중</i></button>
       </div>
-      <div class="ver">오오목 v1.0</div>
+      <div class="ver">한판 오목 v1.0</div>
     </div>
   </section>
 
@@ -384,7 +384,7 @@ html.pfs-on .gamebar{padding-top:7px}
   <section id="scr-setup" class="screen hidden">
     <header class="topbar">
       <button class="iconbtn" id="btnSetupBack" aria-label="뒤로">‹</button>
-      <div class="topctr"><b>오오목</b><small>게임 모드 선택</small></div>
+      <div class="topctr"><b>한판 오목</b><small>게임 모드 선택</small></div>
       <button class="iconbtn" id="btnFullSetup" data-pfs-own aria-label="전체화면">⤡</button>
     </header>
     <div class="scroll">
@@ -444,7 +444,7 @@ html.pfs-on .gamebar{padding-top:7px}
   <section id="scr-lobby" class="screen hidden">
     <header class="topbar">
       <button class="iconbtn" id="btnLobbyBack" aria-label="나가기">‹</button>
-      <div class="topctr"><b>오오목</b><small>온라인 1:1 대전</small></div>
+      <div class="topctr"><b>한판 오목</b><small>온라인 1:1 대전</small></div>
       <button class="iconbtn" id="btnFullLobby" data-pfs-own aria-label="전체화면">⤡</button>
     </header>
     <div class="scroll">
@@ -496,7 +496,7 @@ html.pfs-on .gamebar{padding-top:7px}
 
     <div class="main" id="gameMain">
     <div class="boardwrap" id="boardWrap">
-      <canvas id="board" width="360" height="360" aria-label="22×22 오오목 판"></canvas>
+      <canvas id="board" width="360" height="360" aria-label="22×22 오목 판"></canvas>
       <button class="zoomreset hidden" id="btnZoomReset">⤢ 원래대로</button>
     </div>
 
@@ -537,7 +537,7 @@ html.pfs-on .gamebar{padding-top:7px}
   <div class="modal hidden" id="mHow">
     <div class="sheet">
       <h3>📖 게임 방법</h3>
-      <p>《오오목》은 22×22 판에서 오목을 5개 먼저 모으는 게임입니다.</p>
+      <p>《한판 오목》은 22×22 판에서 오목을 5개 먼저 모으는 게임입니다.</p>
       <div class="mrow"><div class="mi">🔲</div><div class="mt"><b>보드 크기</b><span>22 × 22 (484칸)</span></div></div>
       <div class="mrow"><div class="mi">👑</div><div class="mt"><b>승리 조건</b><span>자신의 오목 5개를 먼저 완성하면 승리합니다.</span></div></div>
       <div class="mrow"><div class="mi">⏱</div><div class="mt"><b>착수 시간</b><span>30초 / 45초 / 60초 중 선택할 수 있습니다.</span></div></div>
@@ -1566,7 +1566,7 @@ html.pfs-on .gamebar{padding-top:7px}
 <script src="engine.js"></script>
 <script>
 /* =============================================================================
-   한판 오오목 (五五木) · 화면 · 대전 · 저장
+   한판 오목 · 화면 · 대전 · 저장
    엔진(engine.js)은 판만 계산하고, 이 파일이 화면·타이머·소리·온라인 방을 맡는다.
    ============================================================================= */
 (function (root) {
@@ -2601,7 +2601,7 @@ html.pfs-on .gamebar{padding-top:7px}
   }
 
   /* ── 초대 공유 ────────────────────────────────────────── */
-  var GAME = '한판 오오목';
+  var GAME = '한판 오목';
   function inviteText(code) { return '[' + GAME + '] 같이 해요! 방 코드 ' + code; }
   function inviteBody(code) { return inviteText(code) + '\n' + roomLink(code); }
   function roomLink(code) {
