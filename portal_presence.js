@@ -133,6 +133,7 @@
     if (self.ready) return Promise.resolve(true);
     if (self.pending) return Promise.reject(new Error('pending'));
     self.pending = true;
+    self.buf = new Uint8Array(0);      /* 새 소켓은 바이트 열을 처음부터 시작한다 */
     var gen = ++self.gen;
     return new Promise(function (resolve, reject) {
       var settled = false, ws;
