@@ -2078,13 +2078,18 @@ body.focusing .bottb{visibility:hidden}
     WOOD = c;
   }
 
-  function stoneAt(x2, x, y, color, rad, alpha) {
+  function stoneAt(x2, x, y, color, rad, alpha, noShadow, clipR) {
     var g;
     x2.save();
+    if (clipR) {                        /* 돌 안쪽만 다시 칠해 '마지막 수' 표시를 지운다 */
+      x2.beginPath(); x2.arc(x, y, rad * clipR, 0, 6.283); x2.clip();
+    }
     if (alpha != null) x2.globalAlpha = alpha;
-    x2.shadowColor = 'rgba(0,0,0,.42)';
-    x2.shadowBlur = rad * 0.75;
-    x2.shadowOffsetY = rad * 0.2;
+    if (!noShadow) {
+      x2.shadowColor = 'rgba(0,0,0,.42)';
+      x2.shadowBlur = rad * 0.75;
+      x2.shadowOffsetY = rad * 0.2;
+    }
     x2.beginPath(); x2.arc(x, y, rad, 0, 6.283);
     if (color === B) {
       g = x2.createRadialGradient(x - rad * 0.34, y - rad * 0.38, rad * 0.08, x, y, rad * 1.06);
@@ -2142,15 +2147,54 @@ body.focusing .bottb{visibility:hidden}
      → 돌이 100개를 넘어도 프레임 비용이 늘지 않는다. (예전에는 매 프레임
        돌마다 그라디언트·그림자를 새로 그려 느린 폰에서 화면·타이머가 멈췄다) */
   var BC = { cv: null, cx: null, ver: -1, size: 0, dpr: 0 };
+  /* 캐시에 마지막으로 그린 판 — 한 수만 늘었는지 비교해 그 돌 하나만 덧그린다.
+     (2026-12-12: 수가 많을수록 판 전체를 다시 그리는 비용이 커져 느린 폰에서
+      착수마다 화면이 끊겼다. 이제 비용은 수와 무관하게 돌 하나분이다.) */
+  var BCN = { board: null, last: -1 };
+
+  function incDiff(st) {
+    if (!st || st.over || !BCN.board) return -1;
+    var b = st.board, o = BCN.board;
+    if (b.length !== o.length) return -1;
+    var d = -1;
+    for (var i = 0; i < b.length; i++) {
+      if (b[i] !== o[i]) { if (d >= 0) return -1; d = i; }
+    }
+    if (d < 0 || o[d] !== 0 || b[d] === 0) return -1;   /* 정확히 새 돌 하나만 늘어야 한다 */
+    if (st.last !== d) return -1;
+    return d;
+  }
+
+  function lastMark(x, st, m, cell, rad) {
+    if (!st || st.last < 0 || !st.board[st.last]) return;
+    var lx = m + E.colOf(st.last) * cell, ly = m + E.rowOf(st.last) * cell;
+    x.beginPath(); x.arc(lx, ly, rad * 0.32, 0, 6.283);
+    x.strokeStyle = 'rgba(255,215,120,.95)'; x.lineWidth = Math.max(1, rad * 0.2); x.stroke();
+  }
 
   function paintBoard() {
     var size = GEO.size;
     if (!size) return;
     var dpr = GEO.dpr, m = GEO.m, cell = GEO.cell;
     var w = Math.round(size * dpr);
-    if (!BC.cv) { BC.cv = document.createElement('canvas'); BC.cx = BC.cv.getContext('2d'); }
-    if (BC.cv.width !== w || BC.cv.height !== w) { BC.cv.width = w; BC.cv.height = w; }
+    if (!BC.cv) { BC.cv = document.createElement('canvas'); BC.cx = BC.cv.getContext('2d'); BCN.board = null; }
+    if (BC.cv.width !== w || BC.cv.height !== w) { BC.cv.width = w; BC.cv.height = w; BCN.board = null; }
     var x = BC.cx;
+    var st0 = A.st, rad0 = cell * 0.46;
+    var add = incDiff(st0);
+    if (add >= 0) {
+      /* 새 돌 하나만 덧그린다 — 이전 '마지막 수' 표시는 그 돌을 다시 그려 지운다 */
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (BCN.last >= 0 && st0.board[BCN.last]) {
+        stoneAt(x, m + E.colOf(BCN.last) * cell, m + E.rowOf(BCN.last) * cell, st0.board[BCN.last], rad0, null, true, 0.88);
+      }
+      stoneAt(x, m + E.colOf(add) * cell, m + E.rowOf(add) * cell, st0.board[add], rad0);
+      lastMark(x, st0, m, cell, rad0);
+      BCN.board[add] = st0.board[add];
+      BCN.last = st0.last;
+      BC.ver = A.paintVer; BC.size = size; BC.dpr = dpr;
+      return;
+    }
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.clearRect(0, 0, w, w);
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2176,6 +2220,8 @@ body.focusing .bottb{visibility:hidden}
       }
     }
     BC.ver = A.paintVer; BC.size = size; BC.dpr = dpr;
+    BCN.board = st ? st.board.slice() : null;
+    BCN.last = st ? st.last : -1;
   }
 
   /* 판을 다시 그려야 하는가 — 숫자 비교만 해서 매 프레임 비용이 없다.
@@ -3822,6 +3868,10 @@ body.focusing .bottb{visibility:hidden}
     perf: function () { return { draw: Math.round(A.drawMs * 10) / 10, paint: Math.round(A.paintMs * 10) / 10, hud: Math.round(A.hudMs * 10) / 10, ai: Math.round(A.aiMs * 10) / 10, stones: A.st ? A.st.mv : 0 }; },
     /* 시험용: 판을 밖에서 갈아끼운 뒤 다시 그리게 */
     repaint: function () { A.paintVer++; requestDraw(); return A.paintVer; },
+    /* 시험용: 캐시를 버리고 판을 처음부터 다시 그리게(증분 그리기와 화면 비교용) */
+    fullRepaint: function () { BCN.board = null; A.paintVer++; requestDraw(); return A.paintVer; },
+    canvas: function () { try { return CV.toDataURL('image/png'); } catch (e) { return ''; } },
+    drawMs: function () { return A.drawMs; }, paintMs: function () { return A.paintMs; },
     cellXY: function (r, c) { return { x: VIEW.x + (GEO.m + c * GEO.cell) * VIEW.s, y: VIEW.y + (GEO.m + r * GEO.cell) * VIEW.s }; },
     geo: function () { return { size: GEO.size, m: GEO.m, cell: GEO.cell, view: VIEW }; },
     forceTurn: function () { return A.st ? A.st.turn : 0; },

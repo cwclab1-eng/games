@@ -121,40 +121,81 @@
   function MqClient(opt) {
     this.opt = opt; this.ws = null; this.buf = new Uint8Array(0);
     this.ready = false; this.pid = 1; this.waiters = {}; this.ka = null; this.dead = false;
+    /* 재접속은 이 클라이언트 혼자 관리한다 — 예약은 언제나 한 개, 시도도 한 번에 하나.
+       2026-12-12 수정: 예전에는 접속 실패 때 onerror(거부)와 onclose(복구)가 각각 다시 붙어
+       시도가 2배씩 늘었다. 브로커 한 곳이 막히면(휴대폰 통신망·방화벽) 1~2분 만에
+       소켓 시도가 수백 개로 불어나 게임 화면이 얼어붙고 렌더러가 죽었다. */
+    this.gen = 0; this.pending = false; this.retryT = null; this.tryN = 0; this.wake = false;
   }
   MqClient.prototype.connect = function () {
     var self = this, o = this.opt;
     if (self.dead) return Promise.reject(new Error('dead'));
+    if (self.ready) return Promise.resolve(true);
+    if (self.pending) return Promise.reject(new Error('pending'));
+    self.pending = true;
+    var gen = ++self.gen;
     return new Promise(function (resolve, reject) {
       var settled = false, ws;
+      function fail(e) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (gen === self.gen) self.pending = false;
+        reject(e);
+      }
       var timer = setTimeout(function () {
-        if (settled) return; settled = true;
         try { ws && ws.close(); } catch (e) {}
-        reject(new Error('timeout'));
+        fail(new Error('timeout'));
       }, 7000);
-      try { ws = new WebSocket(o.url, 'mqtt'); } catch (e) { clearTimeout(timer); reject(e); return; }
+      try { ws = new WebSocket(o.url, 'mqtt'); } catch (e) { fail(e); return; }
       self.ws = ws;
       try { ws.binaryType = 'arraybuffer'; } catch (e) {}
       ws.onopen = function () {
+        if (gen !== self.gen) return;
         try {
           var flags = 2 | (o.user ? 0x80 : 0);
           var body = [0, 4, 77, 81, 84, 84, 4, flags, 0, 45].concat(mqStr(o.clientId));
           if (o.user) body = body.concat(mqStr(o.user));
           ws.send(mqPkt(1, 0, body));
-        } catch (e) { if (!settled) { settled = true; clearTimeout(timer); reject(e); } }
+        } catch (e) { fail(e); }
       };
-      ws.onmessage = function (ev) { self.feed(ev.data); };
-      ws.onerror = function () { if (!settled) { settled = true; clearTimeout(timer); reject(new Error('error')); } };
+      ws.onmessage = function (ev) { if (gen === self.gen) self.feed(ev.data); };
+      ws.onerror = function () { fail(new Error('error')); };
       ws.onclose = function () {
+        if (gen !== self.gen) return;                 /* 이미 버린 소켓의 늦은 이벤트는 무시 */
+        var wasReady = self.ready;
         self.ready = false; self.stopKa();
-        if (!settled) { settled = true; clearTimeout(timer); reject(new Error('closed')); }
-        else if (o.onClose) o.onClose();
+        if (!settled) { fail(new Error('closed')); return; }
+        self.pending = false;
+        if (wasReady && !self.dead) self.schedule();  /* 붙어 있던 연결이 끊김 → 한 번만 예약 */
       };
       self._connack = function (code) {
-        if (code === 0) { self.ready = true; settled = true; clearTimeout(timer); self.startKa(); resolve(true); }
-        else { settled = true; clearTimeout(timer); reject(new Error('refused' + code)); }
+        if (gen !== self.gen) return;
+        if (code === 0) {
+          settled = true; clearTimeout(timer);
+          self.ready = true; self.pending = false; self.tryN = 0; self.wake = false;
+          self.startKa(); resolve(true);
+        } else {
+          fail(new Error('refused' + code));
+          try { ws.close(); } catch (e) {}
+        }
       };
     });
+  };
+  /* 다시 붙을 때까지의 예약 — 한 번에 하나만, 1.5초→3→6→12→24→30초(상한)로 늘린다 */
+  MqClient.prototype.schedule = function (delay) {
+    var self = this;
+    if (self.dead || self.retryT) return;
+    var n = self.tryN++;
+    var d = (delay != null) ? delay : Math.min(30000, 1500 * Math.pow(2, Math.min(n, 5)));
+    d += Math.floor(Math.random() * 600);
+    self.retryT = setTimeout(function () {
+      self.retryT = null;
+      if (self.dead) return;
+      /* 화면이 꺼졌거나 다른 앱을 보고 있으면 쉬었다가 돌아왔을 때 한 번에 붙는다 */
+      try { if (document.hidden) { self.wake = true; return; } } catch (e) {}
+      Bus.up(self);
+    }, d);
   };
   MqClient.prototype.subscribe = function (topic) {
     var self = this;
@@ -220,7 +261,13 @@
       if (text && this.opt.onMsg) this.opt.onMsg(topic, text);
     }
   };
-  MqClient.prototype.close = function () { this.dead = true; this.ready = false; this.stopKa(); try { this.ws && this.ws.close(); } catch (e) {} this.ws = null; };
+  MqClient.prototype.close = function () {
+    this.dead = true; this.ready = false; this.pending = false; this.gen++;
+    if (this.retryT) { clearTimeout(this.retryT); this.retryT = null; }
+    this.stopKa();
+    try { this.ws && this.ws.close(); } catch (e) {}
+    this.ws = null;
+  };
 
   /* ── 버스(브로커 4곳 + 같은 브라우저 탭) ─────────────────── */
   var Bus = {
@@ -246,8 +293,7 @@
           onMsg: function (topic, text) {
             if (topic === TOPIC) { onText(text); return; }
             self.route(topic, text);
-          },
-          onClose: function () { setTimeout(function () { try { self.revive(c); } catch (e) {} }, 2500); }
+          }
         });
         c.bi = i;
         self.up(c);
@@ -258,10 +304,14 @@
     },
     up: function (c) {
       var self = this;
+      if (!c || c.dead || c.ready || c.pending) return;
       c.connect().then(function () {
+        if (c.dead) return;
         self.topics.forEach(function (t) { c.subscribe(t).catch(function () {}); });
         self.flush();
-      }, function () { c.dead = false; setTimeout(function () { self.up(c); }, 8000); });
+      }, function () {
+        if (!c.dead && !c.ready) c.schedule();     /* 실패는 이 한 갈래로만 다시 예약 */
+      });
     },
     /* 주제 구독 + 받은 메시지 처리 — 보존(retained) 메시지는 구독 즉시 한 번 온다 */
     watch: function (pattern, fn) {
@@ -295,11 +345,17 @@
       return n;
     },
     revive: function (c) {
-      if (c.ready) return;
-      if (c.ws && c.ws.readyState === 1) return;
-      try { c.close(); } catch (e) {}
-      c.dead = false; c.ws = null; c.buf = new Uint8Array(0);
+      if (!c || c.dead || c.ready || c.pending || c.retryT) return;
+      if (c.ws && c.ws.readyState === 1) return;   /* 아직 붙어 있는 소켓은 건드리지 않는다 */
       this.up(c);
+    },
+    wakeAll: function () {
+      for (var i = 0; i < this.clients.length; i++) {
+        var c = this.clients[i];
+        if (!c) continue;
+        if (c.wake) { c.wake = false; this.up(c); continue; }
+        if (!c.ready && !c.pending && !c.retryT) c.schedule(300);
+      }
     },
     pub: function (obj) {
       var text = JSON.stringify(obj);
@@ -1241,11 +1297,11 @@
     if (!LISTENERS_ON) {                  /* 이름을 바꾸거나 다시 로그인해도 한 번만 건다 */
       LISTENERS_ON = true;
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) { sendBeat(); statusCheck(); }
+        if (!document.hidden) { sendBeat(); statusCheck(); try { Bus.wakeAll(); } catch (e) {} }
       });
       root.addEventListener('pagehide', function () { if (ME) publish({ t: 'bye', uid: ME.uid }); });
       root.addEventListener('focus', function () { sendBeat(); });
-      root.addEventListener('online', function () { sendBeat(); });
+      root.addEventListener('online', function () { sendBeat(); try { Bus.wakeAll(); } catch (e) {} });
     }
   }
   function wirePortal() {
