@@ -4971,7 +4971,7 @@
       '<p class="ovlsub">' + esc(st.name) + ' · ' + esc(st.area) + ' 상공</p>' +
       '<div class="ovlscore"><span>점수</span><b>' + nf(k.score) + '</b></div>' +
       (k.stageScore != null && k.stageScore !== k.score ? '<p class="ovlsub">이번 스테이지 +' + nf(k.stageScore) + '점</p>' : '') +
-      (isClear && k.carry ? '<p class="ovlbest">다음 스테이지에 화력 P' + k.carry.power + ' · 폭탄 ' + k.carry.bombs + ' · 목숨 ' + k.carry.lives + ' 그대로 이어집니다</p>' : '') +
+      (isClear && k.carry && k.stage < STAGE_N ? '<p class="ovlbest">다음 스테이지에 화력 P' + k.carry.power + ' · 폭탄 ' + k.carry.bombs + ' · 목숨 ' + k.carry.lives + ' 그대로 이어집니다</p>' : '') +
       (isClear && k.boss ? '<p class="ovlsub">' + esc(k.boss) + ' 격추</p>' : '') +
       (k.best ? '<p class="ovlbest">최고 기록 ' + nf(k.best) + '점</p>' : '') +
       '<div class="ovlrow">' +
