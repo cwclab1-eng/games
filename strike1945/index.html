@@ -7,8 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>한판 1945 — 한국 상공 20 스테이지 슈팅</title>
-<meta name="description" content="한판 1945 — 경복궁부터 독도까지 한국 유명 관광지 20 스테이지를 나는 세로 종스크롤 슈팅. 부위별 점수를 깎아 파츠를 파괴하는 미소녀 보스 20명(스테이지마다 다른 보스), 1인 출격과 온라인 2인 협동, 기체 5종, 보스창(도감).">
+<title>한판 1945 — 한국 상공 40 스테이지 슈팅</title>
+<meta name="description" content="한판 1945 — 경복궁부터 백록담까지 한국 유명 관광지 40 스테이지를 나는 세로 종스크롤 슈팅. 부위별 점수를 깎아 파츠를 파괴하는 미소녀 보스 40명(스테이지마다 다른 보스), 1인 출격과 온라인 2인 협동, 기체 5종, 보스창(도감).">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='88'%3E%E2%9C%88%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -400,14 +400,14 @@
     <div class="homescroll">
       <div class="logo">
         <div class="logoline">✈️ 한판 <em>1945</em></div>
-        <div class="logotag">한국 상공 20 스테이지 · 2인 온라인 협동 슈팅</div>
+        <div class="logotag">한국 상공 40 스테이지 · 2인 온라인 협동 슈팅</div>
       </div>
 
       <div class="hcard">
         <div class="hrow"><span>기체</span><button id="btnShip" class="chip">🦅 독수리 F-15K <i>▾</i></button></div>
         <div class="hrow"><span>출격 스테이지</span><button id="btnStage" class="chip">🏯 1. 경복궁 <i>▾</i></button></div>
         <div class="hrow"><span>최고 기록</span><b id="homeBest">아직 기록 없음</b></div>
-        <div class="hrow"><span>진행</span><b id="homeProg">해금 1/20 스테이지</b></div>
+        <div class="hrow"><span>진행</span><b id="homeProg">전 스테이지 개방 · 클리어 0/40</b></div>
         <div class="hrow hidden" id="rowGod"><span>🛡️ 무적 모드</span><button id="btnGod" class="chip godchip">무적 모드: OFF</button></div>
       </div>
 
@@ -428,7 +428,7 @@
         보스는 <b>신발 → 장갑 → 하의 → 상의</b> 순서로, 지금 노리는 부위가 화면 가득 크게 확대됩니다.
         맞을수록 그 부위가 조금씩 부서져 파괴된 모습이 드러나고, 부위가 완파되면 <b>2초 동안</b> 부서진 모습을 크게 보여 준 뒤
         다음 부위로 넘어갑니다. 네 부위를 모두 파괴하면 전신이 드러나고 코어가 열립니다. 코어를 맞히면 격파 — 격파한 보스는 <b>보스창</b>에 기록됩니다.
-        5·10·15·20 스테이지는 <b>초대형 보스</b>. 친구와는 <b>방 코드</b> 하나로 같은 하늘에서 함께 싸웁니다.
+        5·10·15·20·25·30·35·40 스테이지는 <b>초대형 보스</b>. 친구와는 <b>방 코드</b> 하나로 같은 하늘에서 함께 싸웁니다.
       </div>
 
       <div class="foot">한판 맞고 · 한판 7포커 · 한판 1945 — 웹 게임 모음<br><a href="../index.html">← 게임 포털로</a></div>
@@ -832,42 +832,34 @@
       PFS.button();
       if (!btn) return;
     }
-    var want = ownVisible() ? 'none' : '';
-    if (btn.style.display !== want) btn.style.display = want;   /* 바뀔 때만 쓴다 */
+    btn.style.display = ownVisible() ? 'none' : '';
   }
   PFS.syncAuto = syncAuto;
 
   /* ── 부팅: 가능한 한 빨리 클래스를 건다(깜빡임 방지) ──── */
   injectCSS();
   apply();
-  var _autoT = 0, _autoAt = 0;
+  var _autoT = 0;
   function boot() {
     injectCSS();
     apply();
     syncAuto();
   }
-  /* 기본 버튼 표시 판단은 화면 배치를 강제로 계산한다(getBoundingClientRect·elementFromPoint).
-     2026-12-11 최적화: 0.7초마다 계속 돌리지 않고 화면이 바뀌는 계기에서만, 1.2초에 한 번을 넘지 않게. */
-  function tick(force) {
+  function tick() {
     if (!document.body) return;
-    var now = Date.now();
-    if (!force && now - _autoAt < 1200) return;
-    if (document.hidden) return;
-    _autoAt = now;
     syncAuto();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   root.addEventListener('load', boot);
   /* 화면이 바뀔 때(게임 화면 전환) 기본 버튼을 다시 판단한다 — 아주 가볍게 */
-  ['click', 'pointerup', 'resize', 'orientationchange', 'transitionend', 'animationend'].forEach(function (ev) {
+  ['click', 'pointerup', 'resize', 'orientationchange'].forEach(function (ev) {
     root.addEventListener(ev, function () {
       clearTimeout(_autoT);
-      _autoT = setTimeout(tick, 160);
+      _autoT = setTimeout(tick, 120);
     }, true);
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) { clearTimeout(_autoT); _autoT = setTimeout(tick, 200); } });
-  setInterval(tick, 4000);
+  setInterval(tick, 700);
 })(window);
 
 </script>
@@ -877,7 +869,7 @@
    한판 1945 · core — 게임 규칙·시뮬레이션 (화면·소리와 분리된 순수 로직)
    -----------------------------------------------------------------------------
    · 390×844 세로 화면 좌표계. 위에서 아래로 적이 내려오는 종스크롤 슈팅.
-   · 20 스테이지 = 한국 유명 관광지 20곳. 스테이지마다 웨이브 편성·보스가 다르다.
+   · 40 스테이지 = 한국 유명 관광지 40곳. 스테이지마다 웨이브 편성·보스가 다르다.
    · 같은 seed + 같은 입력이면 언제나 같은 결과(테스트·온라인 중계가 이 성질을 쓴다).
    · 이 파일은 window/document 를 쓰지 않는다 → 브라우저·테스트 양쪽에서 그대로 돈다.
    ============================================================================= */
@@ -905,8 +897,8 @@
   RNG.prototype.int = function (a, b) { return Math.floor(a + (b - a + 1) * this.next()); };
   RNG.prototype.pick = function (arr) { return arr[Math.floor(this.next() * arr.length) % arr.length]; };
 
-  /* ── 20 스테이지 — 한국 유명 관광지 ──────────────────────── */
-  /* bg: 배경 파일 이름, super: 5·10·15·20 의 초대형 보스 */
+  /* ── 40 스테이지 — 한국 유명 관광지 ──────────────────────── */
+  /* bg: 배경 파일 이름, super: 5·10·15·20·25·30·35·40 의 초대형 보스 */
   var STAGES = [
     { n: 1,  name: '경복궁',        area: '서울 종로',   emoji: '🏯', boss: '수문장 세라',       char: 'sera',   super: false, bossKind: 'fan',    tone: '#ffd166' },
     { n: 2,  name: '남산서울타워',  area: '서울 용산',   emoji: '🗼', boss: '타워 커맨더 소라',  char: 'sora',   super: false, bossKind: 'aimed',  tone: '#8ee6ff' },
@@ -927,12 +919,34 @@
     { n: 17, name: '죽녹원',        area: '전남 담양',   emoji: '🎋', boss: '죽녹원 검객 시원',  char: 'siwon',  super: false, bossKind: 'spiral', tone: '#78d97a' },
     { n: 18, name: '전주 한옥마을', area: '전북 전주',   emoji: '🏮', boss: '한옥마을 무희 나래', char: 'narae', super: false, bossKind: 'ring',   tone: '#ffb0a0' },
     { n: 19, name: '성산일출봉',    area: '제주 서귀포', emoji: '🌋', boss: '화산 무녀 연화',    char: 'yeonhwa', super: false, bossKind: 'aimed',  tone: '#ff8a5c' },
-    { n: 20, name: '독도',          area: '경북 울릉',   emoji: '🏝️', boss: '독도 수호신 도희',  char: 'dohui',  super: true,  bossKind: 'sweep',  tone: '#9ad7ff' }
+    { n: 20, name: '독도',          area: '경북 울릉',   emoji: '🏝️', boss: '독도 수호신 도희',  char: 'dohui',  super: true,  bossKind: 'sweep',  tone: '#9ad7ff' },
+    /* ── 2026-12 40 스테이지 확장 — 21~40 한국 대표 관광지 20곳 ── */
+    { n: 21, name: '우도',          area: '제주 제주시', emoji: '🌴', boss: '해녀 하나',        char: 'hana',    super: false, bossKind: 'fan',    tone: '#28d7d0' },
+    { n: 22, name: '울릉도',        area: '경북 울릉',   emoji: '🏔️', boss: '등대지기 슬',      char: 'seul',    super: false, bossKind: 'aimed',  tone: '#ffd35c' },
+    { n: 23, name: '여수 오동도',   area: '전남 여수',   emoji: '🌺', boss: '동백지기 율',      char: 'yul',     super: false, bossKind: 'ring',   tone: '#ff6f7d' },
+    { n: 24, name: '보성 녹차밭',   area: '전남 보성',   emoji: '🍃', boss: '다인 보미',        char: 'bomi',    super: false, bossKind: 'spiral', tone: '#7bd94a' },
+    { n: 25, name: '정동진',        area: '강원 강릉',   emoji: '🚂', boss: '철로지기 지원',    char: 'jiwon',   super: true,  bossKind: 'sweep',  tone: '#7aa7ff' },
+    { n: 26, name: '주왕산',        area: '경북 청송',   emoji: '🏞️', boss: '구조대원 하얀',    char: 'hayan',   super: false, bossKind: 'aimed',  tone: '#dfe9f5' },
+    { n: 27, name: '문경새재',      area: '경북 문경',   emoji: '🏛️', boss: '관문지기 새움',    char: 'saeum',   super: false, bossKind: 'ring',   tone: '#c9b98d' },
+    { n: 28, name: '부여 궁남지',   area: '충남 부여',   emoji: '🪷', boss: '연꽃 무희 나비',   char: 'nabi',    super: false, bossKind: 'fan',    tone: '#ff9ec4' },
+    { n: 29, name: '익산 미륵사지', area: '전북 익산',   emoji: '🗿', boss: '석탑지기 미르',    char: 'mireu',   super: false, bossKind: 'spiral', tone: '#e2cfa6' },
+    { n: 30, name: '땅끝마을',      area: '전남 해남',   emoji: '🧭', boss: '바다여왕 바다',    char: 'bada',    super: true,  bossKind: 'sweep',  tone: '#2f6fe0' },
+    { n: 31, name: '부안 채석강',   area: '전북 부안',   emoji: '🧱', boss: '층암지기 초롱',    char: 'chorong', super: false, bossKind: 'ring',   tone: '#d9a05a' },
+    { n: 32, name: '덕유산 설경',   area: '전북 무주',   emoji: '❄️', boss: '설원기사 가을',    char: 'gaeul',   super: false, bossKind: 'aimed',  tone: '#a9d8ff' },
+    { n: 33, name: '인제 자작나무숲', area: '강원 인제', emoji: '🌳', boss: '숲지기 라온',      char: 'raon',    super: false, bossKind: 'fan',    tone: '#dff5e0' },
+    { n: 34, name: '영월 청령포',   area: '강원 영월',   emoji: '🌌', boss: '별빛사수 별',      char: 'byeol',   super: false, bossKind: 'spiral', tone: '#8fa8ff' },
+    { n: 35, name: '수원 화성',     area: '경기 수원',   emoji: '🏰', boss: '화성 장수 가람',   char: 'garam',   super: true,  bossKind: 'sweep',  tone: '#e05a3c' },
+    { n: 36, name: '강화 마니산',   area: '인천 강화',   emoji: '🕯️', boss: '제단지기 단비',    char: 'danbi',   super: false, bossKind: 'ring',   tone: '#59c9a5' },
+    { n: 37, name: '태안 꽃지해변', area: '충남 태안',   emoji: '🌇', boss: '낙조 무희 노을',   char: 'noeul',   super: false, bossKind: 'fan',    tone: '#ff8a5c' },
+    { n: 38, name: '통영 한려수도', area: '경남 통영',   emoji: '⛴️', boss: '해상사수 수향',    char: 'suhyang', super: false, bossKind: 'aimed',  tone: '#59c8e0' },
+    { n: 39, name: '대관령 양떼목장', area: '강원 평창', emoji: '🐑', boss: '목동 하람',        char: 'haram',   super: false, bossKind: 'spiral', tone: '#9ad06a' },
+    { n: 40, name: '한라산 백록담', area: '제주 서귀포', emoji: '🗻', boss: '백록담 설화신 한라', char: 'halla', super: true,  bossKind: 'sweep',  tone: '#cfe8ff' }
   ];
+  var STAGE_MAX = STAGES.length;   /* 40 */
 
   function stageInfo(n) {
-    if (n < 1) n = 1;
-    if (n > 20) n = 20;
+    if (!n || n < 1) n = 1;
+    if (n > STAGE_MAX) n = STAGE_MAX;
     return STAGES[n - 1];
   }
 
@@ -1058,7 +1072,7 @@
     bora:   { name: '서퍼 보라',     tag: '해운대 파도 서퍼',      tone: '#5ce1c4', coreV: 0.28,
       focus: { boots: [0.28, 0.74, 0.76, 0.98], glove: [0.28, 0.34, 0.72, 0.56], skirt: [0.34, 0.36, 0.66, 0.64], top: [0.36, 0.16, 0.62, 0.36] } },
     iseul:  { name: '잠수부 이슬',   tag: '거가대교 심해 잠수부',  tone: '#7fb6ff', coreV: 0.24,
-      focus: { boots: [0.30, 0.72, 0.60, 0.92], glove: [0.20, 0.26, 0.90, 0.50], skirt: [0.34, 0.30, 0.62, 0.50], top: [0.36, 0.16, 0.58, 0.30] } },
+      focus: { boots: [0.30,0.72,0.60,0.92], glove: [0.20,0.26,0.90,0.50], skirt: [0.34,0.30,0.62,0.50], top: [0.36,0.16,0.58,0.30] } },
     gaon:   { name: '사냥꾼 가온',   tag: '순천만 갈대밭 사냥꾼',  tone: '#d8e58a', coreV: 0.36,
       focus: { boots: [0.12, 0.66, 0.72, 0.90], glove: [0.30, 0.42, 0.66, 0.62], skirt: [0.28, 0.44, 0.66, 0.70], top: [0.30, 0.28, 0.64, 0.46] } },
     siwon:  { name: '검객 시원',     tag: '죽녹원 대나무 검객',   tone: '#78d97a', coreV: 0.26,
@@ -1066,11 +1080,54 @@
     narae:  { name: '무희 나래',     tag: '전주 한옥마을 무희',    tone: '#ffb0a0', coreV: 0.30,
       focus: { boots: [0.20, 0.84, 0.78, 1.00], glove: [0.62, 0.28, 0.94, 0.48], skirt: [0.24, 0.36, 0.68, 0.72], top: [0.30, 0.22, 0.60, 0.40] } },
     yeonhwa:{ name: '무녀 연화',     tag: '성산일출봉 화산 무녀',  tone: '#ff8a5c', coreV: 0.26,
-      focus: { boots: [0.28, 0.84, 0.70, 1.00], glove: [0.06, 0.16, 0.94, 0.40], skirt: [0.28, 0.40, 0.66, 0.72], top: [0.32, 0.18, 0.60, 0.38] } }
+      focus: { boots: [0.28, 0.84, 0.70, 1.00], glove: [0.06, 0.16, 0.94, 0.40], skirt: [0.28, 0.40, 0.66, 0.72], top: [0.32, 0.18, 0.60, 0.38] } },
+    /* ── 2026-12 40 스테이지 확장 — 21~40 스테이지 전용 20명 ── */
+    hana:   { name: '해녀 하나',     tag: '우도 바다의 해녀',      tone: '#28d7d0', coreV: 0.26,
+      focus: { boots: [0.32,0.70,0.74,0.99], glove: [0.28,0.22,0.80,0.46], skirt: [0.34,0.29,0.72,0.46], top: [0.38,0.14,0.72,0.36] } },
+    seul:   { name: '등대지기 슬',   tag: '울릉도 등대지기',       tone: '#ffd35c', coreV: 0.22,
+      focus: { boots: [0.30,0.63,0.70,0.92], glove: [0.26,0.20,0.76,0.42], skirt: [0.36,0.24,0.70,0.42], top: [0.40,0.13,0.68,0.30] } },
+    yul:    { name: '동백지기 율',   tag: '오동도 동백지기',       tone: '#ff6f7d', coreV: 0.26,
+      focus: { boots: [0.30,0.69,0.70,0.97], glove: [0.34,0.22,0.82,0.46], skirt: [0.34,0.30,0.68,0.48], top: [0.34,0.16,0.66,0.36] } },
+    bomi:   { name: '다인 보미',     tag: '보성 다원의 다인',      tone: '#7bd94a', coreV: 0.24,
+      focus: { boots: [0.32,0.67,0.68,0.96], glove: [0.24,0.24,0.72,0.42], skirt: [0.30,0.28,0.72,0.58], top: [0.34,0.15,0.68,0.33] } },
+    jiwon:  { name: '철로지기 지원', tag: '정동진 철로지기',       tone: '#7aa7ff', coreV: 0.22,
+      focus: { boots: [0.30,0.61,0.70,0.90], glove: [0.24,0.22,0.76,0.40], skirt: [0.32,0.25,0.68,0.40], top: [0.34,0.14,0.68,0.30] } },
+    hayan:  { name: '구조대원 하얀', tag: '주왕산 산악구조대',     tone: '#dfe9f5', coreV: 0.23,
+      focus: { boots: [0.30,0.60,0.70,0.89], glove: [0.22,0.20,0.78,0.40], skirt: [0.30,0.25,0.70,0.42], top: [0.34,0.15,0.70,0.31] } },
+    saeum:  { name: '관문지기 새움', tag: '문경새재 관문지기',     tone: '#c9b98d', coreV: 0.25,
+      focus: { boots: [0.30,0.70,0.68,0.98], glove: [0.24,0.26,0.76,0.46], skirt: [0.30,0.30,0.72,0.50], top: [0.34,0.16,0.70,0.34] } },
+    nabi:   { name: '연꽃 무희 나비', tag: '궁남지 연꽃 무희',      tone: '#ff9ec4', coreV: 0.22,
+      focus: { boots: [0.36,0.74,0.70,1.00], glove: [0.30,0.20,0.80,0.44], skirt: [0.32,0.28,0.74,0.60], top: [0.36,0.15,0.70,0.30] } },
+    mireu:  { name: '석탑지기 미르', tag: '미륵사지 석탑지기',     tone: '#e2cfa6', coreV: 0.26,
+      focus: { boots: [0.30,0.62,0.70,0.92], glove: [0.22,0.24,0.78,0.46], skirt: [0.32,0.32,0.70,0.48], top: [0.34,0.16,0.68,0.35] } },
+    bada:   { name: '바다여왕 바다', tag: '땅끝 바다여왕',        tone: '#2f6fe0', coreV: 0.23,
+      focus: { boots: [0.30,0.58,0.70,0.88], glove: [0.24,0.22,0.78,0.42], skirt: [0.30,0.26,0.74,0.60], top: [0.34,0.14,0.68,0.31] } },
+    chorong:{ name: '층암지기 초롱', tag: '채석강 층암지기',       tone: '#d9a05a', coreV: 0.25,
+      focus: { boots: [0.30,0.68,0.68,0.99], glove: [0.22,0.26,0.76,0.48], skirt: [0.32,0.30,0.70,0.48], top: [0.34,0.17,0.68,0.35] } },
+    gaeul:  { name: '설원기사 가을', tag: '덕유산 설원기사',       tone: '#a9d8ff', coreV: 0.25,
+      focus: { boots: [0.30,0.64,0.72,0.97], glove: [0.26,0.24,0.74,0.48], skirt: [0.32,0.32,0.68,0.48], top: [0.34,0.16,0.66,0.35] } },
+    raon:   { name: '숲지기 라온',   tag: '자작나무숲 숲지기',     tone: '#dff5e0', coreV: 0.22,
+      focus: { boots: [0.30,0.66,0.70,0.97], glove: [0.22,0.20,0.70,0.42], skirt: [0.32,0.28,0.68,0.45], top: [0.34,0.13,0.68,0.31] } },
+    byeol:  { name: '별빛사수 별',   tag: '청령포 별빛사수',       tone: '#8fa8ff', coreV: 0.23,
+      focus: { boots: [0.30,0.62,0.70,0.95], glove: [0.20,0.22,0.76,0.44], skirt: [0.32,0.26,0.70,0.42], top: [0.34,0.15,0.68,0.31] } },
+    garam:  { name: '화성 장수 가람', tag: '수원 화성 장수',       tone: '#e05a3c', coreV: 0.29,
+      focus: { boots: [0.34,0.84,0.68,1.00], glove: [0.18,0.34,0.82,0.54], skirt: [0.28,0.56,0.76,0.82], top: [0.32,0.18,0.70,0.42] } },
+    danbi:  { name: '제단지기 단비', tag: '마니산 제단지기',       tone: '#59c9a5', coreV: 0.20,
+      focus: { boots: [0.30,0.66,0.70,0.97], glove: [0.22,0.20,0.76,0.38], skirt: [0.30,0.24,0.70,0.40], top: [0.34,0.12,0.68,0.28] } },
+    noeul:  { name: '낙조 무희 노을', tag: '꽃지 낙조 무희',        tone: '#ff8a5c', coreV: 0.21,
+      focus: { boots: [0.34,0.72,0.70,0.96], glove: [0.26,0.22,0.76,0.44], skirt: [0.30,0.26,0.74,0.62], top: [0.34,0.12,0.68,0.30] } },
+    suhyang:{ name: '해상사수 수향', tag: '한려수도 해상사수',     tone: '#59c8e0', coreV: 0.22,
+      focus: { boots: [0.30,0.62,0.70,0.90], glove: [0.20,0.22,0.76,0.42], skirt: [0.34,0.27,0.70,0.42], top: [0.34,0.13,0.68,0.31] } },
+    haram:  { name: '목동 하람',     tag: '대관령 목동',           tone: '#9ad06a', coreV: 0.25,
+      focus: { boots: [0.30,0.62,0.70,0.94], glove: [0.20,0.24,0.74,0.46], skirt: [0.30,0.30,0.72,0.52], top: [0.32,0.16,0.68,0.35] } },
+    halla:  { name: '설화신 한라',   tag: '백록담 설화신',         tone: '#cfe8ff', coreV: 0.23,
+      focus: { boots: [0.34,0.58,0.70,0.92], glove: [0.30,0.20,0.76,0.40], skirt: [0.30,0.28,0.74,0.64], top: [0.34,0.13,0.68,0.33] } }
   };
-  /* 20 스테이지 순서 그대로 — 보스창·사전 로딩·테스트가 이 목록을 쓴다 */
+  /* 40 스테이지 순서 그대로 — 보스창·사전 로딩·테스트가 이 목록을 쓴다 */
   var BOSS_CHAR_IDS = ['sera', 'sora', 'mina', 'yuri', 'marina', 'chae', 'haneul', 'arin', 'rin', 'seol',
-    'yuna', 'daon', 'bora', 'iseul', 'luna', 'gaon', 'siwon', 'narae', 'yeonhwa', 'dohui'];
+    'yuna', 'daon', 'bora', 'iseul', 'luna', 'gaon', 'siwon', 'narae', 'yeonhwa', 'dohui',
+    'hana', 'seul', 'yul', 'bomi', 'jiwon', 'hayan', 'saeum', 'nabi', 'mireu', 'bada',
+    'chorong', 'gaeul', 'raon', 'byeol', 'garam', 'danbi', 'noeul', 'suhyang', 'haram', 'halla'];
 
   /* 부위 확대 사각형 — 캐릭터별 지정값, 없으면 기본값 */
   function partFocus(charId, id) {
@@ -1126,10 +1183,12 @@
     return dx * dx + dy * dy <= 1;
   }
 
-  /* 부위 점수 배율 — 1스테이지 1.00 → 20스테이지 3.66 (초대형 ×1.25) */
+  /* 부위 점수 배율 — 1스테이지 1.00 → 20스테이지 3.66 → 40스테이지 5.26
+     (21스테이지부터는 증가 폭을 조금 줄여 40스테이지 보스전이 2분을 크게 넘지 않게 한다) */
   function partScale(stage) {
-    var st = Math.max(1, Math.min(20, stage | 0));
-    return 1 + (st - 1) * 0.14;
+    var st = Math.max(1, Math.min(STAGE_MAX, stage | 0));
+    if (st <= 20) return 1 + (st - 1) * 0.14;
+    return 1 + 19 * 0.14 + (st - 20) * 0.08;
   }
 
   /* 보스 내구도(체력) 배율 — 2026-12 '보스가 금방 죽는다' 상향.
@@ -1137,10 +1196,11 @@
      · 왜 뒤로 갈수록 배율을 줄이나: 부위 배율(partScale)만으로도 20스테이지는 3.66배라
        같은 배율을 그대로 곱하면 마지막 보스가 2분을 넘긴다.
      · 1스테이지 1인·화력 P5 기준 교전 시간이 약 25~35초가 된다(파괴 감상 2초 ×4 포함). */
-  var BOSS_HP_MULT_1 = 2.8, BOSS_HP_MULT_20 = 1.6;
+  var BOSS_HP_MULT_1 = 2.8, BOSS_HP_MULT_20 = 1.6, BOSS_HP_MULT_40 = 1.5;
   function bossHpMult(stage) {
-    var st = Math.max(1, Math.min(20, stage | 0));
-    return BOSS_HP_MULT_1 - (st - 1) * ((BOSS_HP_MULT_1 - BOSS_HP_MULT_20) / 19);
+    var st = Math.max(1, Math.min(STAGE_MAX, stage | 0));
+    if (st <= 20) return BOSS_HP_MULT_1 - (st - 1) * ((BOSS_HP_MULT_1 - BOSS_HP_MULT_20) / 19);
+    return BOSS_HP_MULT_20 - (st - 20) * ((BOSS_HP_MULT_20 - BOSS_HP_MULT_40) / 20);
   }
 
   /* 한 스테이지 보스의 부위 내구도 [{id,name,max,baseMax}] — 10점 단위로 반올림한다.
@@ -1372,26 +1432,33 @@
      · 매 스테이지 조금씩 오르는 위에 6·11·16 스테이지에서 한 단씩 더 오르는 계단을 얹었다.
      · fire 는 '사격 간격 배율' — 작을수록 더 자주 쏜다. 1스테이지 0.62(1.6배) → 20스테이지 0.45(2.2배). */
   function stageScale(stage) {
-    var st = Math.max(1, Math.min(20, stage | 0));
+    var st = Math.max(1, Math.min(STAGE_MAX, stage | 0));
     var s = st - 1;
-    var tier = (st >= 6 ? 0.10 : 0) + (st >= 11 ? 0.18 : 0) + (st >= 16 ? 0.30 : 0);
+    var tier = (st >= 6 ? 0.10 : 0) + (st >= 11 ? 0.18 : 0) + (st >= 16 ? 0.30 : 0)
+             + (st >= 21 ? 0.18 : 0) + (st >= 26 ? 0.18 : 0) + (st >= 31 ? 0.18 : 0) + (st >= 36 ? 0.18 : 0);
+    var hp = 1.30 + Math.min(19, s) * 0.150 + tier;
+    var speed = 1.10 + Math.min(19, s) * 0.032 + (st >= 11 ? 0.07 : 0) + (st >= 16 ? 0.09 : 0);
+    /* 21스테이지부터는 기울기를 줄인다 — 40스테이지가 플레이 불가능해지지 않게 */
+    if (st > 20) { hp += (st - 20) * 0.11; speed += (st - 20) * 0.014; }
     return {
-      hp: 1.30 + s * 0.150 + tier,
-      speed: 1.10 + s * 0.032 + (st >= 11 ? 0.07 : 0) + (st >= 16 ? 0.09 : 0),
+      hp: hp,
+      speed: speed,
       fire: 0.62 - Math.min(0.17, s * 0.00895)
     };
   }
 
-  /* 적탄 속도 — 스테이지가 오를수록 빠르다(11·16 스테이지에서 한 단 더) */
+  /* 적탄 속도 — 스테이지가 오를수록 빠르다(11·16·21 스테이지에서 한 단 더) */
   function enemyShotSpeed(stage) {
-    var st = Math.max(1, Math.min(20, stage | 0));
-    return 225 + (st - 1) * 9 + (st >= 11 ? 10 : 0) + (st >= 16 ? 12 : 0);
+    var st = Math.max(1, Math.min(STAGE_MAX, stage | 0));
+    var base = 225 + Math.min(19, st - 1) * 9 + (st >= 11 ? 10 : 0) + (st >= 16 ? 12 : 0);
+    if (st > 20) base += (st - 20) * 5 + 10;
+    return base;
   }
 
   /* ── 스테이지 편성표 (seed 로 고정) ────────────────────── */
   var WAVE_KINDS = ['v', 'line', 'stream', 'weave', 'divers', 'guns', 'tanks'];
   function buildSchedule(stage, seed) {
-    var st = Math.max(1, Math.min(20, stage | 0));
+    var st = Math.max(1, Math.min(STAGE_MAX, stage | 0));
     var r = new RNG((seed || 1) * 7919 + st * 104729);
     var waves = [];
     var t = 1.0;
@@ -1400,7 +1467,7 @@
     var span = 31 - Math.min(7, (st - 1) * 0.37);
     var gapBase = span / n;
     var minGap = 2.2 - Math.min(1.2, (st - 1) * 0.063);  /* 2.2 → 1.0초 */
-    var bonus = Math.floor((st - 1) / 3);                /* 한 웨이브당 +0~6대 */
+    var bonus = Math.min(8, Math.floor((st - 1) / 3));   /* 한 웨이브당 +0~8대 */
     for (var i = 0; i < n; i++) {
       var kind = WAVE_KINDS[(i * 2 + st) % WAVE_KINDS.length];
       var row = { t: t, kind: kind, x: 0, n: 0, sp: 0, seed: r.int(1, 999999) };
@@ -1421,7 +1488,7 @@
 
   /* ── 보스 ─────────────────────────────────────────────── */
   function bossSpec(stage) {
-    var st = Math.max(1, Math.min(20, stage | 0));
+    var st = Math.max(1, Math.min(STAGE_MAX, stage | 0));
     var info = stageInfo(st);
     var sup = !!info.super;
     /* 체력은 곧 '부위 내구도의 합'이다. 1스테이지 8,120점(500·600·800·1,000 의 2.8배)에서
@@ -1466,7 +1533,7 @@
   /* ── 게임 ─────────────────────────────────────────────── */
   function Game(opts) {
     opts = opts || {};
-    this.stage = Math.max(1, Math.min(20, opts.stage || 1));
+    this.stage = Math.max(1, Math.min(STAGE_MAX, opts.stage || 1));
     this.seed = opts.seed || 20251202;
     this.shipType = SHIPS[opts.ship] ? opts.ship : 'f15';
     this.shipType2 = SHIPS[opts.ship2] ? opts.ship2 : this.shipType;
@@ -2278,8 +2345,8 @@
     var st = this.stage;
     var pat = this.bossPattern(b);
     var sp = enemyShotSpeed(st) * 1.02;
-    var fm = Math.max(0.40, 1 - (st - 1) * 0.030);          /* 탄마 간격 배율 — 1:1.0 → 20:0.43 */
-    var step = Math.floor((st - 1) / 5);                    /* 0~3 — 뒤로 갈수록 탄이 더 많다 */
+    var fm = Math.max(0.40, 1 - (st - 1) * 0.030);          /* 탄마 간격 배율 — 1:1.0 → 20:0.43 → 40:0.40 */
+    var step = Math.min(7, Math.floor((st - 1) / 5));       /* 0~7 — 뒤로 갈수록 탄이 더 많다 */
     var main = this.mainShip();
     var bx = b.x, by = b.y;
     var i, k, a;
@@ -2742,7 +2809,7 @@
 
   API = {
     W: W, H: H,
-    STAGES: STAGES, SHIPS: SHIPS, SHIP_IDS: SHIP_IDS, ENEMIES: ENEMIES,
+    STAGES: STAGES, STAGE_MAX: STAGE_MAX, SHIPS: SHIPS, SHIP_IDS: SHIP_IDS, ENEMIES: ENEMIES,
     RNG: RNG, Game: Game, stageInfo: stageInfo, stageScale: stageScale, enemyShotSpeed: enemyShotSpeed,
     ECOLORS: ECOLORS, PKINDS: PKINDS, ecolIdx: ecolIdx, kindIdx: kindIdx,
     buildSchedule: buildSchedule, bossSpec: bossSpec, phaseOf: phaseOf,
@@ -4056,8 +4123,9 @@
 
   /* ── 저장 ─────────────────────────────────────────────── */
   var KEY = 'strike1945.save.v1';
-  /* 2026-12-02 — 1~20 스테이지를 처음부터 전부 열어 둔다(해금 개념 없음) */
-  var DEF = { unlocked: 20, best: {}, ship: 'f15', sound: true, stage: 1, cleared: {}, gallery: {} };
+  /* 2026-12-02 — 1~40 스테이지를 처음부터 전부 열어 둔다(해금 개념 없음) */
+  var STAGE_N = (root.STRIKE && root.STRIKE.STAGES) ? root.STRIKE.STAGES.length : 40;
+  var DEF = { unlocked: STAGE_N, best: {}, ship: 'f15', sound: true, stage: 1, cleared: {}, gallery: {} };
   var _save = null;
   UI.save = function () {
     if (_save) return _save;
@@ -4067,7 +4135,7 @@
     } catch (e) { _save = null; }
     if (!_save || typeof _save !== 'object') _save = {};
     for (var k in DEF) if (_save[k] === undefined) _save[k] = (k === 'best' || k === 'cleared') ? {} : DEF[k];
-    _save.unlocked = 20;      /* 예전에 1 이었던 저장값도 20 으로 올린다 */
+    _save.unlocked = STAGE_N;      /* 예전에 1 이었던 저장값도 전 스테이지로 올린다 */
     return _save;
   };
   UI.flush = function () {
@@ -4075,14 +4143,14 @@
   };
   UI.unlock = function (n) {
     var s = UI.save();
-    if (s.unlocked !== 20) { s.unlocked = 20; UI.flush(); }
+    if (s.unlocked !== STAGE_N) { s.unlocked = STAGE_N; UI.flush(); }
   };
   UI.markClear = function (stage, score) {
     var s = UI.save();
     s.cleared[stage] = true;
     var b = s.best[stage] || 0;
     if (score > b) s.best[stage] = score;
-    UI.unlock(Math.min(20, stage + 1));
+    UI.unlock(Math.min(STAGE_N, stage + 1));
     UI.flush();
   };
   /* 보스 격파 → 보스창에 영구 기록 (내 폰에만) */
@@ -4267,7 +4335,7 @@
     });
     try { window.scrollTo(0, 0); } catch (e) {}
     var title = { home: '한판 1945', ship: '기체 선택', stage: '스테이지 선택', gallery: '보스창', room: '온라인 2인 협동', game: '전투' };
-    document.title = scr === 'home' ? '한판 1945 — 한국 상공 20 스테이지 슈팅' : '한판 1945 · ' + title[scr];
+    document.title = scr === 'home' ? '한판 1945 — 한국 상공 40 스테이지 슈팅' : '한판 1945 · ' + title[scr];
     if (scr !== 'game') SFX.stopMusic();
     if (root.PortalPresence) {
       try { root.PortalPresence.setStatus(scr === 'game' ? 'playing' : 'online'); } catch (e) {}
@@ -4295,7 +4363,7 @@
     $('#btnSound').innerHTML = SFX.on() ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
     var clearedN = 0;
     for (var k in s.cleared) if (s.cleared[k]) clearedN++;
-    $('#homeProg').textContent = '전 스테이지 개방 · 클리어 ' + clearedN + '/20';
+    $('#homeProg').textContent = '전 스테이지 개방 · 클리어 ' + clearedN + '/' + STAGE_N;
     UI.paintGod();
   };
 
@@ -4425,7 +4493,7 @@
     var note = $('#spNote');
     if (note) note.textContent = pickMode === 'room'
       ? '고른 기체가 이 방에서 내 기체가 됩니다. 1P와 2P가 서로 다른 기체를 골라도 됩니다.'
-      : '좌우로 밀거나 화살표로 기체를 바꿉니다. 1~20 모든 스테이지에서 바로 출격할 수 있습니다.';
+      : '좌우로 밀거나 화살표로 기체를 바꿉니다. 1~40 모든 스테이지에서 바로 출격할 수 있습니다.';
   }
 
   function startPickAnim() {
@@ -4880,7 +4948,7 @@
   function danceStageHtml(k) {
     var st = S.stageInfo(k.stage);
     var ch = (S.BOSS_CHARS && S.BOSS_CHARS[st.char]) || { name: st.boss || 'BOSS', tag: '' };
-    var finale = k.stage >= 20;
+    var finale = k.stage >= STAGE_N;
     var line = (root.Dance && root.Dance.line) ? root.Dance.line(st.char) : '';
     return '<div class="dnc' + (finale ? ' finale' : '') + '" id="danceStage">' +
       '<canvas id="danceCv"></canvas>' +
@@ -4896,7 +4964,7 @@
     var isClear = k.win;
     var st = S.stageInfo(k.stage);
     /* 자동 진행 — 클리어하고 다음 스테이지가 있을 때만. k.auto = { seconds: 5 } */
-    var auto = (isClear && k.stage < 20 && k.auto && k.auto.seconds > 0) ? k.auto : null;
+    var auto = (isClear && k.stage < STAGE_N && k.auto && k.auto.seconds > 0) ? k.auto : null;
     var autoSecs = auto ? Math.max(1, Math.round(auto.seconds)) : 0;
     var body =
       '<h2 class="' + (isClear ? 'win' : 'lose') + '">' + (isClear ? 'STAGE ' + k.stage + ' 클리어!' : 'GAME OVER') + '</h2>' +
@@ -4907,7 +4975,7 @@
       (isClear && k.boss ? '<p class="ovlsub">' + esc(k.boss) + ' 격추</p>' : '') +
       (k.best ? '<p class="ovlbest">최고 기록 ' + nf(k.best) + '점</p>' : '') +
       '<div class="ovlrow">' +
-      (isClear && k.stage < 20 ? '<button class="ob primary" data-act="next">' + (auto ? '바로 출격 ▶' : '다음 스테이지 ▶') + '</button>' : '') +
+      (isClear && k.stage < STAGE_N ? '<button class="ob primary" data-act="next">' + (auto ? '바로 출격 ▶' : '다음 스테이지 ▶') + '</button>' : '') +
       (!isClear ? '<button class="ob primary" data-act="retry">다시 도전</button>' : '') +
       '</div><div class="ovlrow"><button class="ob" data-act="stage">스테이지 선택</button>' +
       '<button class="ob" data-act="home">타이틀로</button></div>' +
@@ -4915,15 +4983,15 @@
         ? '<p class="ovlauto"><b class="ovlautoN">' + autoSecs + '</b>초 뒤 다음 스테이지로 자동 출격합니다...</p>' +
           '<div class="ovlbar"><i style="--d:' + autoSecs + 's"></i></div>'
         : '') +
-      (isClear && k.stage < 20 && k.autoNote ? '<p class="ovlnote">' + esc(k.autoNote) + '</p>' : '') +
-      (isClear && k.stage >= 20 ? '<p class="ovlbest">🏆 20 스테이지 전부 클리어 — 독도까지 왔습니다!</p>' : '');
+      (isClear && k.stage < STAGE_N && k.autoNote ? '<p class="ovlnote">' + esc(k.autoNote) + '</p>' : '') +
+      (isClear && k.stage >= STAGE_N ? '<p class="ovlbest">🏆 40 스테이지 전부 클리어 — 한라산 백록담까지 왔습니다!</p>' : '');
     /* 클리어면 위에 댄스 무대, 나머지는 ovlmain 에 묶는다(가로모드에서 좌우 2단 배치) */
     var html = (isClear ? danceStageHtml(k) : '') + '<div class="ovlmain">' + body + '</div>';
     var o = overlay(html, 'result' + (isClear ? ' hasdnc' : ''));
     /* 댄스 무대 가동 — 결과 화면이 뜨는 순간부터 60fps 로 춤춘다 */
     if (isClear && root.Dance) {
       var dnc = o.querySelector('#danceStage');
-      if (dnc) root.Dance.start(dnc, { stage: k.stage, finale: k.stage >= 20 });
+      if (dnc) root.Dance.start(dnc, { stage: k.stage, finale: k.stage >= STAGE_N });
     }
     o.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -4961,7 +5029,7 @@
       '<p><b>⌨️ PC</b> — 방향키/WASD 이동 · Space 폭탄 · Shift 차지(누르고 있다 떼기) · Esc 일시정지.</p>' +
       '<p><b>🎯 파츠 파괴 보스</b> — 미소녀 보스는 신발·장갑·하의·상의 4부위로 나뉩니다. 맞힌 부위의 점수가 깎이고 0이 되면 그 부위가 파괴됩니다. 모두 파괴하면 코어가 열리고, 코어를 한 번 더 맞히면 격파. 아래쪽(신발)부터 부순 뒤 위로 올라가는 게 쉽습니다.</p>' +
       '<p><b>👑 보스창</b> — 보스를 격파하면 타이틀의 보스창에 그 보스가 기록됩니다. 정상·파츠 파괴 모습을 크게 감상하고 이미지로 저장할 수 있습니다.</p>' +
-      '<p><b>💃 클리어 무대</b> — 스테이지를 깨면 방금 격파한 보스의 전신이 무대에 서서 춤을 춥니다. 5초 뒤 자동으로 다음 스테이지로 넘어가고, 20스테이지 최종 승리는 불꽃 피날레로 이어집니다.</p>' +
+      '<p><b>💃 클리어 무대</b> — 스테이지를 깨면 방금 격파한 보스의 전신이 무대에 서서 춤을 춥니다. 5초 뒤 자동으로 다음 스테이지로 넘어가고, 40스테이지 최종 승리는 불꽃 피날레로 이어집니다.</p>' +
       '<p><b>🎁 아이템</b> — P 화력 · B 폭탄 · ❤️ 수리 · ★ 훈장(점수)</p>' +
       '<p><b>🛩 기체 5대</b> — 출격 전에 고릅니다. 기체마다 주무기·차지샷·폭탄이 다릅니다(F-15K·T-50·KF-21·F-4E·KUH-1).</p>' +
       '<p><b>🔗 이어받기</b> — 스테이지를 깨면 화력·폭탄·목숨·점수가 그대로 다음 스테이지로 이어집니다.</p>' +
@@ -7199,7 +7267,7 @@
 
   App.beginStage = function (stage, opt) {
     opt = opt || {};
-    App.stage = clamp(stage | 0, 1, 20);
+    App.stage = clamp(stage | 0, 1, (S.STAGES && S.STAGES.length) || 40);
     App.paused = false; App.ended = false;
     R.clear();
     R.setStage(App.stage);
@@ -7558,8 +7626,8 @@
       if (!App.running) return;
       /* 스테이지를 깨면 버튼을 기다리지 않고 5초 뒤 자동으로 다음 스테이지로 출격한다.
          (그 사이에 방금 격파한 보스의 전신이 나오는 댄스 무대를 잠깐 감상한다)
-         20스테이지(마지막)와 온라인 참가자는 제외 — 참가자는 방장이 시작하면 따라간다. */
-      var autoNext = App.stage < 20 && !(App.mode === 'online' && App.role === 'guest');
+         40스테이지(마지막)와 온라인 참가자는 제외 — 참가자는 방장이 시작하면 따라간다. */
+      var autoNext = App.stage < ((S.STAGES && S.STAGES.length) || 40) && !(App.mode === 'online' && App.role === 'guest');
       UI.resultOverlay({
         win: true, stage: App.stage, score: e.score, stageScore: stageScore, boss: e.boss, best: best,
         carry: carry && carry[0],
@@ -7574,7 +7642,7 @@
   }
 
   function nextStage() {
-    var n = Math.min(20, App.stage + 1);
+    var n = Math.min((S.STAGES && S.STAGES.length) || 40, App.stage + 1);
     if (n === App.stage) { quitTo('stage'); return; }
     /* 화력·폭탄·목숨·내구·점수를 그대로 다음 스테이지로 넘긴다 */
     var carry = App.game ? App.game.carryOut() : null;
@@ -7962,7 +8030,7 @@
       SFX.unlock();
       UI.paintGallery();
       UI.go('gallery');
-      UI.toast('획득한 보스 ' + UI.bossOwnedCount() + '/20 — 부위를 모두 파괴해 격파하면 열립니다', 2600);
+      UI.toast('획득한 보스 ' + UI.bossOwnedCount() + '/' + ((S.STAGES && S.STAGES.length) || 40) + ' — 부위를 모두 파괴해 격파하면 열립니다', 2600);
     });
     $('#btnHelp').addEventListener('click', function () { UI.helpOverlay(UI.hideOverlay); });
     /* 🛡️ 무적 모드 토글 — 관리자 ‘석호’ 인증이 있을 때만 이 줄이 보인다 */
