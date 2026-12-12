@@ -52,14 +52,15 @@ input{-webkit-user-select:text;user-select:text}
 /* 전체화면 해제(일반 화면)일 때만 위아래로 8px 숨통 */
 html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px)}
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
-/* 모드 선택 화면 — 높이를 % 로 나눠 쓴다.
-   위: 상단바(제 높이 고정) / 가운데: 선택 영역(남는 높이 전부를 고르게) / 아래: [시작하기](제 높이 고정)
-   → 어느 화면 크기에서도 버튼이 화면 아래로 사라지지 않는다. */
+/* 모드 선택 화면 — 위에서부터 상단바(고정) → [시작하기](고정) → 옵션 목록(남는 높이, 스크롤)
+   인앱 브라우저의 하단 바·제스처 영역이 화면을 먹어도 시작 버튼은 항상 맨 위에서 온전히 보인다.
+   (2026-12-12 정석호 님 "아직도 시작버튼 안보여 시작을 맨위로해줘") */
 #scr-setup{height:100%;display:flex;flex-direction:column;min-height:0}
 #scr-setup .topbar{flex:0 0 auto}
+#scr-setup .setup-top{flex:0 0 auto;padding:0 14px 7px}
+#scr-setup .setup-top .btn{width:100%}
 #scr-setup .scroll{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 14px 2px}
 .setup-body{width:100%;flex:1 0 auto;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-evenly}
-#scr-setup .setup-foot{flex:0 0 auto}
 .hidden{display:none !important}
 
 /* ── 공통 버튼 ── */
@@ -490,6 +491,7 @@ body.focusing .bottb{visibility:hidden}
   .stone-row button span{font-size:10.5px}
   .st{width:22px;height:22px;flex:0 0 22px}
   .setup-foot{padding:7px 12px calc(8px + env(safe-area-inset-bottom))}
+  #scr-setup .setup-top{padding:0 12px 6px}
   .btn.big{min-height:48px;font-size:15.5px;border-radius:14px}
   .btn.xl{min-height:52px;font-size:16.5px}
   /* 타이틀 */
@@ -600,6 +602,10 @@ body.focusing .bottb{visibility:hidden}
       <div class="topctr"><b>한판 오목</b><small>게임 모드 선택</small></div>
       <button class="iconbtn" id="btnFullSetup" data-pfs-own aria-label="전체화면">⤡</button>
     </header>
+    <!-- 시작 버튼은 헤더 바로 아래 고정 — 화면 높이와 상관없이 항상 맨 위에서 보인다 (2026-12-12) -->
+    <div class="setup-top">
+      <button class="btn gold wide big" id="btnGo">시작하기</button>
+    </div>
     <div class="scroll">
       <div class="setup-body">
         <div class="sect" style="margin-top:6px">
@@ -610,6 +616,14 @@ body.focusing .bottb{visibility:hidden}
             <button type="button" data-mode="local"><span>👥</span>한 폰 2인</button>
           </div>
           <p class="sect-note" id="modeNote">혼자서 컴퓨터와 겨룹니다.</p>
+        </div>
+
+        <div class="sect hidden" id="nameSect">
+          <div class="sect-h">내 이름</div>
+          <div class="namebox">
+            <input id="inName" class="inp" maxlength="8" placeholder="이름을 적어 주세요" enterkeyhint="done"
+                   autocomplete="off" spellcheck="false">
+          </div>
         </div>
 
         <div class="sect">
@@ -641,18 +655,7 @@ body.focusing .bottb{visibility:hidden}
           </div>
           <p class="sect-note">선공은 판마다 바뀝니다 — 1국 흑 → 2국 백 → 3국 흑.</p>
         </div>
-
-        <div class="sect hidden" id="nameSect">
-          <div class="sect-h">내 이름</div>
-          <div class="namebox">
-            <input id="inName" class="inp" maxlength="8" placeholder="이름을 적어 주세요" enterkeyhint="done"
-                   autocomplete="off" spellcheck="false">
-          </div>
-        </div>
       </div>
-    </div>
-    <div class="setup-foot">
-      <button class="btn gold wide big" id="btnGo">시작하기</button>
     </div>
   </section>
 
