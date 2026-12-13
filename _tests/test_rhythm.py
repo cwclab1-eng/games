@@ -742,7 +742,7 @@ def run_song_end(br):
         c = st['result']['counts'] if st.get('result') else {}
         ssum = sum(c.get(k, 0) for k in ('perfect', 'great', 'good', 'bad', 'miss'))
         ck('결과 판정 합계 = 노트 수(미처리 노트 없음)', st.get('result') and ssum == st['result']['total'], (c, st.get('result', {}).get('total')))
-        pg.screenshot(path=os.path.join(SHOTS, '30-곡끝-올린음악-결과.png'))
+        pg.screenshot(path=os.path.join(SHOTS, '33-곡끝-올린음악-결과.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
 
@@ -795,7 +795,7 @@ def run_song_end(br):
     shown = wait_for(lambda: pg.is_visible('#scr-result'), 30, 0.2)
     ck('수록곡 끝까지 → 결과 화면', shown, {'seek': seeked, 'state': pg.evaluate('RHYTHM_APP.api.state()')})
     if shown:
-        pg.screenshot(path=os.path.join(SHOTS, '31-곡끝-수록곡-결과.png'))
+        pg.screenshot(path=os.path.join(SHOTS, '34-곡끝-수록곡-결과.png'))
     pg.context.close()
 
 
