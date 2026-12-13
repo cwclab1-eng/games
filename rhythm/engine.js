@@ -50,14 +50,187 @@
   var LIFE_MAX = 100;
   /* 롱 노트: 머리 0.55 + 꼬리 0.45 */
   var LONG_HEAD = 0.55, LONG_TAIL = 0.45;
+  /* 노트끼리 겹침 허용치
+       margin — 두 노트의 시간 창(롱 노트는 [t, to])이 이만큼도 떨어지지 않으면 겹침
+       near   — 시간이 이보다 가까운 두 노트는 한 덩어리로 보이므로 레인도 띄운다
+       gap    — near 안의 두 노트는 레인 폭 사이에 최소 이만큼 빈 칸을 둔다 */
+  var OVERLAP = { margin: 0.12, near: 0.05, gap: 1 };
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
   function win(type, kind) { return (WIN[type] || WIN.tap)[kind]; }
 
-  /* ── 채보 정리·검증 ────────────────────────────────────────────────────────
-     밖에서 들어온 채보(직접 만든 것·불러온 JSON·자동 생성)를 게임이 믿고 쓸 수
-     있는 형태로 다듬는다. 잘못된 노트는 버리지 않고 고칠 수 있는 만큼 고친다. */
+  /* ── 노트가 차지하는 자리 ─────────────────────────────────────────────────
+     레인: [lane, lane+w). 롱 노트는 끝 레인(endLane)까지 곡선으로 미끄러지므로
+     그 사이 레인을 모두 지나간다 → [min(lane,endLane), max(lane,endLane)+w).
+     시간: 일반 노트는 한 순간 t, 롱 노트는 [t, to]. */
+  function laneSpan(n) {
+    var lo = n.lane, hi = n.lane + n.w;
+    if (n.type === 'long') {
+      var el = (n.endLane != null ? n.endLane : n.lane + Math.round(num(n.curve, 0)));
+      lo = Math.min(lo, el);
+      hi = Math.max(hi, el + n.w);
+    }
+    return [lo, hi];
+  }
+  function timeSpan(n) {
+    var t = n.t;
+    return [t, n.type === 'long' ? Math.max(num(n.to, t), t) : t];
+  }
+
+  /* 두 노트가 겹치는가 — 시간 창이 margin 안으로 붙고, 레인 폭이 같은 칸을 쓴다.
+     시간이 near 보다 가까우면 레인도 gap 칸은 떨어져야 한다(한 막대처럼 붙는 것 방지). */
+  function collide(a, b, opt) {
+    opt = opt || OVERLAP;
+    var at = timeSpan(a), bt = timeSpan(b);
+    /* 시간 창이 margin(0.12초) 이상 떨어져 있으면 겹침이 아니다(경계값은 허용) */
+    if (!(at[0] < bt[1] + opt.margin && bt[0] < at[1] + opt.margin)) return false;
+    var g = (at[0] <= bt[1] + opt.near && bt[0] <= at[1] + opt.near) ? opt.gap : 0;
+    var al = laneSpan(a), bl = laneSpan(b);
+    return !(al[1] + g <= bl[0] || bl[1] + g <= al[0]);
+  }
+
+  /* 겹침 자리를 빠르게 찾기 위한 레인별 색인 — 레인마다 [a,b] 시간 창 목록 */
+  function makeIndex(maxLen) {
+    var idx = [];
+    for (var L = 0; L < LANES; L++) idx.push([]);
+    idx.maxLen = maxLen || 2;
+    return idx;
+  }
+  function maxHoldLen(notes) {
+    var m = 2;
+    for (var i = 0; i < notes.length; i++) {
+      var n = notes[i];
+      if (n.type === 'long') m = Math.max(m, (n.to || n.t) - n.t);
+    }
+    return m;
+  }
+  function indexAdd(idx, n, lo, hi, ref) {
+    var ts = timeSpan(n);
+    var e = { a: ts[0], b: ts[1], lo: lo, hi: hi, n: n, ref: ref };
+    for (var L = lo; L < hi; L++) idx[L].push(e);
+  }
+  /* 후보 자리(c)가 이미 놓인 노트와 겹치지 않는가 */
+  function indexFree(idx, c, opt, span) {
+    var lo = span[0], hi = span[1];
+    var t0 = c.t, t1 = c.type === 'long' ? Math.max(num(c.to, c.t), c.t) : c.t;
+    /* gap 칸 띄우기 규칙은 '한 칸 옆' 노트까지 봐야 하므로 양옆으로 gap 만큼 더 훑는다 */
+    var L0 = Math.max(0, lo - opt.gap), L1 = Math.min(LANES, hi + opt.gap);
+    for (var L = L0; L < L1; L++) {
+      var list = idx[L];
+      for (var k = list.length - 1; k >= 0; k--) {
+        var e = list[k];
+        if (e.a > t1 + opt.margin) continue;             /* 아직 멀리 뒤 */
+        if (e.b < t0 - opt.margin - idx.maxLen) break;   /* a 가 앞선 것들은 더 짧다 */
+        if (!(e.a < t1 + opt.margin && e.b > t0 - opt.margin)) continue;
+        var g = (t0 <= e.b + opt.near && e.a <= t1 + opt.near) ? opt.gap : 0;
+        if (!(hi + g <= e.lo || e.hi + g <= lo)) return false;
+      }
+    }
+    return true;
+  }
+
+  /* ── 겹침 정리(sanitize) ───────────────────────────────────────────────────
+     채보의 노트를 앞에서부터 놓아 가며, 이미 놓은 노트와 레인 폭이 겹치면
+     가까운 빈 레인으로 비켜 준다. 12레인 어디에도 자리가 없으면 그 노트를 버린다.
+     같은 입력이면 언제나 같은 결과가 나오고, 한 번 정리한 채보는 다시 돌려도 그대로다. */
+  function sanitizeNotes(notes, opt) {
+    opt = Object.assign({}, OVERLAP, opt || {});
+    var src = [];
+    for (var i = 0; i < (notes || []).length; i++) {
+      var raw = notes[i];
+      if (!raw || typeof raw !== 'object') continue;
+      var o = { t: raw.t, lane: clamp(Math.round(num(raw.lane, 0)), 0, LANES - 1), w: clamp(Math.round(num(raw.w, MIN_W)), MIN_W, MAX_W), type: TYPES[raw.type] ? raw.type : 'tap' };
+      if (!isFinite(o.t)) continue;
+      if (o.lane + o.w > LANES) o.lane = LANES - o.w;
+      if (raw.to != null) o.to = raw.to;
+      if (raw.curve != null) o.curve = raw.curve;
+      if (raw.endLane != null) o.endLane = raw.endLane;
+      if (raw.dir != null) o.dir = raw.dir;
+      if (o.type === 'long' && !(num(o.to, o.t) > o.t + 0.06)) o.type = 'tap';
+      o._i = i;
+      src.push(o);
+    }
+    /* 시간 순(같은 시각이면 원래 순서) — 레인으로 다시 정렬하지 않는다.
+       그래야 한 번 정리한 채보를 또 정리해도 같은 결과가 나온다. */
+    src.sort(function (a, b) { return a.t - b.t || a._i - b._i; });
+
+    var idx = makeIndex(maxHoldLen(src));
+    var out = [], moved = 0, dropped = 0;
+    for (i = 0; i < src.length; i++) {
+      var n = src[i];
+      var w = n.w, baseLane = n.lane, baseEnd = baseLane;
+      if (n.type === 'long') {
+        baseEnd = (n.endLane != null ? Math.round(num(n.endLane, baseLane)) : baseLane + Math.round(num(n.curve, 0)));
+        baseEnd = clamp(baseEnd, 0, LANES - w);
+      }
+      var placed = -1, endAt = baseEnd, usedCurve = 0;
+      var curveOpts = [0];
+      if (n.type === 'long') {
+        usedCurve = baseEnd - baseLane;
+        curveOpts = usedCurve ? [usedCurve, 0] : [0];   /* 곡선이 안 들어가면 직선으로 */
+      }
+      for (var ci = 0; ci < curveOpts.length && placed < 0; ci++) {
+        var cv = curveOpts[ci];
+        for (var k = 0; k < LANES && placed < 0; k++) {
+          var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
+          var lane = baseLane + d, endLane = lane + cv;
+          if (lane < 0 || lane + w > LANES) continue;
+          if (n.type === 'long' && (endLane < 0 || endLane + w > LANES)) continue;
+          var cand = { t: n.t, lane: lane, w: w, type: n.type, to: n.to, endLane: endLane };
+          if (indexFree(idx, cand, opt, laneSpan(cand))) {
+            placed = lane; endAt = endLane; usedCurve = cv;
+          }
+        }
+      }
+      if (placed < 0) { dropped++; continue; }
+      if (placed !== baseLane || (n.type === 'long' && (endAt - placed) !== (baseEnd - baseLane))) moved++;
+      var keep = { t: n.t, lane: placed, w: w, type: n.type };
+      if (n.type === 'long') {
+        keep.to = n.to;
+        keep.curve = endAt - placed;
+        keep.endLane = endAt;
+      }
+      if (n.type === 'flick' && n.dir) keep.dir = n.dir;
+      indexAdd(idx, keep, laneSpan(keep)[0], laneSpan(keep)[1]);
+      out.push(keep);
+    }
+    out.moved = moved;
+    out.dropped = dropped;
+    return out;
+  }
+
+  /* 겹치는 노트 찾기 — 관리자·검사용. [{ i, j, dt, a, b }] */
+  function findOverlaps(notes, opt) {
+    opt = Object.assign({}, OVERLAP, opt || {});
+    var list = (notes || []).filter(function (n) { return n && isFinite(n.t); });
+    var order = list.slice().sort(function (a, b) { return a.t - b.t; });
+    var idx = makeIndex(maxHoldLen(order));
+    var pairs = [], seen = {};
+    for (var i = 0; i < order.length; i++) {
+      var n = order[i];
+      var span = laneSpan(n), ts = timeSpan(n);
+      var L0 = Math.max(0, span[0] - opt.gap), L1 = Math.min(LANES, span[1] + opt.gap);
+      for (var L = L0; L < L1; L++) {
+        var arr = idx[L];
+        for (var k = arr.length - 1; k >= 0; k--) {
+          var e = arr[k];
+          if (e.a > ts[1] + opt.margin) continue;
+          if (e.b < ts[0] - opt.margin - idx.maxLen) break;
+          var key = e.ref + ':' + i;
+          if (seen[key]) continue;
+          if (collide(e.n, n, opt)) {
+            seen[key] = 1;
+            var a = timeSpan(e.n), b = timeSpan(n);
+            pairs.push({ i: e.ref, j: i, dt: Math.round(Math.max(b[0] - a[1], a[0] - b[1]) * 1000) / 1000, a: e.n, b: n });
+          }
+        }
+      }
+      indexAdd(idx, n, span[0], span[1], i);
+    }
+    return pairs;
+  }
+
   function normalizeChart(chart, opt) {
     opt = opt || {};
     var c = chart || {};
@@ -105,44 +278,23 @@
       if (o.type === 'flick') o.dir = (n.dir === 'left' || n.dir === 'right') ? n.dir : 'right';
       list.push(o);
     }
-    /* 시간 → 레인 순으로 정렬 */
-    list.sort(function (a, b) { return a.t - b.t || a.lane - b.lane || a.w - b.w; });
+    /* 시간 순으로 정렬(같은 시각이면 들어온 순서 유지 — 정리 결과가 매번 같게) */
+    list.sort(function (a, b) { return a.t - b.t; });
 
-    /* 같은 시각·같은 레인 중복 제거, 같은 레인에서 겹치는 롱 노트는 줄인다 */
-    var kept = [];
-    var lastAt = {};                       /* lane -> 마지막 노트 인덱스 */
-    var laneBusyUntil = {};                /* lane -> 롱 노트가 끝나는 시각 */
+    /* 같은 시각·같은 레인·같은 폭은 하나만 남긴다 */
+    var dedup = [];
+    var seen = {};
     for (i = 0; i < list.length; i++) {
       n = list[i];
-      var clash = false;
-      for (var L = n.lane; L < n.lane + n.w; L++) {
-        if (laneBusyUntil[L] != null && n.t < laneBusyUntil[L] + 0.06) { clash = true; break; }
-      }
-      if (clash) {
-        /* 같은 레인에 롱 노트가 아직 지나가는 중 — 겹치는 노트는 버린다 */
-        continue;
-      }
-      if (n.type === 'long') {
-        var end = n.to;
-        /* 같은 레인에서 다음에 오는 노트가 있으면 그 앞에서 끊는다 */
-        for (var k = i + 1; k < list.length; k++) {
-          var nx = list[k];
-          if (nx.t >= end) break;
-          var shared = false;
-          for (var L2 = n.lane; L2 < n.lane + n.w; L2++) {
-            if (L2 >= nx.lane && L2 < nx.lane + nx.w) { shared = true; break; }
-          }
-          if (shared) { end = Math.min(end, nx.t - 0.08); break; }
-        }
-        if (end <= n.t + 0.06) n.type = 'tap';
-        else n.to = end;
-        if (n.type === 'long') {
-          for (var L3 = n.lane; L3 < n.lane + n.w; L3++) laneBusyUntil[L3] = n.to;
-        }
-      }
-      kept.push(n);
-      for (var L4 = n.lane; L4 < n.lane + n.w; L4++) lastAt[L4] = kept.length - 1;
+      var key = Math.round(n.t * 100) + ':' + n.lane + ':' + n.w + ':' + n.type;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      dedup.push(n);
     }
+    /* 롱 노트가 다음 노트 위로 뻗지 않게 그 앞에서 끊는다(같은 레인 폭·곡선 경로)
+       — 이제는 아래 sanitize 가 뒤 노트를 빈 레인으로 옮기므로 자르지 않는다. */
+    /* 레인 폭·곡선 경로가 겹치는 노트 정리 — 옮기거나 버린다 */
+    var kept = sanitizeNotes(dedup);
     out.notes = kept;
     if (!(out.duration > 0)) {
       var end2 = 0;
@@ -471,7 +623,13 @@
     version: 1,
     LANES: LANES, MIN_W: MIN_W, MAX_W: MAX_W,
     TYPES: TYPES, TYPE_ORDER: ORDER, WIN: WIN, JW: JW,
+    OVERLAP: OVERLAP,
     clamp: clamp,
+    noteLaneSpan: laneSpan,
+    noteTimeSpan: timeSpan,
+    collide: collide,
+    sanitizeNotes: sanitizeNotes,
+    findOverlaps: findOverlaps,
     normalizeChart: normalizeChart,
     validateChart: validateChart,
     chartStats: chartStats,

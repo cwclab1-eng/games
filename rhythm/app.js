@@ -115,6 +115,9 @@
         return o;
       })
     };
+    /* 불러온 채보의 겹친 노트 정리 — 롱 노트 곡선 경로까지 보고 빈 레인으로 비켜 준다.
+       이미 저장된 내 음악 채보(IndexedDB)도 다시 분석하지 않고 그대로 깔끔해진다. */
+    ch.notes = E.sanitizeNotes(ch.notes);
     ch.stats = E.chartStats(ch);
     return ch;
   }

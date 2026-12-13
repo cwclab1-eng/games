@@ -475,8 +475,9 @@
 
     /* ── 2) 레인·종류 배치 ── */
     var notes = [];
-    var busy = new Array(12).fill(-1);          /* 레인별 롱 노트가 끝나는 시각 */
-    var laneLast = new Array(12).fill(-9);      /* 레인별 마지막 노트 시각 — 같은 레인 연타 방지 */
+    /* 레인별 점유 — 이미 놓은 노트가 차지한 [시각 시작, 시각 끝] 목록.
+       롱 노트는 곡선으로 지나가는 레인까지 모두 차지한다. */
+    var occ = occMake(2.2);
     var posC = 5.5, dir = 1, pattern = 'step', phraseNo = -1, notesInPhrase = 0;
     var trillBase = 3;
     var lastCenter = 5.5;
@@ -534,74 +535,94 @@
       var lim = cfg.maxJump;
       if (Math.abs(jump) > lim) target = lastCenter + (jump > 0 ? lim : -lim);
       target = clamp(target, w / 2, 12 - w / 2);
-      if (target < w / 2) target = w / 2;
-      if (target > 12 - w / 2) target = 12 - w / 2;
 
-      var lane = clamp(Math.round(target - w / 2), 0, 12 - w);
-      /* 롱 노트가 아직 지나가는 레인과 겹치면 비켜 준다 */
-      var tries = 0;
-      while (tries < 14 && (overlapsBusy(busy, lane, w, t) || tooSoon(laneLast, lane, w, t))) {
-        lane = lane + (tries % 2 ? -1 : 1) * (1 + Math.floor(tries / 2));
-        lane = clamp(lane, 0, 12 - w);
-        tries++;
-      }
-      posC = lane + w / 2;
-      lastCenter = posC;
-      for (var Lz = lane; Lz < lane + w; Lz++) laneLast[Lz] = t;
+      var lane0 = clamp(Math.round(target - w / 2), 0, 12 - w);
 
-      /* 다음 노트 시각 — 롱 노트 끝을 여기 앞에서 끊는다 */
+      /* 다음 노트 시각 — 롱 노트 길이의 상한으로 쓴다 */
       var nextT = (i + 1 < picked.length) ? picked[i + 1].t : t + 2;
+
+      /* 노트 종류 */
       var type = 'tap';
       if (isCrit) type = 'critical';
-      else if (rnd() < cfg.long && nextT - t > 0.34 && t > 3.5) {
-        type = 'long';
-      } else if (rnd() < cfg.flick && (on.hi || 0) >= hiMed * 0.92 && nextT - t > 0.22) {
-        type = 'flick';
-      }
+      else if (rnd() < cfg.long && nextT - t > 0.34 && t > 3.5) type = 'long';
+      else if (rnd() < cfg.flick && (on.hi || 0) >= hiMed * 0.92 && nextT - t > 0.22) type = 'flick';
 
-      var note = { t: round3(t), lane: lane, w: w, type: type };
-
+      var hold = 0, curves = [0];
       if (type === 'long') {
-        var hold = Math.min(0.55 + rnd() * 0.95, Math.max(0.42, nextT - t + 0.5));
-        if (hold < 0.36) { note.type = 'tap'; }
+        hold = Math.min(0.55 + rnd() * 0.95, Math.max(0.42, nextT - t + 0.25));
+        if (hold < 0.36) type = 'tap';
         else {
-          note.to = round3(t + hold);
-          var curve = 0;
-          if (rnd() < 0.45) curve = (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 1.4);
-          var endLane = clamp(note.lane + Math.round(curve), 0, 12 - w);
-          note.curve = endLane - note.lane;
-          note.endLane = endLane;
+          var curve0 = 0;
+          if (rnd() < 0.45) curve0 = (rnd() < 0.5 ? -1 : 1) * Math.round(0.5 + rnd() * 1.4);
+          curves = curve0 ? [curve0, 0] : [0];
         }
+      }
+      if (type === 'flick') var flickDir = (dir >= 0 || rnd() < 0.3) ? 'right' : 'left';
+
+      /* 자리 찾기 — 목표 레인에서 가까운 순서로, 롱 노트는 곡선 경로까지 비었는지 */
+      var pick = null;
+      for (var ci = 0; ci < curves.length && !pick; ci++) {
+        var cv = curves[ci];
+        for (var k = 0; k < 12; k++) {
+          var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
+          var lane = lane0 + d;
+          if (lane < 0 || lane + w > 12) continue;
+          var endLane = lane;
+          if (type === 'long') {
+            endLane = clamp(lane + cv, 0, 12 - w);
+            if (endLane - lane !== cv) continue;
+          }
+          if (occFree(occ, lane, w, type === 'long' ? endLane : null, t, type === 'long' ? t + hold : t)) {
+            pick = { lane: lane, endLane: endLane, curve: cv };
+            break;
+          }
+        }
+      }
+      if (!pick) continue;               /* 12레인 어디에도 자리가 없다 → 이 노트는 넣지 않는다 */
+
+      var note = { t: round3(t), lane: pick.lane, w: w, type: type };
+      if (type === 'long') {
+        note.to = round3(t + hold);
+        note.curve = pick.curve;
+        note.endLane = pick.endLane;
       } else if (type === 'flick') {
-        note.dir = (dir >= 0 || rnd() < 0.3) ? 'right' : 'left';
+        note.dir = flickDir;
       }
-      if (note.type === 'long') {
-        for (var L = note.lane; L < note.lane + note.w; L++) busy[L] = note.to;
-      }
+      posC = pick.lane + w / 2;
+      lastCenter = posC;
+      occAdd(occ, pick.lane, w, type === 'long' ? pick.endLane : null, t, type === 'long' ? t + hold : t);
       notes.push(note);
 
-      /* 동시치기 — 같은 시각에 폭이 다른 레인 하나 더 */
+      /* 동시치기 — 같은 시각에 레인을 한 칸 띄운 폭 다른 노트 하나 더 */
       if (note.type !== 'long' && rnd() < cfg.chord && t - lastT > 0.24) {
         var w2 = 2;
-        var lane2 = note.lane < 6 ? clamp(note.lane + 4 + Math.floor(rnd() * 2), 0, 12 - w2) : clamp(note.lane - 4 - Math.floor(rnd() * 2), 0, 12 - w2);
-        if (Math.abs(lane2 - note.lane) >= 3 && !overlapsBusy(busy, lane2, w2, t) && !tooSoon(laneLast, lane2, w2, t)) {
+        var right = note.lane + note.w + 1, left = note.lane - 1 - w2;
+        var cand2 = note.lane < 6 ? [right, right + 1, left, left - 1] : [left, left - 1, right, right + 1];
+        for (var q = 0; q < cand2.length; q++) {
+          var lane2 = cand2[q];
+          if (lane2 < 0 || lane2 + w2 > 12) continue;
+          if (!occFree(occ, lane2, w2, null, t, t)) continue;
           notes.push({ t: note.t, lane: lane2, w: w2, type: 'tap' });
-          for (var Lc = lane2; Lc < lane2 + w2; Lc++) laneLast[Lc] = t;
+          occAdd(occ, lane2, w2, null, t, t);
+          break;
         }
       }
       lastT = t;
     }
 
-    /* 같은 시각·같은 레인 정리 */
-    notes.sort(function (a, b) { return a.t - b.t || a.lane - b.lane; });
+    /* 같은 시각·같은 레인·같은 폭 정리 */
+    notes.sort(function (a, b) { return a.t - b.t || a.lane - b.lane || a.w - b.w; });
     var clean = [];
     var seen = {};
     for (i = 0; i < notes.length; i++) {
-      var key = Math.round(notes[i].t * 200) + ':' + notes[i].lane;
+      var key = Math.round(notes[i].t * 200) + ':' + notes[i].lane + ':' + notes[i].w;
       if (seen[key]) continue;
       seen[key] = 1;
       clean.push(notes[i]);
     }
+    /* 마지막 안전망 — 엔진이 있으면 겹침을 한 번 더 정리해 0건으로 만든다 */
+    var ENG = (typeof RHYTHM_ENGINE !== 'undefined') ? RHYTHM_ENGINE : null;
+    if (ENG && ENG.sanitizeNotes) clean = Array.prototype.slice.call(ENG.sanitizeNotes(clean));
 
     return {
       bpm: A.bpm,
@@ -613,14 +634,46 @@
     };
   }
 
-  function tooSoon(last, lane, w, t) {
-    for (var L = lane; L < lane + w; L++) if (t - last[L] < 0.085) return true;
-    return false;
-  }
+  /* ── 겹침 방지 도구 ─────────────────────────────────────────────────────
+     노트 하나는 레인 폭 [lane, lane+w) 를 쓴다. 롱 노트는 [t, to] 동안 끝 레인까지
+     곡선으로 지나가므로 [min(lane,endLane), max(lane,endLane)+w) 를 모두 차지한다.
+     두 노트의 시간 창이 0.12초 안으로 붙으면서 레인 폭이 겹치면 한 막대처럼 붙어
+     보이므로, 채보를 만들 때부터 빈 레인으로 피해 놓는다. */
+  var OV_MARGIN = 0.12, OV_NEAR = 0.05, OV_GAP = 1;
 
-  function overlapsBusy(busy, lane, w, t) {
-    for (var L = lane; L < lane + w; L++) if (busy[L] > t + 0.05) return true;
-    return false;
+  function occMake(maxLen) {
+    var a = [];
+    for (var i = 0; i < 12; i++) a.push([]);
+    a.maxLen = maxLen || 2;
+    return a;
+  }
+  function laneBox(lane, w, endLane) {
+    var lo = lane, hi = lane + w;
+    if (endLane != null) { lo = Math.min(lo, endLane); hi = Math.max(hi, endLane + w); }
+    return [lo, hi];
+  }
+  function occAdd(occ, lane, w, endLane, t0, t1) {
+    var box = laneBox(lane, w, endLane);
+    var e = { a: t0, b: t1, lo: box[0], hi: box[1] };
+    for (var L = box[0]; L < box[1]; L++) occ[L].push(e);
+  }
+  function occFree(occ, lane, w, endLane, t0, t1) {
+    var box = laneBox(lane, w, endLane);
+    var lo = box[0], hi = box[1];
+    /* 한 칸 띄우기 규칙 — 양옆 gap 칸까지 훑어야 이웃 노트를 본다 */
+    var L0 = Math.max(0, lo - OV_GAP), L1 = Math.min(12, hi + OV_GAP);
+    for (var L = L0; L < L1; L++) {
+      var list = occ[L];
+      for (var k = list.length - 1; k >= 0; k--) {
+        var e = list[k];
+        if (e.a > t1 + OV_MARGIN) continue;
+        if (e.b < t0 - OV_MARGIN - occ.maxLen) break;
+        if (!(e.a < t1 + OV_MARGIN && e.b > t0 - OV_MARGIN)) continue;
+        var g = (t0 <= e.b + OV_NEAR && e.a <= t1 + OV_NEAR) ? OV_GAP : 0;
+        if (!(hi + g <= e.lo || e.hi + g <= lo)) return false;
+      }
+    }
+    return true;
   }
 
   function round3(v) { return Math.round(v * 1000) / 1000; }

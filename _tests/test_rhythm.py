@@ -305,6 +305,54 @@ UNIT_JS = r"""
   out.order = order;
   out.orderOK = order[0] < order[1] && order[1] < order[2];
 
+  /* 10) 겹침 0건 — 수록 12채보. 롱 노트 곡선 경로·레인 폭까지 본다 */
+  var ovList = [];
+  charts.forEach(function (s) {
+    A.DIFF_ORDER.forEach(function (d) {
+      var o = E.findOverlaps(s.charts[d].notes);
+      if (o.length) ovList.push(s.id + '|' + d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
+    });
+  });
+  out.overlaps = ovList;
+
+  /* 11) 생성기 출력도 겹침 0건(합성 클릭 4난이도) */
+  var A3 = A.analyze(synth(128, 60), 22050, {});
+  var genOver = [], genCounts = {};
+  A.DIFF_ORDER.forEach(function (d) {
+    var c = A.generate(A3, d, { seed: 11 });
+    genCounts[d] = c.notes.length;
+    var o = E.findOverlaps(c.notes);
+    if (o.length) genOver.push(d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
+  });
+  out.genOverlaps = genOver;
+  out.genCounts = genCounts;
+
+  /* 12) 곡선 롱 노트 — 지나가는 레인 위의 노트를 피하는가 */
+  var curveProbe = { bpm: 120, duration: 20, notes: [
+    { t: 5.00, lane: 2, w: 2, type: 'tap' },
+    { t: 5.06, lane: 6, w: 2, type: 'tap' },
+    { t: 5.10, lane: 4, w: 2, type: 'long', to: 6.2, curve: 2, endLane: 6 }
+  ] };
+  var cp = E.normalizeChart(curveProbe);
+  var cpLong = cp.notes.filter(function (n) { return n.type === 'long'; })[0];
+  out.curve = { overlaps: E.findOverlaps(cp.notes).length, long: cpLong, notes: cp.notes };
+
+  /* 13) 겹침투성이 채보 — 정리하면 0건, 다시 돌려도 그대로, 노트 절반 이상 유지 */
+  var chaos = [];
+  for (var q = 0; q < 120; q++) {
+    var tt = 2 + q * 0.11;
+    chaos.push({ t: tt, lane: 4, w: 3, type: 'tap' });
+    if (q % 5 === 0) chaos.push({ t: tt + 0.02, lane: 5, w: 2, type: 'tap' });
+    if (q % 9 === 0) chaos.push({ t: tt, lane: 6, w: 4, type: 'critical' });
+    if (q % 7 === 0) chaos.push({ t: tt, lane: 3, w: 2, type: 'long', to: tt + 0.6, curve: 1, endLane: 4 });
+  }
+  var chN = E.normalizeChart({ bpm: 120, duration: 40, notes: chaos });
+  var again = E.sanitizeNotes(chN.notes);
+  out.chaos = { before: chaos.length, after: chN.notes.length,
+                overlaps: E.findOverlaps(chN.notes).length,
+                stable: JSON.stringify(Array.from(again)) === JSON.stringify(Array.from(chN.notes)),
+                valid: E.validateChart(chN).ok };
+
   return out;
 }
 """
@@ -369,6 +417,15 @@ def run_unit(pg):
     ck('수록 12채보 유효성(오류 0)', len(u['generator']['issues']) == 0, u['generator']['issues'][:4])
     ck('자동 생성 결정성(같은 씨앗 → 같은 채보)', u['deterministic'], '')
     ck('난이도 순서대로 노트가 늘어남', u['orderOK'], u['order'])
+    ck('수록 12채보 — 롱 노트 경로·레인 폭 겹침 0건', len(u['overlaps']) == 0, u['overlaps'][:3])
+    ck('생성기 출력(합성 4난이도) — 겹침 0건', len(u['genOverlaps']) == 0, u['genOverlaps'])
+    ck('곡선 롱 노트 경로 위의 노트를 비켜 놓음',
+       u['curve']['overlaps'] == 0 and u['curve']['long'] is not None
+       and u['curve']['long']['curve'] == u['curve']['long']['endLane'] - u['curve']['long']['lane'], u['curve'])
+    ck('겹침투성이 채보 정리 — 0건·재실행 동일·노트 절반 이상 유지',
+       u['chaos']['overlaps'] == 0 and u['chaos']['stable'] and u['chaos']['valid']
+       and u['chaos']['after'] >= u['chaos']['before'] * 0.5, u['chaos'])
+    print('   생성기 노트 수(합성):', json.dumps(u['genCounts'], ensure_ascii=False), flush=True)
     print('   노트 수:', json.dumps(u['generator']['totals'], ensure_ascii=False), flush=True)
 
     # 곡 종료 정리(settle)
@@ -397,6 +454,16 @@ def run_e2e(br):
     ck('수록곡 3곡 · 각 4난이도', len(songs) == 3 and all(len(s['charts']) == 4 for s in songs),
        [(s['title'], s['charts']) for s in songs])
     ck('BPM 표시(60~220)', all(60 <= s['bpm'] <= 220 for s in songs), [s['bpm'] for s in songs])
+    # 게임이 실제로 들고 있는 채보(수록곡 + 저장본)에 겹친 노트가 없는지
+    ov = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE, bad = [];
+      RHYTHM_APP.songs.forEach(s => Object.keys(s.charts).forEach(d => {
+        const o = E.findOverlaps(s.charts[d].notes);
+        if (o.length) bad.push(s.id + '|' + d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
+      }));
+      return bad;
+    }""")
+    ck('게임에 불러온 채보 — 롱 노트·레인 겹침 0건', len(ov) == 0, ov[:3])
 
     # 곡 선택
     pg.click('#btnPlay')
@@ -693,6 +760,55 @@ def run_e2e(br):
     return errs
 
 
+def run_saved_chart(br):
+    """이미 기기에 저장된(예전 알고리즘이 만든) 채보도 불러올 때 겹침이 정리되는가."""
+    print('\n[E2E] 저장된 채보(IndexedDB) 겹침 자동 정리', flush=True)
+    pg, errs = new_page(br)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.0)
+
+    bad = {'bpm': 120, 'duration': 20, 'level': 3, 'difficulty': 'EASY', 'phase': 0, 'notes': [
+        # 곡선으로 가는 롱 노트(4→5레인)의 경로 위에 다른 노트
+        {'t': 3.0, 'lane': 4, 'w': 2, 'type': 'long', 'to': 4.5, 'curve': 1, 'endLane': 5},
+        {'t': 3.4, 'lane': 6, 'w': 2, 'type': 'tap'},
+        {'t': 4.2, 'lane': 6, 'w': 3, 'type': 'critical'},
+        # 같은 시각·폭이 겹치는 동시치기와 붙어 버린 노트
+        {'t': 8.0, 'lane': 2, 'w': 3, 'type': 'tap'},
+        {'t': 8.01, 'lane': 3, 'w': 3, 'type': 'tap'},
+        {'t': 8.02, 'lane': 5, 'w': 2, 'type': 'tap'}]}
+    pg.evaluate("async (c) => { await RHYTHM_STORE.saveChart('ep1', 'EASY', c); }", bad)
+    raw = pg.evaluate("""async () => {
+      const rec = await RHYTHM_STORE.getChart('ep1', 'EASY');
+      return { overlaps: RHYTHM_ENGINE.findOverlaps(rec.chart.notes).length, notes: rec.chart.notes.length };
+    }""")
+    ck('시험용 저장 채보는 실제로 겹쳐 있음(재현 조건)', raw['overlaps'] > 0, raw)
+
+    pg.reload(wait_until='load')
+    time.sleep(1.3)
+    got = pg.evaluate("""() => {
+      const s = RHYTHM_APP.songs.filter(x => x.id === 'ep1')[0];
+      const c = s.charts.EASY;
+      return { notes: c.notes.length, overlaps: RHYTHM_ENGINE.findOverlaps(c.notes).length,
+               edited: !!c.edited, chart: c };
+    }""")
+    ck('저장된 옛 채보 → 불러올 때 겹침 자동 정리(0건)',
+       got['overlaps'] == 0 and got['edited'] and got['notes'] == len(bad['notes']), got)
+
+    pg.evaluate("() => RHYTHM_APP.api.start('ep1', 'EASY', {preview: true, autoplay: true})")
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 8, 0.2)
+    played = pg.evaluate("""() => {
+      const P = RHYTHM_APP.P;
+      return { notes: P.chart.notes.length, overlaps: RHYTHM_ENGINE.findOverlaps(P.chart.notes).length };
+    }""")
+    ck('정리된 채보로 플레이 — 플레이 채보도 겹침 0건', played['overlaps'] == 0 and played['notes'] == len(bad['notes']), played)
+    pg.screenshot(path=os.path.join(SHOTS, '35-저장채보-정리-플레이.png'))
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
+
+    pg.evaluate("async () => { await RHYTHM_STORE.delChart('ep1', 'EASY'); }")
+    pg.context.close()
+
+
 def run_song_end(br):
     """곡 끝 → 결과 화면. 올린 음악·수록곡·일시정지·오디오 정지 모두 끝나면 반드시 결과 화면."""
     print('\n[E2E] 곡 끝 → 결과 화면', flush=True)
@@ -951,6 +1067,11 @@ def main():
         except Exception:
             traceback.print_exc()
             ck('E2E 실행', False)
+        try:
+            run_saved_chart(br)
+        except Exception:
+            traceback.print_exc()
+            ck('저장된 채보 겹침 정리 검사', False)
         try:
             run_song_end(br)
         except Exception:
