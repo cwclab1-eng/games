@@ -12,7 +12,7 @@
   'use strict';
   var E = root.RHYTHM_ENGINE, ST = root.RHYTHM_STORE;
   var $ = function (id) { return document.getElementById(id); };
-  var LANES = 12, DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE'];
+  var LANES = 12, CHART = 'SONG';
   var COL = {
     tap: ['#2fa6f0', '#8fe4ff'],
     long: ['#16c987', '#8dffd3'],
@@ -247,7 +247,7 @@
   Ed.open = function (song, diff, chart, opt) {
     opt = opt || {};
     if (Ed.audio) { try { Ed.audio.pause(); } catch (e) { } Ed.audio = null; }
-    Ed.song = song; Ed.diff = diff;
+    Ed.song = song; Ed.diff = CHART;
     Ed.fromAdmin = !!opt.fromAdmin;
     var c = JSON.parse(JSON.stringify(chart || {}));
     c.notes = (c.notes || []).map(function (n) {
@@ -266,7 +266,7 @@
     Ed.offset = c.offset || 0;
     Ed.viewT = 0; Ed.playhead = 0;
     Ed.pxPerSec = Ed.W ? Math.max(55, Math.min(180, (Ed.W - 20) / 6.4)) : 70;
-    $('edTitle').textContent = song.title + ' · ' + diff;
+    $('edTitle').textContent = song.title + ' · 보컬 채보';
     $('edSub').textContent = '노트 ' + Ed.notes.length + '개 · BPM ' + Ed.bpm + ' · LV ' + (c.level || 1);
     $('edBpm').value = Math.round(Ed.bpm * 10) / 10;
     $('edOffset').value = Math.round(Ed.offset);
@@ -575,7 +575,7 @@
     var c = {
       id: Ed.song.id, title: Ed.song.title, artist: Ed.song.artist,
       bpm: Ed.bpm, offset: Ed.offset, duration: Ed.dur, phase: Ed.phase,
-      difficulty: Ed.diff, level: Ed.chart.level || 1,
+      difficulty: CHART, level: Ed.chart.level || 1,
       notes: Ed.notes.map(function (n) {
         var o = { t: n.t, lane: n.lane, w: n.w, type: n.type };
         if (n.to != null) o.to = n.to;
@@ -587,8 +587,8 @@
     var norm = E.normalizeChart(c);
     delete norm.__normalized;
     norm.bpm = Ed.bpm; norm.phase = Ed.phase; norm.duration = Ed.dur; norm.offset = Ed.offset;
-    norm.difficulty = Ed.diff;
-    norm.level = E.estimateLevel(norm, Ed.diff);
+    norm.difficulty = CHART;
+    norm.level = E.estimateLevel(norm, { bpm: Ed.bpm, vocalNps: (norm.gen && norm.gen.vocalNps) || 0 });
     norm.stats = E.chartStats(norm);
     return norm;
   }
@@ -598,11 +598,11 @@
     var norm = buildChart();
     Ed.chart = norm;
     Ed.notes = norm.notes;
-    Ed.song.charts[Ed.diff] = norm;
-    ST.saveChart(Ed.song.id, Ed.diff, norm).then(function () {
+    Ed.song.charts[CHART] = norm;
+    ST.saveChart(Ed.song.id, CHART, norm).then(function () {
       Ed.dirty = false;
       $('edSub').textContent = '노트 ' + Ed.notes.length + '개 · BPM ' + Ed.bpm + ' · LV ' + norm.level + ' · 저장됨';
-      toast('채보 저장 — ' + Ed.diff + ' ' + Ed.notes.length + '노트');
+      toast('채보 저장 — ' + Ed.notes.length + '노트 · LV ' + norm.level);
     });
   }
 
@@ -611,7 +611,7 @@
     var blob = new Blob([JSON.stringify({ format: 'hanpan-rhythm-chart', version: 1, chart: norm }, null, 1)], { type: 'application/json' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '한판리듬-' + Ed.song.title + '-' + Ed.diff + '.json';
+    a.download = '한판리듬-' + Ed.song.title + '.json';
     a.click();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
   }
@@ -660,10 +660,10 @@
     card.querySelector('#mmImp').addEventListener('click', function () { importJson(); modalCloseEd(); });
     card.querySelector('#mmUndo').addEventListener('click', function () { undo(); modalCloseEd(); });
     card.querySelector('#mmLoad').addEventListener('click', function () {
-      ST.getChart(Ed.song.id, Ed.diff).then(function (rec) {
+      ST.getChart(Ed.song.id, CHART).then(function (rec) {
         if (!rec || !rec.chart) { toast('저장된 채보가 없습니다'); return; }
         if (!confirm('저장해 둔 채보를 불러올까요? 지금 편집은 사라집니다.')) return;
-        Ed.open(Ed.song, Ed.diff, rec.chart, { fromAdmin: true });
+        Ed.open(Ed.song, CHART, rec.chart, { fromAdmin: true });
         toast('저장본을 불러왔습니다');
       });
       modalCloseEd();
@@ -733,7 +733,7 @@
     $('edTest').addEventListener('click', function () {
       Ed.stop();
       var norm = buildChart();
-      root.RHYTHM_APP.api.start(null, Ed.diff, {
+      root.RHYTHM_APP.api.start(null, {
         chart: norm, preview: true, fromEditor: true, autoplay: false,
         song: Ed.song
       });
@@ -767,7 +767,7 @@
   Ed.save = save;
   Ed.state = function () {
     return {
-      song: Ed.song ? Ed.song.id : null, diff: Ed.diff, notes: Ed.notes.length,
+      song: Ed.song ? Ed.song.id : null, diff: CHART, notes: Ed.notes.length,
       selected: Ed.sel, bpm: Ed.bpm, playing: Ed.playing, dirty: Ed.dirty,
       viewT: Ed.viewT, pxPerSec: Ed.pxPerSec
     };

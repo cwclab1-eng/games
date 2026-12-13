@@ -11,10 +11,11 @@
   var E = root.RHYTHM_ENGINE, AN = root.RHYTHM_ANALYZER, ST = root.RHYTHM_STORE;
   var $ = function (id) { return document.getElementById(id); };
   var LANES = 12;
-  /* 난이도 8단계 — 1 EASY → 8 OVERDRIVE */
-  var DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE'];
-  function diffLabel(d) { return (DIFFS.indexOf(String(d).toUpperCase()) + 1) + ' ' + String(d).toUpperCase(); }
-  function diffNo(d) { return DIFFS.indexOf(String(d).toUpperCase()) + 1; }
+  /* v5 — 난이도 1~8단계를 없애고, 곡마다 보컬에 맞춘 채보 1개만 쓴다.
+     곡의 빠르기(BPM)·보컬 음절 밀도가 곡 자체 난이도(LV)를 만든다. */
+  var CHART = 'SONG';
+  var GEN_VERSION = 5;
+  var OLD_DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE'];
   var ADMIN_HASH = '53dc2723fb7330433d99f6b934d4f2db1f1223d086975ed25885baf51eacf296';
   var LS_SET = 'rhythm.settings.v2';
   var LS_BEST = 'rhythm.best.v1';
@@ -32,7 +33,7 @@
 
   var App = {
     songs: [],
-    sel: { song: 0, diff: 'NORMAL' },
+    sel: { song: 0, diff: 'SONG' },
     settings: Object.assign({}, DEF),
     best: {},
     screen: 'home',
@@ -97,9 +98,10 @@
         theme: s.theme, icon: s.icon, cover: s.cover || '', bpm: s.bpm, phase: s.phase, duration: s.duration,
         builtin: true, charts: {}, blob: null
       };
-      DIFFS.forEach(function (d) {
-        if (s.charts[d]) song.charts[d] = cloneChart(s.charts[d], song);
-      });
+      /* 차트는 곡당 하나(CHART). 예전 8단계 charts.js 가 남아 있어도 첫 채보를 쓴다. */
+      var src0 = s.charts || {};
+      var c = src0[CHART] || src0[Object.keys(src0)[0]];
+      if (c) { c.difficulty = CHART; song.charts[CHART] = cloneChart(c, song); }
       App.builtin[s.id] = cloneSongCharts(song);
       return song;
     });
@@ -127,21 +129,22 @@
   }
   function cloneSongCharts(song) {
     var out = {};
-    DIFFS.forEach(function (d) {
-      if (song.charts[d]) out[d] = JSON.parse(JSON.stringify({
-        notes: song.charts[d].notes, level: song.charts[d].level, bpm: song.charts[d].bpm,
-        offset: song.charts[d].offset, duration: song.charts[d].duration, phase: song.charts[d].phase,
-        gen: song.charts[d].gen, vocal: song.charts[d].vocal
-      }));
-    });
+    if (song.charts[CHART]) out[CHART] = JSON.parse(JSON.stringify({
+      notes: song.charts[CHART].notes, level: song.charts[CHART].level, bpm: song.charts[CHART].bpm,
+      offset: song.charts[CHART].offset, duration: song.charts[CHART].duration, phase: song.charts[CHART].phase,
+      gen: song.charts[CHART].gen, vocal: song.charts[CHART].vocal
+    }));
     return out;
   }
 
   function loadSongs() {
     App.songs = builtinSongs();
     return ST.allCharts().then(function (rows) {
-      /* 저장된(수정·자동 생성) 채보를 덮어쓴다 */
-      rows.forEach(function (r) { applySavedChart(r.songId, r.diff, r.chart); });
+      /* 저장된(수정·자동 생성) 채보를 덮어쓴다 — v4 이전 8단계 채보는 버린다 */
+      rows.forEach(function (r) {
+        if (String(r.diff).toUpperCase() !== CHART) { ST.delChart(r.songId, r.diff); return; }
+        applySavedChart(r.songId, r.diff, r.chart);
+      });
       return ST.allAudio();
     }).then(function (list) {
       list.sort(function (a, b) { return (a.addedAt || 0) - (b.addedAt || 0); });
@@ -149,63 +152,53 @@
       /* 업로드 곡의 저장 채보 */
       return ST.allCharts();
     }).then(function (rows) {
-      rows.forEach(function (r) { if (String(r.songId).indexOf('u_') === 0) applySavedChart(r.songId, r.diff, r.chart); });
+      rows.forEach(function (r) {
+        if (String(r.songId).indexOf('u_') !== 0) return;
+        if (String(r.diff).toUpperCase() !== CHART) return;
+        applySavedChart(r.songId, r.diff, r.chart);
+      });
       renderSongs();
       return ST.getBg();
     }).then(function (bg) {
       if (bg && bg.dataUrl) applyBg(bg.dataUrl, false);
-      /* 예전 4단계로 저장된 내 음악은 보컬 중심 8단계로 다시 만든다 */
+      /* 예전 채보(8단계·gen.version < 5)로 저장된 내 음악은 곡당 1채보(v5)로 다시 만든다 */
       scheduleUpgrades();
     }).catch(function (e) { console.warn(e); });
   }
 
-  /* ── 8단계 자동 업그레이드 ───────────────────────────────────────────────
-     기기에 예전 채보(4단계·gen.version < 4)로 저장된 내 음악·채보는
-     · 5~8단계 채보가 없거나
-     · 옛 분석기(gen.version < 4)로 만들어졌으면
-     오디오에서 보컬 목소리 일치 8단계 채보를 다시 만들어 저장한다 → 바로 8단계 플레이.
-     에디터로 직접 고친 채보(gen 없음)는 지키고, 자동 생성 채보만 바꾼다. */
+  /* ── 곡당 1채보 자동 업그레이드 (v5) ──────────────────────────────────────
+     기기에 예전 채보(4단계·8단계, gen.version < 5)로 저장된 내 음악은
+       · 곡당 1개 채보(CHART)가 없거나
+       · 옛 생성기(gen.version < 5)로 만들어졌으면
+     오디오를 다시 분석해 보컬 목소리에 맞춘 채보 1개를 만들어 저장한다.
+     에디터로 직접 고친 채보(gen 없음)는 지킨다. */
   function needsUpgrade(song) {
     if (!song) return false;
-    for (var i = 0; i < DIFFS.length; i++) if (!song.charts[DIFFS[i]]) return true;
-    if (!song.builtin) {
-      /* 옛 생성기(gen.version < 4)로 만든 채보가 있으면 보컬 목소리 일치 v4 로 다시 만든다.
-         gen 이 아예 없는 채보는 에디터에서 직접 만든 것이라 건드리지 않는다. */
-      return DIFFS.some(function (d) {
-        var c = song.charts[d];
-        return c && c.gen && !(c.gen.version >= 4);
-      });
-    }
+    var c = song.charts[CHART];
+    if (!c) return true;
+    if (!song.builtin && c.gen && !(c.gen.version >= GEN_VERSION)) return true;
     return false;
   }
 
   function upgradeSong(song) {
     if (!song || song.upgrading || song.upgraded) return Promise.resolve(false);
     song.upgrading = true;
-    renderDiffRow(); renderSongs();
-    toast('🎼 ' + song.title + ' — 보컬 목소리 8단계 채보를 만드는 중…', 2600);
-    var jobs = [];
+    renderSongs();
+    toast('🎼 ' + song.title + ' — 보컬에 맞춘 채보를 만드는 중…', 2600);
     return analyzeSong(song, null).then(function (A) {
-      var charts = makeCharts(A, (Date.now() % 99991) + 17, 1);
-      DIFFS.forEach(function (d) {
-        var old = song.charts[d];
-        /* 옛 생성기 채보만 새로 만든다 — 에디터에서 직접 만든 채보(gen 없음)·최신 채보는 지킨다 */
-        if (old && !(old.gen && !(old.gen.version >= 4))) return;
-        song.charts[d] = cloneChart(charts[d], song);
-        jobs.push(ST.saveChart(song.id, d, charts[d]));
-      });
-      return Promise.all(jobs);
+      var c = makeChart(A, (Date.now() % 99991) + 17, 1);
+      song.charts[CHART] = cloneChart(c, song);
+      return ST.saveChart(song.id, CHART, c);
     }).then(function () {
       song.upgrading = false;
       song.upgraded = true;
       renderSongs();
       if (App.screen === 'admin') renderAdmin();
-      toast('✅ ' + song.title + ' — 8단계 채보 준비 완료', 2200);
+      toast('✅ ' + song.title + ' — 채보 준비 완료 (LV ' + (song.charts[CHART].level || 1) + ')', 2200);
       return true;
     }).catch(function (e) {
       song.upgrading = false;
-      console.warn('8단계 업그레이드 실패', e);
-      renderDiffRow();
+      console.warn('채보 업그레이드 실패', e);
       return false;
     });
   }
@@ -241,19 +234,19 @@
     };
   }
 
-  /* ── 곡 선택 화면 ─────────────────────────────────────────────────────── */
+  /* ── 곡 선택 화면 (v5 — 곡마다 보컬 채보 1개 · 곡 자체 LV) ──────────────── */
   function renderSongs() {
     var strip = $('songStrip');
     strip.innerHTML = App.songs.map(function (s, i) {
       var on = i === App.sel.song;
+      var c = s.charts[CHART];
+      var b = App.best[s.id];
       return '<div class="scard' + (on ? ' on' : '') + '" data-i="' + i + '" style="--ca:' + s.theme.a + ';--cb:' + s.theme.b + '">' +
         '<div class="cover"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
         (s.cover ? '' : '<b>' + s.icon + '</b>') + '<span class="bpm">' + Math.round(s.bpm) + ' BPM</span></div>' +
         '<div class="meta"><div class="t">' + esc(s.title) + '</div><div class="s">' + esc(s.artist) + '</div>' +
-        '<div class="b">' + DIFFS.map(function (d) {
-          var b = App.best[s.id + '|' + d];
-          return '<span class="rankchip ' + (b ? b.rank : '') + '" title="' + diffLabel(d) + '">' + diffNo(d) + (b ? ' ' + b.rank : '') + '</span>';
-        }).join('') + '</div></div></div>';
+        '<div class="b"><span class="rankchip ' + (b ? b.rank : '') + '">LV ' + (c ? (c.level || 1) : (s.upgrading ? '…' : '-')) +
+        (b ? ' · ' + b.rank : '') + '</span></div></div></div>';
     }).join('') || '<div class="muted" style="padding:20px">곡이 없습니다. [내 음악]으로 추가해 보세요.</div>';
     strip.querySelectorAll('.scard').forEach(function (el) {
       el.addEventListener('click', function () {
@@ -269,62 +262,35 @@
         try { card.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (e) { }
       }
     }
-    renderDiffRow();
     renderSongStat();
   }
 
   function currentSong() { return App.songs[App.sel.song] || null; }
   function currentChart() {
     var s = currentSong();
-    return s ? (s.charts[App.sel.diff] || null) : null;
+    return s ? (s.charts[CHART] || null) : null;
   }
 
-  function renderDiffRow() {
-    var song = currentSong();
-    var row = $('diffRow');
-    if (!row) return;
-    /* 8단계 버튼 — 처음 한 번만 만들고 값만 갱신한다 */
-    if (row.getAttribute('data-built') !== '8') {
-      row.innerHTML = DIFFS.map(function (d) {
-        return '<button class="dbtn" data-diff="' + d + '"><span class="n">' + diffLabel(d) + '</span>' +
-          '<span class="lv">-</span><span class="best"></span></button>';
-      }).join('');
-      row.setAttribute('data-built', '8');
-    }
-    document.querySelectorAll('#diffRow .dbtn').forEach(function (b) {
-      var d = b.getAttribute('data-diff');
-      var c = song && song.charts[d];
-      b.classList.toggle('on', d === App.sel.diff);
-      b.querySelector('.lv').textContent = c ? (c.level || '-') : (song && song.upgrading ? '…' : '-');
-      var best = song && App.best[song.id + '|' + d];
-      b.querySelector('.best').textContent = best ? best.rank + ' ' + Math.round(best.acc * 1000) / 10 + '%' : (c ? '' : (song && song.upgrading ? '준비 중' : '없음'));
-      b.style.opacity = c ? 1 : 0.45;
-    });
-  }
   function renderSongStat() {
     var song = currentSong(), c = currentChart();
     if (!song) { $('songStat').innerHTML = ''; return; }
-    var best = App.best[song.id + '|' + App.sel.diff];
+    var best = App.best[song.id];
     var st = c ? E.chartStats(c) : null;
     $('songStat').innerHTML =
+      '<span class="lvbadge">LV <b>' + (c ? (c.level || 1) : (song.upgrading ? '…' : '-')) + '</b></span>' +
       '<span>🎼 <b>' + Math.round(song.bpm) + '</b> BPM</span>' +
       '<span>' + (song.builtin ? '수록곡' : '내 음악') + '</span>' +
-      '<span>' + diffLabel(App.sel.diff) + '</span>' +
-      (st ? '<span>노트 <b>' + st.total + '</b>개</span><span>롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></span>' : '<span>이 난이도 채보 없음 — 관리자에서 생성</span>') +
+      (st ? '<span>노트 <b>' + st.total + '</b>개</span><span>롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></span>' : '<span>' + (song.upgrading ? '보컬 채보를 만드는 중…' : '채보 없음 — 관리자에서 생성') + '</span>') +
       (best ? '<span>최고 <b>' + fmt(best.score) + '</b> (' + best.rank + ')</span>' : '');
     var speed = App.settings.speed;
     $('speedRange').value = speed; $('speedVal').textContent = speed.toFixed(1) + 'x';
     $('offsetRange').value = App.settings.offset; $('offsetVal').textContent = App.settings.offset + 'ms';
     var recs = $('songRecs');
     if (recs) {
-      recs.innerHTML = DIFFS.map(function (d) {
-        var c2 = song.charts[d];
-        var b = App.best[song.id + '|' + d];
-        return '<div class="rec' + (b ? '' : ' none') + '"><span class="rd">' + diffLabel(d) + '</span>' +
-          '<span class="rr" style="color:' + (b && b.rank === 'F' ? '#ff9a9a' : '#ffe07a') + '">' + (b ? b.rank : '–') + '</span>' +
-          '<span class="rs">' + (b ? fmt(b.score) : (c2 ? '기록 없음' : '채보 없음')) + '</span>' +
-          '<span class="ra">' + (b ? (b.acc * 100).toFixed(1) + '%' : '') + '</span></div>';
-      }).join('');
+      recs.innerHTML = '<div class="rec' + (best ? '' : ' none') + '"><span class="rd">곡 기록</span>' +
+        '<span class="rr" style="color:' + (best && best.rank === 'F' ? '#ff9a9a' : '#ffe07a') + '">' + (best ? best.rank : '–') + '</span>' +
+        '<span class="rs">' + (best ? fmt(best.score) : (c ? '기록 없음' : '채보 없음')) + '</span>' +
+        '<span class="ra">' + (best ? (best.acc * 100).toFixed(1) + '%' : '') + '</span></div>';
     }
   }
 
@@ -384,23 +350,19 @@
     });
   }
 
-  function makeCharts(A, seed, density) {
-    var all = AN.generateAll(A, { seed: seed, density: density });
-    var out = {};
-    DIFFS.forEach(function (d) {
-      var c = all[d];
-      c.duration = Math.round(A.duration * 1000) / 1000;
-      c.bpm = A.bpm;
-      c.phase = Math.round(A.phase * 1000) / 1000;
-      c.difficulty = d;
-      var n = E.normalizeChart(c);
-      delete n.__normalized;
-      n.bpm = A.bpm; n.phase = Math.round(A.phase * 1000) / 1000; n.duration = Math.round(A.duration * 1000) / 1000;
-      n.level = E.estimateLevel(n, d);
-      n.stats = E.chartStats(n);
-      out[d] = n;
-    });
-    return out;
+  /* 곡 하나 → 보컬 맞춤 채보 하나 (v5) */
+  function makeChart(A, seed, density) {
+    var c = AN.generate(A, CHART, { seed: seed, density: density });
+    c.duration = Math.round(A.duration * 1000) / 1000;
+    c.bpm = A.bpm;
+    c.phase = Math.round(A.phase * 1000) / 1000;
+    c.difficulty = CHART;
+    var n = E.normalizeChart(c);
+    delete n.__normalized;
+    n.bpm = A.bpm; n.phase = Math.round(A.phase * 1000) / 1000; n.duration = Math.round(A.duration * 1000) / 1000;
+    n.level = E.estimateLevel(n, { bpm: A.bpm, vocalNps: A.vocalNps });
+    n.stats = E.chartStats(n);
+    return n;
   }
 
   /* ── 내 음악 올리기 ───────────────────────────────────────────────────── */
@@ -420,7 +382,7 @@
     var name = file.name || '내 음악';
     var card = modalOpen(
       '<h3>🎧 ' + esc(name) + '</h3>' +
-      '<p class="muted">음악을 풀어 박자를 찾고, 난이도 4종 채보를 만드는 중입니다.<br>곡 길이에 따라 5~20초 걸려요.</p>' +
+      '<p class="muted">음악을 풀어 박자를 찾고, 가수 목소리에 맞춘 채보를 만드는 중입니다.<br>곡 길이에 따라 5~20초 걸려요.</p>' +
       '<div class="progress"><i id="upBar"></i></div>' +
       '<p class="muted" id="upTxt" style="margin-top:8px">준비…</p>');
     var bar = card.querySelector('#upBar'), txt = card.querySelector('#upTxt');
@@ -443,7 +405,7 @@
       prog(0.82, '채보를 만드는 중…');
       var id = 'u_' + Date.now().toString(36);
       var seed = (Date.now() % 99991) + 7;
-      var charts = makeCharts(o.A, seed, 1);
+      var chart = makeChart(o.A, seed, 1);
       var rec = {
         id: id, name: name, mime: file.type || 'audio/mpeg', blob: file,
         duration: Math.round(o.dur * 1000) / 1000, bpm: o.A.bpm, phase: o.A.phase,
@@ -453,22 +415,20 @@
       };
       prog(0.94, '저장 중…');
       return ST.saveAudio(rec).then(function () {
-        var ps = DIFFS.map(function (d) { return ST.saveChart(id, d, charts[d]); });
-        return Promise.all(ps).then(function () {
-          var song = uploadedSong(rec);
-          DIFFS.forEach(function (d) { song.charts[d] = cloneChart(charts[d], song); });
-          App.songs.push(song);
-          App.sel.song = App.songs.length - 1;
-          App.sel.diff = 'NORMAL';
-          prog(1, '완료!');
-          return song;
-        });
+        return ST.saveChart(id, CHART, chart);
+      }).then(function () {
+        var song = uploadedSong(rec);
+        song.charts[CHART] = cloneChart(chart, song);
+        App.songs.push(song);
+        App.sel.song = App.songs.length - 1;
+        prog(1, '완료!');
+        return song;
       });
     }).then(function (song) {
       modalClose();
       renderSongs();
       toast('🎵 채보 준비 완료 — 바로 시작합니다', 1600);
-      setTimeout(function () { startPlay(song, 'NORMAL'); }, 260);
+      setTimeout(function () { startPlay(song); }, 260);
     }).catch(function (e) {
       console.error(e);
       modalClose();
@@ -481,35 +441,37 @@
     return 3.0 / (0.5 + 0.42 * clamp(speed, 1, 12));
   }
 
-  function startPlay(song, diff, opt) {
+  function startPlay(song, opt) {
+    /* v5 — 곡마다 채보 하나. 두 번째 인자는 예전 호출 호환을 위해 난이도 문자열도 받는다. */
+    if (typeof opt === 'string') opt = {};
     opt = opt || {};
     song = song || currentSong();
     if (!song) { toast('곡을 먼저 골라 주세요'); return; }
-    diff = String(diff || App.sel.diff).toUpperCase();
-    var chart = opt.chart || song.charts[diff];
-    if (!chart) { toast('이 난이도 채보가 없습니다 — 관리자 [자동 생성]을 써 보세요', 2600); return; }
+    var chart = opt.chart || song.charts[CHART];
+    if (!chart) { toast('보컬 채보가 없습니다 — 관리자 [자동 생성]을 써 보세요', 2600); return; }
     if (opt.chart) {
       chart = cloneChart(Object.assign({ duration: song.duration, bpm: song.bpm, phase: song.phase, level: chart.level || 1 }, chart), song);
-      chart.difficulty = diff;
+      chart.difficulty = CHART;
     }
     stopPlay(true);
 
     App.sel.song = App.songs.indexOf(song);
-    App.sel.diff = diff;
+    App.sel.diff = CHART;
     var look = speedToLookAhead(App.settings.speed);
     var P = {
-      song: song, diff: diff, chart: chart,
+      song: song, diff: CHART, chart: chart,
       run: E.createRun(chart, { syncMs: App.settings.offset, fail: App.settings.fail, autoplay: !!opt.autoplay }),
       audio: null, url: null, preview: !!opt.preview, fromEditor: !!opt.fromEditor,
       paused: false, done: false, started: false, raf: 0,
       lookAhead: look, damage: 0, lastJudge: '', judgeT: 0,
       anchorT: 0, anchorP: 0, countdown: 0, pressed: {},
+      clockSt: { init: false }, latency: 0,
       pointers: {}, holdNote: null
     };
     P.chart = P.run.chart;
     P.chart.level = chart.level || 1;
     P.chart.phase = chart.phase || 0;
-    P.chart.difficulty = diff;
+    P.chart.difficulty = CHART;
     App.P = P;
     root.RHYTHM_APP.P = P;
 
@@ -520,7 +482,7 @@
     App.screen = 'play';
     R.resize();
     $('hudTitle').textContent = song.title;
-    $('hudDiff').textContent = diffLabel(diff) + ' · LV ' + (chart.level || 1);
+    $('hudDiff').textContent = 'LV ' + (chart.level || 1);
     $('hudScore').textContent = '0';
     $('hudLife').style.width = '100%';
     $('hudLifeWrap').classList.remove('low');
@@ -631,19 +593,53 @@
     if (pr && pr.catch) pr.catch(function () { toast('소리를 재생할 수 없어요 — 화면을 한 번 눌러 주세요', 2600); });
     P.started = true;
     P.time = 0;
-    P.anchorT = 0; P.anchorP = performance.now() / 1000;
+    P.clockSt = { init: false };
+    P.latency = outputLatency();
     P.raf = requestAnimationFrame(tick);
+  }
+
+  /* ── 오디오 시계 (v5) ───────────────────────────────────────────────────
+     Android <audio> 의 currentTime 은 프레임마다 30~60ms 씩 계단으로 끊긴다.
+     그대로 쓰면 노트가 떨리거나 반 프레임 늦게 판정선에 닿는다. 그래서
+     performance.now() 경과로 부드럽게 보간하고, 실제 currentTime 과 25ms 이상
+     벌어질 때만 남은 차이의 20%(최대 10ms/프레임)씩 서서히 맞춘다.
+       · 0.30초 이상 벌어지면(seeking·버퍼링) 즉시 다시 고정한다.
+       · 출력 지연(outputLatency/baseLatency)은 50ms 까지만 반영해
+         '귀에 들리는 소리 시점'과 '판정선 통과 시점'을 맞춘다. */
+  var CLOCK_DRIFT = 0.025, CLOCK_RESET = 0.30, CLOCK_FIX = 0.20;
+  var CLOCK_STEP = 0.010, CLOCK_CORR_MAX = 0.12, LAT_MAX = 0.05;
+
+  function clockEstimate(st, audioT, nowSec) {
+    if (!st.init) { st.init = true; st.t = audioT; st.p = nowSec; st.corr = 0; return audioT; }
+    var raw = st.t + (nowSec - st.p) + st.corr;
+    var d = audioT - raw;
+    if (Math.abs(d) >= CLOCK_RESET) { st.t = audioT; st.p = nowSec; st.corr = 0; return audioT; }
+    if (Math.abs(d) >= CLOCK_DRIFT) {
+      st.corr = clamp(st.corr + clamp(d * CLOCK_FIX, -CLOCK_STEP, CLOCK_STEP), -CLOCK_CORR_MAX, CLOCK_CORR_MAX);
+    }
+    return st.t + (nowSec - st.p) + st.corr;
+  }
+
+  function outputLatency() {
+    var ctx = App.audioCtx;
+    if (!ctx) return 0;
+    var l = 0;
+    try {
+      if (typeof ctx.outputLatency === 'number' && isFinite(ctx.outputLatency)) l = ctx.outputLatency;
+      else if (typeof ctx.baseLatency === 'number' && isFinite(ctx.baseLatency)) l = ctx.baseLatency;
+    } catch (e) { l = 0; }
+    return clamp(l, 0, LAT_MAX);
   }
 
   function clock(P) {
     var a = P.audio;
     if (!a) return 0;
     var t = a.currentTime || 0;
-    var now = performance.now() / 1000;
-    if (a.paused) return t;
-    var est = P.anchorT + (now - P.anchorP);
-    if (Math.abs(est - t) > 0.06) { P.anchorT = t; P.anchorP = now; return t; }
-    return est;
+    var lat = P.latency || 0;
+    if (a.paused) return Math.max(0, t - lat);
+    if (!P.clockSt) P.clockSt = { init: false };
+    var est = clockEstimate(P.clockSt, t, performance.now() / 1000);
+    return Math.max(0, est - lat);
   }
 
   var lastFrame = 0;
@@ -992,8 +988,7 @@
     $('pause').classList.add('hidden');
     var pr = P.audio.play();
     if (pr && pr.catch) pr.catch(function () { });
-    P.anchorT = P.audio.currentTime || 0;
-    P.anchorP = performance.now() / 1000;
+    P.clockSt = { init: false };
     lastFrame = 0;
     P.raf = requestAnimationFrame(tick);
   }
@@ -1020,7 +1015,7 @@
     /* 시간이 다 된 뒤 아직 판정하지 않은 노트는 MISS 로 정리한다(합계 = 노트 수) */
     if (!P.run.failed) E.settle(P.run);
     var res = E.finish(P.run);
-    var key = P.song.id + '|' + P.diff;
+    var key = P.song.id;
     var isNew = false;
     if (!P.preview) {
       isNew = saveBest(key, {
@@ -1034,7 +1029,7 @@
   function showResult(P, res, isNew) {
     setScreen('result');
     $('resSong').textContent = P.song.title + ' · ' + P.song.artist;
-    $('resDiff').textContent = diffLabel(P.diff) + ' · LV ' + (P.chart.level || 1);
+    $('resDiff').textContent = 'LV ' + (P.chart.level || 1) + ' · 보컬 채보';
     $('resRank').textContent = res.rank;
     $('resRank').classList.toggle('failed', res.failed);
     $('resNew').classList.toggle('hidden', !isNew);
@@ -1101,23 +1096,21 @@
 
   function renderPanelCharts() {
     var html = App.songs.map(function (s) {
-      var rows = DIFFS.map(function (d) {
-        var c = s.charts[d];
-        var st = c ? E.chartStats(c) : null;
-        var best = App.best[s.id + '|' + d];
-        return '<div class="chartrow">' +
-          '<span class="nm">' + d + '</span>' +
-          '<span class="ct">' + (c ? ('<b>' + st.total + '</b>개 · LV ' + (c.level || 1) + (c.edited ? ' · 수정됨' : '')) : '없음') +
-          (best ? ' · 최고 ' + best.rank : '') + '</span>' +
-          (c ? '<button class="mini" data-act="test" data-s="' + s.id + '" data-d="' + d + '">▶</button>' +
-            '<button class="mini blue" data-act="edit" data-s="' + s.id + '" data-d="' + d + '">✏️</button>' +
-            '<button class="mini" data-act="exp" data-s="' + s.id + '" data-d="' + d + '">⬇</button>' : '') +
-          '<button class="mini gold" data-act="auto" data-s="' + s.id + '" data-d="' + d + '">♻</button>' +
-          '</div>';
-      }).join('');
+      var c = s.charts[CHART];
+      var st = c ? E.chartStats(c) : null;
+      var best = App.best[s.id];
       return '<div class="card2"><h3>' + (s.icon || '🎵') + ' ' + esc(s.title) +
         ' <span class="muted" style="font-weight:600">· ' + Math.round(s.bpm) + ' BPM · ' + (s.builtin ? '수록곡' : '내 음악') + '</span></h3>' +
-        '<div class="muted" style="margin-bottom:6px">' + esc(s.artist) + ' — ' + esc(s.from || '') + '</div>' + rows + '</div>';
+        '<div class="muted" style="margin-bottom:6px">' + esc(s.artist) + ' — ' + esc(s.from || '') + '</div>' +
+        '<div class="chartrow">' +
+        '<span class="nm">LV ' + (c ? (c.level || 1) : '-') + '</span>' +
+        '<span class="ct">' + (c ? ('<b>' + st.total + '</b>개 · 롱 ' + st.long + ' · 플릭 ' + st.flick + (c.edited ? ' · 수정됨' : '')) : '없음') +
+        (best ? ' · 최고 ' + best.rank : '') + '</span>' +
+        (c ? '<button class="mini" data-act="test" data-s="' + s.id + '">▶</button>' +
+          '<button class="mini blue" data-act="edit" data-s="' + s.id + '">✏️</button>' +
+          '<button class="mini" data-act="exp" data-s="' + s.id + '">⬇</button>' : '') +
+        '<button class="mini gold" data-act="auto" data-s="' + s.id + '">♻</button>' +
+        '</div></div>';
     }).join('');
     $('panelCharts').innerHTML = html || '<div class="muted">곡이 없습니다.</div>';
   }
@@ -1125,13 +1118,14 @@
   function renderPanelMine() {
     var list = App.songs.filter(function (s) { return !s.builtin; });
     var html = '<div class="card2"><h3>🎧 내 음악으로 플레이</h3>' +
-      '<p class="muted">기기의 MP3·WAV 파일을 올리면 스펙트럼 분석 → 박자(BPM) 자동 추정 → 난이도 4종 채보 생성까지 한 번에 하고 바로 플레이합니다. 파일은 이 기기에만 저장됩니다.</p>' +
+      '<p class="muted">기기의 MP3·WAV 파일을 올리면 스펙트럼 분석 → 박자(BPM)·위상 추정 → 가수 목소리에 맞춘 채보 1개를 만들어 바로 플레이합니다. 파일은 이 기기에만 저장됩니다.</p>' +
       '<div class="mrow"><button class="mini gold" id="btnMineAdd" style="padding:10px 14px">＋ 음악 올리기</button></div></div>' +
       (list.length ? list.map(function (s) {
+        var c = s.charts[CHART];
         return '<div class="card2" style="display:flex;align-items:center;gap:10px">' +
           '<div style="flex:1;min-width:0"><b>' + esc(s.title) + '</b>' +
           '<div class="muted">' + Math.round(s.bpm) + ' BPM · ' + Math.round(s.duration) + '초 · ' +
-          DIFFS.map(function (d) { return d + ' ' + (s.charts[d] ? s.charts[d].notes.length : '-'); }).join(' / ') + '</div></div>' +
+          (c ? 'LV ' + (c.level || 1) + ' · 노트 ' + c.notes.length + '개' : '채보 없음') + '</div></div>' +
           '<button class="mini" data-act="mine-del" data-s="' + s.id + '">삭제</button></div>';
       }).join('') : '<div class="muted">아직 올린 음악이 없습니다.</div>');
     $('panelMine').innerHTML = html;
@@ -1164,14 +1158,12 @@
       if (!confirm('수록곡 채보를 처음 상태로 되돌릴까요?')) return;
       var jobs = [];
       App.songs.filter(function (s) { return s.builtin; }).forEach(function (s) {
-        DIFFS.forEach(function (d) {
-          jobs.push(ST.delChart(s.id, d));
-          if (App.builtin[s.id] && App.builtin[s.id][d]) {
-            s.charts[d] = cloneChart(Object.assign({
-              id: s.id, title: s.title, artist: s.artist, bpm: s.bpm, phase: s.phase, duration: s.duration, difficulty: d
-            }, App.builtin[s.id][d]), s);
-          }
-        });
+        jobs.push(ST.delChart(s.id, CHART));
+        if (App.builtin[s.id] && App.builtin[s.id][CHART]) {
+          s.charts[CHART] = cloneChart(Object.assign({
+            id: s.id, title: s.title, artist: s.artist, bpm: s.bpm, phase: s.phase, duration: s.duration, difficulty: CHART
+          }, App.builtin[s.id][CHART]), s);
+        }
       });
       Promise.all(jobs).then(function () { renderAdmin(); renderSongs(); toast('수록곡 채보를 초기화했습니다'); });
     });
@@ -1185,7 +1177,7 @@
     var data = { format: 'hanpan-rhythm-charts', version: 1, exportedAt: new Date().toISOString(), songs: [] };
     App.songs.forEach(function (s) {
       var charts = {};
-      DIFFS.forEach(function (d) { if (s.charts[d]) charts[d] = s.charts[d]; });
+      if (s.charts[CHART]) charts[CHART] = s.charts[CHART];
       data.songs.push({ id: s.id, title: s.title, bpm: s.bpm, duration: s.duration, charts: charts });
     });
     var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
@@ -1208,20 +1200,19 @@
         (data.songs || []).forEach(function (s) {
           var song = App.songs.filter(function (x) { return x.id === s.id; })[0];
           if (!song) return;
-          DIFFS.forEach(function (d) {
-            if (!s.charts || !s.charts[d]) return;
-            var c = E.normalizeChart(Object.assign({}, s.charts[d], {
-              id: song.id, title: song.title, artist: song.artist,
-              bpm: s.charts[d].bpm || song.bpm, duration: s.charts[d].duration || song.duration,
-              difficulty: d
-            }));
-            delete c.__normalized;
-            c.level = E.estimateLevel(c, d);
-            c.stats = E.chartStats(c);
-            c.phase = s.charts[d].phase || song.phase || 0;
-            song.charts[d] = cloneChart(c, song);
-            jobs.push(ST.saveChart(song.id, d, c));
-          });
+          var sc0 = (s.charts && (s.charts[CHART] || s.charts[OLD_DIFFS[OLD_DIFFS.length - 1]])) || null;
+          if (!sc0) return;
+          var c = E.normalizeChart(Object.assign({}, sc0, {
+            id: song.id, title: song.title, artist: song.artist,
+            bpm: sc0.bpm || song.bpm, duration: sc0.duration || song.duration,
+            difficulty: CHART
+          }));
+          delete c.__normalized;
+          c.level = E.estimateLevel(c, { bpm: c.bpm || song.bpm, vocalNps: (c.gen && c.gen.vocalNps) || 0 });
+          c.stats = E.chartStats(c);
+          c.phase = sc0.phase || song.phase || 0;
+          song.charts[CHART] = cloneChart(c, song);
+          jobs.push(ST.saveChart(song.id, CHART, c));
         });
         Promise.all(jobs).then(function () { renderAdmin(); renderSongs(); toast('채보 ' + jobs.length + '개를 가져왔습니다'); });
       }).catch(function (e) { toast('JSON을 읽지 못했어요: ' + e.message, 2600); });
@@ -1262,23 +1253,23 @@
     $('panelCharts').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-act]');
       if (!b) return;
-      var act = b.getAttribute('data-act'), sid = b.getAttribute('data-s'), d = b.getAttribute('data-d');
+      var act = b.getAttribute('data-act'), sid = b.getAttribute('data-s');
       var song = App.songs.filter(function (s) { return s.id === sid; })[0];
       if (!song) return;
-      if (act === 'test') { startPlay(song, d, {}); }
+      if (act === 'test') { startPlay(song); }
       else if (act === 'edit') {
-        if (!song.charts[d]) { toast('먼저 자동 생성으로 채보를 만드세요'); return; }
-        root.RHYTHM_EDITOR.open(song, d, song.charts[d]);
+        if (!song.charts[CHART]) { toast('먼저 자동 생성으로 채보를 만드세요'); return; }
+        root.RHYTHM_EDITOR.open(song, CHART, song.charts[CHART]);
       } else if (act === 'exp') {
-        var c = song.charts[d];
+        var c = song.charts[CHART];
         var blob = new Blob([JSON.stringify({ format: 'hanpan-rhythm-chart', version: 1, song: { id: song.id, title: song.title }, chart: c })], { type: 'application/json' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = '한판리듬-' + song.title + '-' + d + '.json';
+        a.download = '한판리듬-' + song.title + '.json';
         a.click();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
       } else if (act === 'auto') {
-        openAutoFor(song, d);
+        openAutoFor(song);
       }
     });
     $('panelMine').addEventListener('click', function (e) {
@@ -1287,7 +1278,7 @@
       var id = b.getAttribute('data-s');
       if (!confirm('이 음악과 채보를 지울까요?')) return;
       ST.delAudio(id).then(function () {
-        return Promise.all(DIFFS.map(function (d) { return ST.delChart(id, d); }));
+        return ST.delChart(id, CHART);
       }).then(function () {
         App.songs = App.songs.filter(function (s) { return s.id !== id; });
         if (App.sel.song >= App.songs.length) App.sel.song = 0;
@@ -1296,17 +1287,15 @@
     });
   }
 
-  /* ── 자동 생성 화면 ───────────────────────────────────────────────────── */
+  /* ── 자동 생성 화면 (v5 — 곡당 채보 1개) ─────────────────────────────── */
   function renderPanelAuto() {
     var opts = App.songs.map(function (s, i) {
       return '<option value="' + i + '">' + esc(s.title) + (s.builtin ? '' : ' (내 음악)') + '</option>';
     }).join('');
     $('panelAuto').innerHTML =
-      '<div class="card2"><h3>✨ 음악 맞춤 채보 자동 생성</h3>' +
-      '<p class="muted">브라우저 안에서 음악을 직접 분석합니다(외부 전송 없음). 스펙트럼 플럭스로 소리 시작점을 찾고, BPM·박자를 추정해 난이도별 밀도·동시치기·롱·플릭을 배치합니다.</p>' +
+      '<div class="card2"><h3>✨ 곡 맞춤 채보 자동 생성</h3>' +
+      '<p class="muted">브라우저 안에서 음악을 직접 분석합니다(외부 전송 없음). 저역 킥·스네어와 전체 플럭스로 BPM·박자 위상을 찾고, 가수 목소리(중앙 성분)의 음절 시작에 노트를 놓습니다. 동시치기는 만들지 않습니다.</p>' +
       '<div class="field"><label>곡</label><select id="autoSong">' + opts + '</select></div>' +
-      '<div class="field"><label>난이도</label><select id="autoDiff">' +
-      '<option value="ALL">전체 4종</option>' + DIFFS.map(function (d) { return '<option value="' + d + '">' + d + '</option>'; }).join('') + '</select></div>' +
       '<div class="field"><label>밀도</label><input type="range" id="autoDensity" min="0.6" max="1.6" step="0.05" value="1"><b class="val" id="autoDensityVal" style="width:44px;text-align:right">1.00</b></div>' +
       '<div class="mrow"><button class="btn primary" id="btnAutoRun">분석하고 생성</button></div>' +
       '<div class="progress" id="autoProgWrap" style="display:none"><i id="autoProg"></i></div>' +
@@ -1317,11 +1306,11 @@
     $('btnAutoRun').addEventListener('click', function () {
       var song = App.songs[+$('autoSong').value];
       if (!song) return;
-      runAutoGenerate(song, { diff: $('autoDiff').value, density: +dsel.value });
+      runAutoGenerate(song, { density: +dsel.value });
     });
   }
 
-  function openAutoFor(song, diff) {
+  function openAutoFor(song) {
     setScreen('admin');
     App.admin = true;
     $('adminGate').classList.add('hidden');
@@ -1335,8 +1324,7 @@
     });
     var idx = App.songs.indexOf(song);
     if (idx >= 0) $('autoSong').value = String(idx);
-    if (diff) $('autoDiff').value = diff;
-    runAutoGenerate(song, { diff: diff || 'ALL', density: 1 });
+    runAutoGenerate(song, { density: 1 });
   }
 
   function runAutoGenerate(song, opt) {
@@ -1352,42 +1340,24 @@
     }).then(function (A) {
       prog.style.width = '84%';
       msg.textContent = 'BPM ' + A.bpm + ' · 온셋 ' + A.onsets.length + '개 · 채보 배치 중…';
-      var diff = opt.diff || 'ALL';
-      var targets = diff === 'ALL' ? DIFFS : [diff];
-      var seed = (Date.now() % 99991) + 11;
-      var charts = {};
-      targets.forEach(function (d) {
-        var c = AN.generate(A, d, { seed: seed, density: opt.density || 1 });
-        c.duration = Math.round(A.duration * 1000) / 1000;
-        c.bpm = A.bpm; c.phase = Math.round(A.phase * 1000) / 1000; c.difficulty = d;
-        var n = E.normalizeChart(c);
-        delete n.__normalized;
-        n.bpm = A.bpm; n.phase = Math.round(A.phase * 1000) / 1000;
-        n.duration = Math.round(A.duration * 1000) / 1000;
-        n.level = E.estimateLevel(n, d);
-        n.stats = E.chartStats(n);
-        charts[d] = n;
-      });
+      var n = makeChart(A, (Date.now() % 99991) + 11, opt.density || 1);
       prog.style.width = '100%';
-      msg.textContent = 'BPM ' + A.bpm + ' · ' + targets.map(function (d) { return d + ' ' + charts[d].notes.length; }).join(' · ');
-      App.tmpGen = { song: song, charts: charts };
-      res.innerHTML = '<div class="card2"><h3>생성 결과</h3>' +
-        targets.map(function (d) {
-          return '<div class="chartrow"><span class="nm">' + d + '</span><span class="ct"><b>' +
-            charts[d].notes.length + '</b>개 · LV ' + charts[d].level + '</span></div>';
-        }).join('') +
+      msg.textContent = 'BPM ' + A.bpm + ' · 위상 ' + Math.round(A.phase * 1000) / 1000 + '초 · 노트 ' + n.notes.length + '개';
+      App.tmpGen = { song: song, chart: n };
+      res.innerHTML = '<div class="card2"><h3>생성 결과 · LV ' + n.level + '</h3>' +
+        '<div class="chartrow"><span class="nm">LV ' + n.level + '</span><span class="ct"><b>' +
+        n.notes.length + '</b>개 · 롱 ' + n.stats.long + ' · 플릭 ' + n.stats.flick + ' · 크리티컬 ' + n.stats.critical + '</span></div>' +
         '<div class="mrow"><button class="mini gold" id="btnGenSave">💾 저장</button>' +
         '<button class="mini blue" id="btnGenEdit">✏️ 에디터로 열기</button>' +
         '<button class="mini" id="btnGenTest">▶ 바로 해 보기</button></div></div>';
       $('btnGenSave').addEventListener('click', function () { saveTmpGen(true); });
       $('btnGenEdit').addEventListener('click', function () {
-        var first = targets[0];
         saveTmpGen(false);
-        root.RHYTHM_EDITOR.open(song, first, song.charts[first], { fromAdmin: true });
+        root.RHYTHM_EDITOR.open(song, CHART, song.charts[CHART], { fromAdmin: true });
       });
       $('btnGenTest').addEventListener('click', function () {
         saveTmpGen(false);
-        startPlay(song, targets[targets.length - 1] === 'EASY' ? 'EASY' : (targets[0] || 'NORMAL'));
+        startPlay(song);
       });
     }).catch(function (e) {
       console.error(e);
@@ -1398,13 +1368,10 @@
   function saveTmpGen(showToast) {
     var g = App.tmpGen;
     if (!g) return Promise.resolve();
-    var song = g.song, jobs = [];
-    Object.keys(g.charts).forEach(function (d) {
-      song.charts[d] = cloneChart(g.charts[d], song);
-      jobs.push(ST.saveChart(song.id, d, g.charts[d]));
-    });
-    return Promise.all(jobs).then(function () {
-      if (showToast) toast('채보 ' + jobs.length + '개를 저장했습니다');
+    var song = g.song, chart = g.chart;
+    song.charts[CHART] = cloneChart(chart, song);
+    return ST.saveChart(song.id, CHART, chart).then(function () {
+      if (showToast) toast('채보를 저장했습니다 (LV ' + (chart.level || 1) + ')');
       renderPanelCharts(); renderSongs();
       App.tmpGen = null;
     });
@@ -1541,13 +1508,6 @@
     $('btnHelp').addEventListener('click', openHelp);
     $('btnSongBack').addEventListener('click', function () { setScreen('home'); });
     $('btnSongsAdmin').addEventListener('click', openAdmin);
-    document.querySelectorAll('#diffRow .dbtn').forEach(function (b) { b.remove(); });
-    $('diffRow').addEventListener('click', function (e) {
-      var b = e.target.closest('.dbtn');
-      if (!b) return;
-      App.sel.diff = b.getAttribute('data-diff');
-      renderDiffRow(); renderSongStat();
-    });
     $('speedRange').addEventListener('input', function () {
       App.settings.speed = +this.value; saveSettings();
       $('speedVal').textContent = App.settings.speed.toFixed(1) + 'x';
@@ -1562,9 +1522,9 @@
     $('btnRestart').addEventListener('click', function () {
       var P = App.P;
       $('pause').classList.add('hidden');
-      var song = P ? P.song : currentSong(), diff = P ? P.diff : App.sel.diff;
+      var song = P ? P.song : currentSong();
       stopPlay(true);
-      startPlay(song, diff, {});
+      startPlay(song);
     });
     $('btnQuit').addEventListener('click', function () {
       var P = App.P;
@@ -1585,7 +1545,7 @@
     $('btnRetry').addEventListener('click', function () {
       var lr = App.lastResult;
       if (!lr) { setScreen('songs'); return; }
-      startPlay(lr.song, lr.diff, {});
+      startPlay(lr.song);
     });
     $('btnToSongs').addEventListener('click', function () { setScreen('songs'); renderSongs(); });
     $('btnAdminBack').addEventListener('click', function () { setScreen('home'); });
@@ -1730,22 +1690,33 @@
   App.api = {
     songs: function () {
       return App.songs.map(function (s) {
-        var lv = {}, nt = {};
-        DIFFS.forEach(function (d) { if (s.charts[d]) { lv[d] = s.charts[d].level; nt[d] = s.charts[d].notes.length; } });
-        return { id: s.id, title: s.title, bpm: s.bpm, builtin: s.builtin, charts: Object.keys(s.charts), levels: lv, notes: nt };
+        var c = s.charts[CHART];
+        return {
+          id: s.id, title: s.title, bpm: s.bpm, builtin: s.builtin,
+          charts: Object.keys(s.charts), level: c ? c.level : null,
+          notes: c ? c.notes.length : 0,
+          gen: c && c.gen ? c.gen.version : null
+        };
       });
     },
-    select: function (songId, diff) {
+    select: function (songId) {
       var i = App.songs.map(function (s) { return s.id; }).indexOf(songId);
       if (i >= 0) App.sel.song = i;
-      if (diff) App.sel.diff = diff;
       renderSongs();
       return App.sel;
     },
-    start: function (songId, diff, opt) {
-      opt = opt || {};
+    start: function (songId, a, b) {
+      /* 예전 호출 api.start(id, 'EASY', opt) 도 받아 준다(둘째 인자가 문자열이면 난이도) */
+      var opt = (typeof a === 'string') ? (b || {}) : (a || {});
       var song = opt.song || (songId ? App.songs.filter(function (s) { return s.id === songId; })[0] : currentSong());
-      startPlay(song, diff, opt);
+      startPlay(song, opt);
+    },
+    /* 시험용 — 오디오 시계 보간 함수 그대로 */
+    clockEstimate: clockEstimate,
+    clockConfig: { drift: CLOCK_DRIFT, reset: CLOCK_RESET, fix: CLOCK_FIX, step: CLOCK_STEP, max: CLOCK_CORR_MAX },
+    chart: function () {
+      var s = currentSong();
+      return s && s.charts[CHART] ? JSON.parse(JSON.stringify({ level: s.charts[CHART].level, notes: s.charts[CHART].notes, bpm: s.charts[CHART].bpm, phase: s.charts[CHART].phase })) : null;
     },
     pause: pausePlay, resume: resumePlay,
     quit: function () { stopPlay(false); setScreen('songs'); renderSongs(); },
@@ -1775,7 +1746,7 @@
       P.run.events.length = 0;
       return r;
     },
-    diffs: function () { return DIFFS.slice(); },
+    chartDiff: function () { return CHART; },
     landscape: function () {
       return root.RHYTHM_LAND ? root.RHYTHM_LAND.state() : { rotated: false, W: innerWidth, H: innerHeight };
     },
@@ -1801,22 +1772,14 @@
     adminOpen: openAdmin,
     isAdmin: adminOK,
     adminLogin: adminLogin,
-    autoGenerate: function (songId, diff, density) {
+    autoGenerate: function (songId, density) {
       var song = App.songs.filter(function (s) { return s.id === songId; })[0];
       if (!song) return Promise.reject(new Error('no song'));
       return analyzeSong(song, null).then(function (A) {
-        var targets = diff === 'ALL' ? DIFFS : [diff];
-        var charts = {};
-        targets.forEach(function (d) {
-          var c = AN.generate(A, d, { seed: 1234, density: density || 1 });
-          c.duration = A.duration; c.bpm = A.bpm; c.phase = A.phase; c.difficulty = d;
-          var n = E.normalizeChart(c); delete n.__normalized;
-          n.bpm = A.bpm; n.phase = A.phase; n.duration = A.duration;
-          n.level = E.estimateLevel(n, d); n.stats = E.chartStats(n);
-          charts[d] = n;
-        });
-        App.tmpGen = { song: song, charts: charts };
-        return { bpm: A.bpm, onsets: A.onsets.length, charts: Object.keys(charts).map(function (d) { return { diff: d, notes: charts[d].notes.length, level: charts[d].level }; }) };
+        var n = makeChart(A, 1234, density || 1);
+        App.tmpGen = { song: song, chart: n };
+        return { bpm: A.bpm, phase: Math.round(A.phase * 1000) / 1000, onsets: A.onsets.length,
+                 notes: n.notes.length, level: n.level, gen: n.gen };
       });
     },
     saveTmpGen: function () { return saveTmpGen(true); },

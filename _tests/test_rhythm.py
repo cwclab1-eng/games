@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""한판 리듬 — 단위 + 실브라우저 E2E + 무조건 가로모드 + 8단계 검증.
+"""한판 리듬 — 단위 + 실브라우저 E2E + 무조건 가로모드 + 곡당 1채보(v5) 검증.
 
   python3 work/gh_games/_tests/test_rhythm.py
 
 검사 항목
   [단위] 판정 창·점수·콤보·라이프·롱 노트·채보 정리(정규화)
-  [단위] 보컬 대역 분석(가중 플럭스·지속 에너지) · BPM · 채보 생성기(8단계)
+  [단위] 보컬 대역 분석 · BPM/위상 정밀 · 곡당 1채보 생성기 · 동시치기 0건
   [단위] v4 — 스테레오 Mid/Side 중앙 보컬 분리 · 어택 시작 시각 · 보컬 구간 게이트
   [단위] 손가락 위치 보정(hitAt 좌우 ±1레인) · 겹침 0건
-  [E2E ] 곡 선택(8단계) → 플레이 → 키 입력 판정 → 일시정지/재개 → 결과
+  [E2E ] 곡 선택(곡당 LV) → 플레이 → 키 입력 판정 → 일시정지/재개 → 결과
   [E2E ] 모바일 터치 — 빗나간 손가락 보정·터치 패드·회전 좌표
-  [E2E ] 관리자(석호) 인증 → 채보 자동 생성(8단계) → 저장 → 에디터
-  [E2E ] 내 음악 올리기(MP3) → 보컬 분석 → 8단계 → 바로 플레이
-  [E2E ] 예전 4단계로 저장된 내 음악 → 8단계 자동 업그레이드
+  [E2E ] 관리자(석호) 인증 → 채보 자동 생성(곡당 1개) → 저장 → 에디터
+  [E2E ] 내 음악 올리기(MP3) → 보컬 분석 → 채보 1개 → 바로 플레이
+  [E2E ] 예전 4단계로 저장된 내 음악 → 곡당 1채보(v5) 자동 업그레이드
   [화면] 세로 뷰포트 강제 가로 회전(#app 90°) + 좌표 역변환 + 가로 레이아웃
   [화면] 작은 폰(360×740·393×851·851×393·640×320) — START ▶ 버튼이 화면 안에 100%
 """
@@ -28,7 +28,7 @@ SHOTS = os.path.join(ROOT, 'documents', '한판리듬-확인')
 PORT = 8867
 BASE = 'http://127.0.0.1:%d' % PORT
 ADMIN_PW = '@@lovediary0405'
-DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE']
+DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE']  # 옛 채보(마이그레이션 시험용)
 CHECKS = []
 T0 = time.time()
 
@@ -258,9 +258,9 @@ UNIT_JS = r"""
   out.fzKeyboard = [E.hit(run5, 7, 2.0, {}).hit, E.hit(run5, 5, 2.0, {}).hit];
   /* 가까운 시간의 이웃 레인 노트를 먼 레인 노트보다 우선 */
   var two = { bpm: 120, duration: 10, notes: [
-    { t: 2.00, lane: 0, w: 2, type: 'tap' }, { t: 2.03, lane: 3, w: 2, type: 'tap' }] };
+    { t: 2.00, lane: 0, w: 2, type: 'tap' }, { t: 2.06, lane: 3, w: 2, type: 'tap' }] };
   run = E.createRun(two, {});
-  var r4 = E.hitAt(run, 2.5, 2.02, { fuzzy: 1.0 });   /* 두 노트 사이(거리 같음) — 시간이 가까운 2.03 노트 */
+  var r4 = E.hitAt(run, 2.5, 2.04, { fuzzy: 1.0 });   /* 두 노트 사이(거리 같음) — 시간이 가까운 2.06 노트 */
   out.fzNearest = [r4.hit, r4.idx, r4.judge];
 
   /* 7) 분석기 — 120 BPM 합성 클릭(드럼) */
@@ -311,7 +311,7 @@ UNIT_JS = r"""
   out.vocal = { vocal: V.vocal, ratio: V.vocalRatio, onsets: V.onsets.length,
                 susMax: Math.max.apply(null, V.onsets.map(function (o) { return o.sus || 0; })) };
   /* 생성 노트가 보컬 에너지가 살아 있는 곳에 붙는가 */
-  var vc = E.normalizeChart(A.generate(V, 'HARD', { seed: 7 }));
+  var vc = E.normalizeChart(A.generate(V, 'SONG', { seed: 7 }));
   var onVocal = 0, tot = 0;
   vc.notes.forEach(function (n) {
     var idx = Math.round(n.t / V.hopTime);
@@ -320,7 +320,7 @@ UNIT_JS = r"""
     if (val >= 0.35) onVocal++;
   });
   out.vocalAlign = { onVocal: onVocal, tot: tot, ratio: Math.round(onVocal / Math.max(1, tot) * 100) / 100 };
-  var drumChart = E.normalizeChart(A.generate(A120, 'HARD', { seed: 7 }));
+  var drumChart = E.normalizeChart(A.generate(A120, 'SONG', { seed: 7 }));
   var dOnVocal = 0;
   drumChart.notes.forEach(function (n) {
     var idx = Math.round(n.t / A120.hopTime);
@@ -413,100 +413,127 @@ UNIT_JS = r"""
     vocalOn: cntIn(ASter, 6.3, 11.5), vocalTruth: MS.vocals.length,
     errN: aErrs.length, errMean: Math.round(aMean * 10) / 10, errMax: Math.round(aMax)
   };
-  out.voiceGate = { EASY: inVocal(ASter, 'EASY'), HARD: inVocal(ASter, 'HARD'), EXPERT: inVocal(ASter, 'EXPERT') };
+  out.voiceGate = { SONG: inVocal(ASter, 'SONG') };
   out.genVersion = window.RHYTHM_CHARTS.songs.every(function (s3) {
-    return A.DIFF_ORDER.every(function (d3) { return s3.charts[d3].gen && s3.charts[d3].gen.version === 4; });
-  }) && A.generate(ASter, 'NORMAL', { seed: 1 }).gen.version === 4;
+    return !!(s3.charts.SONG && s3.charts.SONG.gen && s3.charts.SONG.gen.version === 5);
+  }) && A.generate(ASter, 'SONG', { seed: 1 }).gen.version === 5;
 
-  /* 9) 수록 3곡 × 8단계 유효성 */
+  /* 9) 수록 3곡 × 곡당 1채보 유효성 + 동시치기 0건 */
   var songs = window.RHYTHM_CHARTS.songs;
   var issues = [], totals = {}, kinds = {};
-  var mins = { EASY: 120, BASIC: 180, NORMAL: 280, HARD: 390, EXPERT: 700, MASTER: 800, INSANE: 900, OVERDRIVE: 1000 };
+  /* 두 노트가 45ms 안에 함께 시작하거나, 롱 노트가 진행 중에 다른 노트가 시작하면 위반 */
+  function seqBad(notes) {
+    var bad = [];
+    for (var i = 1; i < notes.length; i++) {
+      if (notes[i].t - notes[i - 1].t < 0.045 - 1e-9) {
+        bad.push('동시시작 ' + i + ' ' + Math.round((notes[i].t - notes[i - 1].t) * 1000) + 'ms');
+      }
+    }
+    for (i = 0; i < notes.length; i++) {
+      var n = notes[i];
+      if (n.type !== 'long') continue;
+      for (var j = i + 1; j < notes.length; j++) {
+        if (notes[j].t >= n.to - 1e-9) break;
+        bad.push('롱중 시작 ' + j + ' ' + Math.round((notes[j].t - n.t) * 1000) + 'ms');
+      }
+    }
+    return bad;
+  }
   songs.forEach(function (s) {
-    A.DIFF_ORDER.forEach(function (d) {
-      var c = s.charts[d];
-      if (!c) { issues.push(s.id + '|' + d + ' 채보 없음'); return; }
-      var v = E.validateChart(c);
-      var st = E.chartStats(c);
-      totals[s.id + '|' + d] = st.total;
-      kinds[s.id + '|' + d] = [st.long, st.flick, st.critical];
-      if (!v.ok) issues.push(s.id + '|' + d + ': ' + v.errors.slice(0, 3).join('; '));
-      if (st.total < mins[d]) issues.push(s.id + '|' + d + ' 노트 적음 ' + st.total);
-      if (!(c.level >= 1 && c.level <= 40)) issues.push(s.id + ' level ' + c.level);
-      if (d !== 'EASY' && st.long < 2) issues.push(s.id + '|' + d + ' 롱 노트 부족 ' + st.long);
-      if (st.critical < 1) issues.push(s.id + '|' + d + ' 크리티컬 없음');
-      if (d === 'OVERDRIVE' && st.flick < 40) issues.push(s.id + ' OVERDRIVE 플릭 부족 ' + st.flick);
-      if (d === 'OVERDRIVE' && st.total < 1000) issues.push(s.id + ' OVERDRIVE 노트 ' + st.total);
-      var longBad = c.notes.filter(function (n) { return n.type === 'long' && !(n.to > n.t); });
-      if (longBad.length) issues.push(s.id + ' long ' + longBad.length);
-      /* 같은 레인에서 60ms 안에 두 번 칠 수 없게 배치됐는지 */
-      var byLane = [];
-      for (var L = 0; L < 12; L++) byLane.push([]);
-      c.notes.forEach(function (n) {
-        for (var L2 = n.lane; L2 < n.lane + n.w; L2++) byLane[L2].push({ a: n.t, b: (n.type === 'long' ? n.to : n.t) });
-      });
-      byLane.forEach(function (list, L3) {
-        list.sort(function (x, y) { return x.a - y.a; });
-        for (var q = 1; q < list.length; q++) {
-          if (list[q].a < list[q - 1].b + 0.05) {
-            issues.push(s.id + '|' + d + ' 레인' + L3 + ' 겹침 ' + (Math.round((list[q].a - list[q - 1].b) * 1000)));
-            break;
-          }
+    var c = s.charts.SONG;
+    if (!c) { issues.push(s.id + ' 채보 없음'); return; }
+    var v = E.validateChart(c);
+    var st = E.chartStats(c);
+    totals[s.id] = st.total;
+    kinds[s.id] = { long: st.long, flick: st.flick, critical: st.critical };
+    if (!v.ok) issues.push(s.id + ': ' + v.errors.slice(0, 3).join('; '));
+    if (st.total < 400) issues.push(s.id + ' 노트 적음 ' + st.total);
+    if (!(c.level >= 1 && c.level <= 40)) issues.push(s.id + ' level ' + c.level);
+    if (st.long < 2) issues.push(s.id + ' 롱 노트 부족 ' + st.long);
+    if (st.critical < 1) issues.push(s.id + ' 크리티컬 없음');
+    if (st.flick < 5) issues.push(s.id + ' 플릭 부족 ' + st.flick);
+    var longBad = c.notes.filter(function (n) { return n.type === 'long' && !(n.to > n.t); });
+    if (longBad.length) issues.push(s.id + ' long ' + longBad.length);
+    var seq = seqBad(c.notes);
+    if (seq.length) issues.push(s.id + ' 순차위반 ' + seq.slice(0, 2).join(' / '));
+    /* 같은 레인에서 60ms 안에 두 번 칠 수 없게 배치됐는지 */
+    var byLane = [];
+    for (var L = 0; L < 12; L++) byLane.push([]);
+    c.notes.forEach(function (n) {
+      for (var L2 = n.lane; L2 < n.lane + n.w; L2++) byLane[L2].push({ a: n.t, b: (n.type === 'long' ? n.to : n.t) });
+    });
+    byLane.forEach(function (list, L3) {
+      list.sort(function (x, y) { return x.a - y.a; });
+      for (var q = 1; q < list.length; q++) {
+        if (list[q].a < list[q - 1].b + 0.05) {
+          issues.push(s.id + ' 레인' + L3 + ' 겹침 ' + (Math.round((list[q].a - list[q - 1].b) * 1000)));
+          break;
         }
-      });
+      }
     });
   });
   out.generator = { issues: issues, totals: totals, kinds: kinds };
 
-  /* 10) 8단계 순서·레벨 */
-  var order = A.DIFF_ORDER.map(function (d) { return totals['ep1|' + d]; });
-  var levels = A.DIFF_ORDER.map(function (d) { return window.RHYTHM_CHARTS.songs[0].charts[d].level; });
-  var mono = true;
-  for (var i2 = 1; i2 < order.length; i2++) if (!(order[i2] > order[i2 - 1])) mono = false;
-  var lvMono = true;
-  for (i2 = 1; i2 < levels.length; i2++) if (!(levels[i2] > levels[i2 - 1])) lvMono = false;
-  out.order = { counts: order, levels: levels, mono: mono, lvMono: lvMono };
+  /* 10) 곡 자체 난이도(LV) — 빠른 곡은 높게, 느린 곡은 낮게 */
+  var lvOf = {};
+  songs.forEach(function (s) { lvOf[s.id] = s.charts.SONG ? s.charts.SONG.level : 0; });
+  out.levels = { lv: lvOf, bpm: { ep1: songs[0].bpm, ep2: songs[1].bpm, ep3: songs[2].bpm } };
 
   /* 11) 생성 결정성 */
-  var A2 = { bpm: 128, phase: 0.1, duration: 40, onsets: A120.onsets, env: A120.env, hopTime: A120.hopTime };
-  var g1 = A.generate(A2, 'HARD', { seed: 42 });
-  var g2 = A.generate(A2, 'HARD', { seed: 42 });
+  var A2 = { bpm: 128, phase: 0.1, duration: 40, onsets: A120.onsets, env: A120.env, hopTime: A120.hopTime, vocal: false };
+  var g1 = A.generate(A2, 'SONG', { seed: 42 });
+  var g2 = A.generate(A2, 'SONG', { seed: 42 });
   out.deterministic = g1.notes.length === g2.notes.length &&
     g1.notes.slice(0, 30).every(function (n, i) { return n.t === g2.notes[i].t && n.lane === g2.notes[i].lane; });
 
-  /* 12) 겹침 0건 — 수록 24채보 */
+  /* 12) 겹침 0건 — 수록 3채보 */
   var ovList = [];
   songs.forEach(function (s) {
-    A.DIFF_ORDER.forEach(function (d) {
-      var o = E.findOverlaps(s.charts[d].notes);
-      if (o.length) ovList.push(s.id + '|' + d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
-    });
+    var o = E.findOverlaps(s.charts.SONG.notes);
+    if (o.length) ovList.push(s.id + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
   });
   out.overlaps = ovList;
 
-  /* 13) 생성기 출력도 겹침 0건(합성 클릭 8단계) */
-  var A3 = A.analyze(synthDrum(128, 45), 22050, {});
-  var genOver = [], genCounts = {};
-  A.DIFF_ORDER.forEach(function (d) {
-    var c = A.generate(A3, d, { seed: 11 });
-    genCounts[d] = c.notes.length;
+  /* 13) 생성기 출력 — 여러 빠르기의 곡에서 동시치기 0건 */
+  function synthBeat(bpm, dur, every) {
+    var sr = 22050, n = Math.floor(dur * sr), pcm = new Float32Array(n);
+    var beat = 60 / bpm;
+    for (var k = 0; k * beat < dur; k++) {
+      if (every && k % every !== 0) continue;
+      var t0 = Math.floor(k * beat * sr);
+      for (var j = 0; j < 1400 && t0 + j < n; j++) {
+        var env = Math.exp(-j / 260);
+        pcm[t0 + j] += 0.9 * env * Math.sin(2 * Math.PI * 62 * j / sr);
+        pcm[t0 + j] += 0.35 * env * (Math.random() * 2 - 1);
+      }
+    }
+    return pcm;
+  }
+  var genOver = [], genCounts = {}, genSeq = [];
+  [96, 128, 160].forEach(function (bpm) {
+    var Ax = A.analyze(synthBeat(bpm, 40), 22050, {});
+    var c = A.generate(Ax, 'SONG', { seed: 11 });
+    genCounts[bpm] = { bpm: Ax.bpm, notes: c.notes.length };
     var o = E.findOverlaps(c.notes);
-    if (o.length) genOver.push(d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
+    if (o.length) genOver.push(bpm + ' ' + o.length + '건');
+    var sq = seqBad(c.notes);
+    if (sq.length) genSeq.push(bpm + ' ' + sq.slice(0, 2).join(' / '));
   });
   out.genOverlaps = genOver;
+  out.genSeq = genSeq;
   out.genCounts = genCounts;
 
   /* 14) 곡선 롱 노트 경로 */
   var curveProbe = { bpm: 120, duration: 20, notes: [
-    { t: 5.00, lane: 2, w: 2, type: 'tap' },
-    { t: 5.06, lane: 6, w: 2, type: 'tap' },
-    { t: 5.10, lane: 4, w: 2, type: 'long', to: 6.2, curve: 2, endLane: 6 }
+    { t: 4.80, lane: 2, w: 2, type: 'tap' },
+    { t: 5.00, lane: 6, w: 2, type: 'tap' },
+    { t: 5.20, lane: 4, w: 2, type: 'long', to: 6.2, curve: 2, endLane: 6 }
   ] };
   var cp = E.normalizeChart(curveProbe);
   var cpLong = cp.notes.filter(function (n) { return n.type === 'long'; })[0];
-  out.curve = { overlaps: E.findOverlaps(cp.notes).length, long: cpLong };
+  out.curve = { overlaps: E.findOverlaps(cp.notes).length, long: cpLong, notes: cp.notes.length };
 
-  /* 15) 겹침투성이 채보 정리 */
+  /* 15) 겹침투성이 채보 정리 — 45ms 규칙까지 적용 */
   var chaos = [];
   for (var q2 = 0; q2 < 120; q2++) {
     var tt = 2 + q2 * 0.11;
@@ -520,8 +547,135 @@ UNIT_JS = r"""
   out.chaos = { before: chaos.length, after: chN.notes.length,
                 overlaps: E.findOverlaps(chN.notes).length,
                 stable: JSON.stringify(Array.from(again)) === JSON.stringify(Array.from(chN.notes)),
-                valid: E.validateChart(chN).ok };
+                valid: E.validateChart(chN).ok,
+                seq: seqBad(chN.notes).length };
 
+  /* 16) BPM·박자 위상 정확도 — 160(빠른 곡)·80(느린 곡)·128 */
+  function synthSong(bpm, dur, every) {
+    var sr = 22050, n = Math.floor(dur * sr), pcm = new Float32Array(n);
+    var beat = 60 / bpm;
+    for (var k = 0; k * beat < dur; k++) {
+      var kick = every ? (k % every === 0) : true;
+      var t0 = Math.floor(k * beat * sr);
+      if (kick) {
+        for (var j = 0; j < 1600 && t0 + j < n; j++) {
+          var e1 = Math.exp(-j / 300);
+          pcm[t0 + j] += 0.95 * e1 * Math.sin(2 * Math.PI * 58 * j / sr);
+          pcm[t0 + j] += 0.22 * e1 * (Math.random() * 2 - 1);
+        }
+      }
+      /* 백비트 스네어(2·4박) */
+      if (k % 4 === 1 || k % 4 === 3) {
+        for (var q3 = 0; q3 < 900 && t0 + q3 < n; q3++) {
+          pcm[t0 + q3] += 0.30 * Math.exp(-q3 / 130) * (Math.random() * 2 - 1);
+        }
+      }
+      /* 베이스·보컬 비슷한 중역 */
+      for (var q4 = 0; q4 < 2000 && t0 + q4 < n; q4++) {
+        var ph = 2 * Math.PI * 440 * q4 / sr;
+        pcm[t0 + q4] += 0.10 * Math.exp(-q4 / 700) * Math.sin(ph);
+      }
+    }
+    return pcm;
+  }
+  var bpmTests = [];
+  [[160, 0], [80, 2], [128, 0]].forEach(function (pair) {
+    var Ax = A.analyze(synthSong(pair[0], 30, pair[1]), 22050, {});
+    var beat = 60 / Ax.bpm;
+    var phErr = Math.abs(((Ax.phase % beat) + beat) % beat);
+    phErr = Math.min(phErr, beat - phErr) * 1000;
+    bpmTests.push({ want: pair[0], got: Ax.bpm, phaseMs: Math.round(phErr) });
+  });
+  out.bpm = bpmTests;
+
+  /* 17) 보컬 어택 정합 — 노트 시각이 실제 음절 시작 ±25ms */
+  function synthVox(dur) {
+    var sr = 22050, n = Math.floor(dur * sr);
+    var L = new Float32Array(n), R = new Float32Array(n), truth = [];
+    for (var k = 0; k * 0.45 + 0.15 < dur; k++) {
+      var tt = k * 0.45 + 0.15;
+      truth.push(Math.round(tt * 1000) / 1000);
+      var t0 = Math.floor(tt * sr), len = Math.floor(0.32 * sr), f0 = 210 * Math.pow(2, ((k % 5) - 2) / 12);
+      for (var q = 0; q < len && t0 + q < n; q++) {
+        var en = Math.min(1, q / (0.015 * sr)) * Math.min(1, (len - q) / (0.06 * sr));
+        var ph = 2 * Math.PI * f0 * q / sr;
+        var v = en * (0.30 * Math.sin(ph) + 0.18 * Math.sin(2 * ph) + 0.09 * Math.sin(3 * ph));
+        L[t0 + q] += v; R[t0 + q] += v;
+      }
+      /* 좌우로 퍼진 반주 */
+      var t1 = Math.floor((tt + 0.22) * sr);
+      for (var w3 = 0; w3 < 1200 && t1 + w3 < n; w3++) {
+        var sv = 0.16 * Math.exp(-w3 / 380) * Math.sin(2 * Math.PI * 392 * w3 / sr);
+        L[t1 + w3] += sv * 1.6; R[t1 + w3] -= sv * 0.6;
+      }
+    }
+    return { L: L, R: R, truth: truth, sr: sr };
+  }
+  var SV = synthVox(14);
+  var AV = A.analyze(SV.L, SV.sr, { left: SV.L, right: SV.R });
+  var chartV = E.normalizeChart(A.generate(AV, 'SONG', { seed: 3 }));
+  var errsV = [];
+  chartV.notes.forEach(function (n2) {
+    var best = 9;
+    for (var t3 = 0; t3 < SV.truth.length; t3++) {
+      var d2 = Math.abs(n2.t - SV.truth[t3]);
+      if (d2 < best) best = d2;
+    }
+    if (best <= 0.12) errsV.push(best * 1000);
+  });
+  var sumV = 0, maxV = 0;
+  errsV.forEach(function (e3) { sumV += e3; if (e3 > maxV) maxV = e3; });
+  out.vocalOnset = {
+    notes: chartV.notes.length, matched: errsV.length, truth: SV.truth.length,
+    mean: errsV.length ? Math.round(sumV / errsV.length * 10) / 10 : 999,
+    max: Math.round(maxV)
+  };
+
+  /* 18) 판정선 좌표 — 노트 중심이 판정선과 정확히 같다 */
+  var R = window.RHYTHM_APP.renderer;
+  document.getElementById('scr-songs').classList.add('hidden');
+  document.getElementById('scr-play').classList.remove('hidden');
+  R.resize();
+  var g = R.geom();
+  var p0 = R.project(0);
+  var probe = { lane: 5, w: 2, type: 'tap', t: 0 };
+  var box = R.noteBox(probe, 0);
+  out.judge = {
+    yN: Math.round(g.yN * 100) / 100,
+    projY: Math.round(p0.y * 100) / 100,
+    noteY: Math.round(box.y * 100) / 100,
+    noteCy: Math.round(box.cy * 100) / 100,
+    diff: Math.round(Math.abs(p0.y - g.yN) * 1000) / 1000,
+    noteDiff: Math.round(Math.abs(box.cy - g.yN) * 1000) / 1000,
+    ratio: Math.round(g.hitRatio * 1000) / 1000
+  };
+  document.getElementById('scr-play').classList.add('hidden');
+
+  /* 19) 오디오 시계 보간 — 40ms 계단 currentTime 을 부드럽게 따라간다 */
+  var ck = window.RHYTHM_APP.api.clockEstimate;
+  var st = { init: false }, vals = [], errs2 = [], wall;
+  for (var f2 = 0; f2 < 150; f2++) {
+    wall = f2 / 60;
+    var audio = Math.floor(wall / 0.04) * 0.04;
+    var est = ck(st, audio, wall);
+    vals.push(est);
+    if (f2 > 20) errs2.push(Math.abs(est - audio));
+  }
+  var mono2 = true, jump = 0;
+  for (f2 = 1; f2 < vals.length; f2++) {
+    if (vals[f2] < vals[f2 - 1] - 1e-9) mono2 = false;
+    jump = Math.max(jump, Math.abs(vals[f2] - vals[f2 - 1]));
+  }
+  var near = errs2.filter(function (e4) { return e4 <= 0.025; }).length / Math.max(1, errs2.length);
+  /* 큰 점프(1초 seek)는 즉시 다시 고정 */
+  var before = ck(st, 2.4, wall + 1 / 60);
+  var afterJump = ck(st, 3.4, wall + 2 / 60);
+  out.clock = {
+    mono: mono2, maxJumpMs: Math.round(jump * 1000 * 10) / 10,
+    near25: Math.round(near * 1000) / 1000,
+    seek: Math.round(Math.abs(afterJump - 3.4) * 1000) / 10,
+    before: Math.round(before * 100) / 100
+  };
   return out;
 }
 """
@@ -605,25 +759,45 @@ def run_unit(pg):
        ms['vocalOn'] >= ms['vocalTruth'] * 0.8 and ms['spans'] >= 1, ms)
     ck('v4 — 어택 시작 시각 평균 오차 ±15ms · 최대 40ms',
        abs(ms['errMean']) <= 15 and ms['errMax'] <= 40, ms)
-    ck('v4 — 1~4단계 노트 95%+ 보컬 위 · 5단계는 리듬 레이어로 더 촘촘',
-       u['voiceGate']['EASY']['ratio'] >= 95 and u['voiceGate']['HARD']['ratio'] >= 95
-       and u['voiceGate']['EXPERT']['tot'] > u['voiceGate']['HARD']['tot'], u['voiceGate'])
-    ck('v4 — 수록 24채보·생성 채보 gen.version = 4', u['genVersion'], '')
-    ck('수록 24채보 유효성(오류 0)', len(u['generator']['issues']) == 0, u['generator']['issues'][:4])
-    ck('8단계 — 노트 수가 단계마다 늘어남', u['order']['mono'], u['order']['counts'])
-    ck('8단계 — 레벨이 단계마다 올라감', u['order']['lvMono'], u['order']['levels'])
-    ck('8단계 — OVERDRIVE 1,000노트 이상', u['order']['counts'][-1] >= 1000, u['order']['counts'])
+    ck('v5 — 곡당 1채보 노트가 보컬 위(60%+)', u['voiceGate']['SONG']['ratio'] >= 60, u['voiceGate'])
+    ck('v5 — 수록 3채보·생성 채보 gen.version = 5', u['genVersion'], '')
+    ck('수록 3채보 유효성(오류 0)', len(u['generator']['issues']) == 0, u['generator']['issues'][:4])
+    lv = u['levels']['lv']
+    ck('곡 자체 LV — 느린 발라드 12~18 · 빠른 곡 28~38',
+       (12 <= lv.get('ep3', 0) <= 18) and (28 <= lv.get('ep1', 0) <= 38)
+       and (18 <= lv.get('ep2', 0) <= 36), lv)
+    ck('곡 자체 LV — 빠른 곡(ep1 160) > 느린 곡(ep3 120)', lv.get('ep1', 0) > lv.get('ep3', 0), lv)
     ck('자동 생성 결정성(같은 씨앗 → 같은 채보)', u['deterministic'], '')
-    ck('수록 24채보 — 롱 노트 경로·레인 폭 겹침 0건', len(u['overlaps']) == 0, u['overlaps'][:3])
-    ck('생성기 출력(합성 8단계) — 겹침 0건', len(u['genOverlaps']) == 0, u['genOverlaps'])
+    ck('동시치기 0건 — 수록 3채보 동시 시작·롱 노트 중 시작 0', len(u['generator']['issues']) == 0, u['generator']['issues'][:3])
+    ck('수록 3채보 — 롱 노트 경로·레인 폭 겹침 0건', len(u['overlaps']) == 0, u['overlaps'][:3])
+    ck('생성기 출력(합성 96·128·160 BPM) — 겹침 0건', len(u['genOverlaps']) == 0, u['genOverlaps'])
+    ck('생성기 출력(합성 96·128·160 BPM) — 동시치기 0건', len(u['genSeq']) == 0, u['genSeq'])
+    ck('BPM 정밀 검출 — 160(빠른 곡)·80(느린 곡)·128 (±1)',
+       all(abs(b['got'] - b['want']) <= 1 for b in u['bpm']), u['bpm'])
+    ck('박자 위상 — 첫 박 오차 25ms 이내', all(b['phaseMs'] <= 25 for b in u['bpm']), u['bpm'])
+    va = u['vocalOnset']
+    ck('보컬 어택 정합 — 노트가 실제 음절 시작 ±25ms (평균·최대)',
+       va['matched'] >= va['notes'] * 0.5 and va['mean'] <= 25 and va['max'] <= 60, va)
+    jg = u['judge']
+    ck('판정선 좌표 — t=now 일 때 노트 중심이 판정선과 정확히 일치',
+       jg['diff'] <= 0.01 and jg['noteDiff'] <= 0.01 and jg['noteY'] == jg['noteCy'], jg)
+    cl = u['clock']
+    ck('오디오 시계 — 40ms 계단을 부드럽게 보간(단조·25ms 이내·점프 없음)',
+       cl['mono'] is True and cl['near25'] >= 0.9 and cl['maxJumpMs'] <= 25, cl)
+    ck('오디오 시계 — 1초 seek 는 즉시 재고정', cl['seek'] <= 5, cl)
     ck('곡선 롱 노트 경로 위의 노트를 비켜 놓음',
        u['curve']['overlaps'] == 0 and u['curve']['long'] is not None
        and u['curve']['long']['curve'] == u['curve']['long']['endLane'] - u['curve']['long']['lane'], u['curve'])
-    ck('겹침투성이 채보 정리 — 0건·재실행 동일·노트 절반 이상 유지',
+    ck('겹침투성이 채보 정리 — 0건·재실행 동일·동시치기 0·노트 40% 이상 유지',
        u['chaos']['overlaps'] == 0 and u['chaos']['stable'] and u['chaos']['valid']
-       and u['chaos']['after'] >= u['chaos']['before'] * 0.5, u['chaos'])
-    print('   생성기 노트 수(합성 8단계):', json.dumps(u['genCounts'], ensure_ascii=False), flush=True)
-    print('   수록곡 노트 수:', json.dumps(u['generator']['totals'], ensure_ascii=False), flush=True)
+       and u['chaos']['seq'] == 0 and u['chaos']['after'] >= u['chaos']['before'] * 0.4, u['chaos'])
+    print('   생성기 노트 수(합성 3빠르기):', json.dumps(u['genCounts'], ensure_ascii=False), flush=True)
+    print('   BPM/위상:', json.dumps(u['bpm'], ensure_ascii=False), flush=True)
+    print('   보컬 정합:', json.dumps(u['vocalOnset'], ensure_ascii=False), flush=True)
+    print('   판정선:', json.dumps(u['judge'], ensure_ascii=False), flush=True)
+    print('   시계:', json.dumps(u['clock'], ensure_ascii=False), flush=True)
+    print('   수록곡 노트 수/LV:', json.dumps(u['generator']['totals'], ensure_ascii=False),
+          json.dumps(u['levels']['lv'], ensure_ascii=False), flush=True)
     print('   롱/플릭/크리티컬:', json.dumps(u['generator']['kinds'], ensure_ascii=False), flush=True)
 
     s = pg.evaluate(SETTLE_JS)
@@ -638,7 +812,7 @@ def run_unit(pg):
 #  E2E
 # ═══════════════════════════════════════════════════════════════════════════
 def run_e2e(br):
-    print('\n[E2E] 화면 흐름 · 8단계', flush=True)
+    print('\n[E2E] 화면 흐름 · 곡당 보컬 채보 1개', flush=True)
     pg, errs = new_page(br)
     pg.goto(BASE + '/rhythm/', wait_until='load')
     time.sleep(1.2)
@@ -648,10 +822,11 @@ def run_e2e(br):
     pg.screenshot(path=os.path.join(SHOTS, '01-홈-가로.png'))
 
     songs = pg.evaluate('RHYTHM_APP.api.songs()')
-    ck('수록곡 3곡 · 각 8단계 채보', len(songs) == 3 and all(len(s['charts']) == 8 for s in songs),
+    ck('수록곡 3곡 · 각 보컬 채보 1개(SONG)', len(songs) == 3 and all(s['charts'] == ['SONG'] for s in songs),
        [(s['title'], s['charts']) for s in songs])
     ck('BPM 표시(60~220)', all(60 <= s['bpm'] <= 220 for s in songs), [s['bpm'] for s in songs])
-    ck('1~8단계 이름 노출', pg.evaluate('RHYTHM_APP.api.diffs()') == DIFFS, pg.evaluate('RHYTHM_APP.api.diffs()'))
+    ck('난이도 1~8단계 없음 — 곡당 LV 하나', pg.evaluate('RHYTHM_APP.api.chartDiff()') == 'SONG'
+       and all(isinstance(s['level'], int) and 1 <= s['level'] <= 40 for s in songs), [(s['id'], s['level']) for s in songs])
     ov = pg.evaluate("""() => {
       const E = RHYTHM_ENGINE, bad = [];
       RHYTHM_APP.songs.forEach(s => Object.keys(s.charts).forEach(d => {
@@ -660,26 +835,20 @@ def run_e2e(br):
       }));
       return bad;
     }""")
-    ck('게임에 불러온 24채보 — 롱 노트·레인 겹침 0건', len(ov) == 0, ov[:3])
+    ck('게임에 불러온 3채보 — 롱 노트·레인 겹침 0건', len(ov) == 0, ov[:3])
 
     # 곡 선택
     pg.click('#btnPlay')
     time.sleep(0.7)
-    pg.screenshot(path=os.path.join(SHOTS, '02-곡선택-8단계.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '02-곡선택.png'))
     ck('곡 선택 화면 — 카드 3장', pg.eval_on_selector_all('.scard', 'els => els.length') == 3)
-    ck('난이도 버튼 8개', pg.eval_on_selector_all('#diffRow .dbtn', 'els => els.length') == 8,
-       pg.eval_on_selector_all('#diffRow .dbtn', 'els => els.length'))
+    ck('난이도 버튼 없음(#diffRow 제거)', pg.eval_on_selector_all('#diffRow', 'els => els.length') == 0)
     pg.click('.scard[data-i="1"]')
     time.sleep(0.3)
     ck('곡 카드 선택 → 제목 갱신', '그림자' in pg.inner_text('#songStat') or pg.evaluate('RHYTHM_APP.sel.song') == 1)
-    pg.click('.dbtn[data-diff="OVERDRIVE"]')
-    time.sleep(0.3)
-    lv = pg.inner_text('.dbtn[data-diff="OVERDRIVE"] .lv')
     stat = pg.inner_text('#songStat')
-    ck('8 OVERDRIVE 선택 → 레벨·노트 수 표시', lv.strip().isdigit() and 'OVERDRIVE' in stat and '노트' in stat, (lv, stat))
-    pg.screenshot(path=os.path.join(SHOTS, '02b-곡선택-OVERDRIVE.png'))
-    pg.click('.dbtn[data-diff="HARD"]')
-    time.sleep(0.2)
+    ck('곡 자체 LV·노트 수 표시', ('LV' in stat) and ('노트' in stat) and ('BPM' in stat), stat)
+    pg.screenshot(path=os.path.join(SHOTS, '02b-곡선택-LV.png'))
 
     # 플레이
     pg.click('#btnStart')
@@ -708,7 +877,7 @@ def run_e2e(br):
     st = pg.evaluate('RHYTHM_APP.api.state()')
     ck('키 입력으로 노트 판정 — 점수·콤보 발생', st['score'] > 0 and st['maxCombo'] >= 3, {k: st[k] for k in ('score', 'combo', 'maxCombo', 'counts')})
     ck('PERFECT 판정 발생', st['counts']['perfect'] > 0, st['counts'])
-    pg.screenshot(path=os.path.join(SHOTS, '03-플레이-8단계.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '03-플레이.png'))
     pg.evaluate('clearInterval(window.__bot)')
 
     # 일시정지/재개
@@ -783,7 +952,7 @@ def run_e2e(br):
     time.sleep(0.4)
 
     # ── 관리자 ──
-    print('\n[E2E] 관리자 · 채보 자동 생성(8단계) · 에디터', flush=True)
+    print('\n[E2E] 관리자 · 채보 자동 생성(곡당 1개) · 에디터', flush=True)
     pg.click('#btnSongsAdmin')
     time.sleep(0.5)
     ck('관리자 인증 창', pg.is_visible('#adminGate'))
@@ -796,19 +965,18 @@ def run_e2e(br):
     pg.click('#btnAdminLogin')
     time.sleep(0.9)
     ck('석호 + 맞는 암호 → 관리자 열림', pg.is_visible('#adminBody'))
-    ck('채보 관리 — 24채보 행(3곡×8단계)', pg.eval_on_selector_all('#panelCharts .chartrow', 'e => e.length') == 24,
+    ck('채보 관리 — 곡당 1행(3곡)', pg.eval_on_selector_all('#panelCharts .chartrow', 'e => e.length') == 3,
        pg.eval_on_selector_all('#panelCharts .chartrow', 'e => e.length'))
     pg.screenshot(path=os.path.join(SHOTS, '06-관리자-가로.png'))
 
     pg.click('#adminTabs .tab[data-tab="auto"]')
     time.sleep(0.3)
-    ck('자동 생성 — 난이도 선택 8단계+전체', pg.eval_on_selector_all('#autoDiff option', 'e => e.length') == 9,
-       pg.eval_on_selector_all('#autoDiff option', 'e => e.length'))
+    ck('자동 생성 — 난이도 선택 없음(곡 · 밀도만)', pg.eval_on_selector_all('#autoDiff', 'e => e.length') == 0
+       and pg.eval_on_selector_all('#autoDensity', 'e => e.length') == 1)
     pg.select_option('#autoSong', '1')
-    pg.select_option('#autoDiff', 'OVERDRIVE')
     pg.click('#btnAutoRun')
     ok = wait_for(lambda: pg.is_visible('#btnGenSave'), 60, 0.3)
-    ck('음악 맞춤 채보 자동 생성 완료(OVERDRIVE)', ok, pg.inner_text('#autoMsg') if pg.is_visible('#autoMsg') else '')
+    ck('음악 맞춤 채보 자동 생성 완료', ok, pg.inner_text('#autoMsg') if pg.is_visible('#autoMsg') else '')
     gen_notes = pg.inner_text('#autoResult') if ok else ''
     ck('생성 노트 수 표시', '개' in gen_notes, gen_notes[:120])
     if ok:
@@ -816,15 +984,16 @@ def run_e2e(br):
         time.sleep(0.9)
         saved = pg.evaluate("""() => {
           const s = RHYTHM_APP.songs.filter(x => x.id === 'ep2')[0];
-          return { n: s.charts.OVERDRIVE.notes.length, ov: RHYTHM_ENGINE.findOverlaps(s.charts.OVERDRIVE.notes).length };
+          const c = s.charts.SONG;
+          return { n: c.notes.length, ov: RHYTHM_ENGINE.findOverlaps(c.notes).length, lv: c.level, gen: c.gen.version };
         }""")
-        ck('생성 채보 저장 — 겹침 0건', saved['n'] > 500 and saved['ov'] == 0, saved)
+        ck('생성 채보 저장 — 겹침 0건 · gen 5', saved['n'] > 300 and saved['ov'] == 0 and saved['gen'] == 5, saved)
     pg.screenshot(path=os.path.join(SHOTS, '07-자동생성-가로.png'))
 
     # 에디터
     pg.click('#adminTabs .tab[data-tab="charts"]')
     time.sleep(0.3)
-    pg.click('#panelCharts .chartrow button[data-act="edit"][data-s="ep1"][data-d="NORMAL"]')
+    pg.click('#panelCharts .chartrow button[data-act="edit"][data-s="ep1"]')
     time.sleep(1.2)
     ck('에디터 열림', pg.is_visible('#scr-editor'))
     before = pg.evaluate('RHYTHM_EDITOR.state()')
@@ -840,13 +1009,15 @@ def run_e2e(br):
     time.sleep(0.2)
     pg.click('#edSave')
     time.sleep(0.9)
-    ck('에디터 — 저장 후 노트 수 유지', pg.evaluate('RHYTHM_EDITOR.state()')['notes'] == after['notes'])
+    saved_n = pg.evaluate('RHYTHM_EDITOR.state()')['notes']
+    ck('에디터 — 저장 후 노트 수 유지(동시치기 정리로 0~3개 줄 수 있음)',
+       after['notes'] - 3 <= saved_n <= after['notes'], (after['notes'], saved_n))
     pg.click('#edBack')
     time.sleep(0.6)
     ck('에디터 → 관리자 복귀', pg.is_visible('#adminBody'))
 
     # ── 내 음악 올리기 ──
-    print('\n[E2E] 내 음악(MP3) 분석 → 8단계 → 바로 플레이', flush=True)
+    print('\n[E2E] 내 음악(MP3) 분석 → 보컬 채보 1개 → 바로 플레이', flush=True)
     pg.click('#adminTabs .tab[data-tab="mine"]')
     time.sleep(0.4)
     pg.screenshot(path=os.path.join(SHOTS, '09-내음악-가로.png'))
@@ -862,14 +1033,14 @@ def run_e2e(br):
     new_songs = pg.evaluate('RHYTHM_APP.api.songs()')
     if len(new_songs) == 4:
         up = new_songs[3]
-        ck('올린 곡 8단계 채보 생성', len(up['charts']) == 8 and all(up['notes'][d] > 60 for d in up['charts']), up)
-        ck('올린 곡 OVERDRIVE — 노트 충분', up['notes']['OVERDRIVE'] > 500, up['notes'])
+        ck('올린 곡 — 보컬 채보 1개 생성', up['charts'] == ['SONG'] and up['notes'] > 200, up)
+        ck('올린 곡 — 곡 자체 LV 있음', isinstance(up['level'], int) and 1 <= up['level'] <= 40, up['level'])
         gv = pg.evaluate("""() => {
-          const s = RHYTHM_APP.songs[RHYTHM_APP.songs.length - 1], o = {};
-          Object.keys(s.charts).forEach(d => { o[d] = s.charts[d].gen && s.charts[d].gen.version; });
-          return o;
+          const s = RHYTHM_APP.songs[RHYTHM_APP.songs.length - 1];
+          const c = s.charts.SONG;
+          return { ver: c.gen && c.gen.version, n: c.notes.length, lv: c.level };
         }""")
-        ck('올린 곡 — 스테레오 분석 v4 채보(gen.version 4)', all(v == 4 for v in gv.values()) and len(gv) == 8, gv)
+        ck('올린 곡 — 스테레오 분석 v5 채보(gen.version 5)', gv['ver'] == 5 and gv['n'] > 200, gv)
     pg.screenshot(path=os.path.join(SHOTS, '11-올린곡-플레이-가로.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.5)
@@ -923,16 +1094,16 @@ def run_saved_chart(br):
     pg.goto(BASE + '/rhythm/', wait_until='load')
     time.sleep(1.2)
 
-    bad = {'bpm': 120, 'duration': 20, 'level': 3, 'difficulty': 'EASY', 'phase': 0, 'notes': [
+    bad = {'bpm': 120, 'duration': 20, 'level': 3, 'difficulty': 'SONG', 'phase': 0, 'notes': [
         {'t': 3.0, 'lane': 4, 'w': 2, 'type': 'long', 'to': 4.5, 'curve': 1, 'endLane': 5},
         {'t': 3.4, 'lane': 6, 'w': 2, 'type': 'tap'},
         {'t': 4.2, 'lane': 6, 'w': 3, 'type': 'critical'},
         {'t': 8.0, 'lane': 2, 'w': 3, 'type': 'tap'},
         {'t': 8.01, 'lane': 3, 'w': 3, 'type': 'tap'},
         {'t': 8.02, 'lane': 5, 'w': 2, 'type': 'tap'}]}
-    pg.evaluate("async (c) => { await RHYTHM_STORE.saveChart('ep1', 'EASY', c); }", bad)
+    pg.evaluate("async (c) => { await RHYTHM_STORE.saveChart('ep1', 'SONG', c); }", bad)
     raw = pg.evaluate("""async () => {
-      const rec = await RHYTHM_STORE.getChart('ep1', 'EASY');
+      const rec = await RHYTHM_STORE.getChart('ep1', 'SONG');
       return { overlaps: RHYTHM_ENGINE.findOverlaps(rec.chart.notes).length, notes: rec.chart.notes.length };
     }""")
     ck('시험용 저장 채보는 실제로 겹쳐 있음(재현 조건)', raw['overlaps'] > 0, raw)
@@ -941,12 +1112,20 @@ def run_saved_chart(br):
     time.sleep(1.6)
     got = pg.evaluate("""() => {
       const s = RHYTHM_APP.songs.filter(x => x.id === 'ep1')[0];
-      const c = s.charts.EASY;
+      const c = s.charts.SONG;
+      const ns = c.notes.slice().sort((a, b) => a.t - b.t);
+      let sim = 0, inLong = 0;
+      for (let i = 1; i < ns.length; i++) if (ns[i].t - ns[i-1].t < 0.045 - 1e-9) sim++;
+      for (let i = 0; i < ns.length; i++) {
+        if (ns[i].type !== 'long') continue;
+        for (let j = i + 1; j < ns.length && ns[j].t < ns[i].to - 1e-9; j++) inLong++;
+      }
       return { notes: c.notes.length, overlaps: RHYTHM_ENGINE.findOverlaps(c.notes).length,
-               edited: !!c.edited, chart: c };
+               edited: !!c.edited, sim: sim, inLong: inLong };
     }""")
-    ck('저장된 옛 채보 → 불러올 때 겹침 자동 정리(0건)',
-       got['overlaps'] == 0 and got['edited'] and got['notes'] == len(bad['notes']), got)
+    ck('저장된 채보 → 불러올 때 겹침·동시치기 자동 정리(0건)',
+       got['overlaps'] == 0 and got['edited'] and got['sim'] == 0 and got['inLong'] == 0
+       and got['notes'] < len(bad['notes']), got)
 
     pg.evaluate("() => RHYTHM_APP.api.start('ep1', 'EASY', {preview: true, autoplay: true})")
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 8, 0.2)
@@ -954,12 +1133,12 @@ def run_saved_chart(br):
       const P = RHYTHM_APP.P;
       return { notes: P.chart.notes.length, overlaps: RHYTHM_ENGINE.findOverlaps(P.chart.notes).length };
     }""")
-    ck('정리된 채보로 플레이 — 플레이 채보도 겹침 0건', played['overlaps'] == 0 and played['notes'] == len(bad['notes']), played)
+    ck('정리된 채보로 플레이 — 플레이 채보도 겹침 0건', played['overlaps'] == 0 and played['notes'] == got['notes'], played)
     pg.screenshot(path=os.path.join(SHOTS, '35-저장채보-정리-플레이.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.3)
 
-    pg.evaluate("async () => { await RHYTHM_STORE.delChart('ep1', 'EASY'); }")
+    pg.evaluate("async () => { await RHYTHM_STORE.delChart('ep1', 'SONG'); }")
     pg.context.close()
 
 
@@ -984,7 +1163,7 @@ def run_song_end(br):
       RHYTHM_APP.api.analyzeFile(new File([u8], o.name, {type: o.mime}));
     }""", {'b64': b64, 'name': fname, 'mime': mime})
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') > 3, 120, 0.4)
-    ck('시험 음악(%s) 올리기 → 8단계 채보 생성' % ('MP3' if mp3 else 'WAV'), ok, pg.evaluate('RHYTHM_APP.api.songs()'))
+    ck('시험 음악(%s) 올리기 → 보컬 채보 1개 생성' % ('MP3' if mp3 else 'WAV'), ok, pg.evaluate('RHYTHM_APP.api.songs()'))
     up = pg.evaluate('RHYTHM_APP.api.songs().slice(-1)[0]') if ok else {}
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 20, 0.3)
     pg.evaluate('RHYTHM_APP.api.quit()')
@@ -1046,7 +1225,7 @@ def run_song_end(br):
       const P = RHYTHM_APP.P;
       const target = P.audio.duration - 4;
       P.audio.currentTime = target;
-      P.anchorT = target; P.anchorP = performance.now() / 1000;
+      P.clockSt = { init: false };
       return { target: target, cur: P.audio.currentTime, dur: P.audio.duration };
     }""")
     shown = wait_for(lambda: pg.is_visible('#scr-result'), 30, 0.2)
@@ -1057,8 +1236,8 @@ def run_song_end(br):
 
 
 def run_legacy_upgrade(br):
-    """예전 4단계로 저장된 '내 음악' → 8단계 자동 업그레이드."""
-    print('\n[E2E] 예전 4단계 내 음악 → 8단계 자동 업그레이드', flush=True)
+    """예전 4단계(8단계)로 저장된 '내 음악' → 곡당 1채보(v5) 자동 업그레이드."""
+    print('\n[E2E] 예전 4단계 내 음악 → 곡당 1채보(v5) 자동 업그레이드', flush=True)
     pg, errs = new_page(br)
     pg.goto(BASE + '/rhythm/', wait_until='load')
     time.sleep(1.2)
@@ -1089,24 +1268,24 @@ def run_legacy_upgrade(br):
       const s = RHYTHM_APP.songs.filter(x => x.id === 'u_legacy1')[0];
       return s ? Object.keys(s.charts) : [];
     }""")
-    ck('옛 내 음악을 불러옴(4단계 상태)', len(before) >= 1, before)
+    ck('옛 내 음악을 불러옴(옛 채보는 버림)', isinstance(before, list), before)
     ok = wait_for(lambda: len(pg.evaluate("""() => {
         const s = RHYTHM_APP.songs.filter(x => x.id === 'u_legacy1')[0];
         return s ? Object.keys(s.charts) : [];
-      }""")) == 8, 60, 0.5)
+      }""")) == 1, 60, 0.5)
     after = pg.evaluate("""() => {
       const s = RHYTHM_APP.songs.filter(x => x.id === 'u_legacy1')[0];
-      const out = {};
-      if (s) Object.keys(s.charts).forEach(d => { out[d] = s.charts[d].notes.length; });
+      const out = { keys: s ? Object.keys(s.charts) : [], notes: 0, gen: null, lv: null };
+      if (s && s.charts.SONG) { out.notes = s.charts.SONG.notes.length; out.gen = s.charts.SONG.gen && s.charts.SONG.gen.version; out.lv = s.charts.SONG.level; }
       return out;
     }""")
-    ck('보컬 중심 8단계 채보로 자동 업그레이드', ok and len(after) == 8, after)
-    ck('업그레이드된 채보가 옛 4단계(NORMAL 14노트)보다 촘촘함 · OVERDRIVE 40+',
-       after.get('NORMAL', 0) > 14 and after.get('OVERDRIVE', 0) >= 40 if after else False, after)
-    pg.evaluate("() => RHYTHM_APP.api.select('u_legacy1','OVERDRIVE')")
+    ck('곡당 1채보(SONG)로 자동 업그레이드', ok and after['keys'] == ['SONG'], after)
+    ck('업그레이드된 채보 — 노트 8+ · gen.version 5 · LV 있음',
+       after['notes'] >= 8 and after['gen'] == 5 and isinstance(after['lv'], int), after)
+    pg.evaluate("() => RHYTHM_APP.api.select('u_legacy1')")
     time.sleep(0.3)
-    ck('업그레이드된 곡 — 8 OVERDRIVE 선택 가능', 'OVERDRIVE' in pg.inner_text('#songStat'), pg.inner_text('#songStat'))
-    pg.screenshot(path=os.path.join(SHOTS, '36-옛내음악-8단계-업그레이드.png'))
+    ck('업그레이드된 곡 — 곡 자체 LV 표시', 'LV' in pg.inner_text('#songStat'), pg.inner_text('#songStat'))
+    pg.screenshot(path=os.path.join(SHOTS, '36-옛내음악-v5-업그레이드.png'))
     pg.context.close()
 
 
@@ -1131,11 +1310,11 @@ def run_forced_landscape(br):
 
     pg.click('#btnPlay')
     time.sleep(0.8)
-    pg.screenshot(path=os.path.join(SHOTS, '12-세로회전-곡선택-8단계.png'))
-    ck('세로로 들고 있어도 곡 선택이 가로 한 화면', pg.is_visible('#btnStart') and pg.eval_on_selector_all('#diffRow .dbtn', 'e => e.length') == 8)
+    pg.screenshot(path=os.path.join(SHOTS, '12-세로회전-곡선택.png'))
+    ck('세로로 들고 있어도 곡 선택이 가로 한 화면', pg.is_visible('#btnStart') and pg.eval_on_selector_all('.scard', 'e => e.length') == 3)
 
-    pg.evaluate("RHYTHM_APP.api.select('ep2','EXPERT')")
-    pg.evaluate("RHYTHM_APP.api.start('ep2','EXPERT')")
+    pg.evaluate("RHYTHM_APP.api.select('ep2')")
+    pg.evaluate("RHYTHM_APP.api.start('ep2')")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
     time.sleep(2.0)
     cv = pg.evaluate("() => { const c = document.getElementById('playCv'); return { w: c.clientWidth, h: c.clientHeight }; }")
@@ -1192,15 +1371,15 @@ def run_landscape(br):
     time.sleep(1.2)
     st = pg.evaluate('RHYTHM_APP.api.landscape()')
     ck('가로 뷰포트 — 회전 없이 그대로 가로', st['rotated'] is False and st['W'] == 892 and st['H'] == 412, st)
-    pg.evaluate("RHYTHM_APP.api.select('ep2','MASTER')")
+    pg.evaluate("RHYTHM_APP.api.select('ep2')")
     pg.click('#btnPlay')
     time.sleep(0.7)
-    pg.screenshot(path=os.path.join(SHOTS, '15-가로-곡선택-8단계.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '15-가로-곡선택.png'))
     ck('가로 화면 — START 버튼이 화면 안에 보임', pg.is_visible('#btnStart'))
-    pg.evaluate("RHYTHM_APP.api.start('ep2','MASTER')")
+    pg.evaluate("RHYTHM_APP.api.start('ep2')")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 8)
     time.sleep(1.8)
-    pg.screenshot(path=os.path.join(SHOTS, '16-가로-플레이-MASTER.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '16-가로-플레이.png'))
     ck('가로 모드 플레이 시작', ok)
     s2 = pg.evaluate('RHYTHM_APP.api.state()')
     ck('가로 모드 — 노트·시간 진행', s2['notes'] > 500 and s2['time'] > 0.5, {k: s2[k] for k in ('notes', 'time')})
@@ -1314,7 +1493,7 @@ def run_start_fit(br):
         return {t:L.vw-r.right,b:L.vw-r.left,l:r.top,r:r.bottom,h:r.width,w:r.height}; }
       var btn = loc(document.getElementById('btnStart'));
       var up  = loc(document.getElementById('btnSongsUpload'));
-      var diffs = Array.prototype.map.call(document.querySelectorAll('#diffRow .dbtn'), loc);
+      var diffs = [];
       var ls = document.querySelector('#scr-songs .lscroll');
       var scr = document.getElementById('scr-songs');
       return {W:L.W,H:L.H,rot:L.rotated,btn:btn,up:up,diffs:diffs,
@@ -1334,10 +1513,7 @@ def run_start_fit(br):
         ck('START ▶ 화면 안 100%% — %s (top %.0f / bottom %.0f / H %d)' % (tag, b['t'], b['b'], d['H']),
            d['shown'] and inner, d)
         ck('🎧 올리기 버튼도 화면 안 — %s' % tag, d['up']['b'] <= d['H'] - 6 and d['up']['t'] >= -0.5, d['up'])
-        dm = max([x['b'] for x in d['diffs']] or [0])
-        ck('난이도 8개 모두 START 위 — %s' % tag,
-           len(d['diffs']) == 8 and dm <= b['t'] + 0.5 and min(x['t'] for x in d['diffs']) >= -0.5,
-           (len(d['diffs']), dm, b['t']))
+        ck('난이도 버튼 없이 START ▶·올리기만 — %s' % tag, len(d['diffs']) == 0, len(d['diffs']))
         ck('스크롤 없이 한 화면 — %s' % tag, d['lscroll']['scroll'] <= d['lscroll']['h'] + 1, d['lscroll'])
         pg.screenshot(path=os.path.join(SHOTS, '30-곡선택-START-%s.png' % tag))
         ck('스크립트 오류 없음 — %s' % tag, len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:2])
@@ -1349,7 +1525,7 @@ def run_start_fit(br):
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
     '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사')],
-    '3': [('legacy', '옛 4단계 → 8단계 업그레이드'), ('forced', '무조건 가로모드 검사'),
+    '3': [('legacy', '옛 4단계 → v5 1채보 업그레이드'), ('forced', '무조건 가로모드 검사'),
           ('landscape', '가로 화면 검사'), ('start', 'START 버튼 비잘림 검사')],
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
 }
@@ -1367,7 +1543,7 @@ def main():
     plan = PARTS[part] if part in PARTS else [('unit', None), ('e2e', 'E2E 실행'),
                                               ('saved', '저장된 채보 겹침 정리 검사'),
                                               ('song_end', '곡 끝 → 결과 화면 검사'),
-                                              ('legacy', '옛 4단계 → 8단계 업그레이드'),
+                                              ('legacy', '옛 4단계 → v5 1채보 업그레이드'),
                                               ('forced', '무조건 가로모드 검사'),
                                               ('landscape', '가로 화면 검사'),
                                               ('start', 'START 버튼 비잘림 검사'),

@@ -123,6 +123,9 @@
     }
 
     R.project = function (q) { return proj(layout(), q); };
+    /* 시험·검증용 — q(남은 시간 비율)에서 노트 중심 y */
+    R.noteBox = function (n, q) { return noteBox(layout(), n, q || 0); };
+    R.noteCenterY = function (n, q) { return noteBox(layout(), n, q || 0).cy; };
 
     /* 화면 좌표 → 레인. 손가락이 판정선 위든 아래(터치 패드)든
        그 높이의 사다리꼴 폭으로 역투영해 정확한 레인을 찾는다. */
@@ -452,14 +455,23 @@
 
     function noteShape(type) { return COLOR[type] || COLOR.tap; }
 
-    function drawNote(L, n, q, opt) {
-      if (!n) return;
-      var ctx2 = ctx, cx = L.cx;
-      var pr = proj(L, q);
+    /* 노트 하나의 화면 상자 — 타격 중심(cy)이 곧 노트 몸통의 한가운데다.
+       q = 0(노트 시각 == 지금)이면 proj 의 y 가 판정선(yN)과 정확히 같으므로
+       't === now 일 때 노트 중심이 판정선에 닿는다'가 좌표로 보장된다. */
+    function noteBox(L, n, q) {
+      var pr = proj(L, Math.max(0, q));
       var laneW = 2 * pr.halfW / LANES;
       var h = Math.max(7, Math.min(laneW * 0.66, 30));
       var w = Math.max(9, n.w * laneW);
-      var x = cx + (n.lane + n.w / 2 - LANES / 2) * laneW - w / 2;
+      var x = L.cx + (n.lane + n.w / 2 - LANES / 2) * laneW - w / 2;
+      return { x: x, y: pr.y, cy: pr.y, w: w, h: h, laneW: laneW, halfW: pr.halfW };
+    }
+
+    function drawNote(L, n, q, opt) {
+      if (!n) return;
+      var ctx2 = ctx;
+      var box = noteBox(L, n, q);
+      var pr = { y: box.y }, laneW = box.laneW, h = box.h, w = box.w, x = box.x;
       var col = noteShape(n.type);
       var fade = opt && opt.fade != null ? opt.fade : 1;
       if (fade <= 0.01) return;

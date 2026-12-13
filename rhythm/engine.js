@@ -55,6 +55,10 @@
        near   — 시간이 이보다 가까운 두 노트는 한 덩어리로 보이므로 레인도 띄운다
        gap    — near 안의 두 노트는 레인 폭 사이에 최소 이만큼 빈 칸을 둔다 */
   var OVERLAP = { margin: 0.12, near: 0.05, gap: 1 };
+  /* 동시치기 금지 — 두 노트 시작 최소 간격(초). 이보다 가까우면 뒤 노트를 버린다.
+     롱 노트가 [t, to] 로 진행 중일 때 시작하는 노트도 버려, 어떤 순간에도
+     판정선에 노트가 하나만 있게 한다(1노트씩 순차 진행). */
+  var SEQ_MIN = 0.045;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
@@ -157,8 +161,13 @@
 
     var idx = makeIndex(maxHoldLen(src));
     var out = [], moved = 0, dropped = 0;
+    var seqMin = (opt.seqMin == null ? SEQ_MIN : opt.seqMin);
+    var lastStart = -1e9, holdUntil = -1e9;
     for (i = 0; i < src.length; i++) {
       var n = src[i];
+      /* ── 동시치기 0건 ── 직전 노트와 45ms 안이거나, 앞 롱 노트가 아직 진행 중이면 버린다 */
+      if (n.t - lastStart < seqMin - 1e-9) { dropped++; continue; }
+      if (n.t < holdUntil - 1e-9) { dropped++; continue; }
       var w = n.w, baseLane = n.lane, baseEnd = baseLane;
       if (n.type === 'long') {
         baseEnd = (n.endLane != null ? Math.round(num(n.endLane, baseLane)) : baseLane + Math.round(num(n.curve, 0)));
@@ -193,6 +202,8 @@
       }
       if (n.type === 'flick' && n.dir) keep.dir = n.dir;
       indexAdd(idx, keep, laneSpan(keep)[0], laneSpan(keep)[1]);
+      lastStart = n.t;
+      if (n.type === 'long') holdUntil = Math.max(holdUntil, num(n.to, n.t));
       out.push(keep);
     }
     out.moved = moved;
@@ -349,20 +360,29 @@
     return st;
   }
 
-  /* 채보의 난이도(레벨)를 밀도·동시치기·롱·플릭으로 매긴다 — 자동 생성이 쓴다 */
+  /* ── 곡 자체 난이도(LV) ─────────────────────────────────────────────────
+     v5 부터는 난이도 8단계가 없다. 곡 하나에 LV 하나다.
+     곡의 실제 빠르기(BPM) + 보컬 음절 밀도 + 채보 밀도로 매긴다:
+       · 느린 발라드(120 BPM 안팎) → LV 12~16
+       · 보통(130~145)            → LV 20~28
+       · 빠른 곡(150~170+)        → LV 30~38
+     빠른 곡은 보컬 음절만 그대로 따라가도 그 자체로 어렵기 때문에, 노트를
+     억지로 늘리지 않고도 높은 LV 가 자연스럽게 나온다. */
   function estimateLevel(chart, difficulty) {
+    /* 두 번째 인자로 { bpm, vocalNps } 를 받는다(예전 문자열 난이도도 받아 둔다) */
+    var opt = (difficulty && typeof difficulty === 'object') ? difficulty : {};
+    var notes = (chart && chart.notes) || [];
     var st = chartStats(chart);
-    var chord = 0, byT = {};
-    for (var i = 0; i < chart.notes.length; i++) {
-      var k = Math.round(chart.notes[i].t * 100);
-      byT[k] = (byT[k] || 0) + 1;
-    }
-    for (var kk in byT) if (byT[kk] > 1) chord += byT[kk] - 1;
-    var base = {
-      EASY: 1.0, BASIC: 3.0, NORMAL: 5.5, HARD: 9.5,
-      EXPERT: 13.5, MASTER: 17.5, INSANE: 21.5, OVERDRIVE: 25.5
-    }[String(difficulty || chart.difficulty).toUpperCase()] || 5.5;
-    var lv = base + st.nps * 0.9 + (st.total ? chord / st.total * 3.2 : 0) + (st.total ? (st.flick + st.long) / st.total * 2.0 : 0);
+    var end = 0, i;
+    for (i = 0; i < notes.length; i++) end = Math.max(end, notes[i].to || notes[i].t);
+    var dur = num(chart && chart.duration, 0) || end || 1;
+    var bpm = num(opt.bpm, num(chart && chart.bpm, 120));
+    var vocalNps = num(opt.vocalNps, 0);
+    var nps = st.total / Math.max(1, dur);
+    var lv = 10 + (bpm - 120) * 0.50;
+    if (vocalNps > 0) lv += clamp((vocalNps - 2.5) * 1.6, -3, 4);
+    lv += clamp((nps - 3.0) * 1.6, -2.5, 6);
+    if (st.total) lv += (st.flick / st.total) * 4;
     return clamp(Math.round(lv), 1, 40);
   }
 
@@ -671,7 +691,7 @@
     version: 1,
     LANES: LANES, MIN_W: MIN_W, MAX_W: MAX_W,
     TYPES: TYPES, TYPE_ORDER: ORDER, WIN: WIN, JW: JW,
-    OVERLAP: OVERLAP,
+    OVERLAP: OVERLAP, SEQ_MIN: SEQ_MIN,
     clamp: clamp,
     noteLaneSpan: laneSpan,
     noteTimeSpan: timeSpan,
