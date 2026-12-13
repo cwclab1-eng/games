@@ -2368,8 +2368,107 @@ def run_public(br):
     pg6.context.close()
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+#  곡 기록의 플레이어 닉네임 — 포털 닉네임을 기록·표시에 함께
+# ═══════════════════════════════════════════════════════════════════════════
+PROFILE_JS = "(p) => localStorage.setItem('gamezone.profile.v1', JSON.stringify(p))"
+
+
+def run_nick(br):
+    print('\n[E2E] 곡 기록 — 플레이어 닉네임(포털) 표시', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.2)
+    ck('닉네임 — 포털 로그인이 없으면 게스트', pg.evaluate('RHYTHM_APP.api.playerNick()') == '게스트',
+       pg.evaluate('RHYTHM_APP.api.playerNick()'))
+    ck('닉네임 — 기록이 없을 때 곡 기록 줄은 기록 없음',
+       '기록 없음' in pg.inner_text('#songRecs') and
+       pg.evaluate("() => document.querySelectorAll('#songRecs .rn').length") == 0,
+       pg.inner_text('#songRecs'))
+
+    # 포털 프로필(닉네임)을심어 두고 다시 연다 — 옛 기록에는 nick 이 없다(예전 기록)
+    pg.evaluate(PROFILE_JS, {'uid': 'u_test_1', 'nick': '리듬왕'})
+    pg.evaluate("(o) => localStorage.setItem('rhythm.best.v1', JSON.stringify(o))",
+                {'ep1': {'score': 797122, 'acc': 0.845, 'rank': 'C', 'combo': 312,
+                         'counts': {'perfect': 0, 'great': 0, 'good': 0, 'bad': 0, 'miss': 0},
+                         'date': int(time.time() * 1000) - 86400000}})
+    pg.reload(wait_until='load')
+    time.sleep(1.5)
+    ck('닉네임 — 포털 닉네임을 읽어 옴', pg.evaluate('RHYTHM_APP.api.playerNick()') == '리듬왕',
+       pg.evaluate('RHYTHM_APP.api.playerNick()'))
+    pg.click('#btnPlay')
+    time.sleep(0.8)
+    pg.evaluate("RHYTHM_APP.api.select('ep1')")
+    time.sleep(0.5)
+    rec = pg.evaluate("""() => { const r = document.querySelector('#songRecs .rec');
+      const n = r && r.querySelector('.rn');
+      return { txt: r ? r.innerText.replace(/\\n/g, ' ') : '', nick: n ? n.textContent : '',
+               rank: r && r.querySelector('.rr') ? r.querySelector('.rr').textContent : '',
+               score: r && r.querySelector('.rs') ? r.querySelector('.rs').textContent : '',
+               acc: r && r.querySelector('.ra') ? r.querySelector('.ra').textContent : '' }; }""")
+    ck('곡 기록 줄 — 옛 기록(nick 없음)은 지금 닉네임으로 보임', rec['nick'] == '리듬왕', rec)
+    ck('곡 기록 줄 — 닉네임·등급·점수·정확도 함께',
+       rec['rank'] == 'C' and rec['score'].replace(',', '') == '797122' and rec['acc'] == '84.5%', rec)
+    hero = pg.evaluate("() => { const e = document.querySelector('.sh-best'); return e ? e.innerText.replace(/\\n/g,' ') : ''; }")
+    ck('좌하 곡 카드 최고 기록에도 닉네임', '리듬왕' in hero and '797,122' in hero, hero)
+    pg.screenshot(path=os.path.join(SHOTS, '91-곡기록-닉네임.png'))
+
+    # 좁은 화면 — 닉네임은 말줄임, 줄이 넘치지 않음
+    pg.set_viewport_size({'width': 640, 'height': 320})
+    time.sleep(0.6)
+    pg.evaluate(PROFILE_JS, {'uid': 'u_test_1', 'nick': 'WWWWWWWWWWWW'})
+    pg.reload(wait_until='load')
+    time.sleep(1.4)
+    pg.click('#btnPlay')
+    time.sleep(0.7)
+    pg.evaluate("RHYTHM_APP.api.select('ep1')")
+    time.sleep(0.4)
+    nar = pg.evaluate("""() => { const r = document.querySelector('#songRecs .rec'); const n = r.querySelector('.rn');
+      const e = document.querySelector('.sh-best'); const sn = e ? e.querySelector('.sb-nick') : null;
+      return { rowW: r.clientWidth, rowS: r.scrollWidth, nW: n.clientWidth, nS: n.scrollWidth,
+               sbW: sn ? sn.clientWidth : 0, sbS: sn ? sn.scrollWidth : 0, nick: n.textContent }; }""")
+    ck('좁은 화면 — 닉네임이 말줄임(…)으로 잘리지 않게', nar['nS'] > nar['nW'] and nar['nick'] == 'WWWWWWWWWWWW', nar)
+    ck('좁은 화면 — 곡 기록 줄이 화면 밖으로 넘치지 않음', nar['rowS'] <= nar['rowW'] + 1, nar)
+    if nar['sbS']:
+        ck('좁은 화면 — 최고 기록 닉네임도 말줄임', nar['sbS'] >= nar['sbW'], nar)
+    pg.screenshot(path=os.path.join(SHOTS, '91b-곡기록-닉네임-말아임.png'))
+
+    # 포털에서 닉네임을 바꾸면(gz-nick) 기록 표시도 바로 바뀐다
+    pg.evaluate("() => window.dispatchEvent(new CustomEvent('gz-nick', {detail: {uid: 'u_test_1', nick: '새닉네임'}}))")
+    time.sleep(0.4)
+    now_nick = pg.evaluate("() => { const n = document.querySelector('#songRecs .rn'); return n ? n.textContent : ''; }")
+    ck('닉네임 — 포털에서 바꾸면 곡 기록에 바로 반영', now_nick == '새닉네임', now_nick)
+
+    # 실제 플레이 → 기록 저장 시 나의 닉네임이 함께 남는다
+    tiny = {'bpm': 120, 'duration': 3.6, 'phase': 0,
+            'notes': [{'t': 1.0, 'lane': 2, 'w': 2, 'type': 'tap'},
+                      {'t': 1.8, 'lane': 6, 'w': 2, 'type': 'tap'},
+                      {'t': 2.6, 'lane': 9, 'w': 2, 'type': 'tap'}]}
+    pg.evaluate("""(c) => RHYTHM_APP.api.start('ep2', {chart: c, autoplay: true})""", tiny)
+    okr = wait_for(lambda: pg.is_visible('#scr-result'), 25)
+    ck('닉네임 — 자동 연주로 결과 화면까지', okr, pg.evaluate('RHYTHM_APP.api.state()'))
+    saved = pg.evaluate("""() => { const b = RHYTHM_APP.best['ep2'] || {};
+      let ls = null; try { ls = JSON.parse(localStorage.getItem('rhythm.best.v1') || '{}')['ep2'] || null; } catch(e) {}
+      return { app: b.nick || '', ls: ls ? ls.nick || '' : '', score: b.score || 0 }; }""")
+    ck('닉네임 — 새 기록에 그때의 닉네임을 같이 저장', saved['app'] == '새닉네임' and saved['ls'] == '새닉네임' and saved['score'] > 0, saved)
+    pg.click('#btnToSongs')
+    time.sleep(0.5)
+    pg.evaluate("RHYTHM_APP.api.select('ep2')")
+    time.sleep(0.4)
+    rec2 = pg.evaluate("() => { const n = document.querySelector('#songRecs .rn'); return n ? n.textContent : ''; }")
+    ck('닉네임 — 저장된 기록의 닉네임이 곡 기록에 보임', rec2 == '새닉네임', rec2)
+    ck('닉네임 — 곡 카드 최고 기록에도 그 닉네임',
+       '새닉네임' in pg.evaluate("() => { const e = document.querySelector('.sh-best'); return e ? e.innerText.replace(/\\n/g,' ') : ''; }"))
+    pg.evaluate("RHYTHM_APP.api.select('ep1')")
+    time.sleep(0.4)
+    pg.screenshot(path=os.path.join(SHOTS, '91c-곡기록-닉네임-저장.png'))
+    ck('닉네임 — 검사 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0,
+       [e for e in errs if 'PAGEERROR' in e][:3])
+    pg.context.close()
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
-# RH_TEST_PART=1/2/3/4/5 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
+# RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
     '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사'),
@@ -2379,12 +2478,14 @@ PARTS = {
           ('result_fit', '결과 화면 풀사이즈 비잘림 검사')],
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
     '5': [('public', '공개곡 검사')],
+    '6': [('nick', '닉네임 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
     'legacy': run_legacy_upgrade, 'forced': run_forced_landscape, 'landscape': run_landscape,
     'start': run_start_fit, 'result_fit': run_result_fit, 'rotate': run_rotate, 'portal': run_portal_card,
     'public': run_public,
+    'nick': run_nick,
 }
 
 
@@ -2403,7 +2504,8 @@ def main():
                                               ('result_fit', '결과 화면 풀사이즈 비잘림 검사'),
                                               ('rotate', '기기 회전 검사'),
                                               ('portal', '포털 카드 검사'),
-                                              ('public', '공개곡 검사')]
+                                              ('public', '공개곡 검사'),
+                                              ('nick', '닉네임 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])

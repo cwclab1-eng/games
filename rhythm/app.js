@@ -19,6 +19,7 @@
   var ADMIN_HASH = '53dc2723fb7330433d99f6b934d4f2db1f1223d086975ed25885baf51eacf296';
   var LS_SET = 'rhythm.settings.v2';
   var LS_BEST = 'rhythm.best.v1';
+  var LS_PROFILE = 'gamezone.profile.v1';      /* 포털 회원 정보(닉네임) — 포털 공용 키 */
   var LS_ADMIN = 'hanpan.rhythm.admin.v1';
   /* 공개곡 — 관리자가 올린 곡을 저장소에 두고 모두가 플레이한다 */
   var PUB_LIST = 'public-songs.json';
@@ -46,6 +47,7 @@
     P: null,
     renderer: null,
     admin: false,
+    nick: null,
     tmpGen: null,
     bgImage: null,
     audioCtx: null,
@@ -95,8 +97,38 @@
   function saveBest(key, rec) {
     var prev = App.best[key];
     var isNew = !prev || rec.score > prev.score;
-    if (isNew) { App.best[key] = rec; lsSet(LS_BEST, App.best); }
+    /* 기록한 사람 — 그때의 포털 닉네임을 같이 남긴다(나중에 다른 사람이 열어도 누구 기록인지 보인다) */
+    var r = Object.assign({}, rec, { nick: playerNick() });
+    if (isNew) { App.best[key] = r; lsSet(LS_BEST, App.best); }
     return isNew;
+  }
+
+  /* ── 플레이어 닉네임(포털) ──────────────────────────────────────────────
+     포털은 회원 정보를 localStorage 'gamezone.profile.v1'({uid,nick})에 두고,
+     PortalPresence.me() 로도 같은 값을 준다. 로그인한 닉네임이 없으면 '게스트'. */
+  function cleanNick(v) {
+    return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 12);
+  }
+  function readPortalNick() {
+    var n = '';
+    try {
+      if (root.PortalPresence && root.PortalPresence.me) {
+        var me = root.PortalPresence.me();
+        if (me && me.nick) n = me.nick;
+      }
+    } catch (e) { }
+    if (!n) {
+      try {
+        var p = JSON.parse((root.localStorage && localStorage.getItem(LS_PROFILE)) || 'null');
+        if (p && p.nick) n = p.nick;
+      } catch (e) { }
+    }
+    return cleanNick(n) || '게스트';
+  }
+  function playerNick() { return App.nick || readPortalNick(); }
+  /* 기록에 남은 닉네임 — 옛 기록(nick 없음)은 지금 플레이어 닉네임으로 보여 준다 */
+  function bestNick(best) {
+    return cleanNick(best && best.nick) || playerNick();
   }
 
   /* ── 곡 목록 ───────────────────────────────────────────────────────────── */
@@ -687,14 +719,16 @@
       '<div class="sh-sub">' + (song.pub ? '공개곡 — 저장소에서 음원을 받아 재생 · 채보는 기기에 캐시'
         : '가수 목소리에 맞춘 채보 1개 · 동시치기 없이 한 노트씩') + '</div>' +
       '</div>' +
-      (best ? '<div class="sh-best">최고<br>' + fmt(best.score) + ' (' + best.rank + ')</div>' : '') +
+      (best ? '<div class="sh-best"><span class="sb-nick" title="' + esc(bestNick(best)) + '">' + esc(bestNick(best)) +
+        '</span> 최고<br>' + fmt(best.score) + ' (' + best.rank + ')</div>' : '') +
       '</div>';
     var speed = App.settings.speed;
     $('speedRange').value = speed; $('speedVal').textContent = speed.toFixed(1) + 'x';
     $('offsetRange').value = App.settings.offset; $('offsetVal').textContent = App.settings.offset + 'ms';
     var recs = $('songRecs');
     if (recs) {
-      recs.innerHTML = '<div class="rec' + (best ? '' : ' none') + '"><span class="rd">곡 기록</span>' +
+      recs.innerHTML = '<div class="rec' + (best ? '' : ' none') + '">' + '<span class="rd">곡 기록</span>' +
+        (best ? '<span class="rn" title="' + esc(bestNick(best)) + '">' + esc(bestNick(best)) + '</span>' : '') +
         '<span class="rr" style="color:' + (best && best.rank === 'F' ? '#ff9a9a' : '#ffe07a') + '">' + (best ? best.rank : '–') + '</span>' +
         '<span class="rs">' + (best ? fmt(best.score) : (c ? '기록 없음' : '채보 없음')) + '</span>' +
         '<span class="ra">' + (best ? (best.acc * 100).toFixed(1) + '%' : '') + '</span></div>';
@@ -2418,6 +2452,13 @@
 
   function boot() {
     loadSettings();
+    App.nick = readPortalNick();          /* 플레이어 닉네임(포털) — 곡 기록에 같이 남긴다 */
+    /* 포털에서 닉네임을 바꾸면 곡 기록 표시도 바로 바뀐다 */
+    root.addEventListener('gz-nick', function (e) {
+      var n = (e && e.detail && e.detail.nick) ? cleanNick(e.detail.nick) : '';
+      App.nick = n || readPortalNick();
+      if (App.screen === 'songs') renderSongStat();
+    });
     bindPfs();
     if (root.RHYTHM_LAND) root.RHYTHM_LAND.update();
     window.addEventListener('rhythm:landscape', function () { if (FX.on) setTimeout(fxResize, 90); });
@@ -2512,6 +2553,7 @@
       return upgradeSong(s);
     },
     settings: function () { return App.settings; },
+    playerNick: playerNick,
     setSetting: function (k, v) { App.settings[k] = v; saveSettings(); refreshSeBtn(); },
     se: function () {
       return {
