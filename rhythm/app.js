@@ -263,7 +263,18 @@
       }
     }
     renderSongStat();
+    fitHelp();
     updateStripNav();
+  }
+
+  /* ── 곡 선택 오른쪽 도움말 — 화면 높이가 낮으면 카드 수를 줄여 한 화면에 ──
+     회전 후 게임 화면 높이(RHYTHM_LAND.H)가 380px 미만이면 덜 긴요한 카드를 숨긴다. */
+  function fitHelp() {
+    var hb = $('songHelp');
+    if (!hb) return;
+    var L = root.RHYTHM_LAND && root.RHYTHM_LAND.state ? root.RHYTHM_LAND.state() : null;
+    var H = L && L.H ? L.H : (root.innerHeight || 0);
+    hb.classList.toggle('tight', H < 380);
   }
 
   /* ── 곡 카드 가로 넘김 (13곡) — 좌우 화살표 + 스와이프 ────────────────── */
@@ -1617,6 +1628,7 @@
     window.addEventListener('rhythm:landscape', function () {
       if (App.renderer) App.renderer.resize();
       if (root.RHYTHM_EDITOR && root.RHYTHM_EDITOR.resize) { try { root.RHYTHM_EDITOR.resize(); } catch (e) { } }
+      fitHelp();
     });
     /* 기기 회전 — 브라우저가 새 크기를 늦게 확정하므로 몇 번 맞춘다 */
     function relayout() { if (App.renderer) App.renderer.resize(); }

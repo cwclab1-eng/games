@@ -15,7 +15,8 @@
   [E2E ] 내 음악 올리기(MP3) → 보컬 분석 → 채보 1개 → 바로 플레이
   [E2E ] 예전 4단계로 저장된 내 음악 → 곡당 1채보(v5) 자동 업그레이드
   [화면] 세로 뷰포트 강제 가로 회전(#app 90°) + 좌표 역변환 + 가로 레이아웃
-  [화면] 작은 폰(360×740·393×851·851×393·640×320) — START ▶ 버튼이 화면 안에 100%
+  [화면] 작은 폰(360×740·393×851·851×393·640×320) — 큰 START ▶ 비잘림 + 오른쪽 도움말
+  [화면] 홈 2×2 버튼(화면 방향 바꾸기 제거) · 곡 선택 오른쪽 도움말 카드
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
 import re, math, struct, wave, base64, subprocess
@@ -828,6 +829,24 @@ def run_e2e(br):
 
     ck('페이지 로드 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:3])
     ck('홈 화면 — 플레이 시작 버튼 보임', pg.is_visible('#btnPlay'))
+    home = pg.evaluate("""() => {
+      const ba = document.querySelector('.home-actions');
+      const btns = Array.from(ba.querySelectorAll('.btn')).map(b => {
+        const r = b.getBoundingClientRect();
+        return { id: b.id, t: Math.round(r.top), l: Math.round(r.left), w: Math.round(r.width) };
+      });
+      return { rotate: document.querySelectorAll('#btnRotate').length, btns: btns,
+               cols: getComputedStyle(ba).gridTemplateColumns };
+    }""")
+    ck('홈 — 화면 방향 바꾸기 버튼 없음(#btnRotate 제거)', home['rotate'] == 0, home['rotate'])
+    two = [b for b in home['btns'] if b['id'] != 'btnPlay']
+    rows = sorted(set(b['t'] for b in two))
+    cols = sorted(set(b['l'] for b in two))
+    ck('홈 — 플레이 시작 빼고 4버튼이 2×2 그리드',
+       len(two) == 4 and len(rows) == 2 and len(cols) == 2
+       and sorted(sum(1 for b in two if b['t'] == r) for r in rows) == [2, 2], two)
+    ck('홈 — 한 줄로 삐져나온 빈칸 버튼 없음(마지막 줄도 2칸)',
+       all(sum(1 for b in two if b['t'] == r) == 2 for r in rows), rows)
     pg.screenshot(path=os.path.join(SHOTS, '01-홈-가로.png'))
 
     songs = pg.evaluate('RHYTHM_APP.api.songs()')
@@ -1441,19 +1460,27 @@ def run_forced_landscape(br):
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
 
-    # 화면 방향 뒤집기
+    # 화면 방향 뒤집기 — 홈 버튼은 없어졌고, 일시정지 메뉴에서 그대로 된다
     pg.click('#btnSongBack')
     time.sleep(0.3)
+    ck('홈에 화면 방향 바꾸기 버튼이 없다', pg.eval_on_selector_all('#btnRotate', 'e => e.length') == 0)
     prev = pg.evaluate('RHYTHM_APP.api.landscape()')
-    pg.click('#btnRotate')
+    pg.evaluate("RHYTHM_APP.api.start('ep1','NORMAL')")
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
+    time.sleep(0.5)
+    pg.click('#btnPause')
+    time.sleep(0.4)
+    pg.click('#btnPauseFlip')
     time.sleep(0.5)
     now = pg.evaluate('RHYTHM_APP.api.landscape()')
     tf = pg.evaluate("() => getComputedStyle(document.getElementById('app')).transform")
-    ck('화면 방향 바꾸기 — 180도 뒤집힘(transform 변경)', now['flip'] != prev['flip'] and now['rotated'] is True, (prev, now, tf))
+    ck('일시정지 메뉴 화면 방향 — 180도 뒤집힘(transform 변경)', now['flip'] != prev['flip'] and now['rotated'] is True, (prev, now, tf))
     pg.screenshot(path=os.path.join(SHOTS, '14-세로회전-방향뒤집기.png'))
-    pg.click('#btnRotate')
+    pg.click('#btnPauseFlip')
     time.sleep(0.4)
     ck('한 번 더 누르면 원래 방향', pg.evaluate('RHYTHM_APP.api.landscape()')['flip'] == prev['flip'])
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
     ck('강제 가로 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:3])
     pg.context.close()
 
@@ -1579,19 +1606,33 @@ def run_portal_card(br):
 
 def run_start_fit(br):
     """작은 폰(360×740 세로회전·393×851 세로회전·851×393 가로·640×320)에서
-    곡 선택 화면의 START ▶ 버튼이 화면 밖으로 잘리지 않는지 실제 좌표로 확인한다."""
-    print('\n[화면] START 버튼 비잘림 — 작은 폰 3종 + 최소 높이', flush=True)
+    곡 선택 화면의 큰 START ▶ 가 화면 밖으로 잘리지 않고, 오른쪽 도움말이
+    곡 기록 아래 남는 공간을 채우는지 실제 좌표로 확인한다."""
+    print('\n[화면] 큰 START ▶ + 오른쪽 도움말 — 작은 폰 3종 + 최소 높이', flush=True)
     MEAS = r"""() => {
       var L = RHYTHM_LAND.state();
       function loc(el){ var r = el.getBoundingClientRect();
         if(!L.rotated) return {t:r.top,b:r.bottom,l:r.left,r:r.right,h:r.height,w:r.width};
         return {t:L.vw-r.right,b:L.vw-r.left,l:r.top,r:r.bottom,h:r.width,w:r.height}; }
-      var btn = loc(document.getElementById('btnStart'));
+      var start = document.getElementById('btnStart');
+      var btn = loc(start);
       var up  = loc(document.getElementById('btnSongsUpload'));
+      var hb = document.getElementById('songHelp');
+      var grid = hb ? hb.querySelector('.helpgrid') : null;
+      var cards = hb ? Array.from(hb.querySelectorAll('.hcard')).filter(c => getComputedStyle(c).display !== 'none') : [];
+      var last = cards.length ? loc(cards[cards.length - 1]) : null;
+      var recs = loc(document.getElementById('songRecs'));
+      var colL = loc(document.querySelector('#scr-songs .colL'));
       var diffs = [];
       var ls = document.querySelector('#scr-songs .lscroll');
       var scr = document.getElementById('scr-songs');
       return {W:L.W,H:L.H,rot:L.rotated,btn:btn,up:up,diffs:diffs,
+              font: parseFloat(getComputedStyle(start).fontSize),
+              colL: colL, recs: recs,
+              help: hb ? loc(hb) : null, helpCards: cards.length,
+              helpText: hb ? hb.innerText.replace(/\s+/g, ' ').trim() : '',
+              helpScroll: grid ? [grid.scrollHeight, grid.clientHeight] : [0, 0],
+              lastCard: last,
               lscroll:{h:ls.clientHeight,scroll:ls.scrollHeight},
               shown: !scr.classList.contains('hidden')};
     }"""
@@ -1607,9 +1648,26 @@ def run_start_fit(br):
         inner = (b['t'] >= -0.5 and b['b'] <= d['H'] - 6 and b['l'] >= -0.5 and b['r'] <= d['W'] + 0.5)
         ck('START ▶ 화면 안 100%% — %s (top %.0f / bottom %.0f / H %d)' % (tag, b['t'], b['b'], d['H']),
            d['shown'] and inner, d)
-        ck('🎧 올리기 버튼도 화면 안 — %s' % tag, d['up']['b'] <= d['H'] - 6 and d['up']['t'] >= -0.5, d['up'])
-        ck('난이도 버튼 없이 START ▶·올리기만 — %s' % tag, len(d['diffs']) == 0, len(d['diffs']))
+        ck('START ▶ 가 큰 버튼(높이 %.0f·글자 %.0fpx) — %s' % (b['h'], d['font'], tag),
+           b['h'] >= 56 and d['font'] >= 17, {'h': b['h'], 'font': d['font']})
+        ck('START ▶ 가 왼쪽 컬럼 폭을 다 씀 — %s' % tag,
+           b['w'] >= d['colL']['w'] - 1, {'start': round(b['w'], 1), 'colL': round(d['colL']['w'], 1)})
+        ck('🎧 올리기 버튼도 화면 안(상단) — %s' % tag, d['up']['b'] <= d['H'] - 6 and d['up']['t'] >= -0.5, d['up'])
+        ck('난이도 버튼 없이 START ▶ 만 — %s' % tag, len(d['diffs']) == 0, len(d['diffs']))
         ck('스크롤 없이 한 화면 — %s' % tag, d['lscroll']['scroll'] <= d['lscroll']['h'] + 1, d['lscroll'])
+        # 오른쪽 도움말 — 곡 기록(recs) 아래 공간을 채우고, 잘리지 않고, 화면 안
+        hp = d['help']
+        ck('오른쪽 도움말 패널 있음 — %s (카드 %d장)' % (tag, d['helpCards']),
+           hp is not None and d['helpCards'] >= 3 and hp['h'] > 60, {'help': hp, 'cards': d['helpCards']})
+        ck('도움말이 곡 기록 아래 공백을 채움 — %s' % tag,
+           hp is not None and hp['t'] >= d['recs']['b'] - 1 and hp['b'] <= d['H'] - 4,
+           {'help': hp, 'recs': d['recs'], 'H': d['H']})
+        ck('도움말 내용이 가수 조작법·노트 종류 안내 — %s' % tag,
+           ('터치' in d['helpText'] or '판정선' in d['helpText']) and '노트' in d['helpText'],
+           d['helpText'][:80])
+        ck('도움말 카드가 잘리지 않음(스크롤 없이) — %s' % tag,
+           d['helpScroll'][0] <= d['helpScroll'][1] + 1
+           and (d['lastCard'] is None or d['lastCard']['b'] <= d['H'] - 3), d['helpScroll'])
         pg.screenshot(path=os.path.join(SHOTS, '30-곡선택-START-%s.png' % tag))
         ck('스크립트 오류 없음 — %s' % tag, len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:2])
         pg.context.close()
