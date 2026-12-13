@@ -452,7 +452,21 @@
     }
     P.audio = audio;
     P.autoplayRun = !!opt.autoplay;
-    /* 사용자 클릭 안에서 한 번 재생했다 멈춰 두면, 카운트다운 뒤 재생이 막히지 않는다 */
+    P.songEnd = songEndOf(P);
+    P.lastNoteEnd = lastNoteEndOf(P.chart);
+    P.wallPlay = 0;                    /* 실제로 재생된 벽시계 시간 — 종료 안전장치 */
+    P.maxTime = 0;
+    /* 곡 종료 — 오디오가 끝나면 반드시 결과 화면으로 간다.
+       오디오의 currentTime 은 곡 끝(오디오 length)에서 멈추므로 시간만 기다리면
+       영영 끝나지 않는다 → ended 이벤트를 종료의 첫 번째 신호로 삼는다. */
+    audio.addEventListener('ended', function () { if (App.P === P) finishSong(P); });
+    audio.addEventListener('durationchange', function () { if (App.P === P) P.songEnd = songEndOf(P); });
+    audio.addEventListener('loadedmetadata', function () { if (App.P === P) P.songEnd = songEndOf(P); });
+    audio.addEventListener('error', function () {
+      if (App.P !== P || P.done) return;
+      toast('음악을 재생하지 못했어요: ' + (audio.error && audio.error.code ? 'code ' + audio.error.code : '알 수 없음'), 2600);
+      finishSong(P);
+    });    /* 사용자 클릭 안에서 한 번 재생했다 멈춰 두면, 카운트다운 뒤 재생이 막히지 않는다 */
     try {
       var unlock = audio.play();
       if (unlock && unlock.then) unlock.then(function () { try { audio.pause(); audio.currentTime = 0; } catch (e) { } }, function () { });
@@ -478,6 +492,42 @@
       setTimeout(step, i === seq.length ? 420 : 620);
     }
     step();
+  }
+
+  /* ── 곡 종료 ────────────────────────────────────────────────────────────
+     곡이 실제로 끝나는 시각 = 채보 길이와 오디오 길이 중 짧은 쪽.
+     (내 음악 MP3/WAV 는 둘이 거의 같다. 채보가 더 길어도 오디오가 끝나면 끝이다.) */
+  function songEndOf(P) {
+    var cd = (P && P.chart) ? (+P.chart.duration || 0) : 0;
+    var a = P && P.audio;
+    var ad = (a && isFinite(a.duration) && a.duration > 0) ? a.duration : 0;
+    if (cd > 0 && ad > 0) return Math.min(cd, ad);
+    return cd || ad || 0;
+  }
+
+  /* 채보에서 마지막 노트가 끝나는 시각 — 끝자락 노트의 판정 창을 남겨 두기 위해 */
+  function lastNoteEndOf(chart) {
+    var end = 0, notes = (chart && chart.notes) || [];
+    for (var i = 0; i < notes.length; i++) end = Math.max(end, notes[i].to || notes[i].t || 0);
+    return end;
+  }
+
+  /* 곡이 끝났다 — 남은 노트를 MISS 로 정리하고 결과 화면으로.
+     오디오 ended·시간 초과·벽시계 안전장치 어느 쪽에서 불려도 한 번만 처리한다. */
+  function finishSong(P) {
+    if (!P || App.P !== P || P.done || P.endedOnce) return;
+    P.done = true;
+    P.songEnded = true;
+    if (P.raf) cancelAnimationFrame(P.raf);
+    P.raf = 0;
+    if (P.started && (P.maxTime || 0) < 0.8) {
+      /* 음악이 사실상 재생되지 않았다 — 점수 대신 곡 선택으로 돌려보낸다 */
+      try { P.audio.pause(); } catch (e) { }
+      toast('음악을 재생하지 못했어요 — 다시 시작해 주세요', 2600);
+      setTimeout(function () { if (App.P === P) { stopPlay(false); setScreen('songs'); renderSongs(); } }, 80);
+      return;
+    }
+    endPlay(P);
   }
 
   function beginPlaying(P) {
@@ -511,6 +561,9 @@
     P.time = now;
     var dt = lastFrame ? Math.min(0.06, (ts - lastFrame) / 1000) : 0.016;
     lastFrame = ts;
+    if (now > (P.maxTime || 0)) P.maxTime = now;
+    /* 일시정지·화면 꺼짐 동안에는 raf 가 멈추므로 이 시간도 멈춘다 */
+    P.wallPlay = (P.wallPlay || 0) + dt;
     var ev = E.update(P.run, now);
     for (var i = 0; i < ev.length; i++) handleEvent(P, ev[i]);
     if (P.damage > 0) P.damage = Math.max(0, P.damage - dt * 2.6);
@@ -533,7 +586,23 @@
       try { P.audio.pause(); } catch (e) { }
       return;
     }
-    if (now > P.chart.duration + 0.35) { endPlay(P); return; }
+    /* 종료 — 세 겹으로 보장한다.
+       ① 오디오 ended(위 이벤트) ② 곡 끝 시각 도달 ③ 재생된 벽시계 시간이 곡 길이를 넘김
+       끝자락에 아직 판정 중인 노트가 있으면 그 창(±0.25초)이 닫힐 때까지는 기다린다. */
+    var endAt = P.songEnd || (P.songEnd = songEndOf(P));
+    var pending = Math.max(0, (P.run.unitSum || 0) - (P.run.judgedUnits || 0));
+    if (P.audio && P.audio.ended) {
+      finishSong(P);
+      return;
+    }
+    if (endAt > 0 && now >= endAt - 0.02 && (pending === 0 || now >= (P.lastNoteEnd || 0) + 0.25)) {
+      finishSong(P);
+      return;
+    }
+    if (endAt > 0 && P.wallPlay >= endAt + 1.5) {
+      finishSong(P);
+      return;
+    }
     P.raf = requestAnimationFrame(tick);
   }
 
@@ -794,6 +863,13 @@
   function resumePlay() {
     var P = App.P;
     if (!P || !P.paused) return;
+    /* 이미 곡이 끝난 채로 멈춰 있었으면 다시 틀지 않고 결과 화면으로 */
+    var endAt = P.songEnd || songEndOf(P);
+    if (P.audio && P.started && (P.audio.ended || (endAt > 0 && (P.audio.currentTime || 0) >= endAt - 0.05))) {
+      $('pause').classList.add('hidden');
+      finishSong(P);
+      return;
+    }
     P.paused = false;
     $('pause').classList.add('hidden');
     var pr = P.audio.play();
@@ -820,8 +896,11 @@
     if (App.P !== P || P.endedOnce) return;
     P.endedOnce = true;
     P.done = true;
+    $('pause').classList.add('hidden');
     if (P.raf) cancelAnimationFrame(P.raf);
     try { P.audio.pause(); } catch (e) { }
+    /* 시간이 다 된 뒤 아직 판정하지 않은 노트는 MISS 로 정리한다(합계 = 노트 수) */
+    if (!P.run.failed) E.settle(P.run);
     var res = E.finish(P.run);
     var key = P.song.id + '|' + P.diff;
     var isNew = false;

@@ -407,6 +407,27 @@
     return ev;
   }
 
+  /* ── 강제 정리 ───────────────────────────────────────────────────────────
+     곡이 끝났는데 아직 판정하지 않은 노트(끝자락·롱 노트 꼬리)를 MISS 로 마무리한다.
+     이렇게 해야 PERFECT+GREAT+GOOD+BAD+MISS 합계가 노트 수와 맞고, 정확도 계산의
+     분모(unitSum)가 비지 않는다. 이미 다 처리된 판에서는 아무 일도 하지 않는다. */
+  function settle(run) {
+    var n = 0;
+    for (var i = 0; i < run.notes.length; i++) {
+      if (run.state[i] === 2) continue;
+      var note = run.notes[i];
+      if (run.state[i] === 1) {
+        run.state[i] = 2;
+        applyJudge(run, i, 'miss', note._tw, null, note.lane, true);
+      } else {
+        run.state[i] = 2;
+        applyJudge(run, i, 'miss', note._hw, null, note.lane, false);
+      }
+      n++;
+    }
+    return n;
+  }
+
   /* ── 결과 ──────────────────────────────────────────────────────────────── */
   function finish(run) {
     var total = run.unitSum || 1;
@@ -459,6 +480,7 @@
     update: update,
     hit: hit,
     releaseLong: releaseLong,
+    settle: settle,
     finish: finish,
     rankOf: rankOf,
     judgeDelta: judgeDelta,

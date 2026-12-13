@@ -13,6 +13,7 @@
   [화면] 세로/가로 레이아웃 넘침 없음 + 대표 스크린샷 저장
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
+import re, math, struct, wave, base64
 os.environ.setdefault('LD_LIBRARY_PATH', '/workspace/.local/chromelibs/usr/lib/x86_64-linux-gnu')
 from playwright.sync_api import sync_playwright
 
@@ -35,6 +36,55 @@ def ck(name, cond, detail=''):
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
+
+    # 오디오 탐색(seek)을 위해 Range 요청을 지원한다 — 기본 핸들러는 206 을 주지 않는다
+    def end_headers(self):
+        self.send_header('Accept-Ranges', 'bytes')
+        super().end_headers()
+
+    def send_head(self):
+        rng = self.headers.get('Range')
+        path = self.translate_path(self.path)
+        if not rng or os.path.isdir(path):
+            return super().send_head()
+        m = re.match(r'bytes=(\d*)-(\d*)', rng or '')
+        if not m:
+            return super().send_head()
+        try:
+            f = open(path, 'rb')
+            size = os.fstat(f.fileno()).st_size
+        except OSError:
+            self.send_error(404)
+            return None
+        start = int(m.group(1)) if m.group(1) else 0
+        end = int(m.group(2)) if m.group(2) else size - 1
+        end = min(end, size - 1)
+        if start > end:
+            f.close()
+            self.send_error(416)
+            return None
+        f.seek(start)
+        self.send_response(206)
+        self.send_header('Content-Type', self.guess_type(path))
+        self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.send_header('Content-Length', str(end - start + 1))
+        self.end_headers()
+        self._range = (f, end - start + 1)
+        return f
+
+    def copyfile(self, source, outputfile):
+        rng = getattr(self, '_range', None)
+        if not rng:
+            return super().copyfile(source, outputfile)
+        f, remain = rng
+        while remain > 0:
+            chunk = f.read(min(65536, remain))
+            if not chunk:
+                break
+            outputfile.write(chunk)
+            remain -= len(chunk)
+        f.close()
+        self._range = None
 
 
 class S(socketserver.ThreadingTCPServer):
@@ -66,6 +116,30 @@ def wait_for(fn, timeout=20, step=0.15):
             pass
         time.sleep(step)
     return False
+
+
+def make_click_wav(path, seconds=9.0, bpm=120, sr=22050):
+    """시험용 클릭 트랙 WAV — 분석기가 온셋을 찾고 채보를 만들 만큼 또렷한 소리."""
+    n = int(seconds * sr)
+    beat = 60.0 / bpm
+    clicks, t = [], 0.0
+    while t < seconds - 0.2:
+        clicks.append(t)
+        t += beat
+    buf = [0.0] * n
+    for c in clicks:
+        i0 = int(c * sr)
+        for k in range(int(0.06 * sr)):
+            if i0 + k >= n:
+                break
+            buf[i0 + k] += 0.85 * math.sin(2 * math.pi * 1200 * k / sr) * math.exp(-k / (0.012 * sr))
+            buf[i0 + k] += 0.5 * math.sin(2 * math.pi * 180 * k / sr) * math.exp(-k / (0.02 * sr))
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(b''.join(struct.pack('<h', int(max(-1, min(1, v)) * 30000)) for v in buf))
+    return path
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -225,6 +299,50 @@ UNIT_JS = r"""
 """
 
 
+SETTLE_JS = r"""
+() => {
+  const E = window.RHYTHM_ENGINE;
+  const out = {};
+  const chart = () => ({ bpm: 120, duration: 10, notes: [
+    { t: 1, lane: 1, w: 2, type: 'tap' },
+    { t: 2, lane: 3, w: 2, type: 'long', to: 3 },
+    { t: 4, lane: 5, w: 2, type: 'tap' } ] });
+
+  /* 1) 일부만 처리한 판 → settle 이 나머지를 MISS 로 마무리 */
+  let run = E.createRun(chart(), {});
+  E.hit(run, 1, 1.0, {});
+  out.pending = E.settle(run);
+  let res = E.finish(run);
+  const c = res.counts;
+  out.counts = c;
+  out.sum = c.perfect + c.great + c.good + c.bad + c.miss;
+  out.total = res.total;
+  out.acc = Math.round(res.accuracy * 1000) / 1000;
+
+  /* 2) 이미 다 처리한 판 → settle 은 아무것도 하지 않는다 */
+  let run2 = E.createRun(chart(), {});
+  E.hit(run2, 1, 1.0, {});
+  E.hit(run2, 3, 2.0, {});
+  E.releaseLong(run2, 1, 3.0);
+  E.hit(run2, 5, 4.0, {});
+  out.noop = E.settle(run2);
+  res = E.finish(run2);
+  out.noopScore = res.score;
+  out.noopRank = res.rank;
+
+  /* 3) 롱 노트를 잡고 있는 중에 끝난 경우 → 꼬리까지 MISS 로 정리 */
+  let run3 = E.createRun(chart(), {});
+  E.hit(run3, 3, 2.0, {});
+  out.holding = run3.state[1];
+  out.holdingSettled = E.settle(run3);
+  res = E.finish(run3);
+  out.holdingMiss = res.counts.miss;
+  out.holdingSum = res.counts.perfect + res.counts.great + res.counts.good + res.counts.bad + res.counts.miss;
+  return out;
+}
+"""
+
+
 def run_unit(pg):
     print('\n[단위] 엔진·분석기·생성기', flush=True)
     u = pg.evaluate(UNIT_JS)
@@ -241,6 +359,14 @@ def run_unit(pg):
     ck('자동 생성 결정성(같은 씨앗 → 같은 채보)', u['deterministic'], '')
     ck('난이도 순서대로 노트가 늘어남', u['orderOK'], u['order'])
     print('   노트 수:', json.dumps(u['generator']['totals'], ensure_ascii=False), flush=True)
+
+    # 곡 종료 정리(settle)
+    s = pg.evaluate(SETTLE_JS)
+    ck('곡 끝 정리 — 남은 노트를 MISS 로(합계 = 노트 수)',
+       s['pending'] == 2 and s['sum'] == s['total'] == 3 and s['counts']['miss'] == 2 and abs(s['acc'] - 0.333) < 0.01, s)
+    ck('이미 다 처리한 판 — 정리할 것이 없음(만점 유지)', s['noop'] == 0 and s['noopScore'] == 1000000 and s['noopRank'] == 'S+', s)
+    ck('롱 노트 잡은 채 끝 — 꼬리까지 MISS, 합계 = 노트 수',
+       s['holding'] == 1 and s['holdingSettled'] == 3 and s['holdingMiss'] == 2 and s['holdingSum'] == s['total'], s)
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -556,6 +682,108 @@ def run_e2e(br):
     return errs
 
 
+def run_song_end(br):
+    """곡 끝 → 결과 화면. 올린 음악·수록곡·일시정지·오디오 정지 모두 끝나면 반드시 결과 화면."""
+    print('\n[E2E] 곡 끝 → 결과 화면', flush=True)
+    pg, errs = new_page(br)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.0)
+    pg.evaluate("RHYTHM_APP.api.setSetting('fail', false)")     # 라이프 0 으로 조기 종료되지 않게
+
+    os.makedirs(os.path.join(GH, '_tests', '_tmp'), exist_ok=True)
+    wav = make_click_wav(os.path.join(GH, '_tests', '_tmp', '곡끝시험.wav'), 9.0)
+    b64 = base64.b64encode(open(wav, 'rb').read()).decode()
+    pg.evaluate("""async (b64) => {
+      const bin = atob(b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      RHYTHM_APP.api.analyzeFile(new File([u8], '곡끝시험.wav', {type: 'audio/wav'}));
+    }""", b64)
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') > 3, 90, 0.4)
+    ck('시험 음악(WAV) 올리기 → 채보 생성', ok, pg.evaluate('RHYTHM_APP.api.songs()'))
+    up = pg.evaluate('RHYTHM_APP.api.songs().slice(-1)[0]') if ok else {}
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 20, 0.3)
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.5)
+    if not ok:
+        ck('올린 음악 끝까지 → 결과 화면', False, '업로드 실패')
+        pg.context.close()
+        return
+
+    def play_and_wait(desc, js, timeout=35, arg=None):
+        pg.evaluate(js, arg)
+        shown = wait_for(lambda: pg.is_visible('#scr-result'), timeout, 0.2)
+        st = pg.evaluate('RHYTHM_APP.api.state()')
+        ck(desc, shown, {'state': st, 'errors': errs[:2]})
+        return shown, st
+
+    # ① 올린 음악을 끝까지(자동 연주) — 사용자가 신고한 바로 그 경우
+    shown, st = play_and_wait('올린 음악 끝까지 → 결과 화면(신고 버그)',
+                              "(id) => RHYTHM_APP.api.start(id, 'NORMAL', {autoplay: true})", arg=up['id'])
+    if shown:
+        rank = pg.inner_text('#resRank').strip()
+        score = pg.inner_text('#resScore').replace(',', '')
+        acc = pg.inner_text('#resAcc')
+        ck('결과 등급 S+~D · 점수·정확도 표시', rank in ('S+', 'S', 'A', 'B', 'C', 'D') and score.isdigit() and acc.endswith('%'), (rank, score, acc))
+        c = st['result']['counts'] if st.get('result') else {}
+        ssum = sum(c.get(k, 0) for k in ('perfect', 'great', 'good', 'bad', 'miss'))
+        ck('결과 판정 합계 = 노트 수(미처리 노트 없음)', st.get('result') and ssum == st['result']['total'], (c, st.get('result', {}).get('total')))
+        pg.screenshot(path=os.path.join(SHOTS, '30-곡끝-올린음악-결과.png'))
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # ② 중간에 일시정지 → 재개 → 끝까지
+    pg.evaluate("(id) => RHYTHM_APP.api.start(id, 'NORMAL', {autoplay: true})", up['id'])
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('time') >= 3.0, 15, 0.1)
+    pg.evaluate('RHYTHM_APP.api.pause()')
+    time.sleep(2.5)
+    paused_t = pg.evaluate('RHYTHM_APP.api.state()')['time']
+    pg.evaluate('RHYTHM_APP.api.resume()')
+    shown = wait_for(lambda: pg.is_visible('#scr-result'), 30, 0.2)
+    ck('일시정지·재개 뒤에도 곡 끝 → 결과 화면', shown, {
+        'pausedAt': paused_t, 'time': pg.evaluate('RHYTHM_APP.api.state()').get('time')})
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # ③ 채보 길이가 오디오보다 긴 경우에도 오디오 종료로 결과
+    long_chart = {'duration': 30, 'bpm': 120, 'notes': [
+        {'t': 1, 'lane': 1, 'w': 2, 'type': 'tap'},
+        {'t': 2, 'lane': 4, 'w': 2, 'type': 'tap'},
+        {'t': 3, 'lane': 7, 'w': 3, 'type': 'critical'}]}
+    t0 = time.time()
+    pg.evaluate("(o) => RHYTHM_APP.api.start(o.id, 'NORMAL', {autoplay: true, chart: o.chart})",
+                {'id': up['id'], 'chart': long_chart})
+    shown = wait_for(lambda: pg.is_visible('#scr-result'), 30, 0.2)
+    ck('채보가 오디오보다 길어도 오디오가 끝나면 결과', shown and (time.time() - t0) < 20, {
+        'secs': round(time.time() - t0, 1), 'state': pg.evaluate('RHYTHM_APP.api.state()')})
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # ④ 오디오가 중간에 멈춰 시계가 얼어붙은 경우 — 벽시계 안전장치
+    pg.evaluate("(id) => RHYTHM_APP.api.start(id, 'NORMAL', {autoplay: true})", up['id'])
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('time') >= 2.0, 15, 0.1)
+    pg.evaluate("() => { const P = RHYTHM_APP.P; P.audio.pause(); }")      # 앱 몫이 아닌 정지
+    shown = wait_for(lambda: pg.is_visible('#scr-result'), 25, 0.2)
+    ck('오디오가 도중에 멈춰도 결과 화면(벽시계 안전장치)', shown, pg.evaluate('RHYTHM_APP.api.state()'))
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # ⑤ 수록곡 — 끝자락으로 보내고 완주(서버 Range 지원으로 탐색)
+    pg.evaluate("() => RHYTHM_APP.api.start('ep1', 'EASY', {autoplay: true})")
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('time') >= 1.0, 15, 0.1)
+    seeked = pg.evaluate("""() => {
+      const P = RHYTHM_APP.P;
+      const target = P.audio.duration - 4;
+      P.audio.currentTime = target;
+      P.anchorT = target; P.anchorP = performance.now() / 1000;
+      return { target: target, cur: P.audio.currentTime, dur: P.audio.duration };
+    }""")
+    shown = wait_for(lambda: pg.is_visible('#scr-result'), 30, 0.2)
+    ck('수록곡 끝까지 → 결과 화면', shown, {'seek': seeked, 'state': pg.evaluate('RHYTHM_APP.api.state()')})
+    if shown:
+        pg.screenshot(path=os.path.join(SHOTS, '31-곡끝-수록곡-결과.png'))
+    pg.context.close()
+
+
 def run_landscape(br):
     print('\n[화면] 가로 모드', flush=True)
     pg, errs = new_page(br, 892, 412, mobile=True)
@@ -708,6 +936,11 @@ def main():
         except Exception:
             traceback.print_exc()
             ck('E2E 실행', False)
+        try:
+            run_song_end(br)
+        except Exception:
+            traceback.print_exc()
+            ck('곡 끝 → 결과 화면 검사', False)
         try:
             run_landscape(br)
         except Exception:
