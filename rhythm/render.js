@@ -47,11 +47,12 @@
       cover: null, coverImg: null,
       last: 0
     };
-    var D = 6;                       /* 먼 쪽 폭 = 가까운 쪽의 1/D */
+    var D = 5;                       /* 먼 쪽 폭 = 가까운 쪽의 1/D */
 
     R.resize = function () {
-      var w = canvas.clientWidth || window.innerWidth;
-      var h = canvas.clientHeight || window.innerHeight;
+      var w = canvas.clientWidth || (window.innerWidth || 0);
+      var h = canvas.clientHeight || (window.innerHeight || 0);
+      if (!w || !h) return;
       var dpr = Math.min(2, window.devicePixelRatio || 1);
       R.W = w; R.H = h; R.dpr = dpr;
       canvas.width = Math.round(w * dpr);
@@ -72,17 +73,26 @@
     };
     R.setBg = function (img) { R.bgImage = img || null; };
 
-    /* 화면 배치 — 세로·가로 모두 */
+    /* 화면 배치 — 세로·가로 모두
+       판정선은 화면 위에서 82%(아래에서 18%) — 엄지로 치기 좋은 높이다.
+       그 아래로 레일을 화면 바닥까지 이어 터치 패드로 쓴다.
+       트랙은 화면 가로를 거의 다 채운다(바닥 폭 = 화면 폭의 94%). */
+    var HIT_Y = 0.82;
+    var BOTTOM_FILL = 0.94;
     function layout() {
       var W = R.W, H = R.H;
       var wide = W > H * 1.15;
       var topPad = wide ? 44 : Math.max(64, H * 0.115);
-      var yN = H - Math.max(20, H * 0.048);             /* 판정선 */
-      var yF = wide ? Math.max(topPad + 26, H * 0.205)   /* 가로 — 트랙을 길게 */
+      var padMin = wide ? Math.max(54, H * 0.15) : Math.max(96, H * 0.155);
+      var yN = Math.min(H - padMin, H * HIT_Y);         /* 판정선 */
+      var yB = H;                                       /* 레일·터치 영역 끝 */
+      /* 가로 — 앨범 아트가 상단 HUD(제목·일시정지)와 겹치지 않게 트랙을 그 아래에서 시작 */
+      var yF = wide ? Math.max(topPad + 78, H * 0.30)
                     : Math.max(topPad + 36, H * 0.325);
-      /* 트랙 폭 — 손가락 12레인이 편한 만큼 */
-      var maxW = Math.min(W * (wide ? 0.34 : 0.285), (yN - yF) * 0.62);
-      return { W: W, H: H, cx: W / 2, yN: yN, yF: yF, wN: maxW, topPad: topPad };
+      /* 바닥 폭을 화면의 94%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
+      var sf = 1 + (yB - yN) * (1 - 1 / D) / Math.max(1, yN - yF);
+      var wN = Math.min(W * BOTTOM_FILL / 2 / sf, W * 0.42);
+      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, topPad: topPad };
     }
 
     function proj(L, q) {
@@ -93,7 +103,50 @@
       return { y: y, s: s, halfW: L.wN * s };
     }
 
+    /* y 높이에서의 사다리꼴 반 폭 — 레일은 소실점을 향하는 직선이라
+       판정선 아래(터치 패드)도 같은 식으로 이어진다. */
+    /* 앨범 자켓 자리 — 트랙 위, 상단 HUD 아래 */
+    function jacketRect(L) {
+      var js = Math.max(72, Math.min(L.W * 0.295, (L.yF - L.topPad) * 0.94, 146));
+      return { x: L.cx - js / 2, y: L.topPad + (L.yF - L.topPad - js) * 0.55, s: js };
+    }
+
+    function sAt(L, y) {
+      return 1 - (L.yN - y) * (1 - 1 / D) / Math.max(1, L.yN - L.yF);
+    }
+    function halfAt(L, y) { return L.wN * Math.max(0.02, sAt(L, y)); }
+    function laneEdges(L, lane, y) {
+      var h = halfAt(L, y), laneW = 2 * h / LANES;
+      return { l: L.cx - h + lane * laneW, r: L.cx - h + (lane + 1) * laneW };
+    }
+
     R.project = function (q) { return proj(layout(), q); };
+
+    /* 화면 좌표 → 레인. 손가락이 판정선 위든 아래(터치 패드)든
+       그 높이의 사다리꼴 폭으로 역투영해 정확한 레인을 찾는다. */
+    R.laneAt = function (x, y) {
+      var L = layout();
+      var yy = clamp(y == null ? L.yN : y, L.yF, L.yB);
+      var h = halfAt(L, yy);
+      var t = (x - (L.cx - h)) / (2 * h / LANES);
+      return clamp(Math.floor(t), 0, LANES - 1);
+    };
+    /* 레인 가운데 x — 시험·표시용 */
+    R.laneX = function (lane, y) {
+      var L = layout();
+      var yy = clamp(y == null ? L.yN : y, L.yF, L.yB);
+      var h = halfAt(L, yy), laneW = 2 * h / LANES;
+      return L.cx - h + (clamp(lane, 0, LANES - 1) + 0.5) * laneW;
+    };
+    R.geom = function () {
+      var L = layout();
+      var jr = jacketRect(L);
+      return {
+        W: L.W, H: L.H, cx: L.cx, yF: L.yF, yN: L.yN, yB: L.yB,
+        wN: L.wN, halfB: halfAt(L, L.yB), laneW: 2 * L.wN / LANES, hitRatio: L.yN / L.H,
+        jacketTop: jr.y, jacketBottom: jr.y + jr.s, jacketSize: jr.s
+      };
+    };
 
     /* ── 배경 ── */
     function drawBg(L, now) {
@@ -140,8 +193,8 @@
       ctx2.restore();
 
       /* 중앙 앨범 자켓(무대) */
-      var js = Math.max(72, Math.min(W * 0.295, (yF - L.topPad) * 0.94, 146));
-      var jx = cx - js / 2, jy = L.topPad + (yF - L.topPad - js) * 0.55;
+      var jr = jacketRect(L);
+      var js = jr.s, jx = jr.x, jy = jr.y;
       ctx2.save();
       ctx2.globalAlpha = 0.9;
       var halo = ctx2.createRadialGradient(cx, jy + js / 2, js * 0.25, cx, jy + js / 2, js * 1.4);
@@ -205,30 +258,63 @@
     function drawTrack(L, beatInfo, now) {
       var ctx2 = ctx, cx = L.cx;
       var nearHalf = L.wN, farHalf = L.wN / D;
-      /* 바닥 */
-      var g = ctx2.createLinearGradient(0, L.yF, 0, L.yN);
+      var padHalf = halfAt(L, L.yB);
+      /* 바닥 — 판정선 아래 터치 패드까지 이어지는 사다리꼴 */
+      var g = ctx2.createLinearGradient(0, L.yF, 0, L.yB);
       g.addColorStop(0, 'rgba(26,36,78,.10)');
-      g.addColorStop(0.55, 'rgba(18,28,64,.34)');
-      g.addColorStop(1, 'rgba(10,18,44,.62)');
+      g.addColorStop(0.45, 'rgba(18,28,64,.32)');
+      g.addColorStop(0.72, 'rgba(14,22,52,.46)');
+      g.addColorStop(1, 'rgba(8,14,34,.74)');
       ctx2.fillStyle = g;
       ctx2.beginPath();
       ctx2.moveTo(cx - farHalf, L.yF);
       ctx2.lineTo(cx + farHalf, L.yF);
-      ctx2.lineTo(cx + nearHalf, L.yN);
-      ctx2.lineTo(cx - nearHalf, L.yN);
+      ctx2.lineTo(cx + padHalf, L.yB);
+      ctx2.lineTo(cx - padHalf, L.yB);
       ctx2.closePath(); ctx2.fill();
 
       /* 중앙 세로 빛(무대 반사) */
-      var cg = ctx2.createLinearGradient(0, L.yF, 0, L.yN);
+      var cg = ctx2.createLinearGradient(0, L.yF, 0, L.yB);
       cg.addColorStop(0, 'rgba(120,170,255,.16)');
+      cg.addColorStop(0.6, 'rgba(110,160,255,.06)');
       cg.addColorStop(1, 'rgba(90,140,255,0)');
       ctx2.fillStyle = cg;
       ctx2.beginPath();
       ctx2.moveTo(cx - farHalf * 0.55, L.yF);
       ctx2.lineTo(cx + farHalf * 0.55, L.yF);
-      ctx2.lineTo(cx + nearHalf * 0.62, L.yN);
-      ctx2.lineTo(cx - nearHalf * 0.62, L.yN);
+      ctx2.lineTo(cx + padHalf * 0.62, L.yB);
+      ctx2.lineTo(cx - padHalf * 0.62, L.yB);
       ctx2.closePath(); ctx2.fill();
+
+      /* 터치 패드(판정선 아래) — 손가락이 닿는 자리 */
+      var pg = ctx2.createLinearGradient(0, L.yN, 0, L.yB);
+      pg.addColorStop(0, 'rgba(34,58,120,.34)');
+      pg.addColorStop(0.35, 'rgba(18,30,70,.30)');
+      pg.addColorStop(1, 'rgba(6,10,26,.62)');
+      ctx2.fillStyle = pg;
+      ctx2.beginPath();
+      ctx2.moveTo(cx - nearHalf, L.yN);
+      ctx2.lineTo(cx + nearHalf, L.yN);
+      ctx2.lineTo(cx + padHalf, L.yB);
+      ctx2.lineTo(cx - padHalf, L.yB);
+      ctx2.closePath(); ctx2.fill();
+
+      /* 패드의 레인 칸 — 어느 칸을 누르는지 보이게 */
+      for (var li = 0; li < LANES; li++) {
+        var a = laneEdges(L, li, L.yN + 3);
+        var b = laneEdges(L, li, L.yB - 3);
+        ctx2.beginPath();
+        ctx2.moveTo(a.l + 1.5, L.yN + 3);
+        ctx2.lineTo(a.r - 1.5, L.yN + 3);
+        ctx2.lineTo(b.r - 1.5, L.yB - 3);
+        ctx2.lineTo(b.l + 1.5, L.yB - 3);
+        ctx2.closePath();
+        ctx2.fillStyle = 'rgba(150,200,255,.05)';
+        ctx2.fill();
+        ctx2.strokeStyle = 'rgba(150,200,255,.13)';
+        ctx2.lineWidth = 1;
+        ctx2.stroke();
+      }
 
       /* 반짝이는 바닥 격자(깊이선) */
       ctx2.save();
@@ -244,14 +330,18 @@
       }
       ctx2.restore();
 
-      /* 레인 경계 */
+      /* 레인 경계 — 지평선에서 판정선, 그리고 화면 바닥까지 */
       ctx2.save();
       for (var i = 0; i <= LANES; i++) {
         var fx = -1 + (2 * i / LANES);
-        var nx = cx + fx * nearHalf, fx2 = cx + fx * farHalf;
-        ctx2.strokeStyle = (i === 0 || i === LANES) ? 'rgba(160,220,255,.32)' : 'rgba(150,190,255,.13)';
-        ctx2.lineWidth = (i === 0 || i === LANES) ? 1.6 : 1;
+        var nx = cx + fx * nearHalf, nxB = cx + fx * padHalf, fx2 = cx + fx * farHalf;
+        var edge = (i === 0 || i === LANES);
+        ctx2.strokeStyle = edge ? 'rgba(160,220,255,.32)' : 'rgba(150,190,255,.13)';
+        ctx2.lineWidth = edge ? 1.6 : 1;
         ctx2.beginPath(); ctx2.moveTo(fx2, L.yF); ctx2.lineTo(nx, L.yN); ctx2.stroke();
+        ctx2.strokeStyle = edge ? 'rgba(160,220,255,.20)' : 'rgba(150,190,255,.09)';
+        ctx2.lineWidth = edge ? 1.4 : 1;
+        ctx2.beginPath(); ctx2.moveTo(nx, L.yN); ctx2.lineTo(nxB, L.yB); ctx2.stroke();
       }
       ctx2.restore();
 
@@ -278,7 +368,7 @@
         ctx2.restore();
       }
 
-      /* 좌우 네온 레일 */
+      /* 좌우 네온 레일 — 판정선까지 밝게, 그 아래는 은은하게 이어짐 */
       ctx2.save();
       ctx2.globalCompositeOperation = 'lighter';
       var railG = ctx2.createLinearGradient(0, L.yF, 0, L.yN);
@@ -290,21 +380,55 @@
       ctx2.moveTo(cx - farHalf, L.yF); ctx2.lineTo(cx - nearHalf, L.yN);
       ctx2.moveTo(cx + farHalf, L.yF); ctx2.lineTo(cx + nearHalf, L.yN);
       ctx2.stroke();
+      ctx2.strokeStyle = 'rgba(140,215,255,.34)';
+      ctx2.lineWidth = 2;
+      ctx2.beginPath();
+      ctx2.moveTo(cx - nearHalf, L.yN); ctx2.lineTo(cx - padHalf, L.yB);
+      ctx2.moveTo(cx + nearHalf, L.yN); ctx2.lineTo(cx + padHalf, L.yB);
+      ctx2.stroke();
       ctx2.restore();
+
+      /* 패드 아래 끝 — 화면 바닥으로 살짝만 사라짐 */
+      var fadeH = Math.max(10, L.H * 0.018);
+      var fade = ctx2.createLinearGradient(0, L.yB - fadeH, 0, L.yB);
+      fade.addColorStop(0, 'rgba(4,6,14,0)');
+      fade.addColorStop(1, 'rgba(4,6,14,.45)');
+      ctx2.fillStyle = fade;
+      ctx2.fillRect(cx - padHalf - 2, L.yB - fadeH, padHalf * 2 + 4, fadeH);
     }
 
     /* ── 판정선 ── */
     function drawJudgeLine(L) {
-      var ctx2 = ctx, cx = L.cx;
+      var ctx2 = ctx, cx = L.cx, nearHalf = L.wN;
       ctx2.save();
-      var g = ctx2.createLinearGradient(cx - L.wN, 0, cx + L.wN, 0);
-      g.addColorStop(0, 'rgba(90,209,255,.15)');
-      g.addColorStop(.5, 'rgba(190,245,255,.95)');
-      g.addColorStop(1, 'rgba(90,209,255,.15)');
+      /* 손가락이 닿는 둔한 빛 띠 */
+      var bandH = Math.max(38, L.H * 0.05);
+      var band = ctx2.createLinearGradient(0, L.yN - bandH * 0.35, 0, L.yN + bandH * 0.65);
+      band.addColorStop(0, 'rgba(120,225,255,0)');
+      band.addColorStop(.42, 'rgba(120,225,255,.18)');
+      band.addColorStop(1, 'rgba(120,225,255,0)');
+      ctx2.fillStyle = band;
+      ctx2.fillRect(cx - nearHalf * 1.04, L.yN - bandH * 0.35, nearHalf * 2.08, bandH);
+      /* 본선 */
+      var g = ctx2.createLinearGradient(cx - nearHalf, 0, cx + nearHalf, 0);
+      g.addColorStop(0, 'rgba(90,209,255,.20)');
+      g.addColorStop(.5, 'rgba(210,250,255,.98)');
+      g.addColorStop(1, 'rgba(90,209,255,.20)');
       ctx2.shadowColor = 'rgba(120,230,255,.9)';
       ctx2.shadowBlur = 22;
       ctx2.fillStyle = g;
-      ctx2.fillRect(cx - L.wN, L.yN - 2, L.wN * 2, 4.5);
+      ctx2.fillRect(cx - nearHalf, L.yN - 2.2, nearHalf * 2, 4.5);
+      /* 레인 눈금 */
+      ctx2.shadowBlur = 0;
+      ctx2.strokeStyle = 'rgba(200,245,255,.55)';
+      ctx2.lineWidth = 1.4;
+      for (var i = 1; i < LANES; i++) {
+        var x = cx + (-1 + (2 * i / LANES)) * nearHalf;
+        ctx2.beginPath();
+        ctx2.moveTo(x, L.yN - 5);
+        ctx2.lineTo(x, L.yN + 5);
+        ctx2.stroke();
+      }
       ctx2.restore();
     }
 
@@ -520,18 +644,24 @@
 
     function ctx2Lanes(pressed) {
       var ctx2 = ctx, L = layout();
-      var laneW = 2 * L.wN / LANES;
+      var y0 = L.yN - Math.min(30, (L.yN - L.yF) * 0.16);
       ctx2.save();
       ctx2.globalCompositeOperation = 'lighter';
       for (var i = 0; i < pressed.length; i++) {
         var lane = pressed[i];
         if (lane == null || lane < 0 || lane >= LANES) continue;
-        var x = L.cx + (lane - LANES / 2) * laneW;
-        var g = ctx2.createLinearGradient(0, L.yN - L.H * 0.2, 0, L.yN);
+        var a = laneEdges(L, lane, y0), b = laneEdges(L, lane, L.yB);
+        var g = ctx2.createLinearGradient(0, y0, 0, L.yB);
         g.addColorStop(0, 'rgba(120,220,255,0)');
-        g.addColorStop(1, 'rgba(120,220,255,.30)');
+        g.addColorStop(0.30, 'rgba(120,220,255,.16)');
+        g.addColorStop(1, 'rgba(120,220,255,.42)');
         ctx2.fillStyle = g;
-        ctx2.fillRect(x + 1, L.yN - L.H * 0.2, laneW - 2, L.H * 0.2);
+        ctx2.beginPath();
+        ctx2.moveTo(a.l + 1, y0);
+        ctx2.lineTo(a.r - 1, y0);
+        ctx2.lineTo(b.r - 1, L.yB);
+        ctx2.lineTo(b.l + 1, L.yB);
+        ctx2.closePath(); ctx2.fill();
       }
       ctx2.restore();
     }

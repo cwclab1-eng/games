@@ -17,7 +17,7 @@
   var LS_BEST = 'rhythm.best.v1';
   var LS_ADMIN = 'hanpan.rhythm.admin.v1';
 
-  var DEF = { speed: 4.0, offset: 0, volume: 0.8, fail: true, autoSpeed: false };
+  var DEF = { speed: 4.0, offset: 0, volume: 0.8, fail: true, autoSpeed: false, se: 0.7 };
   var THEMES = [
     { a: '#1b2a6b', b: '#8a3ffc', c: '#ff9a5c' },
     { a: '#0d1730', b: '#3a2a5e', c: '#4cd2ff' },
@@ -248,7 +248,10 @@
   function audioContext() {
     if (!App.audioCtx) {
       var C = root.AudioContext || root.webkitAudioContext;
-      if (C) App.audioCtx = new C();
+      if (C) {
+        try { App.audioCtx = new C({ latencyHint: 'interactive' }); }
+        catch (e) { App.audioCtx = new C(); }
+      }
     }
     if (App.audioCtx && App.audioCtx.state === 'suspended') { try { App.audioCtx.resume(); } catch (e) { } }
     return App.audioCtx;
@@ -432,7 +435,7 @@
     $('hudLifeTxt').textContent = 'LIFE 100';
     $('hudCombo').classList.remove('on');
     $('hudJudge').classList.remove('on');
-    $('playHint').textContent = opt.autoplay ? '자동 연주(미리보기)' : '노트가 판정선에 닿을 때 치세요';
+    $('playHint').textContent = opt.autoplay ? '자동 연주(미리보기)' : '노트가 판정선에 닿을 때 — 판정선 아래를 눌러도 됩니다';
     $('playHint').classList.remove('gone');
     clearTimeout(App._hintT);
     App._hintT = setTimeout(function () { var h = $('playHint'); if (h) h.classList.add('gone'); }, 5200);
@@ -541,10 +544,10 @@
       if (ev.judge === 'miss') {
         App.renderer.addMiss(ev.lane, w);
         P.damage = Math.min(1, P.damage + 0.55);
-        sfx('miss');
+        sfx('miss', n ? n.type : '');
       } else {
         App.renderer.addHit(ev.lane, w, ev.judge);
-        sfx(ev.judge);
+        sfx(ev.judge, n ? n.type : '');
       }
       showJudge(ev.judge, !!ev.tail);
     } else if (ev.kind === 'fail') {
@@ -552,8 +555,7 @@
     }
   }
 
-  function showJudge(j, tail) {
-    var el = $('hudJudge');
+  function showJudge(j, tail) {    var el = $('hudJudge');
     var label = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' }[j] || '';
     el.textContent = label + (tail ? ' ◆' : '');
     el.className = 'hud-judge on ' + j;
@@ -577,27 +579,133 @@
     P.score = score;
   }
 
-  /* ── 소리 효과(작게) ─────────────────────────────────────────────────── */
-  function sfx(kind) {
+  /* ── 소리 효과 끝 ─────────────────────────────────────────────────────── */
+  /* ── 타격음(SE) ───────────────────────────────────────────────────────── */
+  /* Web Audio 로 그 자리에서 합성한다 — 소리 파일을 불러오지 않아 지연이 없다.
+     설정의 타격음(se) 0이면 끔, 그 밖에는 0~100% 볼륨. */
+  App.seCounts = { perfect: 0, great: 0, good: 0, bad: 0, miss: 0, critical: 0, flick: 0, empty: 0, tail: 0 };
+
+  function seVolume() {
+    var v = App.settings.se == null ? 0.7 : +App.settings.se;
+    return clamp(v, 0, 1);
+  }
+  function seOut(ctx) {
+    if (!App.seMaster || App.seMaster.context !== ctx) {
+      App.seMaster = ctx.createGain();
+      App.seMaster.gain.value = 1;
+      App.seMaster.connect(ctx.destination);
+    }
+    return App.seMaster;
+  }
+  function seNoise(ctx) {
+    if (App.seNoiseBuf && App.seNoiseBuf.sampleRate === ctx.sampleRate) return App.seNoiseBuf;
+    var n = Math.max(64, Math.floor(ctx.sampleRate * 0.2));
+    var b = ctx.createBuffer(1, n, ctx.sampleRate);
+    var d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    App.seNoiseBuf = b;
+    return b;
+  }
+  function seBeep(ctx, out, t, freq, dur, type, gain, glideTo) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + dur * 0.85);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0004, gain), t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  function seClick(ctx, out, t, dur, gain, freq, q) {
+    var src = ctx.createBufferSource();
+    src.buffer = seNoise(ctx);
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq || 2400;
+    bp.Q.value = q || 0.8;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(Math.max(0.0004, gain), t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(out);
+    src.start(t, 0, dur + 0.02);
+    src.stop(t + dur + 0.03);
+  }
+
+  function sfx(kind, noteType) {
     var ctx = App.audioCtx;
     if (!ctx || ctx.state !== 'running') return;
-    var t = ctx.currentTime, g = ctx.createGain();
-    g.connect(ctx.destination);
-    g.gain.value = 0.045 * App.settings.volume;
-    var o = ctx.createOscillator();
-    o.connect(g);
-    if (kind === 'perfect' || kind === 'great') { o.type = 'sine'; o.frequency.setValueAtTime(kind === 'perfect' ? 1180 : 940, t); }
-    else if (kind === 'good') { o.type = 'triangle'; o.frequency.setValueAtTime(720, t); }
-    else if (kind === 'bad') { o.type = 'sawtooth'; o.frequency.setValueAtTime(190, t); }
-    else { o.type = 'sawtooth'; o.frequency.setValueAtTime(120, t); }
-    g.gain.exponentialRampToValueAtTime(0.0008, t + (kind === 'miss' ? 0.16 : 0.07));
-    o.start(t); o.stop(t + 0.18);
+    var vol = seVolume();
+    if (vol <= 0.001) return;
+    var t = ctx.currentTime + 0.004;
+    var out = seOut(ctx);
+    var j = kind || 'good';
+    var type = noteType || '';
+    var key = (j !== 'miss' && j !== 'bad') && (type === 'critical' || type === 'flick') ? type : j;
+    App.seCounts[key] = (App.seCounts[key] || 0) + 1;
+
+    if (type === 'critical' && j !== 'miss') {
+      /* 크리티컬 — 밝은 종 차임 */
+      seBeep(ctx, out, t, 1568, 0.26, 'sine', 0.20 * vol);
+      seBeep(ctx, out, t, 2093, 0.20, 'sine', 0.12 * vol);
+      seBeep(ctx, out, t + 0.004, 3136, 0.14, 'triangle', 0.06 * vol);
+      seClick(ctx, out, t, 0.03, 0.09 * vol, 5200, 1.2);
+    } else if (type === 'flick' && j !== 'miss') {
+      /* 플릭 — 위로 솟는 스윕 */
+      seBeep(ctx, out, t, 520, 0.14, 'sine', 0.15 * vol, 2600);
+      seClick(ctx, out, t + 0.02, 0.08, 0.05 * vol, 3200, 0.7);
+      if (j === 'perfect') seBeep(ctx, out, t + 0.05, 2637, 0.10, 'triangle', 0.045 * vol);
+    } else if (j === 'perfect') {
+      /* 맑고 경쾌한 타격음 */
+      seBeep(ctx, out, t, 1318.5, 0.075, 'sine', 0.24 * vol);
+      seBeep(ctx, out, t, 2637, 0.05, 'triangle', 0.07 * vol);
+      seClick(ctx, out, t, 0.012, 0.10 * vol, 3000, 1.0);
+    } else if (j === 'great') {
+      seBeep(ctx, out, t, 1046.5, 0.07, 'sine', 0.20 * vol);
+      seBeep(ctx, out, t, 2093, 0.045, 'triangle', 0.05 * vol);
+    } else if (j === 'good') {
+      seBeep(ctx, out, t, 784, 0.07, 'triangle', 0.15 * vol);
+    } else if (j === 'bad') {
+      seBeep(ctx, out, t, 220, 0.09, 'sawtooth', 0.09 * vol);
+    } else if (j === 'miss') {
+      seBeep(ctx, out, t, 120, 0.16, 'sawtooth', 0.08 * vol);
+    } else if (j === 'tail') {
+      seClick(ctx, out, t, 0.025, 0.05 * vol, 2600, 1.0);
+    } else if (j === 'empty') {
+      /* 빈 레인 — 가볍게 『톡』 */
+      seClick(ctx, out, t, 0.03, 0.06 * vol, 1500, 1.1);
+      seBeep(ctx, out, t, 320, 0.035, 'sine', 0.04 * vol);
+    }
+  }
+
+  function seLabelText() {
+    var v = seVolume();
+    return v > 0.001 ? '🔊 타격음 ' + Math.round(v * 100) + '%' : '🔇 타격음 끔';
+  }
+  function refreshSeBtn() {
+    var b = $('btnSe');
+    if (b) b.textContent = seLabelText();
+  }
+  function toggleSe() {
+    if (seVolume() > 0.001) {
+      App.seLast = seVolume();
+      App.settings.se = 0;
+    } else {
+      App.settings.se = App.seLast || 0.7;
+    }
+    saveSettings();
+    refreshSeBtn();
+    if (App.settings.se > 0) sfx('good', 'tap');
+    toast(App.settings.se > 0 ? '타격음 켬' : '타격음 끔', 1100);
   }
 
   /* ── 입력 ─────────────────────────────────────────────────────────────── */
-  function laneFromX(x) {
+  /* 화면 좌표 → 레인. 판정선 위(노트가 내려오는 트랙)든 아래(터치 패드)든
+     그 높이의 사다리꼴 폭으로 역투영해 레인을 정한다. */
+  function laneFromPoint(x, y) {
     var R = App.renderer;
     if (!R) return 0;
+    if (R.laneAt) return R.laneAt(x, y);
     var pr = R.project(0);
     var w = pr.halfW * 2, left = R.W / 2 - pr.halfW;
     return clamp(Math.floor((x - left) / (w / LANES)), 0, LANES - 1);
@@ -609,11 +717,14 @@
     if (P.autoplayRun) return;
     if (e.target.closest && (e.target.closest('#btnPause') || e.target.closest('.overlay'))) return;
     e.preventDefault();
-    var lane = laneFromX(e.clientX);
+    var box = $('playCv').getBoundingClientRect();
+    var px = e.clientX - box.left, py = e.clientY - box.top;
+    var lane = laneFromPoint(px, py);
     P.pressed[e.pointerId] = { lane: lane };
     var t = clock(P);
     var res = E.hit(P.run, lane, t, {});
-    P.pointers[e.pointerId] = { lane: lane, t0: t, x: e.clientX, y: e.clientY, idx: res.hit ? res.idx : -1 };
+    P.pointers[e.pointerId] = { lane: lane, t0: t, x: px, y: py, idx: res.hit ? res.idx : -1 };
+    if (!res.hit) sfx('empty');
     for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
     P.run.events.length = 0;
     if (res.hit && res.type === 'long') P.holdNote = { id: e.pointerId, idx: res.idx };
@@ -629,7 +740,7 @@
       var idx = P.holdNote.idx;
       P.holdNote = null;
       var r = E.releaseLong(P.run, idx, clock(P));
-      if (r) showJudge(r.judge, true);
+      if (r) { showJudge(r.judge, true); sfx('tail', 'long'); }
     }
   }
 
@@ -643,6 +754,7 @@
     var P = App.P;
     P.pressed['k' + lane] = { lane: lane };
     var res = E.hit(P.run, lane, clock(P), {});
+    if (!res.hit) sfx('empty');
     for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
     P.run.events.length = 0;
     if (res.hit && res.type === 'long') P.holdNote = { id: 'k' + lane, idx: res.idx };
@@ -657,7 +769,7 @@
       var idx = P.holdNote.idx;
       P.holdNote = null;
       var r = E.releaseLong(P.run, idx, clock(P));
-      if (r) showJudge(r.judge, true);
+      if (r) { showJudge(r.judge, true); sfx('tail', 'long'); }
     }
   }
 
@@ -676,6 +788,7 @@
     P.raf = 0;
     $('pauseNote').textContent = (P.preview ? '채보 미리보기 — 저장하지 않은 편집 내용입니다.' : '') +
       '노트 ' + P.chart.notes.length + '개 · ' + (P.chart.level || 1) + '레벨';
+    refreshSeBtn();
     $('pause').classList.remove('hidden');
   }
   function resumePlay() {
@@ -1163,10 +1276,11 @@
       '<div class="field"><label>노트 속도</label><input type="range" id="stSpeed" min="1" max="12" step="0.1" value="' + s.speed + '"><b id="stSpeedV" style="width:48px;text-align:right">' + s.speed.toFixed(1) + 'x</b></div>' +
       '<div class="field"><label>판정 싱크</label><input type="range" id="stOff" min="-250" max="250" step="5" value="' + s.offset + '"><b id="stOffV" style="width:48px;text-align:right">' + s.offset + 'ms</b></div>' +
       '<div class="field"><label>볼륨</label><input type="range" id="stVol" min="0" max="1" step="0.05" value="' + s.volume + '"><b id="stVolV" style="width:48px;text-align:right">' + Math.round(s.volume * 100) + '%</b></div>' +
+      '<div class="field"><label>타격음</label><input type="range" id="stSe" min="0" max="1" step="0.05" value="' + s.se + '"><b id="stSeV" style="width:48px;text-align:right">' + (seVolume() > 0.001 ? Math.round(seVolume() * 100) + '%' : '끔') + '</b></div>' +
       '<div class="field"><label>실패</label><button class="mini" id="stFail">' + (s.fail ? '라이프 0이면 실패' : '실패 없음(연습)') + '</button></div>' +
       '<div class="field"><label>배경 사진</label><button class="mini" id="stBg">🖼 사진 고르기</button><button class="mini" id="stBgClear">기본</button></div>' +
       '<p class="muted">판정 싱크는 소리와 노트가 어긋날 때 조절하세요. +는 노트가 늦게, −는 빠르게 판정됩니다.</p>');
-    var sp = card.querySelector('#stSpeed'), of = card.querySelector('#stOff'), vo = card.querySelector('#stVol');
+    var sp = card.querySelector('#stSpeed'), of = card.querySelector('#stOff'), vo = card.querySelector('#stVol'), se = card.querySelector('#stSe');
     sp.addEventListener('input', function () {
       s.speed = +sp.value; card.querySelector('#stSpeedV').textContent = s.speed.toFixed(1) + 'x';
       saveSettings(); renderSongStat();
@@ -1180,6 +1294,12 @@
       saveSettings();
       if (App.P && App.P.audio) App.P.audio.volume = s.volume;
     });
+    se.addEventListener('input', function () {
+      s.se = +se.value;
+      card.querySelector('#stSeV').textContent = seVolume() > 0.001 ? Math.round(seVolume() * 100) + '%' : '끔';
+      saveSettings(); refreshSeBtn();
+    });
+    se.addEventListener('change', function () { if (s.se > 0) sfx('good', 'tap'); });
     card.querySelector('#stFail').addEventListener('click', function (e) {
       s.fail = !s.fail; e.target.textContent = s.fail ? '라이프 0이면 실패' : '실패 없음(연습)'; saveSettings();
     });
@@ -1190,10 +1310,11 @@
   function openHelp() {
     modalOpen(
       '<h3>❓ 조작법</h3>' +
-      '<p class="muted">노트가 판정선(아래 밝은 선)에 닿는 순간 칩니다.</p>' +
-      '<div class="card2" style="margin-top:8px"><h3>📱 폰</h3><p class="muted">두 손가락 멀티터치. 노트가 있는 가로 위치를 누르면 됩니다. 롱 노트는 끝까지 잡고, 플릭 노트는 눌러도 되고 옆으로 밀어도 됩니다.</p></div>' +
+      '<p class="muted">노트가 판정선(화면 아래쪽 밝은 선)에 닿는 순간 칩니다. 판정선 아래 넓은 터치 패드를 눌러도 그 높이의 레인으로 정확히 들어갑니다.</p>' +
+      '<div class="card2" style="margin-top:8px"><h3>📱 폰</h3><p class="muted">두 손가락 멀티터치. 노트가 있는 가로 위치를 누르면 됩니다. 엄지가 편한 판정선 언저리나 그 아래를 눌러도 됩니다. 롱 노트는 끝까지 잡고, 플릭 노트는 눌러도 되고 옆으로 밀어도 됩니다.</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>⌨️ PC 키보드</h3><p class="muted">왼쪽부터 12레인 = <b>A S D F G H J K L ; \' \\</b><br>일시정지 = Space 또는 Esc</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🎯 판정</h3><p class="muted">PERFECT · GREAT · GOOD · BAD · MISS. 크리티컬(금색)은 판정이 더 엄격하고 점수가 높습니다. 라이프가 0이 되면 실패합니다(설정에서 끌 수 있어요).</p></div>' +
+      '<div class="card2" style="margin-top:8px"><h3>🔊 타격음</h3><p class="muted">일시정지 화면의 [🔊 타격음] 버튼이나 설정의 타격음 슬라이더로 켜고 끄고 볼륨을 바꿉니다.</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🎧 내 음악</h3><p class="muted">MP3·WAV 를 올리면 자동으로 분석해 4난이도 채보를 만들고 바로 플레이합니다. 파일은 기기 밖으로 나가지 않습니다.</p></div>'
     );
   }
@@ -1242,6 +1363,7 @@
       else { setScreen('songs'); renderSongs(); }
     });
     $('btnPauseSettings').addEventListener('click', openSettings);
+    if ($('btnSe')) $('btnSe').addEventListener('click', toggleSe);
     $('btnPortal').addEventListener('click', function () {
       try {
         if (window.self !== window.top) { window.top.location.href = '../index.html'; return; }
@@ -1269,8 +1391,19 @@
     window.addEventListener('resize', function () {
       if (App.renderer) App.renderer.resize();
     });
+    /* 기기 회전 — 브라우저가 새 크기를 늦게 확정하므로 몇 번 맞춘다 */
+    function relayout() { if (App.renderer) App.renderer.resize(); }
     window.addEventListener('orientationchange', function () {
-      setTimeout(function () { if (App.renderer) App.renderer.resize(); }, 250);
+      relayout();
+      [80, 220, 500, 900].forEach(function (ms) { setTimeout(relayout, ms); });
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', relayout);
+      window.visualViewport.addEventListener('scroll', relayout);
+    }
+    window.addEventListener('fullscreenchange', function () { setTimeout(relayout, 80); });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) setTimeout(relayout, 80);
     });
     bindAdminEvents();
   }
@@ -1414,7 +1547,14 @@
       return r;
     },
     settings: function () { return App.settings; },
-    setSetting: function (k, v) { App.settings[k] = v; saveSettings(); },
+    setSetting: function (k, v) { App.settings[k] = v; saveSettings(); refreshSeBtn(); },
+    se: function () {
+      return {
+        se: App.settings.se, volume: App.settings.volume,
+        counts: Object.assign({}, App.seCounts),
+        ctx: App.audioCtx ? App.audioCtx.state : null
+      };
+    },
     adminOpen: openAdmin,
     isAdmin: adminOK,
     adminLogin: adminLogin,
