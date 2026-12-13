@@ -263,7 +263,13 @@
     /* 표지와 함께 — 제목·가수도 깔끔하게. 단, 어설픈 검색 결과로 곡 이름을 망치지 않도록
        MP3 태그(score 1)이거나 검색이 충분히 확실할 때(0.7+)만 이름을 바꾼다. */
     var strong = res.source === 'id3' || (res.score || 0) >= 0.7;
-    if (res.cover) { song.cover = res.cover; patch.cover = res.cover; hit = true; }
+    if (res.cover && res.source !== 'user') {
+      /* 검색으로 새 표지를 찾았으면 '내 사진' 고정을 풀어 준다(화면 상태가 실제와 맞게) */
+      song.cover = res.cover; patch.cover = res.cover; hit = true;
+      if (song.coverLocked) { song.coverLocked = false; patch.coverLocked = false; }
+    } else if (res.cover) {
+      song.cover = res.cover; patch.cover = res.cover; hit = true;
+    }
     if (res.source) { song.coverSource = res.source; patch.coverSource = res.source; }
     if (strong && res.title && res.title.length >= 2 && res.title !== song.title) {
       song.title = res.title; patch.title = res.title; hit = true;

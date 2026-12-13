@@ -1972,6 +1972,11 @@ def run_cover(br):
     after = row('u_old3')
     ck('표지 — 고정한 내 사진은 새로고침해도 그대로', after.get('locked') is True and after.get('source') == 'user' and abs(after.get('len', 0) - before) < 20000, (before, after))
 
+    # ── 5-1) 내 사진이어도 검색어로 직접 찾으면 그 표지로 바뀌고 고정이 풀린다 ──
+    pg.evaluate("() => RHYTHM_APP.api.coverFind('u_old3', '2NE1 I Don\\'t Care')")
+    switched = wait_for(lambda: row('u_old3').get('locked') is False and row('u_old3').get('source') == 'itunes', 25, 0.25)
+    ck('표지 — 🔎로 직접 찾으면 내 사진 고정이 풀리고 검색 표지로 바뀜', switched, row('u_old3'))
+
     # ── 6) 인터넷이 안 될 때 — 오류 없이 기본 아이콘 유지 ──
     state['net'] = 'fail'
     res = pg.evaluate("() => RHYTHM_APP.api.coverFind('u_old4')")
