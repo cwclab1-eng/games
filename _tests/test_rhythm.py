@@ -13,7 +13,7 @@
   [화면] 세로/가로 레이아웃 넘침 없음 + 대표 스크린샷 저장
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
-import re, math, struct, wave, base64
+import re, math, struct, wave, base64, subprocess
 os.environ.setdefault('LD_LIBRARY_PATH', '/workspace/.local/chromelibs/usr/lib/x86_64-linux-gnu')
 from playwright.sync_api import sync_playwright
 
@@ -140,6 +140,17 @@ def make_click_wav(path, seconds=9.0, bpm=120, sr=22050):
         w.setframerate(sr)
         w.writeframes(b''.join(struct.pack('<h', int(max(-1, min(1, v)) * 30000)) for v in buf))
     return path
+
+
+def make_click_mp3(wav_path):
+    """위 WAV 를 MP3 로(사용자가 올리는 곡과 같은 경로). ffmpeg 가 없으면 None."""
+    mp3 = wav_path[:-4] + '.mp3'
+    try:
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', wav_path, '-ac', '2', '-b:a', '128k', mp3],
+                       check=True, timeout=90)
+        return mp3 if os.path.exists(mp3) and os.path.getsize(mp3) > 1000 else None
+    except Exception:
+        return None
 
 
 # ═══════════════════════════════════════════════════════════════════════════
@@ -692,14 +703,18 @@ def run_song_end(br):
 
     os.makedirs(os.path.join(GH, '_tests', '_tmp'), exist_ok=True)
     wav = make_click_wav(os.path.join(GH, '_tests', '_tmp', '곡끝시험.wav'), 9.0)
-    b64 = base64.b64encode(open(wav, 'rb').read()).decode()
-    pg.evaluate("""async (b64) => {
-      const bin = atob(b64), u8 = new Uint8Array(bin.length);
+    mp3 = make_click_mp3(wav)          # 사용자가 올리는 곡과 같은 MP3 경로로 시험
+    src = mp3 or wav
+    mime = 'audio/mpeg' if mp3 else 'audio/wav'
+    fname = os.path.basename(src)
+    b64 = base64.b64encode(open(src, 'rb').read()).decode()
+    pg.evaluate("""async (o) => {
+      const bin = atob(o.b64), u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      RHYTHM_APP.api.analyzeFile(new File([u8], '곡끝시험.wav', {type: 'audio/wav'}));
-    }""", b64)
+      RHYTHM_APP.api.analyzeFile(new File([u8], o.name, {type: o.mime}));
+    }""", {'b64': b64, 'name': fname, 'mime': mime})
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') > 3, 90, 0.4)
-    ck('시험 음악(WAV) 올리기 → 채보 생성', ok, pg.evaluate('RHYTHM_APP.api.songs()'))
+    ck('시험 음악(%s) 올리기 → 채보 생성' % ('MP3' if mp3 else 'WAV'), ok, pg.evaluate('RHYTHM_APP.api.songs()'))
     up = pg.evaluate('RHYTHM_APP.api.songs().slice(-1)[0]') if ok else {}
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 20, 0.3)
     pg.evaluate('RHYTHM_APP.api.quit()')
