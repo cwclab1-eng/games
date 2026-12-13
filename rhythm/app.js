@@ -276,12 +276,19 @@
     if (!song) { $('songStat').innerHTML = ''; return; }
     var best = App.best[song.id];
     var st = c ? E.chartStats(c) : null;
+    var lvTxt = c ? (c.level || 1) : (song.upgrading ? '…' : '-');
     $('songStat').innerHTML =
-      '<span class="lvbadge">LV <b>' + (c ? (c.level || 1) : (song.upgrading ? '…' : '-')) + '</b></span>' +
-      '<span>🎼 <b>' + Math.round(song.bpm) + '</b> BPM</span>' +
-      '<span>' + (song.builtin ? '수록곡' : '내 음악') + '</span>' +
-      (st ? '<span>노트 <b>' + st.total + '</b>개</span><span>롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></span>' : '<span>' + (song.upgrading ? '보컬 채보를 만드는 중…' : '채보 없음 — 관리자에서 생성') + '</span>') +
-      (best ? '<span>최고 <b>' + fmt(best.score) + '</b> (' + best.rank + ')</span>' : '');
+      '<div class="songhero">' +
+      '<div class="sh-lv"><span>LV</span><b>' + lvTxt + '</b></div>' +
+      '<div class="sh-info">' +
+      '<div class="sh-line">🎼 <b>' + Math.round(song.bpm) + '</b> BPM · ' + (song.builtin ? '수록곡' : '내 음악') + '</div>' +
+      (st
+        ? '<div class="sh-line">노트 <b>' + st.total + '</b>개 · 롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></div>'
+        : '<div class="sh-line">' + (song.upgrading ? '가수 목소리로 채보를 만드는 중…' : '채보 없음 — 관리자에서 생성') + '</div>') +
+      '<div class="sh-sub">가수 목소리에 맞춘 채보 1개 · 동시치기 없이 한 노트씩</div>' +
+      '</div>' +
+      (best ? '<div class="sh-best">최고<br>' + fmt(best.score) + ' (' + best.rank + ')</div>' : '') +
+      '</div>';
     var speed = App.settings.speed;
     $('speedRange').value = speed; $('speedVal').textContent = speed.toFixed(1) + 'x';
     $('offsetRange').value = App.settings.offset; $('offsetVal').textContent = App.settings.offset + 'ms';
