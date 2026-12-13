@@ -466,7 +466,8 @@
       if (App.P !== P || P.done) return;
       toast('음악을 재생하지 못했어요: ' + (audio.error && audio.error.code ? 'code ' + audio.error.code : '알 수 없음'), 2600);
       finishSong(P);
-    });    /* 사용자 클릭 안에서 한 번 재생했다 멈춰 두면, 카운트다운 뒤 재생이 막히지 않는다 */
+    });
+    /* 사용자 클릭 안에서 한 번 재생했다 멈춰 두면, 카운트다운 뒤 재생이 막히지 않는다 */
     try {
       var unlock = audio.play();
       if (unlock && unlock.then) unlock.then(function () { try { audio.pause(); audio.currentTime = 0; } catch (e) { } }, function () { });
