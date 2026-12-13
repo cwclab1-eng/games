@@ -263,6 +263,48 @@
       }
     }
     renderSongStat();
+    updateStripNav();
+  }
+
+  /* ── 곡 카드 가로 넘김 (13곡) — 좌우 화살표 + 스와이프 ────────────────── */
+  function stripStep(dir) {
+    var strip = $('songStrip');
+    if (!strip) return;
+    var card = strip.querySelector('.scard');
+    var w = card ? card.getBoundingClientRect().width + 8 : 130;
+    var perPage = Math.max(1, Math.floor(strip.clientWidth / w));
+    var step = Math.max(2, perPage - 1) * w;      /* 한 칸은 겸쳐 보이게 */
+    var max = strip.scrollWidth - strip.clientWidth;
+    var left = strip.scrollLeft + dir * step;
+    if (left < 0) left = 0;
+    if (left > max) left = max;
+    if (strip.scrollTo) strip.scrollTo({ left: left, behavior: 'smooth' });
+    else strip.scrollLeft = left;
+    clearTimeout(stripStep._t);
+    stripStep._t = setTimeout(updateStripNav, 360);
+  }
+  function updateStripNav() {
+    var strip = $('songStrip');
+    if (!strip) return;
+    var max = strip.scrollWidth - strip.clientWidth;
+    var p = $('stripPrev'), n = $('stripNext');
+    if (p) p.classList.toggle('off', strip.scrollLeft <= 3);
+    if (n) n.classList.toggle('off', max <= 3 || strip.scrollLeft >= max - 3);
+    var cnt = $('songCount');
+    if (cnt) cnt.textContent = (App.sel.song + 1) + ' / ' + App.songs.length + '곡';
+  }
+  function bindStripNav() {
+    var strip = $('songStrip');
+    if (!strip) return;
+    var p = $('stripPrev'), n = $('stripNext');
+    if (p) p.addEventListener('click', function (e) { e.stopPropagation(); stripStep(-1); });
+    if (n) n.addEventListener('click', function (e) { e.stopPropagation(); stripStep(1); });
+    var raf = 0;
+    strip.addEventListener('scroll', function () {
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; updateStripNav(); });
+    }, { passive: true });
+    root.addEventListener('resize', function () { setTimeout(updateStripNav, 80); });
   }
 
   function currentSong() { return App.songs[App.sel.song] || null; }
@@ -1492,6 +1534,7 @@
 
   /* ── 화면 연결 ────────────────────────────────────────────────────────── */
   function bind() {
+    bindStripNav();
     $('btnPlay').addEventListener('click', function () {
       audioContext();
       setScreen('songs'); renderSongs();
