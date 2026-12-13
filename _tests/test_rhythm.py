@@ -2431,7 +2431,7 @@ def run_nick(br):
     ck('좁은 화면 — 곡 기록 줄이 화면 밖으로 넘치지 않음', nar['rowS'] <= nar['rowW'] + 1, nar)
     if nar['sbS']:
         ck('좁은 화면 — 최고 기록 닉네임도 말줄임', nar['sbS'] >= nar['sbW'], nar)
-    pg.screenshot(path=os.path.join(SHOTS, '91b-곡기록-닉네임-말아임.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '91b-곡기록-닉네임-말줄임.png'))
 
     # 포털에서 닉네임을 바꾸면(gz-nick) 기록 표시도 바로 바뀐다
     pg.evaluate("() => window.dispatchEvent(new CustomEvent('gz-nick', {detail: {uid: 'u_test_1', nick: '새닉네임'}}))")
