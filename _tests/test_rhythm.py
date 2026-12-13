@@ -18,6 +18,7 @@
   [E2E ] 내 음악 표지 — MP3 태그 그림 · iTunes 검색 · 일괄 🖼️ 표지 찾기 · 내 사진 고정
   [화면] 세로 뷰포트 강제 가로 회전(#app 90°) + 좌표 역변환 + 가로 레이아웃
   [화면] 작은 폰(360×740·393×851·851×393·640×320) — 큰 START ▶ 비잘림 + 오른쪽 도움말
+  [화면] 결과 화면 풀사이즈 2단(표지·등급 링·점수·정확도 / 판정 5종·비율 바·MAX COMBO·큰 버튼) — 4종 화면 비잘림
   [화면] 홈 2×2 버튼(화면 방향 바꾸기 제거) · 곡 선택 오른쪽 도움말 카드
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
@@ -1797,6 +1798,122 @@ def run_start_fit(br):
         pg.context.close()
 
 
+def run_result_fit(br):
+    """결과 화면 — 좌(표지·등급·점수·정확도) 우(판정 5종·MAX COMBO·다시하기/곡 선택) 2단이
+    화면을 꽉 채우고, 640×320(최소 높이)·851×393(가로)·360×740·320×640(세로 회전)에서
+    등급·점수·5종 판정·버튼이 겹치거나 잘리지 않는지 실제 좌표로 확인한다. """
+    print('\n[화면] 결과 화면 풀사이즈 2단 — 4종 화면 비잘림·겹침 없음', flush=True)
+    MEAS = r"""() => {
+      var L = RHYTHM_LAND.state();
+      function loc(el){ if(!el) return null; var r = el.getBoundingClientRect();
+        if(!L.rotated) return {t:+r.top.toFixed(1),b:+r.bottom.toFixed(1),l:+r.left.toFixed(1),r:+r.right.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)};
+        return {t:+(L.vw-r.right).toFixed(1),b:+(L.vw-r.left).toFixed(1),l:+r.top.toFixed(1),r:+r.bottom.toFixed(1),w:+r.height.toFixed(1),h:+r.width.toFixed(1)}; }
+      var q = function(s){ return document.querySelector(s); };
+      var txt = function(id){ var e = document.getElementById(id); return e ? e.innerText.trim() : ''; };
+      var fs = function(s){ var e = q(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; };
+      var btn = document.getElementById('btnToSongs');
+      var br = btn.getBoundingClientRect();
+      var hit = document.elementFromPoint(br.left + br.width/2, br.top + br.height/2);
+      var jk = document.getElementById('resJacket');
+      return {
+        W: L.W, H: L.H, rot: L.rotated, screen: RHYTHM_APP.screen,
+        shown: !document.getElementById('scr-result').classList.contains('hidden'),
+        grade: document.getElementById('scr-result').getAttribute('data-grade'),
+        panels: [loc(q('.res-left')), loc(q('.res-right'))],
+        jacket: loc(jk), jacketBg: (jk.style.backgroundImage||'').indexOf('url') === 0,
+        song: loc(document.getElementById('resSong')), artist: loc(document.getElementById('resArtist')),
+        pills: loc(q('.res-pills')),
+        rankBox: loc(q('.res-rankbox')), rank: loc(document.getElementById('resRank')), rankFont: fs('#resRank'),
+        score: loc(document.getElementById('resScore')), scoreFont: fs('#resScore'),
+        acc: loc(q('.res-accwrap')), accBar: loc(document.querySelector('.res-acctrack i')),
+        badges: loc(document.getElementById('resBadges')), badgeN: document.querySelectorAll('#resBadges .res-badge').length,
+        top: loc(q('.res-top')), cards: Array.prototype.map.call(document.querySelectorAll('#resCounts .rcard'), loc),
+        ratio: loc(document.getElementById('resRatio')), ratioSeg: document.querySelectorAll('#resRatio i').length,
+        combo: loc(q('.res-combo')), comboFont: fs('.cm-main b'), next: loc(q('.cm-next')),
+        btns: [loc(document.getElementById('btnRetry')), loc(btn)], btnFont: fs('#btnToSongs'),
+        btnHit: hit ? (hit.id || hit.className || hit.tagName) : '',
+        fx: loc(document.getElementById('resFx')),
+        fxPointer: q('.res-stage') ? getComputedStyle(q('.res-stage')).pointerEvents : '',
+        texts: {rank: txt('resRank'), score: txt('resScore'), acc: txt('resAcc'), song: txt('resSong'),
+                artist: txt('resArtist'), combo: txt('resCombo'), counts: txt('resCounts'), next: txt('resNextLabel') + ' ' + txt('resNextGap')}
+      };
+    }"""
+    DEMO_S = {'rank': 'S+', 'score': 998420, 'maxCombo': 540, 'isNew': True, 'fullCombo': True,
+              'counts': {'perfect': 512, 'great': 22, 'good': 4, 'bad': 1, 'miss': 1}}
+    DEMO_F = {'rank': 'F', 'score': 0, 'acc': 0, 'maxCombo': 0, 'failed': True,
+              'counts': {'perfect': 0, 'great': 0, 'good': 0, 'bad': 0, 'miss': 19}}
+    for (w, h, tag) in [(640, 320, '640x320-최소높이'), (851, 393, '851x393-가로'),
+                        (360, 740, '360x740-세로회전'), (320, 640, '320x640-세로회전')]:
+        pg, errs = new_page(br, w, h, mobile=True)
+        pg.goto(BASE + '/rhythm/', wait_until='load')
+        time.sleep(1.1)
+        for grade, demo in (('S+', DEMO_S), ('F', DEMO_F)):
+            pg.evaluate("(o) => RHYTHM_APP.api.resultDemo(o)", demo)
+            time.sleep(0.7)
+            d = pg.evaluate(MEAS)
+            W, H = d['W'], d['H']
+
+            def inside(e):
+                return e is not None and e['t'] >= -0.6 and e['b'] <= H + 0.6 and e['l'] >= -0.6 and e['r'] <= W + 0.6
+
+            L, R = d['panels'][0], d['panels'][1]
+            ck('결과 화면 표시·등급 표시 — %s %s' % (tag, grade),
+               d['shown'] and d['screen'] == 'result' and d['grade'] == grade and d['texts']['rank'] == grade, d['texts'])
+            # 1) 화면을 꽉 채우는 2단
+            ck('결과가 화면을 꽉 채움(좌우 %.0f%% · 높이 %.0f%%) — %s %s' % (
+                (R['r'] - L['l']) / W * 100, min(L['h'], R['h']) / H * 100, tag, grade),
+               (R['r'] - L['l']) >= W * 0.92 and min(L['h'], R['h']) >= H * 0.90 and L['l'] <= 12 and R['r'] >= W - 12 and L['t'] <= 12 and L['b'] >= H - 12,
+               {'L': L, 'R': R})
+            # 2) 두 패널이 서로 겹치지 않고 화면 안
+            ck('좌우 패널 겹침 없음·화면 안 — %s %s' % (tag, grade),
+               L['r'] <= R['l'] - 1 and inside(L) and inside(R), {'L': L, 'R': R})
+            # 3) 곡 정보 + 등급 + 점수 + 정확도 (왼편) — 잘리지 않고 겹치지 않음
+            ok_left = all(inside(d[k]) for k in ('jacket', 'song', 'rankBox', 'score', 'acc'))
+            ck('곡 표지·제목·등급·점수·정확도가 화면 안 — %s %s' % (tag, grade), ok_left,
+               {k: d[k] for k in ('jacket', 'song', 'rankBox', 'score', 'acc')})
+            ck('표지 썸네일이 배경 그림으로 크게 — %s %s (%.0fpx)' % (tag, grade, d['jacket']['h']),
+               d['jacketBg'] and d['jacket']['h'] >= H * 0.14 and d['jacket']['h'] <= L['h'] * 0.45, d['jacket'])
+            ck('등급 글자가 초대형(글자 %.0fpx · 링 %.0fpx) — %s %s' % (d['rankFont'], d['rankBox']['h'], tag, grade),
+               d['rankFont'] >= 30 and d['rankBox']['h'] >= H * 0.19 and d['rank']['h'] >= H * 0.09, {'f': d['rankFont'], 'box': d['rankBox'], 'rank': d['rank']})
+            ck('점수가 큰 숫자(글자 %.0fpx) — %s %s' % (d['scoreFont'], tag, grade),
+               d['scoreFont'] >= 20 and (d['texts']['score'].replace(',', '').isdigit()), d['texts']['score'])
+            ck('정확도 %%·게이지 바 — %s %s' % (tag, grade),
+               d['texts']['acc'].endswith('%') and d['accBar']['w'] > 0 and inside(d['acc']), (d['texts']['acc'], d['accBar']))
+            ck('왼편 세로 순서 겹침 없음 — %s %s' % (tag, grade),
+               d['song']['b'] <= d['rankBox']['t'] + 1 and d['rankBox']['b'] <= d['score']['t'] + 1
+               and d['score']['b'] <= d['acc']['t'] + 1 and d['acc']['b'] <= d['badges']['t'] + 2,
+               {k: d[k] for k in ('song', 'rankBox', 'score', 'acc', 'badges')})
+            # 4) 판정 5종 + 비율 바 + MAX COMBO + 버튼 (오른편)
+            ck('판정 카드 5장·전부 화면 안 — %s %s' % (tag, grade),
+               len(d['cards']) == 5 and all(inside(c) for c in d['cards'])
+               and all(t in d['texts']['counts'] for t in ('PERFECT', 'GREAT', 'GOOD', 'BAD', 'MISS')), d['cards'])
+            ck('판정 카드가 서로 겹치지 않음 — %s %s' % (tag, grade),
+               all(d['cards'][i]['r'] <= d['cards'][i + 1]['l'] + 0.6 for i in range(4)), d['cards'])
+            ck('판정 5종 컬러 비율 바 — %s %s (%d칸)' % (tag, grade, d['ratioSeg']),
+               d['ratioSeg'] >= 1 and d['ratio']['w'] >= R['w'] * 0.8 and inside(d['ratio']), d['ratio'])
+            ck('MAX COMBO 큰 카드(글자 %.0fpx) — %s %s' % (d['comboFont'], tag, grade),
+               d['comboFont'] >= 24 and d['combo']['w'] >= R['w'] * 0.8 and d['texts']['combo'].replace(',', '').isdigit()
+               and inside(d['combo']), {'f': d['comboFont'], 'box': d['combo'], 'txt': d['texts']['combo']})
+            ck('다시 하기·곡 선택 큰 버튼(높이 %.0f·글자 %.0fpx) — %s %s' % (d['btns'][1]['h'], d['btnFont'], tag, grade),
+               d['btns'][0]['h'] >= 38 and d['btns'][1]['h'] >= 38 and d['btnFont'] >= 12.5
+               and d['btns'][0]['w'] >= R['w'] * 0.36 and d['btns'][1]['w'] >= R['w'] * 0.36
+               and d['btns'][0]['r'] <= d['btns'][1]['l'] - 1 and all(inside(b) for b in d['btns']),
+               {'btn1': d['btns'][0], 'btn2': d['btns'][1], 'font': d['btnFont']})
+            ck('오른편 세로 순서 겹침 없음 — %s %s' % (tag, grade),
+               d['top']['b'] <= d['cards'][0]['t'] + 1 and d['cards'][0]['b'] <= d['ratio']['t'] + 1
+               and d['ratio']['b'] <= d['combo']['t'] + 1 and d['combo']['b'] <= d['btns'][0]['t'] + 1,
+               dict([(k, d[k]) for k in ('top', 'ratio', 'combo')] + [('cards0', d['cards'][0]), ('btn0', d['btns'][0])]))
+            ck('효과(빛가루·조명)가 버튼 클릭을 가리지 않음 — %s %s' % (tag, grade),
+               d['fxPointer'] == 'none' and d['fx']['w'] > 0 and d['btnHit'] == 'btnToSongs', {'fx': d['fx'], 'hit': d['btnHit']})
+            ck('스크립트 오류 없음 — %s %s' % (tag, grade), len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:2])
+            pg.screenshot(path=os.path.join(SHOTS, '35-결과화면-%s-%s.png' % (tag, grade.replace('+', 'p'))))
+        # 결과 화면에서 곡 선택 버튼이 실제로 동작
+        pg.click('#btnToSongs')
+        time.sleep(0.4)
+        ck('결과 화면 → 곡 선택 버튼 동작 — %s' % tag, pg.evaluate('RHYTHM_APP.screen') == 'songs', pg.evaluate('RHYTHM_APP.screen'))
+        pg.context.close()
+
+
 def make_tagged_mp3(out_path, src_mp3, jpg_path, title, artist, album):
     """ID3v2.3(TIT2·TPE1·TALB·APIC) 태그를 붙인 시험용 MP3 를 만든다."""
     img = open(jpg_path, 'rb').read()
@@ -2001,13 +2118,14 @@ PARTS = {
     '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사'),
           ('cover', '앨범 표지 · 일괄 찾기 검사')],
     '3': [('legacy', '옛 4단계 → v5 1채보 업그레이드'), ('forced', '무조건 가로모드 검사'),
-          ('landscape', '가로 화면 검사'), ('start', 'START 버튼 비잘림 검사')],
+          ('landscape', '가로 화면 검사'), ('start', 'START 버튼 비잘림 검사'),
+          ('result_fit', '결과 화면 풀사이즈 비잘림 검사')],
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
     'legacy': run_legacy_upgrade, 'forced': run_forced_landscape, 'landscape': run_landscape,
-    'start': run_start_fit, 'rotate': run_rotate, 'portal': run_portal_card,
+    'start': run_start_fit, 'result_fit': run_result_fit, 'rotate': run_rotate, 'portal': run_portal_card,
 }
 
 
@@ -2023,6 +2141,7 @@ def main():
                                               ('forced', '무조건 가로모드 검사'),
                                               ('landscape', '가로 화면 검사'),
                                               ('start', 'START 버튼 비잘림 검사'),
+                                              ('result_fit', '결과 화면 풀사이즈 비잘림 검사'),
                                               ('rotate', '기기 회전 검사'),
                                               ('portal', '포털 카드 검사')]
     with sync_playwright() as p:

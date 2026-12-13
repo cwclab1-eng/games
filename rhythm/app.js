@@ -73,7 +73,11 @@
       el.classList.toggle('hidden', s !== id);
     });
   }
-  function setScreen(name) { App.screen = name; show('scr-' + name); }
+  function setScreen(name) {
+    if (App.screen === 'result' && name !== 'result') stopResultFx();
+    App.screen = name;
+    show('scr-' + name);
+  }
 
   /* ── 설정 ─────────────────────────────────────────────────────────────── */
   function loadSettings() {
@@ -1326,23 +1330,170 @@
     showResult(P, res, isNew);
   }
 
+  /* ── 결과 무대 — 등급별 조명·빛가루 ────────────────────────────────────────
+     결과 화면 배경에 앨범 표지를 흐리게 깔고, 등급 색으로 무대 조명을 켜고,
+     작은 빛가루를 캔버스에 띄운다. 모두 pointer-events:none 이라 버튼을 가리지
+     않고, 결과 화면을 벗어나면 바로 멈춘다(성능). */
+  var FXC = { 'S+': '#ffd257', 'S': '#ffd257', 'A': '#5ad1ff', 'B': '#3ff0a8', 'C': '#b18cff', 'D': '#9fb4d8', 'F': '#ff6b6b' };
+  var FXT = {
+    'S+': '완벽에 가까운 무대!', 'S': '무대를 다 잡았어요!', 'A': '아주 좋은 리듬이에요',
+    'B': '감각이 살아 있어요', 'C': '한 곡 다 채웠어요', 'D': '조금만 더 붙으면!', 'F': '다시 도전해 봐요'
+  };
+  var FX = { raf: 0, on: false, ps: [], cv: null, ctx: null, w: 0, h: 0, t: 0, col: '#ffd257' };
+
+  function fxResize() {
+    var cv = $('resFx');
+    if (!cv || !cv.getContext) return;
+    FX.cv = cv;
+    var w = Math.max(1, cv.offsetWidth || 1), h = Math.max(1, cv.offsetHeight || 1);
+    var dpr = Math.min(2, root.devicePixelRatio || 1);
+    FX.w = w; FX.h = h;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    FX.ctx = cv.getContext('2d');
+    try { FX.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) { }
+  }
+  function fxSeed() {
+    var ps = [];
+    for (var i = 0; i < 34; i++) {
+      ps.push({
+        x: Math.random(), y: Math.random(), r: 0.7 + Math.random() * 1.4,
+        vy: 0.020 + Math.random() * 0.05, vx: (Math.random() - 0.5) * 0.03,
+        ph: Math.random() * 6.28, sp: 0.6 + Math.random() * 1.7, a: 0.32 + Math.random() * 0.5
+      });
+    }
+    FX.ps = ps;
+  }
+  function fxTick(now) {
+    if (!FX.on) { FX.raf = 0; return; }
+    var ctx = FX.ctx;
+    if (!ctx) { FX.raf = 0; return; }
+    var dt = Math.min(0.05, (FX.t ? (now - FX.t) / 1000 : 0.016)) || 0.016;
+    FX.t = now;
+    ctx.clearRect(0, 0, FX.w, FX.h);
+    ctx.fillStyle = FX.col;
+    for (var i = 0; i < FX.ps.length; i++) {
+      var p = FX.ps[i];
+      p.y -= p.vy * dt * 6;
+      p.x += (p.vx + Math.sin(now / 1500 + p.ph) * 0.02) * dt * 6;
+      if (p.y < -0.06) { p.y = 1.06; p.x = Math.random(); }
+      if (p.x < -0.06) p.x = 1.06; else if (p.x > 1.06) p.x = -0.06;
+      var x = p.x * FX.w, y = p.y * FX.h;
+      var tw = 0.55 + 0.45 * Math.sin(now / 380 * p.sp + p.ph);
+      ctx.globalAlpha = Math.max(0, p.a * tw);
+      ctx.beginPath(); ctx.arc(x, y, p.r, 0, 6.2832); ctx.fill();
+      if (p.r > 2.4) {
+        ctx.globalAlpha = Math.max(0, p.a * tw * 0.26);
+        ctx.beginPath(); ctx.arc(x, y, p.r * 2.8, 0, 6.2832); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    FX.raf = requestAnimationFrame(fxTick);
+  }
+  function startResultFx(rank) {
+    if (!$('resFx') || !$('resFx').getContext) return;
+    FX.col = FXC[rank] || '#ffd257';
+    if (!FX.ps.length) fxSeed();
+    fxResize();
+    FX.on = true; FX.t = 0;
+    if (!FX.raf) FX.raf = requestAnimationFrame(fxTick);
+  }
+  function stopResultFx() {
+    FX.on = false;
+    if (FX.raf) cancelAnimationFrame(FX.raf);
+    FX.raf = 0;
+    if (FX.ctx) { try { FX.ctx.clearRect(0, 0, FX.w, FX.h); } catch (e) { } }
+  }
+
   function showResult(P, res, isNew) {
+    var el = $('scr-result');
+    var rank = res.rank || 'D';
     setScreen('result');
-    $('resSong').textContent = P.song.title + ' · ' + P.song.artist;
-    $('resDiff').textContent = 'LV ' + (P.chart.level || 1) + ' · 보컬 채보';
-    $('resRank').textContent = res.rank;
-    $('resRank').classList.toggle('failed', res.failed);
-    $('resNew').classList.toggle('hidden', !isNew);
+    el.setAttribute('data-grade', rank);
+    el.classList.toggle('failed', !!res.failed);
+
+    /* 곡 — 표지는 배경(흐림)과 썸네일 두 곳에 쓴다 */
+    var cov = P.song.cover || '';
+    var bg = $('resBgImg');
+    bg.style.backgroundImage = cov ? 'url("' + cov + '")' : '';
+    bg.classList.toggle('on', !!cov);
+    var jk = $('resJacket');
+    jk.style.backgroundImage = cov ? 'url("' + cov + '")' : '';
+    jk.classList.toggle('has', !!cov);
+    $('resJacketIcon').textContent = P.song.icon || '🎵';
+    $('resSong').textContent = P.song.title || '';
+    $('resArtist').textContent = [P.song.artist, P.song.from].filter(Boolean).join(' · ');
+    $('resDiff').textContent = 'LV ' + (P.chart.level || 1);
+
+    /* 등급 — S+ 처럼 두 글자면 링 안에 들어가도록 작게 */
+    var rk = $('resRank');
+    rk.textContent = rank;
+    rk.classList.toggle('r2', String(rank).length > 1);
+
+    /* 점수·정확도 — 숫자는 바로 최종값(기록 검사와 같은 값), 막대는 차오른다 */
     $('resScore').textContent = fmt(res.score);
-    $('resAcc').textContent = (res.accuracy * 100).toFixed(2) + '%';
-    $('resCombo').textContent = res.maxCombo;
-    var c = res.counts;
-    $('resCounts').innerHTML = [
-      ['PERFECT', c.perfect, '#ffe07a'], ['GREAT', c.great, '#7ce7ff'], ['GOOD', c.good, '#9ff0c8'],
-      ['BAD', c.bad, '#ffb3a0'], ['MISS', c.miss, '#ff9a9a']
-    ].map(function (r) {
-      return '<div><span>' + r[0] + '</span><b style="color:' + r[2] + '">' + r[1] + '</b></div>';
+    var accPct = Math.max(0, Math.min(100, (res.accuracy || 0) * 100));
+    $('resAcc').textContent = accPct.toFixed(2) + '%';
+    var acb = $('resAccBar');
+    acb.style.width = '0%';
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { acb.style.width = accPct.toFixed(2) + '%'; });
+    });
+
+    /* 판정 5종 — 카드 · 비율 게이지 · 한 줄 비율 바 */
+    var c = res.counts || {};
+    var tot = Math.max(1, res.total || 0);
+    var rows = [
+      ['PERFECT', c.perfect || 0, '#ffe07a'], ['GREAT', c.great || 0, '#7ce7ff'], ['GOOD', c.good || 0, '#9ff0c8'],
+      ['BAD', c.bad || 0, '#ffb3a0'], ['MISS', c.miss || 0, '#ff9a9a']
+    ];
+    $('resCounts').innerHTML = rows.map(function (r) {
+      var pc = Math.min(100, r[1] / tot * 100);
+      return '<div class="rcard" style="--c:' + r[2] + '"><span>' + r[0] + '</span><b>' + fmt(r[1]) + '</b>' +
+        '<div class="cbar"><i data-w="' + pc.toFixed(1) + '"></i></div></div>';
     }).join('');
+    $('resRatio').innerHTML = rows.map(function (r) {
+      return r[1] > 0 ? '<i style="flex:' + r[1] + ' 1 0;background:' + r[2] + ';color:' + r[2] + '"></i>' : '';
+    }).join('');
+    setTimeout(function () {
+      var bars = document.querySelectorAll('#resCounts .cbar i');
+      for (var i = 0; i < bars.length; i++) bars[i].style.width = (bars[i].getAttribute('data-w') || 0) + '%';
+    }, 80);
+    $('resTotal').textContent = fmt(res.total || 0) + ' 노트';
+    $('resCombo').textContent = fmt(res.maxCombo || 0);
+    $('resComboCap').textContent = FXT[rank] || '';
+
+    /* 다음 등급까지 — 등급 사다리(C 78만·B 88만·A 93만·S 97.5만·S+ 99.5만) */
+    var ladder = [['C', 780000], ['B', 880000], ['A', 930000], ['S', 975000], ['S+', 995000]];
+    var nlab = '다음 등급', ngap = '-', npct = 0;
+    if (res.failed) { nlab = '다시 도전하면 기록이 남아요'; ngap = ''; }
+    else if (rank === 'S+') { nlab = '최고 등급 S+'; ngap = '달성!'; npct = 100; }
+    else {
+      var prev = 0, next = null, k;
+      for (k = 0; k < ladder.length; k++) {
+        if (res.score < ladder[k][1]) { next = ladder[k]; break; }
+        prev = ladder[k][1];
+      }
+      if (!next) next = ['S+', 995000];
+      ngap = fmt(Math.max(0, next[1] - res.score)) + '점';
+      nlab = '다음 ' + next[0] + '까지';
+      npct = Math.max(0, Math.min(100, (res.score - prev) / Math.max(1, next[1] - prev) * 100));
+    }
+    $('resNextLabel').textContent = nlab;
+    $('resNextGap').textContent = ngap;
+    var nbar = $('resNextBar');
+    nbar.style.width = '0%';
+    setTimeout(function () { nbar.style.width = npct.toFixed(1) + '%'; }, 120);
+
+    /* 배지 — 신기록 · 풀콤보 · 올퍼펙트 · 최고 기록 */
+    var best = App.best[P.song.id];
+    var bd = [];
+    if (isNew) bd.push('<span class="res-badge new">★ NEW RECORD</span>');
+    if (res.allPerfect) bd.push('<span class="res-badge ap">ALL PERFECT</span>');
+    else if (res.fullCombo) bd.push('<span class="res-badge fc">FULL COMBO</span>');
+    if (best && best.score) bd.push('<span class="res-badge best">BEST ' + fmt(best.score) + '</span>');
+    $('resBadges').innerHTML = bd.join('');
+
+    startResultFx(rank);
     if (App.renderer) App.renderer.clearFx();
     App.lastResult = { song: P.song, diff: P.diff, res: res };
     if (P.preview && P.fromEditor) {
@@ -1994,6 +2145,7 @@
     loadSettings();
     bindPfs();
     if (root.RHYTHM_LAND) root.RHYTHM_LAND.update();
+    window.addEventListener('rhythm:landscape', function () { if (FX.on) setTimeout(fxResize, 90); });
     App.renderer = root.RHYTHM_RENDER.create($('playCv'));
     bind();
     root.RHYTHM_EDITOR.init();
@@ -2122,7 +2274,25 @@
         };
       });
     },
-    setBg: function (url) { applyBg(url, true); }
+    setBg: function (url) { applyBg(url, true); },
+    /* 시험·화면 확인용 — 실제 플레이 없이 결과 화면 한 장을 그린다(기록은 건드리지 않음) */
+    resultDemo: function (o) {
+      o = o || {};
+      var song = App.songs.filter(function (s) { return s.id === (o.song || 'ep1'); })[0] || App.songs[0] ||
+        { id: 'demo', title: '데모 곡', artist: 'Odyssey-74', icon: '🎵', cover: '' };
+      var c = o.counts || { perfect: 428, great: 62, good: 24, bad: 9, miss: 17 };
+      var total = (c.perfect || 0) + (c.great || 0) + (c.good || 0) + (c.bad || 0) + (c.miss || 0);
+      var acc = o.acc != null ? o.acc :
+        ((c.perfect || 0) + (c.great || 0) * 0.7 + (c.good || 0) * 0.4 + (c.bad || 0) * 0.1) / Math.max(1, total);
+      var score = o.score != null ? o.score : 987650;
+      var res = {
+        score: score, accuracy: acc, rank: o.rank || E.rankOf(score, acc, !!o.failed),
+        maxCombo: o.maxCombo != null ? o.maxCombo : 386, counts: c, total: total,
+        failed: !!o.failed, fullCombo: !!o.fullCombo, allPerfect: !!o.allPerfect
+      };
+      showResult({ song: song, chart: { level: o.level || 24 }, diff: CHART, preview: true }, res, !!o.isNew);
+      return { rank: res.rank, score: res.score, acc: res.accuracy, total: total };
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
