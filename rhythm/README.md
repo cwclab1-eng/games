@@ -209,8 +209,10 @@ v4 까지는 보컬 온셋만의 자기상관 + 위상 원형평균이라 배수
   20MB 를 넘으면 **경고만 하고 그래도 만든다**.
 - **이미 공개된 곡** — 내 음악에 **`🌐 공개됨`** 표시 + **공개 취소 파일**(`{format:'hanpan-rhythm-public-song-retract', version:1, id}`)을
   만들어 보낼 수 있다. 공개곡 id 는 `pub-` + (올린 곡 id 에서 `u_` 를 뺀 것) 로 정해져 같은 곡을 다시 등록해도 같은 id 다.
-- **운영자(아르미)가 파일을 받으면** — `audio/public/<id>.mp3`·`<id>.jpg`, `charts/public/<id>.json` 을
-  넣고 `public-songs.json` 의 `songs` 에 한 줄 추가해 커밋·푸시한다(취소 파일이면 그 줄을 빼고 파일도 지운다).
+- **운영자(아르미)가 파일을 받으면** — `python3 work/rhythm/tools/apply_public_bundle.py <받은 파일>`
+  (기본 대상 `work/gh_games/rhythm`, `--mirror` 로 `work/rhythm` 에도, `--dry-run` 은 미리보기만).
+  도구가 `audio/public/<id>.mp3`·표지·`charts/public/<id>.json` 을 놓고 `public-songs.json` 에 한 줄을 더한다
+  (같은 id 는 교체). 공개 취소 파일을 주면 그 줄을 빼고 파일도 지운다. 그다음 커밋·푸시하면 1~2분 뒤 모두에게 보인다.
 - **예시** — 지금은 수록곡 `dance03` 을 복사해 `pub-dance03`("한강 드라이브 (공개곡 예시)") 한 곡이
   공개 목록에 들어 있다. 필요 없으면 `public-songs.json` 의 그 줄과 `audio/public`·`charts/public` 파일을 지우면 된다.
 
