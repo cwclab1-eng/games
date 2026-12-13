@@ -864,6 +864,12 @@ def run_e2e(br):
         up = new_songs[3]
         ck('올린 곡 8단계 채보 생성', len(up['charts']) == 8 and all(up['notes'][d] > 60 for d in up['charts']), up)
         ck('올린 곡 OVERDRIVE — 노트 충분', up['notes']['OVERDRIVE'] > 500, up['notes'])
+        gv = pg.evaluate("""() => {
+          const s = RHYTHM_APP.songs[RHYTHM_APP.songs.length - 1], o = {};
+          Object.keys(s.charts).forEach(d => { o[d] = s.charts[d].gen && s.charts[d].gen.version; });
+          return o;
+        }""")
+        ck('올린 곡 — 스테레오 분석 v4 채보(gen.version 4)', all(v == 4 for v in gv.values()) and len(gv) == 8, gv)
     pg.screenshot(path=os.path.join(SHOTS, '11-올린곡-플레이-가로.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.5)
