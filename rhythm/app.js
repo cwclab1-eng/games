@@ -160,20 +160,20 @@
   }
 
   /* ── 8단계 자동 업그레이드 ───────────────────────────────────────────────
-     기기에 예전 4단계(EASY·NORMAL·HARD·EXPERT)로 저장된 내 음악·채보는
+     기기에 예전 채보(4단계·gen.version < 4)로 저장된 내 음악·채보는
      · 5~8단계 채보가 없거나
-     · 옛 분석기(gen.version < 3)로 만들어졌으면
-     오디오에서 보컬 중심 8단계 채보를 다시 만들어 저장한다 → 바로 8단계 플레이.
-     에디터로 직접 고친 채보(edited)는 지키고, 없는 단계만 채운다. */
+     · 옛 분석기(gen.version < 4)로 만들어졌으면
+     오디오에서 보컬 목소리 일치 8단계 채보를 다시 만들어 저장한다 → 바로 8단계 플레이.
+     에디터로 직접 고친 채보(gen 없음)는 지키고, 자동 생성 채보만 바꾼다. */
   function needsUpgrade(song) {
     if (!song) return false;
     for (var i = 0; i < DIFFS.length; i++) if (!song.charts[DIFFS[i]]) return true;
     if (!song.builtin) {
-      /* 옛 생성기(gen.version < 3)로 만든 채보가 있으면 보컬 중심으로 다시 만든다.
+      /* 옛 생성기(gen.version < 4)로 만든 채보가 있으면 보컬 목소리 일치 v4 로 다시 만든다.
          gen 이 아예 없는 채보는 에디터에서 직접 만든 것이라 건드리지 않는다. */
       return DIFFS.some(function (d) {
         var c = song.charts[d];
-        return c && c.gen && !(c.gen.version >= 3);
+        return c && c.gen && !(c.gen.version >= 4);
       });
     }
     return false;
@@ -183,14 +183,14 @@
     if (!song || song.upgrading || song.upgraded) return Promise.resolve(false);
     song.upgrading = true;
     renderDiffRow(); renderSongs();
-    toast('🎼 ' + song.title + ' — 보컬 중심 8단계 채보를 만드는 중…', 2600);
+    toast('🎼 ' + song.title + ' — 보컬 목소리 8단계 채보를 만드는 중…', 2600);
     var jobs = [];
     return analyzeSong(song, null).then(function (A) {
       var charts = makeCharts(A, (Date.now() % 99991) + 17, 1);
       DIFFS.forEach(function (d) {
         var old = song.charts[d];
         /* 옛 생성기 채보만 새로 만든다 — 에디터에서 직접 만든 채보(gen 없음)·최신 채보는 지킨다 */
-        if (old && !(old.gen && !(old.gen.version >= 3))) return;
+        if (old && !(old.gen && !(old.gen.version >= 4))) return;
         song.charts[d] = cloneChart(charts[d], song);
         jobs.push(ST.saveChart(song.id, d, charts[d]));
       });
@@ -226,7 +226,8 @@
     if (!song || !chart) return;
     var c = cloneChart(chart, song);
     c.diff = diff;
-    c.edited = true;
+    /* gen 이 없는 채보만 에디터에서 직접 고친 것 — 자동 생성 채보는 '수정됨' 표시하지 않는다 */
+    c.edited = !chart.gen;
     song.charts[diff] = c;
   }
 
@@ -340,26 +341,33 @@
     return App.audioCtx;
   }
 
+  /* ── 오디오 풀기 (v4: 스테레오 L/R 유지) ──────────────────────────────
+     가수 목소리는 보통 정중앙, 반주 악기는 좌우로 퍼져 있다. 그래서 모노로
+     섞지 않고 L·R 을 따로 남겨 분석기에 넘긴다(Mid/Side 중앙 보컬 분리). */
   function decodeToMono(arrayBuffer, targetRate) {
     var ctx = audioContext();
     if (!ctx) return Promise.reject(new Error('오디오를 쓸 수 없습니다'));
     return ctx.decodeAudioData(arrayBuffer.slice(0)).then(function (buf) {
       var ch = buf.numberOfChannels, n = buf.length, i, c;
+      var left = new Float32Array(n), right = new Float32Array(n);
+      var l = buf.getChannelData(0), r = ch > 1 ? buf.getChannelData(1) : l;
+      for (i = 0; i < n; i++) { left[i] = l[i]; right[i] = r[i]; }
       var mono = new Float32Array(n);
-      for (c = 0; c < ch; c++) {
-        var d = buf.getChannelData(c);
-        for (i = 0; i < n; i++) mono[i] += d[i] / ch;
-      }
+      for (i = 0; i < n; i++) mono[i] = (left[i] + right[i]) * 0.5;
       var sr = targetRate || 22050;
-      if (buf.sampleRate === sr) return { pcm: mono, sr: sr, duration: buf.duration };
+      if (buf.sampleRate === sr) return { pcm: mono, left: left, right: ch > 1 ? right : null, sr: sr, duration: buf.duration, channels: ch };
       var ratio = buf.sampleRate / sr, outN = Math.floor(n / ratio);
-      var out = new Float32Array(outN);
-      for (i = 0; i < outN; i++) {
-        var x = i * ratio, i0 = Math.floor(x), f = x - i0;
-        var a = mono[i0] || 0, b = mono[i0 + 1] || 0;
-        out[i] = a + (b - a) * f;
+      function resample(a) {
+        var out = new Float32Array(outN);
+        for (var q = 0; q < outN; q++) {
+          var x = q * ratio, i0 = Math.floor(x), f = x - i0;
+          var va = a[i0] || 0, vb = a[i0 + 1] || 0;
+          out[q] = va + (vb - va) * f;
+        }
+        return out;
       }
-      return { pcm: out, sr: sr, duration: buf.duration };
+      return { pcm: resample(mono), left: resample(left), right: ch > 1 ? resample(right) : null,
+               sr: sr, duration: buf.duration, channels: ch };
     });
   }
 
@@ -372,7 +380,7 @@
     return songArrayBuffer(song).then(function (buf) {
       return decodeToMono(buf, 22050);
     }).then(function (m) {
-      return AN.analyzeAsync(m.pcm, m.sr, { onProgress: onProgress });
+      return AN.analyzeAsync(m.pcm, m.sr, { onProgress: onProgress, left: m.left || m.pcm, right: m.right || null });
     });
   }
 
@@ -428,6 +436,7 @@
     }).then(function (m) {
       prog(0.12, '스펙트럼 분석 중…');
       return AN.analyzeAsync(m.pcm, m.sr, {
+        left: m.left || m.pcm, right: m.right || null,
         onProgress: function (p) { prog(0.12 + p * 0.66, '스펙트럼 분석 ' + Math.round(p * 100) + '%'); }
       }).then(function (A) { return { A: A, dur: m.duration }; });
     }).then(function (o) {

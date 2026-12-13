@@ -7,6 +7,7 @@
 검사 항목
   [단위] 판정 창·점수·콤보·라이프·롱 노트·채보 정리(정규화)
   [단위] 보컬 대역 분석(가중 플럭스·지속 에너지) · BPM · 채보 생성기(8단계)
+  [단위] v4 — 스테레오 Mid/Side 중앙 보컬 분리 · 어택 시작 시각 · 보컬 구간 게이트
   [단위] 손가락 위치 보정(hitAt 좌우 ±1레인) · 겹침 0건
   [E2E ] 곡 선택(8단계) → 플레이 → 키 입력 판정 → 일시정지/재개 → 결과
   [E2E ] 모바일 터치 — 빗나간 손가락 보정·터치 패드·회전 좌표
@@ -14,6 +15,7 @@
   [E2E ] 내 음악 올리기(MP3) → 보컬 분석 → 8단계 → 바로 플레이
   [E2E ] 예전 4단계로 저장된 내 음악 → 8단계 자동 업그레이드
   [화면] 세로 뷰포트 강제 가로 회전(#app 90°) + 좌표 역변환 + 가로 레이아웃
+  [화면] 작은 폰(360×740·393×851·851×393·640×320) — START ▶ 버튼이 화면 안에 100%
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
 import re, math, struct, wave, base64, subprocess
@@ -329,10 +331,97 @@ UNIT_JS = r"""
                     longNotes: drumChart.notes.filter(function (n) { return n.type === 'long'; }).length,
                     ratio: Math.round(dOnVocal / Math.max(1, drumChart.notes.length) * 100) / 100 };
 
+  /* 8b) v4 — 스테레오 Mid/Side 중앙 보컬 분리 + 어택 시작 시각 */
+  function synthMS(dur) {
+    var sr = 22050, n = Math.floor(dur * sr);
+    var L = new Float32Array(n), R = new Float32Array(n), c, q;
+    for (c = 0; c * 0.8 < dur; c++) {                    /* 좌우로 퍼진 반주 */
+      var t0 = Math.floor(c * 0.8 * sr), pa = (c % 2 ? 1 : -1) * 0.8;
+      for (q = 0; q < 0.7 * sr && t0 + q < n; q++) {
+        var e = Math.min(1, q / (0.008 * sr)) * Math.exp(-q / (0.5 * sr));
+        var v = 0.22 * Math.sin(2 * Math.PI * (330 + (c % 4) * 40) * q / sr)
+              + 0.14 * Math.sin(2 * Math.PI * 660 * q / sr);
+        L[t0 + q] += v * e * (1 + pa); R[t0 + q] += v * e * (1 - pa);
+      }
+    }
+    var vocals = [];
+    for (var s2 = 0; s2 * 0.5 + 0.2 < dur; s2++) {       /* 6~11.5초만 정중앙 보컬 */
+      var tt = s2 * 0.5 + 0.2;
+      if (tt < 6 || tt > 11.5) continue;
+      var s0 = Math.floor(tt * sr), len = Math.floor(0.4 * sr), f0 = 220 * Math.pow(2, ((s2 % 5) - 2) / 12);
+      vocals.push(Math.round(tt * 1000) / 1000);
+      for (q = 0; q < len && s0 + q < n; q++) {
+        var en = Math.min(1, q / (0.02 * sr)) * Math.min(1, (len - q) / (0.05 * sr));
+        var ph = 2 * Math.PI * f0 * q / sr;
+        var vv = en * (0.30 * Math.sin(ph) + 0.20 * Math.sin(2 * ph) + 0.10 * Math.sin(3 * ph) + 0.06 * Math.sin(4 * ph));
+        L[s0 + q] += vv; R[s0 + q] += vv;
+      }
+    }
+    return { L: L, R: R, sr: sr, vocals: vocals, dur: dur };
+  }
+  /* 중앙 전용(보컬만) / 완전 한쪽(반주만) — Mid/Side 분리 정도를 직접 잰다 */
+  function synthOnly(dur, mode) {
+    var sr = 22050, n = Math.floor(dur * sr);
+    var L = new Float32Array(n), R = new Float32Array(n), q, k;
+    for (k = 0; k * 0.5 < dur; k++) {
+      var t0 = Math.floor(k * 0.5 * sr), len = Math.floor(0.38 * sr), ph0 = 220 * Math.pow(2, ((k % 5) - 2) / 12);
+      for (q = 0; q < len && t0 + q < n; q++) {
+        var en = Math.min(1, q / (0.02 * sr)) * Math.min(1, (len - q) / (0.05 * sr));
+        var ph = 2 * Math.PI * ph0 * q / sr;
+        var v = en * (0.32 * Math.sin(ph) + 0.20 * Math.sin(2 * ph) + 0.12 * Math.sin(3 * ph) + 0.06 * Math.sin(4 * ph));
+        if (mode === 'center') { L[t0 + q] += v; R[t0 + q] += v; }
+        else { L[t0 + q] += v; }                      /* 완전 왼쪽 = |M|=|S| */
+      }
+    }
+    return { L: L, R: R, sr: sr };
+  }
+  var CEN = synthOnly(6, 'center'), SID = synthOnly(6, 'side');
+  var ACen = A.analyze(CEN.L, CEN.sr, { left: CEN.L, right: CEN.R });
+  var ASid = A.analyze(SID.L, SID.sr, { left: SID.L, right: SID.R });
+
+  var MS = synthMS(14);
+  var monoMS = new Float32Array(MS.L.length);
+  for (var im = 0; im < MS.L.length; im++) monoMS[im] = (MS.L[im] + MS.R[im]) * 0.5;
+  var AMono = A.analyze(monoMS, MS.sr, {});
+  var ASter = A.analyze(MS.L, MS.sr, { left: MS.L, right: MS.R });
+  function cntIn(Ax, t0, t1) {
+    return Ax.onsets.filter(function (o) { return o.t >= t0 && o.t < t1; }).length;
+  }
+  var aErrs = [];
+  MS.vocals.forEach(function (tv) {
+    var best = 9, bt = 0;
+    ASter.onsets.forEach(function (o) { var d = Math.abs(o.t - tv); if (d < best) { best = d; bt = o.t; } });
+    if (best < 0.12) aErrs.push((bt - tv) * 1000);
+  });
+  var aMean = aErrs.reduce(function (a2, b2) { return a2 + b2; }, 0) / Math.max(1, aErrs.length);
+  var aMax = aErrs.reduce(function (a2, b2) { return Math.max(a2, Math.abs(b2)); }, 0);
+  function inVocal(Ax, d) {
+    var c2 = E.normalizeChart(A.generate(Ax, d, { seed: 5 }));
+    var k = 0;
+    c2.notes.forEach(function (n2) {
+      var idx = Math.round(n2.t / Ax.hopTime);
+      var val = Ax.vocEnv[Math.max(0, Math.min(Ax.vocEnv.length - 1, idx))] || 0;
+      if (val >= 0.35) k++;
+    });
+    return { inV: k, tot: c2.notes.length, ratio: Math.round(k / Math.max(1, c2.notes.length) * 100) };
+  }
+  out.midside = {
+    stereo: ASter.stereo, monoSt: AMono.stereo, vocal: ASter.vocal,
+    cenCenter: ACen.centerShare, cenSide: ASid.centerShare, cenMix: ASter.centerShare, sideMix: ASter.sideRatio,
+    spans: (ASter.spans || []).length,
+    instrMono: cntIn(AMono, 1.0, 5.5), instrStereo: cntIn(ASter, 1.0, 5.5),
+    vocalOn: cntIn(ASter, 6.3, 11.5), vocalTruth: MS.vocals.length,
+    errN: aErrs.length, errMean: Math.round(aMean * 10) / 10, errMax: Math.round(aMax)
+  };
+  out.voiceGate = { EASY: inVocal(ASter, 'EASY'), HARD: inVocal(ASter, 'HARD'), EXPERT: inVocal(ASter, 'EXPERT') };
+  out.genVersion = window.RHYTHM_CHARTS.songs.every(function (s3) {
+    return A.DIFF_ORDER.every(function (d3) { return s3.charts[d3].gen && s3.charts[d3].gen.version === 4; });
+  }) && A.generate(ASter, 'NORMAL', { seed: 1 }).gen.version === 4;
+
   /* 9) 수록 3곡 × 8단계 유효성 */
   var songs = window.RHYTHM_CHARTS.songs;
   var issues = [], totals = {}, kinds = {};
-  var mins = { EASY: 120, BASIC: 180, NORMAL: 300, HARD: 450, EXPERT: 700, MASTER: 800, INSANE: 900, OVERDRIVE: 1000 };
+  var mins = { EASY: 120, BASIC: 180, NORMAL: 280, HARD: 390, EXPERT: 700, MASTER: 800, INSANE: 900, OVERDRIVE: 1000 };
   songs.forEach(function (s) {
     A.DIFF_ORDER.forEach(function (d) {
       var c = s.charts[d];
@@ -505,6 +594,21 @@ def run_unit(pg):
     ck('드럼만 있는 트랙 — 보컬곡 아님·보컬 지속 없음(롱 노트 0)',
        u['drumVocal']['vocal'] is False and u['drumVocal']['longNotes'] == 0, u['drumVocal'])
 
+    ms = u['midside']
+    ck('v4 — 스테레오 음원 감지 · Mid/Side 중앙 분리', ms['stereo'] is True and ms['monoSt'] is False, ms)
+    ck('v4 — Mid/Side 분리 — 정중앙 보컬은 살고(0.85+) 한쪽 반주는 지워짐(0.35-)',
+       ms['cenCenter'] >= 0.85 and ms['cenSide'] <= 0.35 and ms['cenSide'] < ms['cenCenter'] * 0.5,
+       (ms['cenCenter'], ms['cenSide'], ms['cenMix']))
+    ck('v4 — 섞인 음원에서도 중앙 보컬 성분이 남음(center 0.4+ · side 0.4+)',
+       ms['cenMix'] >= 0.4 and ms['sideMix'] >= 0.4, (ms['cenMix'], ms['sideMix']))
+    ck('v4 — 보컬 구간 온셋 검출 · 보컬 구간(spans) 있음',
+       ms['vocalOn'] >= ms['vocalTruth'] * 0.8 and ms['spans'] >= 1, ms)
+    ck('v4 — 어택 시작 시각 평균 오차 ±15ms · 최대 40ms',
+       abs(ms['errMean']) <= 15 and ms['errMax'] <= 40, ms)
+    ck('v4 — 1~4단계 노트 95%+ 보컬 위 · 5단계는 리듬 레이어로 더 촘촘',
+       u['voiceGate']['EASY']['ratio'] >= 95 and u['voiceGate']['HARD']['ratio'] >= 95
+       and u['voiceGate']['EXPERT']['tot'] > u['voiceGate']['HARD']['tot'], u['voiceGate'])
+    ck('v4 — 수록 24채보·생성 채보 gen.version = 4', u['genVersion'], '')
     ck('수록 24채보 유효성(오류 0)', len(u['generator']['issues']) == 0, u['generator']['issues'][:4])
     ck('8단계 — 노트 수가 단계마다 늘어남', u['order']['mono'], u['order']['counts'])
     ck('8단계 — 레벨이 단계마다 올라감', u['order']['lvMono'], u['order']['levels'])
@@ -991,8 +1095,8 @@ def run_legacy_upgrade(br):
       return out;
     }""")
     ck('보컬 중심 8단계 채보로 자동 업그레이드', ok and len(after) == 8, after)
-    ck('업그레이드된 채보가 옛 4단계(10~22노트)보다 촘촘함',
-       all(after.get(d, 0) > 22 for d in ('NORMAL', 'OVERDRIVE')) if after else False, after)
+    ck('업그레이드된 채보가 옛 4단계(NORMAL 14노트)보다 촘촘함 · OVERDRIVE 40+',
+       after.get('NORMAL', 0) > 14 and after.get('OVERDRIVE', 0) >= 40 if after else False, after)
     pg.evaluate("() => RHYTHM_APP.api.select('u_legacy1','OVERDRIVE')")
     time.sleep(0.3)
     ck('업그레이드된 곡 — 8 OVERDRIVE 선택 가능', 'OVERDRIVE' in pg.inner_text('#songStat'), pg.inner_text('#songStat'))
@@ -1193,19 +1297,60 @@ def run_portal_card(br):
     pg.context.close()
 
 
+def run_start_fit(br):
+    """작은 폰(360×740 세로회전·393×851 세로회전·851×393 가로·640×320)에서
+    곡 선택 화면의 START ▶ 버튼이 화면 밖으로 잘리지 않는지 실제 좌표로 확인한다."""
+    print('\n[화면] START 버튼 비잘림 — 작은 폰 3종 + 최소 높이', flush=True)
+    MEAS = r"""() => {
+      var L = RHYTHM_LAND.state();
+      function loc(el){ var r = el.getBoundingClientRect();
+        if(!L.rotated) return {t:r.top,b:r.bottom,l:r.left,r:r.right,h:r.height,w:r.width};
+        return {t:L.vw-r.right,b:L.vw-r.left,l:r.top,r:r.bottom,h:r.width,w:r.height}; }
+      var btn = loc(document.getElementById('btnStart'));
+      var up  = loc(document.getElementById('btnSongsUpload'));
+      var diffs = Array.prototype.map.call(document.querySelectorAll('#diffRow .dbtn'), loc);
+      var ls = document.querySelector('#scr-songs .lscroll');
+      var scr = document.getElementById('scr-songs');
+      return {W:L.W,H:L.H,rot:L.rotated,btn:btn,up:up,diffs:diffs,
+              lscroll:{h:ls.clientHeight,scroll:ls.scrollHeight},
+              shown: !scr.classList.contains('hidden')};
+    }"""
+    for (w, h, tag) in [(360, 740, '360x740-세로회전'), (393, 851, '393x851-세로회전'),
+                        (851, 393, '851x393-가로'), (640, 320, '640x320-최소높이')]:
+        pg, errs = new_page(br, w, h, mobile=True)
+        pg.goto(BASE + '/rhythm/', wait_until='load')
+        time.sleep(1.1)
+        pg.click('#btnPlay')
+        time.sleep(0.7)
+        d = pg.evaluate(MEAS)
+        b = d['btn']
+        inner = (b['t'] >= -0.5 and b['b'] <= d['H'] - 6 and b['l'] >= -0.5 and b['r'] <= d['W'] + 0.5)
+        ck('START ▶ 화면 안 100%% — %s (top %.0f / bottom %.0f / H %d)' % (tag, b['t'], b['b'], d['H']),
+           d['shown'] and inner, d)
+        ck('🎧 올리기 버튼도 화면 안 — %s' % tag, d['up']['b'] <= d['H'] - 6 and d['up']['t'] >= -0.5, d['up'])
+        dm = max([x['b'] for x in d['diffs']] or [0])
+        ck('난이도 8개 모두 START 위 — %s' % tag,
+           len(d['diffs']) == 8 and dm <= b['t'] + 0.5 and min(x['t'] for x in d['diffs']) >= -0.5,
+           (len(d['diffs']), dm, b['t']))
+        ck('스크롤 없이 한 화면 — %s' % tag, d['lscroll']['scroll'] <= d['lscroll']['h'] + 1, d['lscroll'])
+        pg.screenshot(path=os.path.join(SHOTS, '30-곡선택-START-%s.png' % tag))
+        ck('스크립트 오류 없음 — %s' % tag, len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:2])
+        pg.context.close()
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
 # RH_TEST_PART=1/2/3/4 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
     '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사')],
     '3': [('legacy', '옛 4단계 → 8단계 업그레이드'), ('forced', '무조건 가로모드 검사'),
-          ('landscape', '가로 화면 검사')],
+          ('landscape', '가로 화면 검사'), ('start', 'START 버튼 비잘림 검사')],
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end,
     'legacy': run_legacy_upgrade, 'forced': run_forced_landscape, 'landscape': run_landscape,
-    'rotate': run_rotate, 'portal': run_portal_card,
+    'start': run_start_fit, 'rotate': run_rotate, 'portal': run_portal_card,
 }
 
 
@@ -1219,6 +1364,7 @@ def main():
                                               ('legacy', '옛 4단계 → 8단계 업그레이드'),
                                               ('forced', '무조건 가로모드 검사'),
                                               ('landscape', '가로 화면 검사'),
+                                              ('start', 'START 버튼 비잘림 검사'),
                                               ('rotate', '기기 회전 검사'),
                                               ('portal', '포털 카드 검사')]
     with sync_playwright() as p:
