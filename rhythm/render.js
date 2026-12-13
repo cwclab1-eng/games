@@ -44,6 +44,7 @@
       theme: { a: '#1b2a6b', b: '#8a3ffc', c: '#7ce7ff' },
       icon: '🎵', title: '',
       bgImage: null, bgT: 0,
+      cover: null, coverImg: null,
       last: 0
     };
     var D = 6;                       /* 먼 쪽 폭 = 가까운 쪽의 1/D */
@@ -62,6 +63,12 @@
       R.theme = chartMeta.theme || R.theme;
       R.icon = chartMeta.icon || '🎵';
       R.title = chartMeta.title || '';
+      if (chartMeta.cover && chartMeta.cover !== R.cover) {
+        R.cover = chartMeta.cover;
+        var im = new Image();
+        im.onload = function () { R.coverImg = im; };
+        im.src = chartMeta.cover;
+      }
     };
     R.setBg = function (img) { R.bgImage = img || null; };
 
@@ -133,7 +140,7 @@
       ctx2.restore();
 
       /* 중앙 앨범 자켓(무대) */
-      var js = Math.max(64, Math.min(W * 0.235, (yF - L.topPad) * 0.86, 122));
+      var js = Math.max(72, Math.min(W * 0.295, (yF - L.topPad) * 0.94, 146));
       var jx = cx - js / 2, jy = L.topPad + (yF - L.topPad - js) * 0.55;
       ctx2.save();
       ctx2.globalAlpha = 0.9;
@@ -148,8 +155,23 @@
       jg.addColorStop(1, R.theme.b || '#6a35c8');
       ctx2.fillStyle = jg;
       rr(ctx2, jx, jy, js, js, js * 0.16); ctx2.fill();
-      ctx2.strokeStyle = rgba(R.theme.c || '#7ce7ff', 0.55);
-      ctx2.lineWidth = 2; rr(ctx2, jx + 1, jy + 1, js - 2, js - 2, js * 0.15); ctx2.stroke();
+      /* 표지 그림 */
+      var cov = R.coverImg;
+      if (cov && cov.complete && cov.naturalWidth) {
+        ctx2.save();
+        rr(ctx2, jx, jy, js, js, js * 0.16); ctx2.clip();
+        var iw = cov.naturalWidth, ih = cov.naturalHeight;
+        var sc = Math.max(js / iw, js / ih);
+        ctx2.drawImage(cov, jx + (js - iw * sc) / 2, jy + (js - ih * sc) / 2, iw * sc, ih * sc);
+        var sh = ctx2.createLinearGradient(0, jy, 0, jy + js);
+        sh.addColorStop(0, 'rgba(255,255,255,.10)');
+        sh.addColorStop(.5, 'rgba(0,0,0,0)');
+        sh.addColorStop(1, 'rgba(0,0,0,.32)');
+        ctx2.fillStyle = sh; ctx2.fillRect(jx, jy, js, js);
+        ctx2.restore();
+      }
+      ctx2.strokeStyle = rgba(R.theme.c || '#7ce7ff', 0.65);
+      ctx2.lineWidth = 2.5; rr(ctx2, jx + 1, jy + 1, js - 2, js - 2, js * 0.15); ctx2.stroke();
       ctx2.globalAlpha = 0.22;
       ctx2.fillStyle = '#ffffff';
       ctx2.beginPath();
@@ -158,13 +180,15 @@
       ctx2.lineTo(jx + js, jy + js);
       ctx2.lineTo(jx, jy + js);
       ctx2.closePath(); ctx2.fill();
-      ctx2.globalAlpha = 1;
-      ctx2.shadowColor = 'rgba(0,0,0,.5)';
-      ctx2.shadowBlur = 10;
-      ctx2.font = Math.round(js * 0.5) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
-      ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-      ctx2.fillText(R.icon, cx, jy + js * 0.52);
-      ctx2.shadowBlur = 0;
+      if (!(cov && cov.complete && cov.naturalWidth)) {
+        ctx2.globalAlpha = 1;
+        ctx2.shadowColor = 'rgba(0,0,0,.5)';
+        ctx2.shadowBlur = 10;
+        ctx2.font = Math.round(js * 0.5) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+        ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+        ctx2.fillText(R.icon, cx, jy + js * 0.52);
+        ctx2.shadowBlur = 0;
+      }
       /* 지평선 무대 조명 */
       var hg = ctx2.createRadialGradient(cx, yF, 0, cx, yF, L.wN * 2.6);
       hg.addColorStop(0, rgba(R.theme.c || '#7ce7ff', 0.30));

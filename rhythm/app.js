@@ -91,7 +91,7 @@
     return src.map(function (s) {
       var song = {
         id: s.id, title: s.title, artist: s.artist, from: s.from, src: s.src,
-        theme: s.theme, icon: s.icon, bpm: s.bpm, phase: s.phase, duration: s.duration,
+        theme: s.theme, icon: s.icon, cover: s.cover || '', bpm: s.bpm, phase: s.phase, duration: s.duration,
         builtin: true, charts: {}, blob: null
       };
       DIFFS.forEach(function (d) {
@@ -162,7 +162,7 @@
     return {
       id: rec.id, title: rec.name.replace(/\.[^.]+$/, ''), artist: '내 음악',
       from: '기기에서 올림', src: null, blob: rec.blob, mime: rec.mime,
-      theme: rec.theme || THEMES[3], icon: rec.icon || '🎧',
+      theme: rec.theme || THEMES[3], icon: rec.icon || '🎧', cover: rec.cover || '',
       bpm: rec.bpm, phase: rec.phase || 0, duration: rec.duration,
       builtin: false, charts: {}, addedAt: rec.addedAt
     };
@@ -174,7 +174,8 @@
     strip.innerHTML = App.songs.map(function (s, i) {
       var on = i === App.sel.song;
       return '<div class="scard' + (on ? ' on' : '') + '" data-i="' + i + '" style="--ca:' + s.theme.a + ';--cb:' + s.theme.b + '">' +
-        '<div class="cover"><b>' + s.icon + '</b><span class="bpm">' + Math.round(s.bpm) + ' BPM</span></div>' +
+        '<div class="cover"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
+        (s.cover ? '' : '<b>' + s.icon + '</b>') + '<span class="bpm">' + Math.round(s.bpm) + ' BPM</span></div>' +
         '<div class="meta"><div class="t">' + esc(s.title) + '</div><div class="s">' + esc(s.artist) + '</div>' +
         '<div class="b">' + DIFFS.map(function (d) {
           var b = App.best[s.id + '|' + d];
@@ -352,6 +353,7 @@
         id: id, name: name, mime: file.type || 'audio/mpeg', blob: file,
         duration: Math.round(o.dur * 1000) / 1000, bpm: o.A.bpm, phase: o.A.phase,
         theme: THEMES[3 + (App.songs.length % 2)], icon: ICONS[Math.floor(Math.random() * ICONS.length)],
+        cover: '',
         addedAt: Date.now()
       };
       prog(0.94, '저장 중…');
@@ -417,7 +419,7 @@
     root.RHYTHM_APP.P = P;
 
     var R = App.renderer;
-    R.setChart({ theme: song.theme, icon: song.icon, title: song.title });
+    R.setChart({ theme: song.theme, icon: song.icon, title: song.title, cover: song.cover || '' });
     R.clearFx();
     show('scr-play');
     App.screen = 'play';
@@ -1344,6 +1346,16 @@
     }
   }
 
+  function setHomeCover(song) {
+    var hj = $('homeJacket');
+    if (!hj || !song || !song.cover) return;
+    hj.style.backgroundImage = 'url("' + song.cover + '")';
+    hj.style.backgroundSize = 'cover';
+    hj.style.backgroundPosition = 'center';
+    var sp = hj.querySelector('span');
+    if (sp) sp.style.display = 'none';
+  }
+
   function boot() {
     loadSettings();
     bindPfs();
@@ -1351,6 +1363,8 @@
     bind();
     root.RHYTHM_EDITOR.init();
     loadSongs().then(function () {
+      var s0 = App.songs.filter(function (x) { return x.id === 'ep3'; })[0] || App.songs[0];
+      setHomeCover(s0);
       setScreen('home');
     });
     /* 시험·외부 조작용 */
