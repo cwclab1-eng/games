@@ -73,7 +73,7 @@
     };
     R.setBg = function (img) { R.bgImage = img || null; };
 
-    /* 화면 배치 — 세로·가로 모두
+    /* 화면 배치 — 무조건 가로 화면(가로모드 전용). 세로 뷰포트는 #app 회전이 가로로 만든다.
        판정선은 화면 위에서 82%(아래에서 18%) — 엄지로 치기 좋은 높이다.
        그 아래로 레일을 화면 바닥까지 이어 터치 패드로 쓴다.
        트랙은 화면 가로를 거의 다 채운다(바닥 폭 = 화면 폭의 94%). */
@@ -82,17 +82,17 @@
     function layout() {
       var W = R.W, H = R.H;
       var wide = W > H * 1.15;
-      var topPad = wide ? 44 : Math.max(64, H * 0.115);
-      var padMin = wide ? Math.max(54, H * 0.15) : Math.max(96, H * 0.155);
+      var topPad = wide ? 38 : Math.max(64, H * 0.115);
+      var padMin = wide ? Math.max(44, H * 0.105) : Math.max(96, H * 0.155);
       var yN = Math.min(H - padMin, H * HIT_Y);         /* 판정선 */
       var yB = H;                                       /* 레일·터치 영역 끝 */
-      /* 가로 — 앨범 아트가 상단 HUD(제목·일시정지)와 겹치지 않게 트랙을 그 아래에서 시작 */
-      var yF = wide ? Math.max(topPad + 78, H * 0.30)
+      /* 가로 — 상단 HUD 아래에서 트랙을 바로 시작한다(앨범 아트는 작게, 비중 없이) */
+      var yF = wide ? Math.max(topPad + 54, H * 0.235)
                     : Math.max(topPad + 36, H * 0.325);
       /* 바닥 폭을 화면의 94%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
       var sf = 1 + (yB - yN) * (1 - 1 / D) / Math.max(1, yN - yF);
       var wN = Math.min(W * BOTTOM_FILL / 2 / sf, W * 0.42);
-      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, topPad: topPad };
+      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, topPad: topPad, wide: wide };
     }
 
     function proj(L, q) {
@@ -105,10 +105,12 @@
 
     /* y 높이에서의 사다리꼴 반 폭 — 레일은 소실점을 향하는 직선이라
        판정선 아래(터치 패드)도 같은 식으로 이어진다. */
-    /* 앨범 자켓 자리 — 트랙 위, 상단 HUD 아래 */
+    /* 앨범 자켓 자리 — 트랙 위, 상단 HUD 아래(가로에서는 작게) */
     function jacketRect(L) {
-      var js = Math.max(72, Math.min(L.W * 0.295, (L.yF - L.topPad) * 0.94, 146));
-      return { x: L.cx - js / 2, y: L.topPad + (L.yF - L.topPad - js) * 0.55, s: js };
+      var js = L.wide
+        ? Math.max(30, Math.min(L.W * 0.075, (L.yF - L.topPad) * 0.72, 74))
+        : Math.max(72, Math.min(L.W * 0.295, (L.yF - L.topPad) * 0.94, 146));
+      return { x: L.cx - js / 2, y: L.topPad + (L.yF - L.topPad - js) * 0.5, s: js };
     }
 
     function sAt(L, y) {
@@ -130,6 +132,14 @@
       var h = halfAt(L, yy);
       var t = (x - (L.cx - h)) / (2 * h / LANES);
       return clamp(Math.floor(t), 0, LANES - 1);
+    };
+    /* 화면 좌표 → 레인(소수). 손가락 보정(hitAt)이 좌우 거리를 재는 데 쓴다. */
+    R.laneAtFloat = function (x, y) {
+      var L = layout();
+      var yy = clamp(y == null ? L.yN : y, L.yF, L.yB);
+      var h = halfAt(L, yy);
+      var t = (x - (L.cx - h)) / (2 * h / LANES);
+      return clamp(t, 0, LANES - 0.001);
     };
     /* 레인 가운데 x — 시험·표시용 */
     R.laneX = function (lane, y) {

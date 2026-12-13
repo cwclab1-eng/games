@@ -243,10 +243,14 @@
       phase: num(c.phase, 0),
       duration: Math.max(1, num(c.duration, 0)),
       difficulty: String(c.difficulty || 'NORMAL').toUpperCase(),
-      level: clamp(Math.round(num(c.level, 1)), 1, 20),
+      level: clamp(Math.round(num(c.level, 1)), 1, 40),
       laneCount: LANES,
       notes: []
     };
+    /* 생성 정보(gen)·보컬 여부·에디터 수정 표시는 그대로 옴긴다 — 예전/새 채보 판별에 쓴다 */
+    if (c.gen && typeof c.gen === 'object') out.gen = c.gen;
+    if (c.vocal != null) out.vocal = !!c.vocal;
+    if (c.edited) out.edited = true;
     var src = Array.isArray(c.notes) ? c.notes : [];
     var list = [], i, n;
     for (i = 0; i < src.length; i++) {
@@ -354,9 +358,12 @@
       byT[k] = (byT[k] || 0) + 1;
     }
     for (var kk in byT) if (byT[kk] > 1) chord += byT[kk] - 1;
-    var base = { EASY: 1.0, NORMAL: 4.0, HARD: 8.0, EXPERT: 12.0 }[String(difficulty || chart.difficulty).toUpperCase()] || 4;
+    var base = {
+      EASY: 1.0, BASIC: 3.0, NORMAL: 5.5, HARD: 9.5,
+      EXPERT: 13.5, MASTER: 17.5, INSANE: 21.5, OVERDRIVE: 25.5
+    }[String(difficulty || chart.difficulty).toUpperCase()] || 5.5;
     var lv = base + st.nps * 0.9 + (st.total ? chord / st.total * 3.2 : 0) + (st.total ? (st.flick + st.long) / st.total * 2.0 : 0);
-    return clamp(Math.round(lv), 1, 20);
+    return clamp(Math.round(lv), 1, 40);
   }
 
   /* ── 판(run) ─────────────────────────────────────────────────────────────
@@ -486,12 +493,53 @@
       if (a < bestAbs) { bestAbs = a; best = i; bestDelta = delta; }
     }
     if (best < 0) return { hit: false, idx: -1, judge: 'none', delta: 0 };
+    return resolveHit(run, best, bestDelta, opt);
+  }
+
+  /* 손가락 위치 보정 — 터치한 곳(레인 좌표는 소수)에서 좌우 ±fuzzy 레인 안의
+     '지금 판정 창에 들어온' 미처리 노트 중 가장 자연스러운 하나를 집는다.
+     손가락이 살짝 빗나가도(한 칸 이내) 맞고, 정확히 누른 레인은 우선한다.
+     점수 = |시간 오차| + 레인 거리 × LANE_PENALTY(ms) — 시간이 훨씬 가까운 쪽이 이긴다. */
+  var LANE_PENALTY = 42;
+  function hitAt(run, laneFloat, now, opt) {
+    opt = opt || {};
+    var fuzzy = opt.fuzzy == null ? 1.0 : clamp(+opt.fuzzy, 0, 3);
+    var pos = clamp(+laneFloat, -0.5, LANES - 0.5);
+    var base = clamp(Math.round(pos), 0, LANES - 1);
+    var lo = clamp(Math.floor(pos - fuzzy), 0, LANES - 1);
+    var hi = clamp(Math.ceil(pos + fuzzy), 0, LANES - 1);
+    var best = -1, bestScore = 1e9, bestDelta = 0, bestLane = base;
+    for (var lane = lo; lane <= hi; lane++) {
+      var list = run.laneIndex[lane] || [];
+      for (var k = 0; k < list.length; k++) {
+        var i = list[k];
+        if (run.state[i] !== 0) continue;
+        var n = run.notes[i];
+        /* 노트가 차지한 레인 폭 안이면 거리 0 */
+        var d = 0;
+        if (pos < n.lane) d = n.lane - pos;
+        else if (pos >= n.lane + n.w) d = pos - (n.lane + n.w);
+        else d = 0;
+        if (d > fuzzy) continue;
+        var delta = (now - (n.t + run.sync)) * 1000;
+        var w = win(n.type, 'bad');
+        if (delta < -w || delta > w) continue;
+        var score = Math.abs(delta) + d * LANE_PENALTY;
+        if (score < bestScore) { bestScore = score; best = i; bestDelta = delta; bestLane = clamp(Math.floor(pos), 0, LANES - 1); }
+      }
+    }
+    if (best < 0) return { hit: false, idx: -1, delta: 0, judge: 'none' };
+    return resolveHit(run, best, bestDelta, opt);
+  }
+
+  /* 판정 확정 — 일반 노트는 즉시 끝, 롱 노트는 머리만 처리하고 잡고 있게 한다 */
+  function resolveHit(run, best, bestDelta, opt) {
     var note = run.notes[best];
     var judge = judgeFor(note.type, bestDelta);
     if (note.type === 'long') {
       if (judge === 'miss') return { hit: false, idx: -1, judge: 'none', delta: 0 };
       run.state[best] = 1;
-      applyJudge(run, best, judge, note._hw, run.events, lane, false);
+      applyJudge(run, best, judge, note._hw, run.events, note.lane, false);
       return { hit: true, idx: best, judge: judge, delta: bestDelta, type: note.type, head: true };
     }
     run.state[best] = 2;
@@ -502,7 +550,7 @@
       weight = 1.06;
       if (j === 'great' && opt.strong) j = 'perfect';
     }
-    applyJudge(run, best, j, weight, run.events, lane, false);
+    applyJudge(run, best, j, weight, run.events, note.lane, false);
     return { hit: true, idx: best, judge: j, delta: bestDelta, type: note.type };
   }
 
@@ -637,6 +685,7 @@
     createRun: createRun,
     update: update,
     hit: hit,
+    hitAt: hitAt,
     releaseLong: releaseLong,
     settle: settle,
     finish: finish,

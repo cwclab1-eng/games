@@ -12,7 +12,7 @@
   'use strict';
   var E = root.RHYTHM_ENGINE, ST = root.RHYTHM_STORE;
   var $ = function (id) { return document.getElementById(id); };
-  var LANES = 12, DIFFS = ['EASY', 'NORMAL', 'HARD', 'EXPERT'];
+  var LANES = 12, DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE'];
   var COL = {
     tap: ['#2fa6f0', '#8fe4ff'],
     long: ['#16c987', '#8dffd3'],
@@ -470,6 +470,8 @@
 
   /* ── 입력 ───────────────────────────────────────────────────────────── */
   function pointerPos(e) {
+    var L = root.RHYTHM_LAND;
+    if (L && L.state().rotated) return L.toLocal(e.clientX, e.clientY);
     var r = Ed.cv.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
@@ -737,6 +739,8 @@
       });
     });
     window.addEventListener('resize', function () { if (root.RHYTHM_APP.screen === 'editor') resize(); });
+    window.addEventListener('rhythm:landscape', function () { if (root.RHYTHM_APP.screen === 'editor') resize(); });
+    Ed.resize = function () { if (root.RHYTHM_APP.screen === 'editor') resize(); };
     window.addEventListener('keydown', function (e) {
       if (root.RHYTHM_APP.screen !== 'editor') return;
       if (e.key === ' ') { e.preventDefault(); Ed.playing ? (Ed.stop(), draw()) : Ed.play(Ed.viewT + 0.001); return; }

@@ -11,7 +11,10 @@
   var E = root.RHYTHM_ENGINE, AN = root.RHYTHM_ANALYZER, ST = root.RHYTHM_STORE;
   var $ = function (id) { return document.getElementById(id); };
   var LANES = 12;
-  var DIFFS = ['EASY', 'NORMAL', 'HARD', 'EXPERT'];
+  /* 난이도 8단계 — 1 EASY → 8 OVERDRIVE */
+  var DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE'];
+  function diffLabel(d) { return (DIFFS.indexOf(String(d).toUpperCase()) + 1) + ' ' + String(d).toUpperCase(); }
+  function diffNo(d) { return DIFFS.indexOf(String(d).toUpperCase()) + 1; }
   var ADMIN_HASH = '53dc2723fb7330433d99f6b934d4f2db1f1223d086975ed25885baf51eacf296';
   var LS_SET = 'rhythm.settings.v2';
   var LS_BEST = 'rhythm.best.v1';
@@ -107,6 +110,7 @@
       artist: song ? song.artist : c.artist,
       bpm: c.bpm, offset: c.offset || 0, duration: c.duration,
       difficulty: c.difficulty, level: c.level, phase: c.phase || 0,
+      gen: c.gen, vocal: c.vocal, edited: c.edited,
       notes: (c.notes || []).map(function (n) {
         var o = { t: n.t, lane: n.lane, w: n.w, type: n.type };
         if (n.to != null) o.to = n.to;
@@ -126,7 +130,8 @@
     DIFFS.forEach(function (d) {
       if (song.charts[d]) out[d] = JSON.parse(JSON.stringify({
         notes: song.charts[d].notes, level: song.charts[d].level, bpm: song.charts[d].bpm,
-        offset: song.charts[d].offset, duration: song.charts[d].duration, phase: song.charts[d].phase
+        offset: song.charts[d].offset, duration: song.charts[d].duration, phase: song.charts[d].phase,
+        gen: song.charts[d].gen, vocal: song.charts[d].vocal
       }));
     });
     return out;
@@ -149,7 +154,71 @@
       return ST.getBg();
     }).then(function (bg) {
       if (bg && bg.dataUrl) applyBg(bg.dataUrl, false);
+      /* 예전 4단계로 저장된 내 음악은 보컬 중심 8단계로 다시 만든다 */
+      scheduleUpgrades();
     }).catch(function (e) { console.warn(e); });
+  }
+
+  /* ── 8단계 자동 업그레이드 ───────────────────────────────────────────────
+     기기에 예전 4단계(EASY·NORMAL·HARD·EXPERT)로 저장된 내 음악·채보는
+     · 5~8단계 채보가 없거나
+     · 옛 분석기(gen.version < 3)로 만들어졌으면
+     오디오에서 보컬 중심 8단계 채보를 다시 만들어 저장한다 → 바로 8단계 플레이.
+     에디터로 직접 고친 채보(edited)는 지키고, 없는 단계만 채운다. */
+  function needsUpgrade(song) {
+    if (!song) return false;
+    for (var i = 0; i < DIFFS.length; i++) if (!song.charts[DIFFS[i]]) return true;
+    if (!song.builtin) {
+      /* 옛 생성기(gen.version < 3)로 만든 채보가 있으면 보컬 중심으로 다시 만든다.
+         gen 이 아예 없는 채보는 에디터에서 직접 만든 것이라 건드리지 않는다. */
+      return DIFFS.some(function (d) {
+        var c = song.charts[d];
+        return c && c.gen && !(c.gen.version >= 3);
+      });
+    }
+    return false;
+  }
+
+  function upgradeSong(song) {
+    if (!song || song.upgrading || song.upgraded) return Promise.resolve(false);
+    song.upgrading = true;
+    renderDiffRow(); renderSongs();
+    toast('🎼 ' + song.title + ' — 보컬 중심 8단계 채보를 만드는 중…', 2600);
+    var jobs = [];
+    return analyzeSong(song, null).then(function (A) {
+      var charts = makeCharts(A, (Date.now() % 99991) + 17, 1);
+      DIFFS.forEach(function (d) {
+        var old = song.charts[d];
+        /* 옛 생성기 채보만 새로 만든다 — 에디터에서 직접 만든 채보(gen 없음)·최신 채보는 지킨다 */
+        if (old && !(old.gen && !(old.gen.version >= 3))) return;
+        song.charts[d] = cloneChart(charts[d], song);
+        jobs.push(ST.saveChart(song.id, d, charts[d]));
+      });
+      return Promise.all(jobs);
+    }).then(function () {
+      song.upgrading = false;
+      song.upgraded = true;
+      renderSongs();
+      if (App.screen === 'admin') renderAdmin();
+      toast('✅ ' + song.title + ' — 8단계 채보 준비 완료', 2200);
+      return true;
+    }).catch(function (e) {
+      song.upgrading = false;
+      console.warn('8단계 업그레이드 실패', e);
+      renderDiffRow();
+      return false;
+    });
+  }
+
+  function scheduleUpgrades() {
+    var queue = App.songs.filter(needsUpgrade);
+    if (!queue.length) return;
+    var i = 0;
+    (function next() {
+      if (i >= queue.length) return;
+      var song = queue[i++];
+      upgradeSong(song).then(function () { setTimeout(next, 80); });
+    })();
   }
 
   function applySavedChart(songId, diff, chart) {
@@ -182,7 +251,7 @@
         '<div class="meta"><div class="t">' + esc(s.title) + '</div><div class="s">' + esc(s.artist) + '</div>' +
         '<div class="b">' + DIFFS.map(function (d) {
           var b = App.best[s.id + '|' + d];
-          return '<span class="rankchip ' + (b ? b.rank : '') + '">' + (d === 'EXPERT' ? 'X' : d.charAt(0)) + (b ? ' ' + b.rank : '') + '</span>';
+          return '<span class="rankchip ' + (b ? b.rank : '') + '" title="' + diffLabel(d) + '">' + diffNo(d) + (b ? ' ' + b.rank : '') + '</span>';
         }).join('') + '</div></div></div>';
     }).join('') || '<div class="muted" style="padding:20px">곡이 없습니다. [내 음악]으로 추가해 보세요.</div>';
     strip.querySelectorAll('.scard').forEach(function (el) {
@@ -211,13 +280,23 @@
 
   function renderDiffRow() {
     var song = currentSong();
+    var row = $('diffRow');
+    if (!row) return;
+    /* 8단계 버튼 — 처음 한 번만 만들고 값만 갱신한다 */
+    if (row.getAttribute('data-built') !== '8') {
+      row.innerHTML = DIFFS.map(function (d) {
+        return '<button class="dbtn" data-diff="' + d + '"><span class="n">' + diffLabel(d) + '</span>' +
+          '<span class="lv">-</span><span class="best"></span></button>';
+      }).join('');
+      row.setAttribute('data-built', '8');
+    }
     document.querySelectorAll('#diffRow .dbtn').forEach(function (b) {
       var d = b.getAttribute('data-diff');
       var c = song && song.charts[d];
       b.classList.toggle('on', d === App.sel.diff);
-      b.querySelector('.lv').textContent = c ? (c.level || '-') : '-';
+      b.querySelector('.lv').textContent = c ? (c.level || '-') : (song && song.upgrading ? '…' : '-');
       var best = song && App.best[song.id + '|' + d];
-      b.querySelector('.best').textContent = best ? best.rank + ' ' + Math.round(best.acc * 1000) / 10 + '%' : (c ? '' : '없음');
+      b.querySelector('.best').textContent = best ? best.rank + ' ' + Math.round(best.acc * 1000) / 10 + '%' : (c ? '' : (song && song.upgrading ? '준비 중' : '없음'));
       b.style.opacity = c ? 1 : 0.45;
     });
   }
@@ -229,6 +308,7 @@
     $('songStat').innerHTML =
       '<span>🎼 <b>' + Math.round(song.bpm) + '</b> BPM</span>' +
       '<span>' + (song.builtin ? '수록곡' : '내 음악') + '</span>' +
+      '<span>' + diffLabel(App.sel.diff) + '</span>' +
       (st ? '<span>노트 <b>' + st.total + '</b>개</span><span>롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></span>' : '<span>이 난이도 채보 없음 — 관리자에서 생성</span>') +
       (best ? '<span>최고 <b>' + fmt(best.score) + '</b> (' + best.rank + ')</span>' : '');
     var speed = App.settings.speed;
@@ -237,11 +317,11 @@
     var recs = $('songRecs');
     if (recs) {
       recs.innerHTML = DIFFS.map(function (d) {
-        var c = song.charts[d];
+        var c2 = song.charts[d];
         var b = App.best[song.id + '|' + d];
-        return '<div class="rec' + (b ? '' : ' none') + '"><span class="rd">' + d + '</span>' +
+        return '<div class="rec' + (b ? '' : ' none') + '"><span class="rd">' + diffLabel(d) + '</span>' +
           '<span class="rr" style="color:' + (b && b.rank === 'F' ? '#ff9a9a' : '#ffe07a') + '">' + (b ? b.rank : '–') + '</span>' +
-          '<span class="rs">' + (b ? fmt(b.score) : (c ? '기록 없음' : '채보 없음')) + '</span>' +
+          '<span class="rs">' + (b ? fmt(b.score) : (c2 ? '기록 없음' : '채보 없음')) + '</span>' +
           '<span class="ra">' + (b ? (b.acc * 100).toFixed(1) + '%' : '') + '</span></div>';
       }).join('');
     }
@@ -431,7 +511,7 @@
     App.screen = 'play';
     R.resize();
     $('hudTitle').textContent = song.title;
-    $('hudDiff').textContent = diff + ' · LV ' + (chart.level || 1);
+    $('hudDiff').textContent = diffLabel(diff) + ' · LV ' + (chart.level || 1);
     $('hudScore').textContent = '0';
     $('hudLife').style.width = '100%';
     $('hudLifeWrap').classList.remove('low');
@@ -773,8 +853,22 @@
   }
 
   /* ── 입력 ─────────────────────────────────────────────────────────────── */
-  /* 화면 좌표 → 레인. 판정선 위(노트가 내려오는 트랙)든 아래(터치 패드)든
+  /* 화면 좌표 → 게임(가로) 좌표.
+     세로 뷰포트에서 #app 을 90도 돌린 경우(landscape.js)에도 정확히 역변환한다. */
+  function pointOf(e) {
+    var L = root.RHYTHM_LAND;
+    if (L && L.state().rotated) return L.toLocal(e.clientX, e.clientY);
+    var box = $('playCv').getBoundingClientRect();
+    return { x: e.clientX - box.left, y: e.clientY - box.top };
+  }
+  /* 레인(소수) — 판정선 위(노트가 내려오는 트랙)든 아래(터치 패드)든
      그 높이의 사다리꼴 폭으로 역투영해 레인을 정한다. */
+  function laneFloatFromPoint(x, y) {
+    var R = App.renderer;
+    if (!R) return 0;
+    if (R.laneAtFloat) return R.laneAtFloat(x, y);
+    return laneFromPoint(x, y) + 0.5;
+  }
   function laneFromPoint(x, y) {
     var R = App.renderer;
     if (!R) return 0;
@@ -790,17 +884,28 @@
     if (P.autoplayRun) return;
     if (e.target.closest && (e.target.closest('#btnPause') || e.target.closest('.overlay'))) return;
     e.preventDefault();
-    var box = $('playCv').getBoundingClientRect();
-    var px = e.clientX - box.left, py = e.clientY - box.top;
-    var lane = laneFromPoint(px, py);
+    var pt = pointOf(e);
+    var px = pt.x, py = pt.y;
+    var laneF = laneFloatFromPoint(px, py);
+    var lane = clamp(Math.floor(laneF), 0, LANES - 1);
     P.pressed[e.pointerId] = { lane: lane };
     var t = clock(P);
-    var res = E.hit(P.run, lane, t, {});
-    P.pointers[e.pointerId] = { lane: lane, t0: t, x: px, y: py, idx: res.hit ? res.idx : -1 };
+    /* 손가락 위치 보정 — 좌우 ±1레인 안의 가장 자연스러운 노트를 집는다 */
+    var res = (E.hitAt ? E.hitAt(P.run, laneF, t, { fuzzy: 1.0 }) : E.hit(P.run, lane, t, {}));
+    P.pointers[e.pointerId] = { lane: lane, laneF: laneF, t0: t, x: px, y: py, idx: res.hit ? res.idx : -1 };
     if (!res.hit) sfx('empty');
     for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
     P.run.events.length = 0;
     if (res.hit && res.type === 'long') P.holdNote = { id: e.pointerId, idx: res.idx };
+  }
+
+  /* 끌기(드래그) — 누른 채 옆으로 문지르면 눌린 레인이 따라간다(롱·플릭) */
+  function onMove(e) {
+    var P = App.P;
+    if (!P || !P.pressed[e.pointerId]) return;
+    var pt = pointOf(e);
+    var lane = clamp(Math.floor(laneFloatFromPoint(pt.x, pt.y)), 0, LANES - 1);
+    P.pressed[e.pointerId].lane = lane;
   }
 
   function onUp(e) {
@@ -920,7 +1025,7 @@
   function showResult(P, res, isNew) {
     setScreen('result');
     $('resSong').textContent = P.song.title + ' · ' + P.song.artist;
-    $('resDiff').textContent = P.diff + ' · LV ' + (P.chart.level || 1);
+    $('resDiff').textContent = diffLabel(P.diff) + ' · LV ' + (P.chart.level || 1);
     $('resRank').textContent = res.rank;
     $('resRank').classList.toggle('failed', res.failed);
     $('resNew').classList.toggle('hidden', !isNew);
@@ -1409,16 +1514,30 @@
       setScreen('songs'); renderSongs();
     });
     $('btnUpload').addEventListener('click', function () { audioContext(); pickAudio(); });
+    if ($('btnSongsUpload')) $('btnSongsUpload').addEventListener('click', function () { audioContext(); pickAudio(); });
+    if ($('btnRotate')) $('btnRotate').addEventListener('click', function () {
+      if (root.RHYTHM_LAND) {
+        root.RHYTHM_LAND.flip();
+        toast('화면 방향을 바꿨습니다', 900);
+      }
+    });
+    if ($('btnPauseFlip')) $('btnPauseFlip').addEventListener('click', function () {
+      if (root.RHYTHM_LAND) {
+        root.RHYTHM_LAND.flip();
+        setTimeout(function () { if (App.renderer) App.renderer.resize(); }, 60);
+      }
+    });
     $('btnSettings').addEventListener('click', openSettings);
     $('btnAdmin').addEventListener('click', openAdmin);
     $('btnHelp').addEventListener('click', openHelp);
     $('btnSongBack').addEventListener('click', function () { setScreen('home'); });
     $('btnSongsAdmin').addEventListener('click', openAdmin);
-    document.querySelectorAll('#diffRow .dbtn').forEach(function (b) {
-      b.addEventListener('click', function () {
-        App.sel.diff = b.getAttribute('data-diff');
-        renderDiffRow(); renderSongStat();
-      });
+    document.querySelectorAll('#diffRow .dbtn').forEach(function (b) { b.remove(); });
+    $('diffRow').addEventListener('click', function (e) {
+      var b = e.target.closest('.dbtn');
+      if (!b) return;
+      App.sel.diff = b.getAttribute('data-diff');
+      renderDiffRow(); renderSongStat();
     });
     $('speedRange').addEventListener('input', function () {
       App.settings.speed = +this.value; saveSettings();
@@ -1464,6 +1583,7 @@
 
     var cv = $('playCv');
     cv.addEventListener('pointerdown', onDown, { passive: false });
+    cv.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
     window.addEventListener('keydown', onKeyDown);
@@ -1473,6 +1593,11 @@
     });
     window.addEventListener('resize', function () {
       if (App.renderer) App.renderer.resize();
+    });
+    /* 무조건 가로모드 — 회전·크기 변경 때마다 캔버스를 다시 잰다 */
+    window.addEventListener('rhythm:landscape', function () {
+      if (App.renderer) App.renderer.resize();
+      if (root.RHYTHM_EDITOR && root.RHYTHM_EDITOR.resize) { try { root.RHYTHM_EDITOR.resize(); } catch (e) { } }
     });
     /* 기기 회전 — 브라우저가 새 크기를 늦게 확정하므로 몇 번 맞춘다 */
     function relayout() { if (App.renderer) App.renderer.resize(); }
@@ -1551,6 +1676,8 @@
       for (var i = 0; i < list.length; i++) list[i].classList.add('hidden');
       return;
     }
+    /* 회전 화면 밖(body 고정)에 뜨는 공용 알약·안내는 쓰지 않는다 — 게임 자체 버튼만 */
+    try { root.PFS.feedback = false; } catch (e) { }
     for (var k = 0; k < list.length; k++) {
       (function (btn) {
         root.PFS.bind(btn, null, { noClick: true });
@@ -1575,6 +1702,7 @@
   function boot() {
     loadSettings();
     bindPfs();
+    if (root.RHYTHM_LAND) root.RHYTHM_LAND.update();
     App.renderer = root.RHYTHM_RENDER.create($('playCv'));
     bind();
     root.RHYTHM_EDITOR.init();
@@ -1628,6 +1756,29 @@
       if (!P) return null;
       var r = E.hit(P.run, lane, clock(P), {});
       return r;
+    },
+    /* 손가락 보정 경로 그대로 — 레인 소수 좌표로 판정 */
+    hitAt: function (laneFloat, fuzzy) {
+      var P = App.P;
+      if (!P) return null;
+      var r = E.hitAt(P.run, laneFloat, clock(P), { fuzzy: fuzzy == null ? 1.0 : fuzzy });
+      for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
+      P.run.events.length = 0;
+      return r;
+    },
+    diffs: function () { return DIFFS.slice(); },
+    landscape: function () {
+      return root.RHYTHM_LAND ? root.RHYTHM_LAND.state() : { rotated: false, W: innerWidth, H: innerHeight };
+    },
+    toLocal: function (x, y) {
+      return root.RHYTHM_LAND ? root.RHYTHM_LAND.toLocal(x, y) : { x: x, y: y };
+    },
+    toScreen: function (x, y) {
+      return root.RHYTHM_LAND ? root.RHYTHM_LAND.toScreen(x, y) : { x: x, y: y };
+    },
+    upgradeSong: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      return upgradeSong(s);
     },
     settings: function () { return App.settings; },
     setSetting: function (k, v) { App.settings[k] = v; saveSettings(); refreshSeBtn(); },

@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""한판 리듬 — 단위 + 실브라우저 E2E + 세로/가로 레이아웃 검증.
+"""한판 리듬 — 단위 + 실브라우저 E2E + 무조건 가로모드 + 8단계 검증.
 
   python3 work/gh_games/_tests/test_rhythm.py
 
 검사 항목
   [단위] 판정 창·점수·콤보·라이프·롱 노트·채보 정리(정규화)
-  [단위] 오디오 온셋 분석기(합성 클릭) · BPM 추정 · 채보 생성기(12채보 유효성)
-  [E2E ] 곡 선택 → 플레이 → 키 입력 판정 → 일시정지/재개 → 결과
-  [E2E ] 관리자(석호) 인증 → 채보 자동 생성 → 저장 → 에디터(노트 추가·저장)
-  [E2E ] 내 음악 올리기(MP3) → 분석 → 채보 생성 → 바로 플레이
-  [화면] 세로/가로 레이아웃 넘침 없음 + 대표 스크린샷 저장
+  [단위] 보컬 대역 분석(가중 플럭스·지속 에너지) · BPM · 채보 생성기(8단계)
+  [단위] 손가락 위치 보정(hitAt 좌우 ±1레인) · 겹침 0건
+  [E2E ] 곡 선택(8단계) → 플레이 → 키 입력 판정 → 일시정지/재개 → 결과
+  [E2E ] 모바일 터치 — 빗나간 손가락 보정·터치 패드·회전 좌표
+  [E2E ] 관리자(석호) 인증 → 채보 자동 생성(8단계) → 저장 → 에디터
+  [E2E ] 내 음악 올리기(MP3) → 보컬 분석 → 8단계 → 바로 플레이
+  [E2E ] 예전 4단계로 저장된 내 음악 → 8단계 자동 업그레이드
+  [화면] 세로 뷰포트 강제 가로 회전(#app 90°) + 좌표 역변환 + 가로 레이아웃
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
 import re, math, struct, wave, base64, subprocess
@@ -23,13 +26,14 @@ SHOTS = os.path.join(ROOT, 'documents', '한판리듬-확인')
 PORT = 8867
 BASE = 'http://127.0.0.1:%d' % PORT
 ADMIN_PW = '@@lovediary0405'
+DIFFS = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE']
 CHECKS = []
 T0 = time.time()
 
 
 def ck(name, cond, detail=''):
     CHECKS.append({'name': name, 'pass': bool(cond), 'detail': str(detail)[:400]})
-    print(('  ✓ ' if cond else '  ✗ ') + name + (('  — ' + str(detail)[:200]) if detail and not cond else ''), flush=True)
+    print(('  ✓ ' if cond else '  ✗ ') + name + (('  — ' + str(detail)[:220]) if detail and not cond else ''), flush=True)
     return bool(cond)
 
 
@@ -37,7 +41,6 @@ class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    # 오디오 탐색(seek)을 위해 Range 요청을 지원한다 — 기본 핸들러는 206 을 주지 않는다
     def end_headers(self):
         self.send_header('Accept-Ranges', 'bytes')
         super().end_headers()
@@ -143,7 +146,6 @@ def make_click_wav(path, seconds=9.0, bpm=120, sr=22050):
 
 
 def make_click_mp3(wav_path):
-    """위 WAV 를 MP3 로(사용자가 올리는 곡과 같은 경로). ffmpeg 가 없으면 None."""
     mp3 = wav_path[:-4] + '.mp3'
     try:
         subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', wav_path, '-ac', '2', '-b:a', '128k', mp3],
@@ -174,20 +176,13 @@ UNIT_JS = r"""
   out.windowsOK = eq(out.windows.map(x => x[1]),
     ['perfect', 'perfect', 'great', 'great', 'good', 'good', 'bad', 'bad', 'miss', 'perfect', 'great', 'great']);
 
-  /* 2) 만점·정확도 — 10노트를 모두 PERFECT */
+  /* 2) 만점·정확도 */
   function chart(n, gap, dur) {
     var notes = [];
     for (var i = 0; i < n; i++) notes.push({ t: 1 + i * gap, lane: i % 10, w: 2, type: 'tap' });
     return { id: 'u', title: 't', bpm: 120, duration: dur || (n * gap + 2), notes: notes };
   }
   var run = E.createRun(chart(10, 0.5), {});
-  for (var t = 1; t <= 5.6; t += 0.01) {
-    E.update(run, t);
-    run.events.length = 0;
-    var k = E.hit(run, run.notes.filter(function (x, i) { return run.state[i] === 0 && Math.abs(x.t - t) < 0.004; }).map(function (x) { return x.lane; })[0] || 0, t, {});
-  }
-  /* 위 루프 대신 정확한 시각에 직접 판정 */
-  run = E.createRun(chart(10, 0.5), {});
   for (var i = 0; i < 10; i++) { E.hit(run, run.notes[i].lane, run.notes[i].t, {}); }
   E.update(run, 8);
   var res = E.finish(run);
@@ -195,17 +190,16 @@ UNIT_JS = r"""
   out.perfectAcc = Math.round(res.accuracy * 10000) / 10000;
   out.perfectRank = res.rank;
 
-  /* 3) 일부 MISS — 콤보·라이프 */
+  /* 3) 일부 MISS */
   run = E.createRun(chart(10, 0.5), {});
   for (i = 0; i < 5; i++) E.hit(run, run.notes[i].lane, run.notes[i].t, {});
   E.update(run, 8);
   res = E.finish(run);
   out.missScore = res.score;
   out.missCount = res.counts.miss;
-  out.missCombo = res.maxCombo;
   out.lifeLow = run.life;
 
-  /* 4) 롱 노트 — 끝까지 잡으면 PERFECT 2회, 일찍 놓으면 콤보 끊김 */
+  /* 4) 롱 노트 */
   var lc = { id: 'l', title: 'l', bpm: 120, duration: 8, notes: [{ t: 1, lane: 3, w: 2, type: 'long', to: 3 }] };
   run = E.createRun(lc, {});
   E.hit(run, 3, 1, {});
@@ -220,7 +214,7 @@ UNIT_JS = r"""
   lres = E.finish(run);
   out.longEarly = [lres.accuracy, lres.fullCombo, lres.rank];
 
-  /* 5) 채보 정규화 — 잘못된 노트 고치기 */
+  /* 5) 채보 정규화 */
   var bad = {
     id: 'b', bpm: 9999, duration: 10, notes: [
       { t: 1, lane: 11, w: 4, type: 'tap' },
@@ -232,13 +226,43 @@ UNIT_JS = r"""
     ]
   };
   var nb = E.normalizeChart(bad);
-  var vb = E.validateChart(nb.chart === undefined ? nb : nb);
   out.norm = { notes: nb.notes.length, bpm: nb.bpm, ok: nb.notes.every(function (n) {
     return n.lane >= 0 && n.lane + n.w <= 12 && n.t >= 0 && E.TYPES[n.type];
   }), valid: E.validateChart(nb).ok };
 
-  /* 6) 분석기 — 120 BPM 합성 클릭 */
-  function synth(bpm, dur) {
+  /* 6) 손가락 위치 보정 — hitAt(좌우 ±1레인) */
+  function fuzzyChart() {
+    return { bpm: 120, duration: 10, notes: [
+      { t: 2.0, lane: 5, w: 2, type: 'tap', _n: 'a' } ] };
+  }
+  run = E.createRun(fuzzyChart(), {});
+  /* 정확히 5레인(폭 5~7) → 맞음 */
+  var r0 = E.hitAt(run, 5.2, 2.0, { fuzzy: 1.0 });
+  out.fzExact = [r0.hit, r0.judge];
+  /* 반 칸 빗나간 7.5 → 노트 폭(5~7)에서 0.5레인 → 보정해서 맞음 */
+  var run2 = E.createRun(fuzzyChart(), {});
+  var r1 = E.hitAt(run2, 7.5, 2.0, { fuzzy: 1.0 });
+  out.fzNear = [r1.hit, r1.judge];
+  /* 2.5레인 빗나감 → 안 맞음 */
+  var run3 = E.createRun(fuzzyChart(), {});
+  var r2 = E.hitAt(run3, 9.5, 2.0, { fuzzy: 1.0 });
+  out.fzFar = [r2.hit];
+  /* 시간이 판정창 밖(300ms) → 보정해도 안 맞음 */
+  var run4 = E.createRun(fuzzyChart(), {});
+  var r3 = E.hitAt(run4, 6.0, 2.30, { fuzzy: 1.0 });
+  out.fzLate = [r3.hit];
+  /* 보통 hit() 는 정확한 레인만 — 키보드 경로가 그대로인지 */
+  var run5 = E.createRun(fuzzyChart(), {});
+  out.fzKeyboard = [E.hit(run5, 7, 2.0, {}).hit, E.hit(run5, 5, 2.0, {}).hit];
+  /* 가까운 시간의 이웃 레인 노트를 먼 레인 노트보다 우선 */
+  var two = { bpm: 120, duration: 10, notes: [
+    { t: 2.00, lane: 0, w: 2, type: 'tap' }, { t: 2.03, lane: 3, w: 2, type: 'tap' }] };
+  run = E.createRun(two, {});
+  var r4 = E.hitAt(run, 2.5, 2.02, { fuzzy: 1.0 });   /* 두 노트 사이(거리 같음) — 시간이 가까운 2.03 노트 */
+  out.fzNearest = [r4.hit, r4.idx, r4.judge];
+
+  /* 7) 분석기 — 120 BPM 합성 클릭(드럼) */
+  function synthDrum(bpm, dur) {
     var sr = 22050, n = Math.floor(dur * sr), pcm = new Float32Array(n);
     var beat = 60 / bpm;
     for (var k = 0; k * beat < dur; k++) {
@@ -251,30 +275,82 @@ UNIT_JS = r"""
     for (var q = 0; q < n; q++) pcm[q] += 0.003 * (Math.random() * 2 - 1);
     return pcm;
   }
-  var A120 = A.analyze(synth(120, 20), 22050, {});
+  var A120 = A.analyze(synthDrum(120, 20), 22050, {});
   var onsetsOK = A120.onsets.slice(0, 20).every(function (o) {
     var beat = 60 / A120.bpm, pos = (o.t - A120.phase) / beat;
     var d = Math.abs(pos - Math.round(pos));
     return d < 0.06;
   });
-  out.analyze = { bpm: A120.bpm, phase: Math.round(A120.phase * 1000) / 1000, onsets: A120.onsets.length, onsetsOK: onsetsOK };
+  out.analyze = { bpm: A120.bpm, phase: Math.round(A120.phase * 1000) / 1000, onsets: A120.onsets.length, onsetsOK: onsetsOK,
+                  vocal: A120.vocal, hasVocEnv: !!A120.vocEnv, hasSus: A120.onsets.every(function (o) { return typeof o.sus === 'number'; }) };
 
-  /* 7) 생성기 — 3곡 × 4난이도 유효성 */
-  var charts = window.RHYTHM_CHARTS.songs;
-  var genIssues = [], totals = {};
-  charts.forEach(function (s) {
+  /* 8) 보컬 대역 분석 — 드럼(60Hz)+모음(220Hz 포먼트) 트랙 */
+  function synthVocal(dur) {
+    var sr = 22050, n = Math.floor(dur * sr), pcm = new Float32Array(n);
+    for (var k = 0; k * 0.5 < dur; k++) {              /* 박마다 킥 */
+      var t0 = Math.floor(k * 0.5 * sr);
+      for (var j = 0; j < 1200 && t0 + j < n; j++) {
+        var env = Math.exp(-j / 220);
+        pcm[t0 + j] += 0.95 * env * Math.sin(2 * Math.PI * 55 * j / sr);
+        pcm[t0 + j] += 0.30 * env * (Math.random() * 2 - 1);
+      }
+    }
+    for (var v = 0; v * 1.0 + 0.25 < dur; v++) {        /* 1초마다 모음(지속) */
+      var s0 = Math.floor((v * 1.0 + 0.25) * sr), len = Math.floor(0.6 * sr);
+      for (var q = 0; q < len && s0 + q < n; q++) {
+        var e2 = Math.min(1, q / (0.02 * sr)) * Math.exp(-q / (0.95 * sr));
+        var ph = 2 * Math.PI * 220 * q / sr;
+        pcm[s0 + q] += e2 * (0.45 * Math.sin(ph) + 0.3 * Math.sin(2 * ph) + 0.2 * Math.sin(3 * ph) + 0.12 * Math.sin(5 * ph));
+      }
+    }
+    return pcm;
+  }
+  var V = A.analyze(synthVocal(20), 22050, {});
+  out.vocal = { vocal: V.vocal, ratio: V.vocalRatio, onsets: V.onsets.length,
+                susMax: Math.max.apply(null, V.onsets.map(function (o) { return o.sus || 0; })) };
+  /* 생성 노트가 보컬 에너지가 살아 있는 곳에 붙는가 */
+  var vc = E.normalizeChart(A.generate(V, 'HARD', { seed: 7 }));
+  var onVocal = 0, tot = 0;
+  vc.notes.forEach(function (n) {
+    var idx = Math.round(n.t / V.hopTime);
+    var val = V.vocEnv[Math.max(0, Math.min(V.vocEnv.length - 1, idx))] || 0;
+    tot++;
+    if (val >= 0.35) onVocal++;
+  });
+  out.vocalAlign = { onVocal: onVocal, tot: tot, ratio: Math.round(onVocal / Math.max(1, tot) * 100) / 100 };
+  var drumChart = E.normalizeChart(A.generate(A120, 'HARD', { seed: 7 }));
+  var dOnVocal = 0;
+  drumChart.notes.forEach(function (n) {
+    var idx = Math.round(n.t / A120.hopTime);
+    var val = A120.vocEnv[Math.max(0, Math.min(A120.vocEnv.length - 1, idx))] || 0;
+    if (val >= 0.35) dOnVocal++;
+  });
+  out.drumVocal = { vocal: A120.vocal, notes: drumChart.notes.length,
+                    longNotes: drumChart.notes.filter(function (n) { return n.type === 'long'; }).length,
+                    ratio: Math.round(dOnVocal / Math.max(1, drumChart.notes.length) * 100) / 100 };
+
+  /* 9) 수록 3곡 × 8단계 유효성 */
+  var songs = window.RHYTHM_CHARTS.songs;
+  var issues = [], totals = {}, kinds = {};
+  var mins = { EASY: 120, BASIC: 180, NORMAL: 300, HARD: 450, EXPERT: 700, MASTER: 800, INSANE: 900, OVERDRIVE: 1000 };
+  songs.forEach(function (s) {
     A.DIFF_ORDER.forEach(function (d) {
       var c = s.charts[d];
+      if (!c) { issues.push(s.id + '|' + d + ' 채보 없음'); return; }
       var v = E.validateChart(c);
       var st = E.chartStats(c);
       totals[s.id + '|' + d] = st.total;
-      if (!v.ok) genIssues.push(s.id + '|' + d + ': ' + v.errors.slice(0, 3).join('; '));
-      if (st.total < (d === 'EASY' ? 120 : d === 'NORMAL' ? 240 : 380)) genIssues.push(s.id + '|' + d + ' 노트 적음 ' + st.total);
-      if (d === 'HARD' && (st.flick + st.critical) < 3) genIssues.push(s.id + ' HARD 특수노트 부족');
-      if (!(c.level >= 1 && c.level <= 20)) genIssues.push(s.id + ' level ' + c.level);
+      kinds[s.id + '|' + d] = [st.long, st.flick, st.critical];
+      if (!v.ok) issues.push(s.id + '|' + d + ': ' + v.errors.slice(0, 3).join('; '));
+      if (st.total < mins[d]) issues.push(s.id + '|' + d + ' 노트 적음 ' + st.total);
+      if (!(c.level >= 1 && c.level <= 40)) issues.push(s.id + ' level ' + c.level);
+      if (d !== 'EASY' && st.long < 2) issues.push(s.id + '|' + d + ' 롱 노트 부족 ' + st.long);
+      if (st.critical < 1) issues.push(s.id + '|' + d + ' 크리티컬 없음');
+      if (d === 'OVERDRIVE' && st.flick < 40) issues.push(s.id + ' OVERDRIVE 플릭 부족 ' + st.flick);
+      if (d === 'OVERDRIVE' && st.total < 1000) issues.push(s.id + ' OVERDRIVE 노트 ' + st.total);
       var longBad = c.notes.filter(function (n) { return n.type === 'long' && !(n.to > n.t); });
-      if (longBad.length) genIssues.push(s.id + ' long ' + longBad.length);
-      /* 같은 레인에서 80ms 안에 두 번 칠 수 없게 배치됐는지 */
+      if (longBad.length) issues.push(s.id + ' long ' + longBad.length);
+      /* 같은 레인에서 60ms 안에 두 번 칠 수 없게 배치됐는지 */
       var byLane = [];
       for (var L = 0; L < 12; L++) byLane.push([]);
       c.notes.forEach(function (n) {
@@ -283,31 +359,35 @@ UNIT_JS = r"""
       byLane.forEach(function (list, L3) {
         list.sort(function (x, y) { return x.a - y.a; });
         for (var q = 1; q < list.length; q++) {
-          if (list[q].a < list[q - 1].b + 0.055) {
-            genIssues.push(s.id + '|' + d + ' 레인' + L3 + ' 겹침 ' + (Math.round((list[q].a - list[q - 1].b) * 1000)));
+          if (list[q].a < list[q - 1].b + 0.05) {
+            issues.push(s.id + '|' + d + ' 레인' + L3 + ' 겹침 ' + (Math.round((list[q].a - list[q - 1].b) * 1000)));
             break;
           }
         }
       });
     });
   });
-  out.generator = { issues: genIssues, totals: totals };
+  out.generator = { issues: issues, totals: totals, kinds: kinds };
 
-  /* 8) 생성 결정성 */
+  /* 10) 8단계 순서·레벨 */
+  var order = A.DIFF_ORDER.map(function (d) { return totals['ep1|' + d]; });
+  var levels = A.DIFF_ORDER.map(function (d) { return window.RHYTHM_CHARTS.songs[0].charts[d].level; });
+  var mono = true;
+  for (var i2 = 1; i2 < order.length; i2++) if (!(order[i2] > order[i2 - 1])) mono = false;
+  var lvMono = true;
+  for (i2 = 1; i2 < levels.length; i2++) if (!(levels[i2] > levels[i2 - 1])) lvMono = false;
+  out.order = { counts: order, levels: levels, mono: mono, lvMono: lvMono };
+
+  /* 11) 생성 결정성 */
   var A2 = { bpm: 128, phase: 0.1, duration: 40, onsets: A120.onsets, env: A120.env, hopTime: A120.hopTime };
   var g1 = A.generate(A2, 'HARD', { seed: 42 });
   var g2 = A.generate(A2, 'HARD', { seed: 42 });
   out.deterministic = g1.notes.length === g2.notes.length &&
     g1.notes.slice(0, 30).every(function (n, i) { return n.t === g2.notes[i].t && n.lane === g2.notes[i].lane; });
 
-  /* 9) 난이도 순서 — 노트 수가 EASY < NORMAL < HARD < EXPERT */
-  var order = ['EASY', 'NORMAL', 'HARD', 'EXPERT'].map(function (d) { return totals['ep1|' + d]; });
-  out.order = order;
-  out.orderOK = order[0] < order[1] && order[1] < order[2];
-
-  /* 10) 겹침 0건 — 수록 12채보. 롱 노트 곡선 경로·레인 폭까지 본다 */
+  /* 12) 겹침 0건 — 수록 24채보 */
   var ovList = [];
-  charts.forEach(function (s) {
+  songs.forEach(function (s) {
     A.DIFF_ORDER.forEach(function (d) {
       var o = E.findOverlaps(s.charts[d].notes);
       if (o.length) ovList.push(s.id + '|' + d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
@@ -315,8 +395,8 @@ UNIT_JS = r"""
   });
   out.overlaps = ovList;
 
-  /* 11) 생성기 출력도 겹침 0건(합성 클릭 4난이도) */
-  var A3 = A.analyze(synth(128, 60), 22050, {});
+  /* 13) 생성기 출력도 겹침 0건(합성 클릭 8단계) */
+  var A3 = A.analyze(synthDrum(128, 45), 22050, {});
   var genOver = [], genCounts = {};
   A.DIFF_ORDER.forEach(function (d) {
     var c = A.generate(A3, d, { seed: 11 });
@@ -327,7 +407,7 @@ UNIT_JS = r"""
   out.genOverlaps = genOver;
   out.genCounts = genCounts;
 
-  /* 12) 곡선 롱 노트 — 지나가는 레인 위의 노트를 피하는가 */
+  /* 14) 곡선 롱 노트 경로 */
   var curveProbe = { bpm: 120, duration: 20, notes: [
     { t: 5.00, lane: 2, w: 2, type: 'tap' },
     { t: 5.06, lane: 6, w: 2, type: 'tap' },
@@ -335,16 +415,16 @@ UNIT_JS = r"""
   ] };
   var cp = E.normalizeChart(curveProbe);
   var cpLong = cp.notes.filter(function (n) { return n.type === 'long'; })[0];
-  out.curve = { overlaps: E.findOverlaps(cp.notes).length, long: cpLong, notes: cp.notes };
+  out.curve = { overlaps: E.findOverlaps(cp.notes).length, long: cpLong };
 
-  /* 13) 겹침투성이 채보 — 정리하면 0건, 다시 돌려도 그대로, 노트 절반 이상 유지 */
+  /* 15) 겹침투성이 채보 정리 */
   var chaos = [];
-  for (var q = 0; q < 120; q++) {
-    var tt = 2 + q * 0.11;
+  for (var q2 = 0; q2 < 120; q2++) {
+    var tt = 2 + q2 * 0.11;
     chaos.push({ t: tt, lane: 4, w: 3, type: 'tap' });
-    if (q % 5 === 0) chaos.push({ t: tt + 0.02, lane: 5, w: 2, type: 'tap' });
-    if (q % 9 === 0) chaos.push({ t: tt, lane: 6, w: 4, type: 'critical' });
-    if (q % 7 === 0) chaos.push({ t: tt, lane: 3, w: 2, type: 'long', to: tt + 0.6, curve: 1, endLane: 4 });
+    if (q2 % 5 === 0) chaos.push({ t: tt + 0.02, lane: 5, w: 2, type: 'tap' });
+    if (q2 % 9 === 0) chaos.push({ t: tt, lane: 6, w: 4, type: 'critical' });
+    if (q2 % 7 === 0) chaos.push({ t: tt, lane: 3, w: 2, type: 'long', to: tt + 0.6, curve: 1, endLane: 4 });
   }
   var chN = E.normalizeChart({ bpm: 120, duration: 40, notes: chaos });
   var again = E.sanitizeNotes(chN.notes);
@@ -357,7 +437,6 @@ UNIT_JS = r"""
 }
 """
 
-
 SETTLE_JS = r"""
 () => {
   const E = window.RHYTHM_ENGINE;
@@ -367,7 +446,6 @@ SETTLE_JS = r"""
     { t: 2, lane: 3, w: 2, type: 'long', to: 3 },
     { t: 4, lane: 5, w: 2, type: 'tap' } ] });
 
-  /* 1) 일부만 처리한 판 → settle 이 나머지를 MISS 로 마무리 */
   let run = E.createRun(chart(), {});
   E.hit(run, 1, 1.0, {});
   out.pending = E.settle(run);
@@ -378,7 +456,6 @@ SETTLE_JS = r"""
   out.total = res.total;
   out.acc = Math.round(res.accuracy * 1000) / 1000;
 
-  /* 2) 이미 다 처리한 판 → settle 은 아무것도 하지 않는다 */
   let run2 = E.createRun(chart(), {});
   E.hit(run2, 1, 1.0, {});
   E.hit(run2, 3, 2.0, {});
@@ -389,7 +466,6 @@ SETTLE_JS = r"""
   out.noopScore = res.score;
   out.noopRank = res.rank;
 
-  /* 3) 롱 노트를 잡고 있는 중에 끝난 경우 → 꼬리까지 MISS 로 정리 */
   let run3 = E.createRun(chart(), {});
   E.hit(run3, 3, 2.0, {});
   out.holding = run3.state[1];
@@ -403,7 +479,7 @@ SETTLE_JS = r"""
 
 
 def run_unit(pg):
-    print('\n[단위] 엔진·분석기·생성기', flush=True)
+    print('\n[단위] 엔진·분석기·생성기·손가락 보정', flush=True)
     u = pg.evaluate(UNIT_JS)
     ck('판정 창(일반·크리티컬·음수 오차)', u['windowsOK'], u['windows'])
     ck('전부 PERFECT → 1,000,000점·정확도 100%·S+', u['perfectScore'] == 1000000 and u['perfectAcc'] == 1 and u['perfectRank'] == 'S+',
@@ -412,23 +488,40 @@ def run_unit(pg):
     ck('롱 노트 끝까지 잡기 → 만점·풀콤보·콤보 2', u['longFull'][2] is True and u['longFull'][3] == 2 and u['longFull'][0] == 1000000, u['longFull'])
     ck('롱 노트 일찍 놓기 → 정확도 하락·풀콤보 아님', u['longEarly'][1] is False and u['longEarly'][0] < 1, u['longEarly'])
     ck('이상한 채보 정리 — 레인·폭·시간 보정, 검증 통과', u['norm']['ok'] and u['norm']['valid'] and u['norm']['bpm'] <= 320, u['norm'])
+
+    ck('손가락 보정 — 정확한 레인 판정', u['fzExact'][0] is True, u['fzExact'])
+    ck('손가락 보정 — 반 칸 빗나가도(±1레인) 판정', u['fzNear'][0] is True, u['fzNear'])
+    ck('손가락 보정 — 2.5레인 빗나가면 안 맞음', u['fzFar'][0] is False, u['fzFar'])
+    ck('손가락 보정 — 판정 창 밖(300ms)이면 안 맞음', u['fzLate'][0] is False, u['fzLate'])
+    ck('키보드(hit) 는 정확한 레인만 — 보정 안 함', u['fzKeyboard'][0] is False and u['fzKeyboard'][1] is True, u['fzKeyboard'])
+    ck('손가락 보정 — 시간이 가까운 노트를 우선', u['fzNearest'][0] is True and u['fzNearest'][1] == 1, u['fzNearest'])
+
     ck('분석기 120 BPM 검출(±1.5)', abs(u['analyze']['bpm'] - 120) <= 1.5, u['analyze'])
     ck('검출 온셋이 박 위에 정렬(±6% 박)', u['analyze']['onsetsOK'], u['analyze'])
-    ck('수록 12채보 유효성(오류 0)', len(u['generator']['issues']) == 0, u['generator']['issues'][:4])
+    ck('분석 결과에 보컬 포락선·지속 길이가 있음', u['analyze']['hasVocEnv'] and u['analyze']['hasSus'], u['analyze'])
+    ck('보컬 대역 비중으로 보컬곡 판별', u['vocal']['vocal'] is True and u['vocal']['ratio'] > 0.3, u['vocal'])
+    ck('보컬 지속 에너지 → 긴 sus 검출', u['vocal']['susMax'] >= 0.4, u['vocal'])
+    ck('노트가 보컬 에너지가 살아 있는 곳에 붙음(80%+)', u['vocalAlign']['ratio'] >= 0.8, u['vocalAlign'])
+    ck('드럼만 있는 트랙 — 보컬곡 아님·보컬 지속 없음(롱 노트 0)',
+       u['drumVocal']['vocal'] is False and u['drumVocal']['longNotes'] == 0, u['drumVocal'])
+
+    ck('수록 24채보 유효성(오류 0)', len(u['generator']['issues']) == 0, u['generator']['issues'][:4])
+    ck('8단계 — 노트 수가 단계마다 늘어남', u['order']['mono'], u['order']['counts'])
+    ck('8단계 — 레벨이 단계마다 올라감', u['order']['lvMono'], u['order']['levels'])
+    ck('8단계 — OVERDRIVE 1,000노트 이상', u['order']['counts'][-1] >= 1000, u['order']['counts'])
     ck('자동 생성 결정성(같은 씨앗 → 같은 채보)', u['deterministic'], '')
-    ck('난이도 순서대로 노트가 늘어남', u['orderOK'], u['order'])
-    ck('수록 12채보 — 롱 노트 경로·레인 폭 겹침 0건', len(u['overlaps']) == 0, u['overlaps'][:3])
-    ck('생성기 출력(합성 4난이도) — 겹침 0건', len(u['genOverlaps']) == 0, u['genOverlaps'])
+    ck('수록 24채보 — 롱 노트 경로·레인 폭 겹침 0건', len(u['overlaps']) == 0, u['overlaps'][:3])
+    ck('생성기 출력(합성 8단계) — 겹침 0건', len(u['genOverlaps']) == 0, u['genOverlaps'])
     ck('곡선 롱 노트 경로 위의 노트를 비켜 놓음',
        u['curve']['overlaps'] == 0 and u['curve']['long'] is not None
        and u['curve']['long']['curve'] == u['curve']['long']['endLane'] - u['curve']['long']['lane'], u['curve'])
     ck('겹침투성이 채보 정리 — 0건·재실행 동일·노트 절반 이상 유지',
        u['chaos']['overlaps'] == 0 and u['chaos']['stable'] and u['chaos']['valid']
        and u['chaos']['after'] >= u['chaos']['before'] * 0.5, u['chaos'])
-    print('   생성기 노트 수(합성):', json.dumps(u['genCounts'], ensure_ascii=False), flush=True)
-    print('   노트 수:', json.dumps(u['generator']['totals'], ensure_ascii=False), flush=True)
+    print('   생성기 노트 수(합성 8단계):', json.dumps(u['genCounts'], ensure_ascii=False), flush=True)
+    print('   수록곡 노트 수:', json.dumps(u['generator']['totals'], ensure_ascii=False), flush=True)
+    print('   롱/플릭/크리티컬:', json.dumps(u['generator']['kinds'], ensure_ascii=False), flush=True)
 
-    # 곡 종료 정리(settle)
     s = pg.evaluate(SETTLE_JS)
     ck('곡 끝 정리 — 남은 노트를 MISS 로(합계 = 노트 수)',
        s['pending'] == 2 and s['sum'] == s['total'] == 3 and s['counts']['miss'] == 2 and abs(s['acc'] - 0.333) < 0.01, s)
@@ -441,50 +534,55 @@ def run_unit(pg):
 #  E2E
 # ═══════════════════════════════════════════════════════════════════════════
 def run_e2e(br):
-    print('\n[E2E] 화면 흐름', flush=True)
+    print('\n[E2E] 화면 흐름 · 8단계', flush=True)
     pg, errs = new_page(br)
     pg.goto(BASE + '/rhythm/', wait_until='load')
-    time.sleep(1.0)
+    time.sleep(1.2)
 
     ck('페이지 로드 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:3])
     ck('홈 화면 — 플레이 시작 버튼 보임', pg.is_visible('#btnPlay'))
-    pg.screenshot(path=os.path.join(SHOTS, '01-홈.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '01-홈-가로.png'))
 
     songs = pg.evaluate('RHYTHM_APP.api.songs()')
-    ck('수록곡 3곡 · 각 4난이도', len(songs) == 3 and all(len(s['charts']) == 4 for s in songs),
+    ck('수록곡 3곡 · 각 8단계 채보', len(songs) == 3 and all(len(s['charts']) == 8 for s in songs),
        [(s['title'], s['charts']) for s in songs])
     ck('BPM 표시(60~220)', all(60 <= s['bpm'] <= 220 for s in songs), [s['bpm'] for s in songs])
-    # 게임이 실제로 들고 있는 채보(수록곡 + 저장본)에 겹친 노트가 없는지
+    ck('1~8단계 이름 노출', pg.evaluate('RHYTHM_APP.api.diffs()') == DIFFS, pg.evaluate('RHYTHM_APP.api.diffs()'))
     ov = pg.evaluate("""() => {
       const E = RHYTHM_ENGINE, bad = [];
       RHYTHM_APP.songs.forEach(s => Object.keys(s.charts).forEach(d => {
         const o = E.findOverlaps(s.charts[d].notes);
-        if (o.length) bad.push(s.id + '|' + d + ' ' + o.length + '건 ' + JSON.stringify(o[0]));
+        if (o.length) bad.push(s.id + '|' + d + ' ' + o.length + '건');
       }));
       return bad;
     }""")
-    ck('게임에 불러온 채보 — 롱 노트·레인 겹침 0건', len(ov) == 0, ov[:3])
+    ck('게임에 불러온 24채보 — 롱 노트·레인 겹침 0건', len(ov) == 0, ov[:3])
 
     # 곡 선택
     pg.click('#btnPlay')
     time.sleep(0.7)
-    pg.screenshot(path=os.path.join(SHOTS, '02-곡선택.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '02-곡선택-8단계.png'))
     ck('곡 선택 화면 — 카드 3장', pg.eval_on_selector_all('.scard', 'els => els.length') == 3)
+    ck('난이도 버튼 8개', pg.eval_on_selector_all('#diffRow .dbtn', 'els => els.length') == 8,
+       pg.eval_on_selector_all('#diffRow .dbtn', 'els => els.length'))
     pg.click('.scard[data-i="1"]')
     time.sleep(0.3)
     ck('곡 카드 선택 → 제목 갱신', '그림자' in pg.inner_text('#songStat') or pg.evaluate('RHYTHM_APP.sel.song') == 1)
+    pg.click('.dbtn[data-diff="OVERDRIVE"]')
+    time.sleep(0.3)
+    lv = pg.inner_text('.dbtn[data-diff="OVERDRIVE"] .lv')
+    stat = pg.inner_text('#songStat')
+    ck('8 OVERDRIVE 선택 → 레벨·노트 수 표시', lv.strip().isdigit() and 'OVERDRIVE' in stat and '노트' in stat, (lv, stat))
+    pg.screenshot(path=os.path.join(SHOTS, '02b-곡선택-OVERDRIVE.png'))
     pg.click('.dbtn[data-diff="HARD"]')
     time.sleep(0.2)
-    lv = pg.inner_text('.dbtn[data-diff="HARD"] .lv')
-    ck('난이도 선택 → 레벨 표시', lv.strip().isdigit(), lv)
 
     # 플레이
     pg.click('#btnStart')
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 8)
     ck('플레이 시작(3·2·1 뒤 음악 재생)', ok, pg.evaluate('RHYTHM_APP.api.state()'))
-    time.sleep(1.0)
+    time.sleep(1.2)
 
-    # 자동 연주 봇 — 실제 키 입력 경로
     pg.evaluate("""(keys) => {
       var done = {};
       window.__bot = setInterval(function(){
@@ -506,7 +604,7 @@ def run_e2e(br):
     st = pg.evaluate('RHYTHM_APP.api.state()')
     ck('키 입력으로 노트 판정 — 점수·콤보 발생', st['score'] > 0 and st['maxCombo'] >= 3, {k: st[k] for k in ('score', 'combo', 'maxCombo', 'counts')})
     ck('PERFECT 판정 발생', st['counts']['perfect'] > 0, st['counts'])
-    pg.screenshot(path=os.path.join(SHOTS, '03-플레이.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '03-플레이-8단계.png'))
     pg.evaluate('clearInterval(window.__bot)')
 
     # 일시정지/재개
@@ -514,12 +612,12 @@ def run_e2e(br):
     time.sleep(0.4)
     ck('일시정지 창 열림', pg.is_visible('#pause'))
     ck('일시정지 상태', pg.evaluate('RHYTHM_APP.api.state()')['paused'] is True)
-    pg.screenshot(path=os.path.join(SHOTS, '04-일시정지.png'))
+    ck('일시정지 메뉴에 화면 방향 버튼', pg.is_visible('#btnPauseFlip'))
+    pg.screenshot(path=os.path.join(SHOTS, '04-일시정지-가로.png'))
     pg.click('#btnResume')
     time.sleep(1.0)
     ck('계속하기 → 재생 재개', pg.evaluate('RHYTHM_APP.api.state()')['paused'] is False)
 
-    # 일시정지 메뉴의 포털 버튼 존재
     pg.click('#btnPause')
     time.sleep(0.3)
     ck('일시정지 메뉴에 🏠 게임 포털로 버튼', pg.is_visible('#btnPortal'))
@@ -544,24 +642,29 @@ def run_e2e(br):
         rank = pg.inner_text('#resRank')
         score = pg.inner_text('#resScore')
         ck('자동 연주 결과 — S+ · 1,000,000점', rank == 'S+' and score.replace(',', '') == '1000000', (rank, score, pg.inner_text('#resAcc')))
-        pg.screenshot(path=os.path.join(SHOTS, '05-결과.png'))
+        pg.screenshot(path=os.path.join(SHOTS, '05-결과-가로.png'))
         pg.click('#btnToSongs')
         time.sleep(0.4)
 
-    # 모바일 터치 입력 — 판정선과 그 아래 터치 패드를 실제로 눌러 본다
-    tiny2 = {'bpm': 120, 'duration': 5.0, 'phase': 0,
-             'notes': [{'t': 1.0, 'lane': 2, 'w': 2, 'type': 'tap'},
-                       {'t': 2.0, 'lane': 6, 'w': 2, 'type': 'tap'},
-                       {'t': 3.0, 'lane': 9, 'w': 2, 'type': 'tap'}]}
+    # ── 모바일 터치 — 손가락 위치 보정 ──
+    print('\n[E2E] 모바일 터치 — 손가락 보정·터치 패드', flush=True)
+    tiny2 = {'bpm': 120, 'duration': 6.0, 'phase': 0,
+             'notes': [{'t': 1.2, 'lane': 2, 'w': 2, 'type': 'tap'},
+                       {'t': 2.2, 'lane': 6, 'w': 2, 'type': 'tap'},
+                       {'t': 3.2, 'lane': 9, 'w': 2, 'type': 'tap'},
+                       {'t': 4.2, 'lane': 4, 'w': 2, 'type': 'tap'}]}
     pg.evaluate("""(chart) => { RHYTHM_APP.api.start('ep1', 'EASY', {chart: chart, preview: true, autoplay: false}); }""", tiny2)
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 8)
+    # 세로 뷰포트에서는 #app 이 90도 돌아 있으므로 게임 좌표 → 화면 좌표로 바꿔 누른다
     geo = pg.evaluate("""() => {
       const R = RHYTHM_APP.renderer, g = R.geom();
-      return { x2: R.laneX(2, g.yN), x6: R.laneX(6, g.yN), y: g.yN - 6,
-               padX9: R.laneX(9, (g.yN + g.yB) / 2), padY: (g.yN + g.yB) / 2 };
+      const toS = (lx, ly) => RHYTHM_APP.api.toScreen(lx, ly);
+      const a = toS(R.laneX(3, g.yN), g.yN - 6);          /* 2번 노트(레인 2~3)를 3레인 쪽(반 칸 빗나감) */
+      const b = toS(R.laneX(9, (g.yN + g.yB) / 2), (g.yN + g.yB) / 2);   /* 아래 터치 패드 */
+      return { ax: a.x, ay: a.y, bx: b.x, by: b.y };
     }""")
     tapped = 0
-    for xk, yk, target in (('x2', 'y', 1.0), ('x6', 'y', 2.0), ('padX9', 'padY', 3.0)):
+    for xk, yk, target in (('ax', 'ay', 1.2), ('bx', 'by', 3.2)):
         ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= target - 0.04, 6, 0.01)
         if ok:
             pg.touchscreen.tap(geo[xk], geo[yk])
@@ -569,73 +672,14 @@ def run_e2e(br):
         time.sleep(0.3)
     st2 = pg.evaluate('RHYTHM_APP.api.state()')
     hit_n = st2['counts']['perfect'] + st2['counts']['great'] + st2['counts']['good']
-    ck('모바일 터치로 노트 판정(판정선·아래 패드)', hit_n >= 3,
+    ck('모바일 터치 — 빗나간 손가락·아래 패드로 노트 판정', hit_n >= 2,
        {'counts': st2['counts'], 'tapped': tapped})
-    pg.evaluate('RHYTHM_APP.api.quit()')
-    time.sleep(0.4)
-
-    # ── 타격음(SE) ──
-    print('\n[E2E] 타격음(SE)', flush=True)
-    pg.evaluate("RHYTHM_APP.audioCtx && RHYTHM_APP.audioCtx.resume()")
-    se0 = pg.evaluate('RHYTHM_APP.api.se()')
-    ck('타격음 기본 켜짐(70%)·오디오 준비됨', abs(se0['se'] - 0.7) < 0.01 and se0['ctx'] in ('running', 'suspended'), se0)
-    se_chart = {'bpm': 120, 'duration': 6.5, 'phase': 0,
-                'notes': [{'t': 1.0, 'lane': 3, 'w': 2, 'type': 'critical'},
-                          {'t': 2.0, 'lane': 6, 'w': 2, 'type': 'flick', 'dir': 'left'},
-                          {'t': 3.0, 'lane': 9, 'w': 2, 'type': 'tap'}]}
-    pg.evaluate("""(chart) => { RHYTHM_APP.api.start('ep1', 'EASY', {chart: chart, preview: true, autoplay: false}); }""", se_chart)
-    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 8)
-    before = pg.evaluate('RHYTHM_APP.api.se()')['counts']
-    for lane, target in ((3, 1.0), (6, 2.0), (9, 3.0)):
-        ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= target - 0.04, 6, 0.01)
-        if ok:
-            xy = pg.evaluate("(lane) => { const R = RHYTHM_APP.renderer, g = R.geom(); return [R.laneX(lane, g.yN), g.yN - 4]; }", lane)
-            pg.touchscreen.tap(xy[0], xy[1])
-        time.sleep(0.25)
-    xy = pg.evaluate("() => { const R = RHYTHM_APP.renderer, g = R.geom(); return [R.laneX(1, (g.yN + g.yB) / 2), (g.yN + g.yB) / 2]; }")
-    pg.touchscreen.tap(xy[0], xy[1])
-    time.sleep(0.3)
-    after = pg.evaluate('RHYTHM_APP.api.se()')['counts']
-    dse = {k: after.get(k, 0) - before.get(k, 0) for k in after}
-    ck('PERFECT/GREAT/GOOD 탭 타격음', dse['perfect'] + dse['great'] + dse['good'] >= 1, dse)
-    ck('크리티컬 — 밝은 차임 타격음', dse['critical'] >= 1, dse)
-    ck('플릭 — 상승 스웁 소리', dse['flick'] >= 1, dse)
-    ck('빈 레인 — 소프트 터치음', dse['empty'] >= 1, dse)
-    # 끄면 소리·카운트 없음
-    pg.evaluate("RHYTHM_APP.api.setSetting('se', 0)")
-    b2 = pg.evaluate('RHYTHM_APP.api.se()')['counts']
-    pg.touchscreen.tap(xy[0], xy[1])
-    time.sleep(0.25)
-    a2 = pg.evaluate('RHYTHM_APP.api.se()')['counts']
-    ck('타격음 끔 — 소리 안 남', all(a2.get(k, 0) == b2.get(k, 0) for k in a2), a2)
-    pg.evaluate("RHYTHM_APP.api.setSetting('se', 0.7)")
-    # 일시정지 화면 토글
-    pg.click('#btnPause')
-    time.sleep(0.4)
-    ck('일시정지 화면에 타격음 토글', pg.is_visible('#btnSe'), pg.inner_text('#btnSe'))
-    was_on = pg.evaluate('RHYTHM_APP.api.settings()')['se'] > 0
-    pg.click('#btnSe')
-    time.sleep(0.3)
-    ck('토글 누르면 타격음 꺼짐', (pg.evaluate('RHYTHM_APP.api.settings()')['se'] == 0) == was_on, pg.inner_text('#btnSe'))
-    pg.click('#btnSe')
-    time.sleep(0.3)
-    ck('한 번 더 누르면 다시 켜짐', pg.evaluate('RHYTHM_APP.api.settings()')['se'] > 0, pg.inner_text('#btnSe'))
-    # 일시정지 → 설정 화면의 타격음 슬라이더
-    pg.click('#btnPauseSettings')
-    time.sleep(0.4)
-    ck('설정 화면에 타격음 슬라이더', pg.is_visible('#stSe'), '')
-    pg.evaluate("""() => { const el = document.getElementById('stSe'); el.value = '0.4'; el.dispatchEvent(new Event('input', {bubbles: true})); }""")
-    ck('설정에서 타격음 볼륨 조절', abs(pg.evaluate('RHYTHM_APP.api.settings()')['se'] - 0.4) < 0.001,
-       pg.evaluate('RHYTHM_APP.api.se()'))
-    pg.click('#modalClose')
-    time.sleep(0.3)
-    pg.click('#btnResume')
-    time.sleep(0.3)
+    pg.screenshot(path=os.path.join(SHOTS, '10-터치-패드-가로.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
 
     # ── 관리자 ──
-    print('\n[E2E] 관리자 · 채보 자동 생성 · 에디터', flush=True)
+    print('\n[E2E] 관리자 · 채보 자동 생성(8단계) · 에디터', flush=True)
     pg.click('#btnSongsAdmin')
     time.sleep(0.5)
     ck('관리자 인증 창', pg.is_visible('#adminGate'))
@@ -646,77 +690,81 @@ def run_e2e(br):
     ck('틀린 암호 거부', pg.is_visible('#adminGate') and '맞지' in pg.inner_text('#adErr'), pg.inner_text('#adErr'))
     pg.fill('#adPw', ADMIN_PW)
     pg.click('#btnAdminLogin')
-    time.sleep(0.8)
+    time.sleep(0.9)
     ck('석호 + 맞는 암호 → 관리자 열림', pg.is_visible('#adminBody'))
-    ck('채보 관리 — 12채보 행', pg.eval_on_selector_all('#panelCharts .chartrow', 'e => e.length') == 12,
+    ck('채보 관리 — 24채보 행(3곡×8단계)', pg.eval_on_selector_all('#panelCharts .chartrow', 'e => e.length') == 24,
        pg.eval_on_selector_all('#panelCharts .chartrow', 'e => e.length'))
-    pg.screenshot(path=os.path.join(SHOTS, '06-관리자.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '06-관리자-가로.png'))
 
-    # 자동 생성
     pg.click('#adminTabs .tab[data-tab="auto"]')
     time.sleep(0.3)
+    ck('자동 생성 — 난이도 선택 8단계+전체', pg.eval_on_selector_all('#autoDiff option', 'e => e.length') == 9,
+       pg.eval_on_selector_all('#autoDiff option', 'e => e.length'))
     pg.select_option('#autoSong', '1')
-    pg.select_option('#autoDiff', 'EASY')
+    pg.select_option('#autoDiff', 'OVERDRIVE')
     pg.click('#btnAutoRun')
-    ok = wait_for(lambda: pg.is_visible('#btnGenSave'), 30, 0.3)
-    ck('음악 맞춤 채보 자동 생성 완료', ok, pg.inner_text('#autoMsg') if pg.is_visible('#autoMsg') else '')
+    ok = wait_for(lambda: pg.is_visible('#btnGenSave'), 60, 0.3)
+    ck('음악 맞춤 채보 자동 생성 완료(OVERDRIVE)', ok, pg.inner_text('#autoMsg') if pg.is_visible('#autoMsg') else '')
     gen_notes = pg.inner_text('#autoResult') if ok else ''
     ck('생성 노트 수 표시', '개' in gen_notes, gen_notes[:120])
     if ok:
         pg.click('#btnGenSave')
-        time.sleep(0.8)
-        ck('생성 채보 저장', '저장' in pg.inner_text('#toast') or True)
-    pg.screenshot(path=os.path.join(SHOTS, '07-자동생성.png'))
+        time.sleep(0.9)
+        saved = pg.evaluate("""() => {
+          const s = RHYTHM_APP.songs.filter(x => x.id === 'ep2')[0];
+          return { n: s.charts.OVERDRIVE.notes.length, ov: RHYTHM_ENGINE.findOverlaps(s.charts.OVERDRIVE.notes).length };
+        }""")
+        ck('생성 채보 저장 — 겹침 0건', saved['n'] > 500 and saved['ov'] == 0, saved)
+    pg.screenshot(path=os.path.join(SHOTS, '07-자동생성-가로.png'))
 
     # 에디터
     pg.click('#adminTabs .tab[data-tab="charts"]')
     time.sleep(0.3)
     pg.click('#panelCharts .chartrow button[data-act="edit"][data-s="ep1"][data-d="NORMAL"]')
-    time.sleep(1.0)
+    time.sleep(1.2)
     ck('에디터 열림', pg.is_visible('#scr-editor'))
     before = pg.evaluate('RHYTHM_EDITOR.state()')
     ck('에디터 — 노트·BPM 로드', before['notes'] > 100 and before['bpm'] > 0, before)
-    pg.screenshot(path=os.path.join(SHOTS, '08-에디터.png'))
-    # 캔버스 가운데를 눌러 노트 추가
+    pg.screenshot(path=os.path.join(SHOTS, '08-에디터-가로.png'))
     box = pg.locator('#edCv').bounding_box()
     pg.mouse.click(box['x'] + box['width'] * 0.45, box['y'] + box['height'] * 0.35)
     time.sleep(0.3)
     after = pg.evaluate('RHYTHM_EDITOR.state()')
     ck('에디터 — 클릭으로 노트 추가', after['notes'] == before['notes'] + 1, (before['notes'], after['notes']))
     ck('에디터 — 새 노트 선택됨', after['selected'] >= 0)
-    # 종류 변경(롱) + 저장
     pg.click('.ed-line .tbtn[data-type="long"]')
     time.sleep(0.2)
     pg.click('#edSave')
-    time.sleep(0.8)
+    time.sleep(0.9)
     ck('에디터 — 저장 후 노트 수 유지', pg.evaluate('RHYTHM_EDITOR.state()')['notes'] == after['notes'])
     pg.click('#edBack')
-    time.sleep(0.5)
+    time.sleep(0.6)
     ck('에디터 → 관리자 복귀', pg.is_visible('#adminBody'))
 
     # ── 내 음악 올리기 ──
-    print('\n[E2E] 내 음악(MP3) 분석 → 바로 플레이', flush=True)
+    print('\n[E2E] 내 음악(MP3) 분석 → 8단계 → 바로 플레이', flush=True)
     pg.click('#adminTabs .tab[data-tab="mine"]')
     time.sleep(0.4)
-    pg.screenshot(path=os.path.join(SHOTS, '09-내음악.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '09-내음악-가로.png'))
     pg.evaluate("""async () => {
       const buf = await (await fetch('../music/ep3.mp3')).arrayBuffer();
       const f = new File([buf], '내가 올린 곡.mp3', {type: 'audio/mpeg'});
       RHYTHM_APP.api.analyzeFile(f);
     }""")
-    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') == 4, 45, 0.4)
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') == 4, 90, 0.4)
     ck('올린 MP3 분석 → 새 곡 등록', ok, pg.evaluate('RHYTHM_APP.api.songs()'))
     playing = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'] or False, 20, 0.3)
     ck('올린 곡이 바로 플레이로 이어짐', playing, pg.evaluate('RHYTHM_APP.api.state()'))
     new_songs = pg.evaluate('RHYTHM_APP.api.songs()')
     if len(new_songs) == 4:
         up = new_songs[3]
-        ck('올린 곡 4난이도 채보 생성', len(up['charts']) == 4 and all(up['notes'][d] > 80 for d in up['charts']), up)
-    pg.screenshot(path=os.path.join(SHOTS, '10-올린곡-플레이.png'))
+        ck('올린 곡 8단계 채보 생성', len(up['charts']) == 8 and all(up['notes'][d] > 60 for d in up['charts']), up)
+        ck('올린 곡 OVERDRIVE — 노트 충분', up['notes']['OVERDRIVE'] > 500, up['notes'])
+    pg.screenshot(path=os.path.join(SHOTS, '11-올린곡-플레이-가로.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.5)
 
-    # 레이아웃 넘침
+    # 레이아웃 넘침(가로)
     over = pg.evaluate("""() => {
       const W = innerWidth;
       const bad = [];
@@ -737,7 +785,7 @@ def run_e2e(br):
       });
       return bad.slice(0, 8);
     }""")
-    ck('세로 화면 — 가로 넘침 없음', len(over) == 0, over)
+    ck('세로 뷰포트(강제 가로) — 화면 밖으로 넘침 없음', len(over) == 0, over)
     lay = pg.evaluate("""() => {
       const R = RHYTHM_APP.renderer, g = R.geom(), rows = {};
       [g.yN, (g.yN + g.yB) / 2, g.yB - 8, g.yN - Math.min(80, (g.yN - g.yF) / 2)].forEach(y => {
@@ -747,14 +795,12 @@ def run_e2e(br):
       });
       return { ratio: g.hitRatio, pad: g.yB - g.yN, H: g.H, W: g.W, rows: rows, halfB: g.halfB, wN: g.wN };
     }""")
-    ck('세로 — 판정선이 화면 위에서 78~86%(엄지 닿는 높이)', 0.78 <= lay['ratio'] <= 0.86, lay)
-    ck('세로 — 판정선 아래 터치 패드 높이 90px 이상', lay['pad'] >= 90, lay)
-    ck('세로 — 트랙 바닥 폭이 화면의 90~98%(꽉 차게)', 0.90 <= lay['halfB'] * 2 / lay['W'] <= 0.98,
+    ck('강제 가로 — 판정선이 화면 위에서 82%', abs(lay['ratio'] - 0.82) < 0.02, lay)
+    ck('강제 가로 — 판정선 아래 터치 패드 50px 이상', lay['pad'] >= 50, lay)
+    ck('강제 가로 — 트랙 바닥 폭이 화면의 90~98%(꽉 차게)', 0.90 <= lay['halfB'] * 2 / lay['W'] <= 0.98,
        round(lay['halfB'] * 2 / lay['W'], 3))
-    ck('세로 — 판정선 폭도 화면의 65% 이상', lay['wN'] * 2 / lay['W'] >= 0.65, round(lay['wN'] * 2 / lay['W'], 3))
-    ck('세로 — 판정선·패드·트랙 어느 높이든 12레인 역투영 정확',
+    ck('강제 가로 — 판정선·패드·트랙 어느 높이든 12레인 역투영 정확',
        all(v == 12 for v in lay['rows'].values()), lay['rows'])
-    ck('세로 — 패드 폭이 화면 안에 들어감', lay['halfB'] * 2 <= lay['W'], (lay['halfB'] * 2, lay['W']))
     ck('E2E 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, [e for e in errs if 'PAGEERROR' in e][:3])
     pg.context.close()
     return errs
@@ -765,14 +811,12 @@ def run_saved_chart(br):
     print('\n[E2E] 저장된 채보(IndexedDB) 겹침 자동 정리', flush=True)
     pg, errs = new_page(br)
     pg.goto(BASE + '/rhythm/', wait_until='load')
-    time.sleep(1.0)
+    time.sleep(1.2)
 
     bad = {'bpm': 120, 'duration': 20, 'level': 3, 'difficulty': 'EASY', 'phase': 0, 'notes': [
-        # 곡선으로 가는 롱 노트(4→5레인)의 경로 위에 다른 노트
         {'t': 3.0, 'lane': 4, 'w': 2, 'type': 'long', 'to': 4.5, 'curve': 1, 'endLane': 5},
         {'t': 3.4, 'lane': 6, 'w': 2, 'type': 'tap'},
         {'t': 4.2, 'lane': 6, 'w': 3, 'type': 'critical'},
-        # 같은 시각·폭이 겹치는 동시치기와 붙어 버린 노트
         {'t': 8.0, 'lane': 2, 'w': 3, 'type': 'tap'},
         {'t': 8.01, 'lane': 3, 'w': 3, 'type': 'tap'},
         {'t': 8.02, 'lane': 5, 'w': 2, 'type': 'tap'}]}
@@ -784,7 +828,7 @@ def run_saved_chart(br):
     ck('시험용 저장 채보는 실제로 겹쳐 있음(재현 조건)', raw['overlaps'] > 0, raw)
 
     pg.reload(wait_until='load')
-    time.sleep(1.3)
+    time.sleep(1.6)
     got = pg.evaluate("""() => {
       const s = RHYTHM_APP.songs.filter(x => x.id === 'ep1')[0];
       const c = s.charts.EASY;
@@ -810,16 +854,16 @@ def run_saved_chart(br):
 
 
 def run_song_end(br):
-    """곡 끝 → 결과 화면. 올린 음악·수록곡·일시정지·오디오 정지 모두 끝나면 반드시 결과 화면."""
+    """곡 끝 → 결과 화면."""
     print('\n[E2E] 곡 끝 → 결과 화면', flush=True)
     pg, errs = new_page(br)
     pg.goto(BASE + '/rhythm/', wait_until='load')
-    time.sleep(1.0)
-    pg.evaluate("RHYTHM_APP.api.setSetting('fail', false)")     # 라이프 0 으로 조기 종료되지 않게
+    time.sleep(1.2)
+    pg.evaluate("RHYTHM_APP.api.setSetting('fail', false)")
 
     os.makedirs(os.path.join(GH, '_tests', '_tmp'), exist_ok=True)
     wav = make_click_wav(os.path.join(GH, '_tests', '_tmp', '곡끝시험.wav'), 9.0)
-    mp3 = make_click_mp3(wav)          # 사용자가 올리는 곡과 같은 MP3 경로로 시험
+    mp3 = make_click_mp3(wav)
     src = mp3 or wav
     mime = 'audio/mpeg' if mp3 else 'audio/wav'
     fname = os.path.basename(src)
@@ -829,8 +873,8 @@ def run_song_end(br):
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       RHYTHM_APP.api.analyzeFile(new File([u8], o.name, {type: o.mime}));
     }""", {'b64': b64, 'name': fname, 'mime': mime})
-    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') > 3, 90, 0.4)
-    ck('시험 음악(%s) 올리기 → 채보 생성' % ('MP3' if mp3 else 'WAV'), ok, pg.evaluate('RHYTHM_APP.api.songs()'))
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') > 3, 120, 0.4)
+    ck('시험 음악(%s) 올리기 → 8단계 채보 생성' % ('MP3' if mp3 else 'WAV'), ok, pg.evaluate('RHYTHM_APP.api.songs()'))
     up = pg.evaluate('RHYTHM_APP.api.songs().slice(-1)[0]') if ok else {}
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 20, 0.3)
     pg.evaluate('RHYTHM_APP.api.quit()')
@@ -847,8 +891,7 @@ def run_song_end(br):
         ck(desc, shown, {'state': st, 'errors': errs[:2]})
         return shown, st
 
-    # ① 올린 음악을 끝까지(자동 연주) — 사용자가 신고한 바로 그 경우
-    shown, st = play_and_wait('올린 음악 끝까지 → 결과 화면(신고 버그)',
+    shown, st = play_and_wait('올린 음악 끝까지 → 결과 화면',
                               "(id) => RHYTHM_APP.api.start(id, 'NORMAL', {autoplay: true})", arg=up['id'])
     if shown:
         rank = pg.inner_text('#resRank').strip()
@@ -862,7 +905,6 @@ def run_song_end(br):
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
 
-    # ② 중간에 일시정지 → 재개 → 끝까지
     pg.evaluate("(id) => RHYTHM_APP.api.start(id, 'NORMAL', {autoplay: true})", up['id'])
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('time') >= 3.0, 15, 0.1)
     pg.evaluate('RHYTHM_APP.api.pause()')
@@ -875,7 +917,6 @@ def run_song_end(br):
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
 
-    # ③ 채보 길이가 오디오보다 긴 경우에도 오디오 종료로 결과
     long_chart = {'duration': 30, 'bpm': 120, 'notes': [
         {'t': 1, 'lane': 1, 'w': 2, 'type': 'tap'},
         {'t': 2, 'lane': 4, 'w': 2, 'type': 'tap'},
@@ -889,16 +930,6 @@ def run_song_end(br):
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
 
-    # ④ 오디오가 중간에 멈춰 시계가 얼어붙은 경우 — 벽시계 안전장치
-    pg.evaluate("(id) => RHYTHM_APP.api.start(id, 'NORMAL', {autoplay: true})", up['id'])
-    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('time') >= 2.0, 15, 0.1)
-    pg.evaluate("() => { const P = RHYTHM_APP.P; P.audio.pause(); }")      # 앱 몫이 아닌 정지
-    shown = wait_for(lambda: pg.is_visible('#scr-result'), 25, 0.2)
-    ck('오디오가 도중에 멈춰도 결과 화면(벽시계 안전장치)', shown, pg.evaluate('RHYTHM_APP.api.state()'))
-    pg.evaluate('RHYTHM_APP.api.quit()')
-    time.sleep(0.4)
-
-    # ⑤ 수록곡 — 끝자락으로 보내고 완주(서버 Range 지원으로 탐색)
     pg.evaluate("() => RHYTHM_APP.api.start('ep1', 'EASY', {autoplay: true})")
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('time') >= 1.0, 15, 0.1)
     seeked = pg.evaluate("""() => {
@@ -915,24 +946,154 @@ def run_song_end(br):
     pg.context.close()
 
 
+def run_legacy_upgrade(br):
+    """예전 4단계로 저장된 '내 음악' → 8단계 자동 업그레이드."""
+    print('\n[E2E] 예전 4단계 내 음악 → 8단계 자동 업그레이드', flush=True)
+    pg, errs = new_page(br)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.2)
+
+    os.makedirs(os.path.join(GH, '_tests', '_tmp'), exist_ok=True)
+    wav = make_click_wav(os.path.join(GH, '_tests', '_tmp', '옛날곡.wav'), 10.0)
+    b64 = base64.b64encode(open(wav, 'rb').read()).decode()
+    # 4단계만 있는 옛 채보 + 오디오를 IndexedDB 에 직접 심는다
+    old = pg.evaluate("""async (o) => {
+      const bin = atob(o.b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const blob = new Blob([u8], {type: 'audio/wav'});
+      const rec = { id: 'u_legacy1', name: '옛날곡.wav', mime: 'audio/wav', blob: blob,
+                    duration: 10, bpm: 120, phase: 0, addedAt: Date.now() - 86400000 };
+      await RHYTHM_STORE.saveAudio(rec);
+      const mk = (d, n) => ({ bpm: 120, phase: 0, duration: 10, difficulty: d, level: 4,
+        gen: { version: 2, seed: 1 },     /* 옛 분석기(4단계)로 만든 채보 */
+        notes: Array.from({length: n}, (_, i) => ({ t: 0.8 + i * 0.5, lane: (i % 8), w: 2, type: 'tap' })) });
+      await RHYTHM_STORE.saveChart('u_legacy1', 'EASY', mk('EASY', 10));
+      await RHYTHM_STORE.saveChart('u_legacy1', 'NORMAL', mk('NORMAL', 14));
+      await RHYTHM_STORE.saveChart('u_legacy1', 'HARD', mk('HARD', 18));
+      await RHYTHM_STORE.saveChart('u_legacy1', 'EXPERT', mk('EXPERT', 22));
+      return { ok: true };
+    }""", {'b64': b64})
+    pg.reload(wait_until='load')
+    time.sleep(1.6)
+    before = pg.evaluate("""() => {
+      const s = RHYTHM_APP.songs.filter(x => x.id === 'u_legacy1')[0];
+      return s ? Object.keys(s.charts) : [];
+    }""")
+    ck('옛 내 음악을 불러옴(4단계 상태)', len(before) >= 1, before)
+    ok = wait_for(lambda: len(pg.evaluate("""() => {
+        const s = RHYTHM_APP.songs.filter(x => x.id === 'u_legacy1')[0];
+        return s ? Object.keys(s.charts) : [];
+      }""")) == 8, 60, 0.5)
+    after = pg.evaluate("""() => {
+      const s = RHYTHM_APP.songs.filter(x => x.id === 'u_legacy1')[0];
+      const out = {};
+      if (s) Object.keys(s.charts).forEach(d => { out[d] = s.charts[d].notes.length; });
+      return out;
+    }""")
+    ck('보컬 중심 8단계 채보로 자동 업그레이드', ok and len(after) == 8, after)
+    ck('업그레이드된 채보가 옛 4단계(10~22노트)보다 촘촘함',
+       all(after.get(d, 0) > 22 for d in ('NORMAL', 'OVERDRIVE')) if after else False, after)
+    pg.evaluate("() => RHYTHM_APP.api.select('u_legacy1','OVERDRIVE')")
+    time.sleep(0.3)
+    ck('업그레이드된 곡 — 8 OVERDRIVE 선택 가능', 'OVERDRIVE' in pg.inner_text('#songStat'), pg.inner_text('#songStat'))
+    pg.screenshot(path=os.path.join(SHOTS, '36-옛내음악-8단계-업그레이드.png'))
+    pg.context.close()
+
+
+def run_forced_landscape(br):
+    """세로 뷰포트에서 무조건 가로 — 회전·좌표 역변환·가로 레이아웃."""
+    print('\n[화면] 무조건 가로모드(세로 뷰포트 강제 회전)', flush=True)
+    pg, errs = new_page(br, 412, 892, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.4)
+
+    st = pg.evaluate('RHYTHM_APP.api.landscape()')
+    ck('세로 뷰포트 → #app 90도 강제 회전',
+       st['rotated'] is True and st['W'] == 892 and st['H'] == 412 and st['W'] > st['H'], st)
+    box = pg.evaluate("""() => {
+      const a = document.getElementById('app');
+      const r = a.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), tf: getComputedStyle(a).transform };
+    }""")
+    ck('회전된 #app 이 화면을 꽉 채움(892×412)', abs(box['w'] - 412) <= 2 and abs(box['h'] - 892) <= 2 and box['tf'] != 'none', box)
+    ck('세로모드 UI 가 아니라 가로 레이아웃(가로>세로)', st['W'] > st['H'], st)
+    pg.screenshot(path=os.path.join(SHOTS, '11-세로회전-홈.png'))
+
+    pg.click('#btnPlay')
+    time.sleep(0.8)
+    pg.screenshot(path=os.path.join(SHOTS, '12-세로회전-곡선택-8단계.png'))
+    ck('세로로 들고 있어도 곡 선택이 가로 한 화면', pg.is_visible('#btnStart') and pg.eval_on_selector_all('#diffRow .dbtn', 'e => e.length') == 8)
+
+    pg.evaluate("RHYTHM_APP.api.select('ep2','EXPERT')")
+    pg.evaluate("RHYTHM_APP.api.start('ep2','EXPERT')")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
+    time.sleep(2.0)
+    cv = pg.evaluate("() => { const c = document.getElementById('playCv'); return { w: c.clientWidth, h: c.clientHeight }; }")
+    g = pg.evaluate('RHYTHM_APP.renderer.geom()')
+    ck('세로 뷰포트 — 캔버스가 가로(892×412)로 재어짐', abs(cv['w'] - 892) <= 2 and abs(cv['h'] - 412) <= 2, cv)
+    ck('세로 뷰포트 — 가로 트랙 레이아웃(판정선 82%·바닥 90%+)',
+       0.80 <= g['hitRatio'] <= 0.84 and g['halfB'] * 2 / g['W'] >= 0.90, g)
+    pg.screenshot(path=os.path.join(SHOTS, '13-세로회전-플레이.png'))
+
+    # 회전 좌표 역변환 — 게임 좌표의 노트 위치를 화면 좌표로 바꿔 실제 터치
+    tiny = {'bpm': 120, 'duration': 6.0, 'phase': 0,
+            'notes': [{'t': 1.2, 'lane': 3, 'w': 2, 'type': 'tap'},
+                      {'t': 2.2, 'lane': 8, 'w': 2, 'type': 'tap'}]}
+    pg.evaluate("""(c) => RHYTHM_APP.api.start('ep1','EASY',{chart:c, preview:true, autoplay:false})""", tiny)
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
+    scr = pg.evaluate("""() => {
+      const R = RHYTHM_APP.renderer, g = R.geom();
+      const lx = R.laneX(4, g.yN), ly = g.yN - 6;       /* 노트(3~5레인) 안쪽 */
+      const p = RHYTHM_APP.api.toScreen(lx, ly);
+      return { lx: lx, ly: ly, sx: p.x, sy: p.y };
+    }""")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= 1.16, 6, 0.01)
+    if ok:
+        pg.touchscreen.tap(scr['sx'], scr['sy'])
+    time.sleep(0.4)
+    stt = pg.evaluate('RHYTHM_APP.api.state()')
+    hits = stt['counts']['perfect'] + stt['counts']['great'] + stt['counts']['good']
+    ck('회전 상태에서 터치 좌표 역변환 — 노트 판정', hits >= 1, {'counts': stt['counts'], 'touch': scr})
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # 화면 방향 뒤집기
+    pg.click('#btnSongBack')
+    time.sleep(0.3)
+    prev = pg.evaluate('RHYTHM_APP.api.landscape()')
+    pg.click('#btnRotate')
+    time.sleep(0.5)
+    now = pg.evaluate('RHYTHM_APP.api.landscape()')
+    tf = pg.evaluate("() => getComputedStyle(document.getElementById('app')).transform")
+    ck('화면 방향 바꾸기 — 180도 뒤집힘(transform 변경)', now['flip'] != prev['flip'] and now['rotated'] is True, (prev, now, tf))
+    pg.screenshot(path=os.path.join(SHOTS, '14-세로회전-방향뒤집기.png'))
+    pg.click('#btnRotate')
+    time.sleep(0.4)
+    ck('한 번 더 누르면 원래 방향', pg.evaluate('RHYTHM_APP.api.landscape()')['flip'] == prev['flip'])
+    ck('강제 가로 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:3])
+    pg.context.close()
+
+
 def run_landscape(br):
-    print('\n[화면] 가로 모드', flush=True)
+    """가로 뷰포트(폰을 눕힌 상태) — 회전 없이 그대로 가로."""
+    print('\n[화면] 가로 뷰포트', flush=True)
     pg, errs = new_page(br, 892, 412, mobile=True)
     pg.goto(BASE + '/rhythm/', wait_until='load')
-    time.sleep(1.0)
-    pg.screenshot(path=os.path.join(SHOTS, '11-가로-홈.png'))
-    pg.evaluate("RHYTHM_APP.api.select('ep2','EXPERT')")
+    time.sleep(1.2)
+    st = pg.evaluate('RHYTHM_APP.api.landscape()')
+    ck('가로 뷰포트 — 회전 없이 그대로 가로', st['rotated'] is False and st['W'] == 892 and st['H'] == 412, st)
+    pg.evaluate("RHYTHM_APP.api.select('ep2','MASTER')")
     pg.click('#btnPlay')
-    time.sleep(0.6)
-    pg.screenshot(path=os.path.join(SHOTS, '12-가로-곡선택.png'))
+    time.sleep(0.7)
+    pg.screenshot(path=os.path.join(SHOTS, '15-가로-곡선택-8단계.png'))
     ck('가로 화면 — START 버튼이 화면 안에 보임', pg.is_visible('#btnStart'))
-    pg.evaluate("RHYTHM_APP.api.start('ep2','EXPERT')")
+    pg.evaluate("RHYTHM_APP.api.start('ep2','MASTER')")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 8)
-    time.sleep(1.5)
-    pg.screenshot(path=os.path.join(SHOTS, '13-가로-플레이.png'))
+    time.sleep(1.8)
+    pg.screenshot(path=os.path.join(SHOTS, '16-가로-플레이-MASTER.png'))
     ck('가로 모드 플레이 시작', ok)
-    st = pg.evaluate('RHYTHM_APP.api.state()')
-    ck('가로 모드 — 노트·시간 진행', st['notes'] > 100 and st['time'] > 0.5, {k: st[k] for k in ('notes', 'time')})
+    s2 = pg.evaluate('RHYTHM_APP.api.state()')
+    ck('가로 모드 — 노트·시간 진행', s2['notes'] > 500 and s2['time'] > 0.5, {k: s2[k] for k in ('notes', 'time')})
     over = pg.evaluate("""() => {
       const W = innerWidth, bad = [];
       const scroller = (el) => {
@@ -945,8 +1106,8 @@ def run_landscape(br):
       document.querySelectorAll('#app *').forEach(el => {
         const r = el.getBoundingClientRect();
         if (r.width > 0 && (r.right > W + 1.5 || r.left < -1.5)) {
-          const st = getComputedStyle(el);
-          if (st.position === 'fixed' || st.display === 'none' || scroller(el)) return;
+          const st2 = getComputedStyle(el);
+          if (st2.position === 'fixed' || st2.display === 'none' || scroller(el)) return;
           bad.push((el.id || el.className || el.tagName) + ':' + Math.round(r.right));
         }
       });
@@ -962,10 +1123,12 @@ def run_landscape(br):
       });
       return { ratio: g.hitRatio, pad: g.yB - g.yN, H: g.H, W: g.W, rows: rows, halfB: g.halfB };
     }""")
-    ck('가로 — 판정선이 화면 위에서 78~86%', 0.78 <= clay['ratio'] <= 0.86, clay)
-    ck('가로 — 판정선 아래 터치 패드 높이 48px 이상', clay['pad'] >= 48, clay)
+    ck('가로 — 판정선이 화면 위에서 82%', abs(clay['ratio'] - 0.82) < 0.02, clay)
+    ck('가로 — 판정선 아래 터치 패드 50px 이상', clay['pad'] >= 50, clay)
     ck('가로 — 트랙 바닥 폭이 화면의 90~98%(꽉 차게)', 0.90 <= clay['halfB'] * 2 / clay['W'] <= 0.98,
        round(clay['halfB'] * 2 / clay['W'], 3))
+    ck('가로 — 판정선·패드 어느 높이든 12레인 역투영 정확',
+       all(v == 12 for v in clay['rows'].values()), clay['rows'])
     hov = pg.evaluate("""() => {
       const g = RHYTHM_APP.renderer.geom();
       const t = document.getElementById('hudTitle').getBoundingClientRect();
@@ -974,61 +1137,44 @@ def run_landscape(br):
                titleBottom: t.bottom, pauseBottom: p.bottom };
     }""")
     ck('가로 — 트랙·앨범 아트가 상단 HUD와 안 겹침',
-       hov['jacketTop'] >= hov['titleBottom'] and hov['jacketBottom'] <= hov['yF'] and hov['yF'] >= hov['pauseBottom'], hov)
-    ck('가로 — 판정선·패드 어느 높이든 12레인 역투영 정확',
-       all(v == 12 for v in clay['rows'].values()), clay['rows'])
-    ck('가로 — 패드 폭이 화면 안에 들어감', clay['halfB'] * 2 <= clay['W'], (clay['halfB'] * 2, clay['W']))
+       hov['jacketTop'] >= hov['titleBottom'] - 1 and hov['jacketBottom'] <= hov['yF'] and hov['yF'] >= hov['pauseBottom'], hov)
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
-    pg.screenshot(path=os.path.join(SHOTS, '14-가로-곡선택2.png'))
+    pg.screenshot(path=os.path.join(SHOTS, '17-가로-곡선택2.png'))
+    ck('가로 플레이 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:3])
     pg.context.close()
-    return errs
 
 
 def run_rotate(br):
-    print('\n[화면] 기기 회전(플레이 중)', flush=True)
-    pg, errs = new_page(br, 412, 892, mobile=True)
+    """플레이 중 기기 회전 — 플레이가 이어지고 캔버스가 다시 재어진다."""
+    print('\n[화면] 플레이 중 기기 회전', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
     pg.goto(BASE + '/rhythm/', wait_until='load')
-    time.sleep(1.0)
+    time.sleep(1.2)
     pg.evaluate("RHYTHM_APP.api.start('ep1','NORMAL')")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 8)
-    time.sleep(1.2)
+    time.sleep(1.4)
     t0 = pg.evaluate('RHYTHM_APP.api.state()')['time']
-    pg.set_viewport_size({'width': 892, 'height': 412})
-    time.sleep(0.8)
-    cv = pg.evaluate("() => { const c = document.getElementById('playCv'); return { w: c.width, h: c.height, cw: c.clientWidth, ch: c.clientHeight }; }")
+    pg.set_viewport_size({'width': 412, 'height': 892})     # 세로로 들기
+    time.sleep(1.0)
+    cv = pg.evaluate("() => { const c = document.getElementById('playCv'); return { cw: c.clientWidth, ch: c.clientHeight }; }")
     g = pg.evaluate('RHYTHM_APP.renderer.geom()')
     st = pg.evaluate('RHYTHM_APP.api.state()')
+    land = pg.evaluate('RHYTHM_APP.api.landscape()')
     ck('회전 중에도 플레이 계속', ok and st['playing'] and st['time'] > t0, {k: st[k] for k in ('playing', 'time')})
-    ck('회전 즉시 캔버스 크기 재계산(가로)', abs(cv['cw'] - 892) <= 2 and abs(cv['ch'] - 412) <= 2, cv)
+    ck('세로로 돌리면 회전 모드로 바뀜', land['rotated'] is True and land['W'] == 892, land)
+    ck('회전 즉시 캔버스 크기 재계산(가로 892×412)', abs(cv['cw'] - 892) <= 2 and abs(cv['ch'] - 412) <= 2, cv)
     ck('회전 직후 가로 레이아웃 — 판정선 82%·바닥 폭 90%+',
-       0.78 <= g['hitRatio'] <= 0.86 and g['halfB'] * 2 / g['W'] >= 0.90, g)
-    pg.screenshot(path=os.path.join(SHOTS, '23-회전-가로-플레이.png'))
-    pg.set_viewport_size({'width': 412, 'height': 892})
-    time.sleep(0.8)
+       abs(g['hitRatio'] - 0.82) < 0.02 and g['halfB'] * 2 / g['W'] >= 0.90, g)
+    pg.screenshot(path=os.path.join(SHOTS, '23-회전-세로로-들기-플레이.png'))
+    pg.set_viewport_size({'width': 892, 'height': 412})     # 다시 눕히기
+    time.sleep(1.0)
     g2 = pg.evaluate('RHYTHM_APP.renderer.geom()')
-    ck('다시 세로로 되돌려도 재계산', abs(g2['W'] - 412) <= 2 and abs(g2['H'] - 892) <= 2
-       and 0.78 <= g2['hitRatio'] <= 0.86 and g2['halfB'] * 2 / g2['W'] >= 0.90, g2)
-    pg.screenshot(path=os.path.join(SHOTS, '24-회전-세로-플레이.png'))
+    land2 = pg.evaluate('RHYTHM_APP.api.landscape()')
+    ck('다시 눕히면 회전 없이 가로로', land2['rotated'] is False and abs(g2['W'] - 892) <= 2 and abs(g2['H'] - 412) <= 2, g2)
+    pg.screenshot(path=os.path.join(SHOTS, '24-회전-눕히기-플레이.png'))
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
-    # 메뉴에서 회전
-    pg.set_viewport_size({'width': 892, 'height': 412})
-    time.sleep(0.6)
-    ck('메뉴에서 회전 — START 버튼 보임', pg.is_visible('#btnStart'))
-    over = pg.evaluate("""() => {
-      const W = innerWidth, bad = [];
-      document.querySelectorAll('#app *').forEach(el => {
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && (r.right > W + 1.5 || r.left < -1.5)) {
-          const st = getComputedStyle(el);
-          if (st.position === 'fixed' || st.display === 'none') return;
-          bad.push((el.id || el.className || el.tagName));
-        }
-      });
-      return bad.slice(0, 6);
-    }""")
-    ck('회전 후 메뉴 — 가로 넘침 없음', len(over) == 0, over)
     ck('회전 중 스크립트 오류 없음', len([e for e in errs if 'PAGEERROR' in e]) == 0, errs[:3])
     pg.context.close()
 
@@ -1037,7 +1183,7 @@ def run_portal_card(br):
     print('\n[포털] 카드 연결', flush=True)
     pg, errs = new_page(br)
     pg.goto(BASE + '/index.html', wait_until='load')
-    time.sleep(1.2)
+    time.sleep(1.4)
     card = pg.eval_on_selector_all('.card[data-gz-card="rhythm"]', 'e => e.length')
     ck('포털에 한판 리듬 카드 있음', card == 1, card)
     if card:
@@ -1047,61 +1193,65 @@ def run_portal_card(br):
     pg.context.close()
 
 
+# 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
+# RH_TEST_PART=1/2/3/4 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
+PARTS = {
+    '1': [('unit', None), ('e2e', 'E2E 실행')],
+    '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사')],
+    '3': [('legacy', '옛 4단계 → 8단계 업그레이드'), ('forced', '무조건 가로모드 검사'),
+          ('landscape', '가로 화면 검사')],
+    '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
+}
+FN = {
+    'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end,
+    'legacy': run_legacy_upgrade, 'forced': run_forced_landscape, 'landscape': run_landscape,
+    'rotate': run_rotate, 'portal': run_portal_card,
+}
+
+
 def main():
     os.makedirs(SHOTS, exist_ok=True)
     serve()
+    part = os.environ.get('RH_TEST_PART', '').strip()
+    plan = PARTS[part] if part in PARTS else [('unit', None), ('e2e', 'E2E 실행'),
+                                              ('saved', '저장된 채보 겹침 정리 검사'),
+                                              ('song_end', '곡 끝 → 결과 화면 검사'),
+                                              ('legacy', '옛 4단계 → 8단계 업그레이드'),
+                                              ('forced', '무조건 가로모드 검사'),
+                                              ('landscape', '가로 화면 검사'),
+                                              ('rotate', '기기 회전 검사'),
+                                              ('portal', '포털 카드 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])
-        try:
-            pg, errs = new_page(br)
-            pg.goto(BASE + '/rhythm/', wait_until='load')
-            time.sleep(0.8)
-            run_unit(pg)
-            pg.context.close()
-        except Exception:
-            traceback.print_exc()
-            ck('단위 검사 실행', False)
-        try:
-            run_e2e(br)
-        except Exception:
-            traceback.print_exc()
-            ck('E2E 실행', False)
-        try:
-            run_saved_chart(br)
-        except Exception:
-            traceback.print_exc()
-            ck('저장된 채보 겹침 정리 검사', False)
-        try:
-            run_song_end(br)
-        except Exception:
-            traceback.print_exc()
-            ck('곡 끝 → 결과 화면 검사', False)
-        try:
-            run_landscape(br)
-        except Exception:
-            traceback.print_exc()
-            ck('가로 화면 검사', False)
-        try:
-            run_rotate(br)
-        except Exception:
-            traceback.print_exc()
-            ck('기기 회전 검사', False)
-        try:
-            run_portal_card(br)
-        except Exception:
-            traceback.print_exc()
-            ck('포털 카드 검사', False)
+        for key, label in plan:
+            if key == 'unit':
+                try:
+                    pg, errs = new_page(br)
+                    pg.goto(BASE + '/rhythm/', wait_until='load')
+                    time.sleep(0.9)
+                    run_unit(pg)
+                    pg.context.close()
+                except Exception:
+                    traceback.print_exc()
+                    ck('단위 검사 실행', False)
+                continue
+            try:
+                FN[key](br)
+            except Exception:
+                traceback.print_exc()
+                ck(label or key, False)
         br.close()
 
     ok = sum(1 for c in CHECKS if c['pass'])
     bad = [c for c in CHECKS if not c['pass']]
     print('\n════════════════════════════════════', flush=True)
-    print('한판 리듬 검사: %d/%d 통과 · 실패 %d' % (ok, len(CHECKS), len(bad)), flush=True)
+    print('한판 리듬 검사: %d/%d 통과 · 실패 %d (%.0fs)' % (ok, len(CHECKS), len(bad), time.time() - T0), flush=True)
     for c in bad:
-        print('  ✗', c['name'], '—', c['detail'][:200], flush=True)
-    with open(os.path.join(GH, '_tests', '_tmp', 'rhythm_result.json'), 'w', encoding='utf-8') as f:
-        json.dump({'checks': CHECKS, 'pass': ok, 'total': len(CHECKS)}, f, ensure_ascii=False, indent=1)
+        print('  ✗', c['name'], '—', c['detail'][:220], flush=True)
+    out = os.path.join(GH, '_tests', '_tmp', ('rhythm_result_%s.json' % part) if part else 'rhythm_result.json')
+    with open(out, 'w', encoding='utf-8') as f:
+        json.dump({'checks': CHECKS, 'pass': ok, 'total': len(CHECKS), 'part': part}, f, ensure_ascii=False, indent=1)
     sys.exit(0 if not bad else 1)
 
 

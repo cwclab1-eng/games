@@ -4,11 +4,16 @@
    브라우저(Web Audio 로 푼 PCM)와 시험 화면에서 똑같이 도는 순수 계산 코드.
    DOM·오디오 장치를 모른다. float32 모노 PCM + 샘플레이트만 받는다.
 
-   1) 스펙트럼 분석   STFT(1024, hop 441≈20ms) → 24개 로그 밴드
-   2) 온셋 검출       밴드별 스펙트럼 플럭스(양의 변화) 합 → 적응 임계값 피크
-   3) BPM 추정        온셋 포락선 자기상관 + 온셋 위상(원형 평균)으로 박자 격자
-   4) 채보 생성       난이도별 밀도·동시치기·롱·플릭·크리티컬 배치
-                      (음높이 무게중심으로 좌우 이동 + 패턴 엔진)
+   1) 스펙트럼 분석   STFT(1024, hop 441≈20ms)
+                      · 보컬 대역(250~3,200Hz, 포먼트 중심 350~2,400Hz)에 높은 가중치,
+                        저역 드럼(20~150Hz)은 낮은 가중치를 준 가중 플럭스
+                      · 보컬 지속 에너지 포락선(250~3,200Hz 크기 합) — 롱 노트 판단
+   2) 온셋 검출       가중 플럭스 → 적응 임계값 피크. 피크마다 보컬 무게(vac)와
+                      지속 길이(sus)를 함께 잰다.
+   3) BPM 추정        리듬(전체 대역) 온셋 포락선 자기상관 + 위상(원형 평균)
+   4) 채보 생성       보컬 음절 시작에 노트, 보컬 피크 세기 → 일반/크리티컬,
+                      지속 에너지 → 롱 노트, 프레이즈 끝 상승음 → 플릭.
+                      난이도 8단계(1 EASY ~ 8 OVERDRIVE).
 
    자동 생성은 씨앗(seed)이 같으면 언제나 같은 채보를 만든다 — 시험·재현용.
    ============================================================================= */
@@ -22,6 +27,24 @@
 
   var FFT_N = 1024, HOP = 441, BANDS = 24;
   var MIN_F = 45, MAX_F = 10500;
+
+  /* ── 보컬 중심 대역 ─────────────────────────────────────────────────────
+     가수의 음절·포먼트가 사는 250~3,200Hz(특히 350~2,400Hz)에 무게를 싣고,
+     킥·베이스가 사는 20~150Hz 는 0.22 로 눌러 드럼에 채보가 끌려가지 않게 한다.
+     (band.w = 플럭스 가중치, kind = vocal/low/high 구분) */
+  var FBANDS = [
+    { lo: 20, hi: 150, w: 0.22, kind: 'low' },
+    { lo: 150, hi: 250, w: 0.50, kind: 'low' },
+    { lo: 250, hi: 350, w: 1.30, kind: 'vocal' },
+    { lo: 350, hi: 700, w: 1.95, kind: 'vocal' },
+    { lo: 700, hi: 1300, w: 2.10, kind: 'vocal' },
+    { lo: 1300, hi: 2400, w: 1.95, kind: 'vocal' },
+    { lo: 2400, hi: 3200, w: 1.55, kind: 'vocal' },
+    { lo: 3200, hi: 5000, w: 0.85, kind: 'high' },
+    { lo: 5000, hi: 8000, w: 0.55, kind: 'high' },
+    { lo: 8000, hi: 11000, w: 0.40, kind: 'high' }
+  ];
+  var VOC_LO = 250, VOC_HI = 3200, FRM_LO = 350, FRM_HI = 2400;
 
   /* ── 작은 도구 ─────────────────────────────────────────────────────────── */
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -78,7 +101,7 @@
     };
   }
 
-  /* 로그 밴드 경계(빈) */
+  /* 로그 밴드 경계(빈) — BPM·음높이 무게중심용(24밴드) */
   function makeBands(sr, n) {
     var out = [], b;
     for (b = 0; b <= BANDS; b++) {
@@ -87,8 +110,18 @@
     }
     return out;
   }
+  /* 보컬 대역 경계(빈) */
+  function makeFBands(sr, n) {
+    var out = [], b;
+    for (b = 0; b < FBANDS.length; b++) {
+      var lo = clamp(Math.round(FBANDS[b].lo * n / sr), 1, n / 2 - 2);
+      var hi = clamp(Math.round(FBANDS[b].hi * n / sr), lo + 1, n / 2 - 1);
+      out.push({ lo: lo, hi: hi, w: FBANDS[b].w, kind: FBANDS[b].kind });
+    }
+    return out;
+  }
 
-  /* ── 1~2단계: 스펙트럼 → 온셋 포락선 ──────────────────────────────────── */
+  /* ── 1~2단계: 스펙트럼 → 보컬 중심 온셋 포락선 ────────────────────────── */
   function spectral(pcm, sr, onProgress) {
     var n = FFT_N, hop = HOP;
     var frames = Math.max(1, Math.floor((pcm.length - n) / hop) + 1);
@@ -96,12 +129,22 @@
     for (var i = 0; i < n; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1));
     var fft = makeFFT(n);
     var re = new Float32Array(n), im = new Float32Array(n);
+    var mag = new Float32Array(n / 2);
     var bands = makeBands(sr, n);
-    var prev = new Float32Array(BANDS);
-    var env = new Float32Array(frames);
+    var fb = makeFBands(sr, n);
+    var prev = new Float32Array(fb.length);
+    var env = new Float32Array(frames);          /* 보컬 가중 플럭스 */
+    var rhythm = new Float32Array(frames);       /* 전체 플럭스(박자 추정용) */
+    var vocFlux = new Float32Array(frames);      /* 보컬 대역 플럭스만 */
+    var lowFlux = new Float32Array(frames);      /* 저역(드럼) 플럭스만 */
+    var vocEnergy = new Float32Array(frames);    /* 250~3,200Hz 지속 에너지(로그) */
+    var vocShare = new Float32Array(frames);     /* 보컬 대역이 전체 크기에서 차지하는 비율 */
+    var totEnergy = new Float32Array(frames);
     var hiRatio = new Float32Array(frames);
     var centroid = new Float32Array(frames);
     var hiBin = Math.max(2, Math.round(4000 * n / sr));
+    var vlo = Math.max(2, Math.round(VOC_LO * n / sr));
+    var vhi = Math.min(n / 2 - 1, Math.round(VOC_HI * n / sr));
     var frame = 0;
     var step = 260;
 
@@ -114,24 +157,35 @@
           im[i2] = 0;
         }
         fft(re, im);
-        var fluxSum = 0, tot = 0, hi = 0, cen = 0;
-        for (var b = 0; b < BANDS; b++) {
-          var sum = 0;
-          for (var k = bands[b]; k < bands[b + 1]; k++) {
-            sum += Math.sqrt(re[k] * re[k] + im[k] * im[k]);
-          }
-          var lg = Math.log(1 + sum * 8);
-          var d = lg - prev[b];
-          if (d > 0) fluxSum += d * (0.6 + 0.4 * (b / BANDS));   /* 고역 플럭스에 살짝 무게 */
-          prev[b] = lg;
-        }
-        for (var k2 = 2; k2 < n / 2; k2++) {
+        var tot = 0, hi = 0, cen = 0, k2;
+        for (k2 = 2; k2 < n / 2; k2++) {
           var m = Math.sqrt(re[k2] * re[k2] + im[k2] * im[k2]);
+          mag[k2] = m;
           tot += m;
           if (k2 >= hiBin) hi += m;
           cen += m * k2;
         }
-        env[frame] = fluxSum;
+        var fluxW = 0, fluxAll = 0, fv = 0, fl = 0;
+        for (var b = 0; b < fb.length; b++) {
+          var sum = 0;
+          for (var k = fb[b].lo; k < fb[b].hi; k++) sum += mag[k];
+          var lg = Math.log(1 + sum * 8);
+          var d = lg - prev[b];
+          if (d > 0) {
+            fluxW += d * fb[b].w; fluxAll += d;
+            if (fb[b].kind === 'vocal') fv += d; else if (fb[b].kind === 'low') fl += d;
+          }
+          prev[b] = lg;
+        }
+        var vsum = 0;
+        for (k2 = vlo; k2 < vhi; k2++) vsum += mag[k2];
+        env[frame] = fv + 0.20 * fluxW;   /* 보컬 대역 플럭스가 중심, 나머지는 살짝만 */
+        rhythm[frame] = fluxAll;
+        vocFlux[frame] = fv;
+        lowFlux[frame] = fl;
+        vocEnergy[frame] = Math.log(1 + vsum * 6);
+        vocShare[frame] = tot > 1e-9 ? clamp(vsum / tot, 0, 1) : 0;
+        totEnergy[frame] = tot;
         hiRatio[frame] = tot > 1e-9 ? hi / tot : 0;
         centroid[frame] = tot > 1e-9 ? (cen / tot) * sr / n : 0;
       }
@@ -139,7 +193,12 @@
       if (frame < frames) return false;
       return true;
     }
-    return { env: env, hiRatio: hiRatio, centroid: centroid, frames: frames, hop: hop, sr: sr, runChunk: runChunk, total: frames };
+    return {
+      env: env, rhythm: rhythm, vocFlux: vocFlux, lowFlux: lowFlux,
+      vocEnergy: vocEnergy, vocShare: vocShare, totEnergy: totEnergy,
+      hiRatio: hiRatio, centroid: centroid, frames: frames, hop: hop, sr: sr,
+      runChunk: runChunk, total: frames
+    };
   }
 
   /* ── 3단계: BPM·박자 위상 ───────────────────────────────────────────────
@@ -322,6 +381,7 @@
   /* ── 온셋 피크 ─────────────────────────────────────────────────────────── */
   function pickOnsets(sp, onProgress) {
     var env = sp.env, hopT = sp.hop / sp.sr, n = env.length;
+    var vocE = sp.vocEnergy || env;
     /* 지역 평균으로 적응 임계값 */
     var w = Math.max(2, Math.round(0.14 / hopT));
     var out = [];
@@ -329,6 +389,7 @@
     var pre = new Float32Array(n + 1);
     for (var i = 0; i < n; i++) pre[i + 1] = pre[i] + env[i];
     var globalMean = pre[n] / Math.max(1, n);
+    var vw = Math.max(3, Math.round(0.30 / hopT));      /* 보컬 무게를 재는 창(±0.3초) */
     for (i = 1; i < n - 1; i++) {
       var lo = Math.max(0, i - w), hi = Math.min(n, i + w);
       var lm = (pre[hi] - pre[lo]) / Math.max(1, hi - lo);
@@ -338,6 +399,13 @@
       if (v < env[i - 1] || v < env[i + 1]) continue;
       var strength = v / Math.max(1e-6, lm + globalMean);
       if (strength < 0.9) continue;
+      /* 보컬 무게 — 이 순간의 보컬 대역 에너지가 주변 최고치의 얼마인가(0~1) */
+      var vmax = 1e-6;
+      for (var d = -vw; d <= vw; d++) {
+        var j = i + d;
+        if (j >= 0 && j < n && vocE[j] > vmax) vmax = vocE[j];
+      }
+      var vac = clamp(vocE[i] / vmax, 0, 1);
       /* 피크 주변 포물선 보간 — 20ms 프레임보다 촘촘한 시각 */
       var a0 = env[i - 1], b0 = env[i], c0 = env[i + 1];
       var den = a0 - 2 * b0 + c0;
@@ -345,34 +413,86 @@
       frac = frac < -0.5 ? -0.5 : (frac > 0.5 ? 0.5 : frac);
       var t = (i + frac) * hopT;
       if (out.length && t - out[out.length - 1].t < 0.07) {
-        if (strength > out[out.length - 1].s) { out[out.length - 1] = { t: t, s: strength, hi: sp.hiRatio[i], cen: sp.centroid[i], i: i }; }
+        if (strength > out[out.length - 1].s) {
+          out[out.length - 1] = { t: t, s: strength, hi: sp.hiRatio[i], cen: sp.centroid[i], vac: vac, i: i };
+        }
         continue;
       }
-      out.push({ t: t, s: strength, hi: sp.hiRatio[i], cen: sp.centroid[i], i: i });
+      out.push({ t: t, s: strength, hi: sp.hiRatio[i], cen: sp.centroid[i], vac: vac, i: i });
     }
     if (onProgress) onProgress(0.7);
     return out;
   }
 
-  /* ── 전체 분석 ─────────────────────────────────────────────────────────── */
-  function analyze(pcm, sr, opt) {
-    opt = opt || {};
-    var sp = spectral(pcm, sr, null);
-    while (!sp.runChunk()) { /* 동기 실행 */ }
-    var env = sp.env;
-    /* 포락선 정규화 — 곡 전체 크기에 상관없이 같은 기준 */
-    var mean = 0, i;
-    for (i = 0; i < env.length; i++) mean += env[i];
-    mean /= Math.max(1, env.length);
-    var sd = 0;
-    for (i = 0; i < env.length; i++) sd += (env[i] - mean) * (env[i] - mean);
-    sd = Math.sqrt(sd / Math.max(1, env.length));
-    var norm = new Float32Array(env.length);
-    for (i = 0; i < env.length; i++) norm[i] = (env[i] - mean) / Math.max(1e-9, sd);
-    sp.env = norm;
+  /* 보컬 지속 길이 — 이 음절이 얼마나 길게 끌리는가(초). 롱 노트 판단에 쓴다. */
+  function attachSustain(onsets, env, hopT) {
+    var n = env.length;
+    for (var o = 0; o < onsets.length; o++) {
+      var i0 = clamp(Math.round(onsets[o].t / hopT), 0, n - 1);
+      var peak = 0, j;
+      var look = Math.max(2, Math.round(0.28 / hopT));
+      for (j = i0; j < Math.min(n, i0 + look); j++) if (env[j] > peak) peak = env[j];
+      peak = Math.max(peak, 0.30);
+      var thr = peak * 0.55;
+      var end = i0, maxF = Math.max(3, Math.round(2.4 / hopT));
+      for (j = i0; j < Math.min(n, i0 + maxF); j++) {
+        if (env[j] < thr) break;
+        end = j;
+      }
+      onsets[o].sus = Math.max(0, (end - i0) * hopT);
+    }
+    return onsets;
+  }
 
-    var onsets = pickOnsets(sp, null);
-    var tempo = tempoFromEnv(norm, sp.hop, sr, onsets);
+  /* ── 전체 분석 ─────────────────────────────────────────────────────── */
+  function zNorm(arr) {
+    var mean = 0, i;
+    for (i = 0; i < arr.length; i++) mean += arr[i];
+    mean /= Math.max(1, arr.length);
+    var sd = 0;
+    for (i = 0; i < arr.length; i++) sd += (arr[i] - mean) * (arr[i] - mean);
+    sd = Math.sqrt(sd / Math.max(1, arr.length));
+    var out = new Float32Array(arr.length);
+    for (i = 0; i < arr.length; i++) out[i] = (arr[i] - mean) / Math.max(1e-9, sd);
+    return out;
+  }
+  function smooth3(arr) {
+    var out = new Float32Array(arr.length);
+    for (var i = 0; i < arr.length; i++) {
+      var a = arr[Math.max(0, i - 1)], b = arr[i], c = arr[Math.min(arr.length - 1, i + 1)];
+      out[i] = (a + 2 * b + c) / 4;
+    }
+    return out;
+  }
+  /* 0~1 로 펴기 — 10%·95% 백분위를 기준으로 */
+  function pctNorm(arr) {
+    if (!arr.length) return new Float32Array(1);
+    var p10 = quantile(Array.prototype.slice.call(arr), 0.10);
+    var p95 = quantile(Array.prototype.slice.call(arr), 0.95);
+    var span = Math.max(1e-6, p95 - p10);
+    var out = new Float32Array(arr.length);
+    for (var i = 0; i < arr.length; i++) out[i] = clamp((arr[i] - p10) / span, 0, 1);
+    return out;
+  }
+
+  /* 스펙트럼 → (가중 온셋 포락선, 리듬 포락선, 보컬 에너지, 온셋들, 박자) */
+  function finishAnalysis(sp, sr, pcm, onProgress) {
+    var envN = zNorm(sp.env);
+    var rhythmN = zNorm(sp.rhythm);
+    var vocN = pctNorm(smooth3(sp.vocEnergy));
+    /* 보컬이 실제로 있는 트랙인가 — 보컬 대역이 전체 크기의 28% 이상인 프레임이
+       절반을 넘으면 보컬 중심 채보, 아니면(연주곡) 전체 대역으로 채보한다. */
+    var shares = [];
+    for (var i = 0; i < sp.vocShare.length; i += 3) shares.push(sp.vocShare[i]);
+    var vocalRatio = median(shares);
+    var vocal = vocalRatio >= 0.28;
+    var view = {
+      env: vocal ? envN : rhythmN, rhythm: rhythmN, vocEnergy: sp.vocEnergy, vocShare: sp.vocShare,
+      hiRatio: sp.hiRatio, centroid: sp.centroid, hop: sp.hop, sr: sp.sr, frames: sp.frames
+    };
+    var onsets = pickOnsets(view, onProgress);
+    attachSustain(onsets, vocal ? vocN : rhythmN, sp.hop / sr);
+    var tempo = tempoFromEnv(rhythmN, sp.hop, sr, onsets);
     var duration = pcm.length / sr;
     return {
       duration: duration,
@@ -380,11 +500,22 @@
       phase: tempo.phase,
       beat: tempo.beat,
       fit: tempo.fit,
-      env: norm,
+      env: rhythmN,          /* 전체 대역 온셋(박자·호흡 판단) */
+      rhythmEnv: rhythmN,
+      vocEnv: vocN,          /* 보컬 지속 에너지 0~1 */
       hopTime: sp.hop / sr,
       onsets: onsets,
-      sampleRate: sr
+      sampleRate: sr,
+      vocal: vocal,
+      vocalRatio: Math.round(vocalRatio * 1000) / 1000
     };
+  }
+
+  function analyze(pcm, sr, opt) {
+    opt = opt || {};
+    var sp = spectral(pcm, sr, null);
+    while (!sp.runChunk()) { /* 동기 실행 */ }
+    return finishAnalysis(sp, sr, pcm, null);
   }
 
   function analyzeAsync(pcm, sr, opt) {
@@ -392,29 +523,12 @@
     return new Promise(function (resolve, reject) {
       try {
         var sp = spectral(pcm, sr, opt.onProgress);
-        var chunks = 0;
         function step() {
           var done = sp.runChunk();
-          chunks++;
           if (!done) { setTimeout(step, 0); return; }
-          var env = sp.env, mean = 0, i;
-          for (i = 0; i < env.length; i++) mean += env[i];
-          mean /= Math.max(1, env.length);
-          var sd = 0;
-          for (i = 0; i < env.length; i++) sd += (env[i] - mean) * (env[i] - mean);
-          sd = Math.sqrt(sd / Math.max(1, env.length));
-          var norm = new Float32Array(env.length);
-          for (i = 0; i < env.length; i++) norm[i] = (env[i] - mean) / Math.max(1e-9, sd);
-          sp.env = norm;
           if (opt.onProgress) opt.onProgress(0.72);
-          var onsets = pickOnsets(sp, opt.onProgress);
-          var tempo = tempoFromEnv(norm, sp.hop, sr, onsets);
+          resolve(finishAnalysis(sp, sr, pcm, opt.onProgress));
           if (opt.onProgress) opt.onProgress(1);
-          resolve({
-            duration: pcm.length / sr,
-            bpm: tempo.bpm, phase: tempo.phase, beat: tempo.beat, fit: tempo.fit,
-            env: norm, hopTime: sp.hop / sr, onsets: onsets, sampleRate: sr
-          });
         }
         setTimeout(step, 0);
       } catch (e) { reject(e); }
@@ -423,67 +537,142 @@
 
   /* ── 4단계: 채보 생성 ─────────────────────────────────────────────────── */
   var DIFF = {
-    EASY: { nps: 1.25, minGap: 0.30, chord: 0.00, long: 0.09, flick: 0.00, crit: 0.015, maxJump: 4, q: 0.55, blur: 0.30 },
-    NORMAL: { nps: 2.15, minGap: 0.185, chord: 0.05, long: 0.12, flick: 0.035, crit: 0.03, maxJump: 5, q: 0.44, blur: 0.20 },
-    HARD: { nps: 3.55, minGap: 0.115, chord: 0.10, long: 0.14, flick: 0.075, crit: 0.04, maxJump: 6, q: 0.33, blur: 0.14 },
-    EXPERT: { nps: 5.30, minGap: 0.080, chord: 0.17, long: 0.16, flick: 0.105, crit: 0.05, maxJump: 7, q: 0.24, blur: 0.10 }
+    EASY: { nps: 1.10, minGap: 0.300, chord: 0.00, long: 0.10, flick: 0.000, flickEnd: 0.00, crit: 0.012, maxJump: 4, q: 0.58, blur: 0.32, fill: 0, sub: 4 },
+    BASIC: { nps: 1.70, minGap: 0.220, chord: 0.03, long: 0.11, flick: 0.015, flickEnd: 0.10, crit: 0.022, maxJump: 4, q: 0.50, blur: 0.26, fill: 0, sub: 4 },
+    NORMAL: { nps: 2.30, minGap: 0.170, chord: 0.06, long: 0.13, flick: 0.040, flickEnd: 0.24, crit: 0.032, maxJump: 5, q: 0.44, blur: 0.20, fill: 1, sub: 4 },
+    HARD: { nps: 3.40, minGap: 0.115, chord: 0.10, long: 0.15, flick: 0.075, flickEnd: 0.36, crit: 0.045, maxJump: 6, q: 0.34, blur: 0.14, fill: 1, sub: 4 },
+    EXPERT: { nps: 4.90, minGap: 0.085, chord: 0.16, long: 0.17, flick: 0.105, flickEnd: 0.45, crit: 0.055, maxJump: 7, q: 0.26, blur: 0.11, fill: 2, sub: 4 },
+    MASTER: { nps: 6.60, minGap: 0.072, chord: 0.22, long: 0.18, flick: 0.140, flickEnd: 0.52, crit: 0.065, maxJump: 8, q: 0.20, blur: 0.09, fill: 2, sub: 4 },
+    INSANE: { nps: 8.60, minGap: 0.062, chord: 0.28, long: 0.19, flick: 0.180, flickEnd: 0.60, crit: 0.075, maxJump: 9, q: 0.15, blur: 0.07, fill: 3, sub: 4 },
+    OVERDRIVE: { nps: 11.00, minGap: 0.055, chord: 0.34, long: 0.20, flick: 0.230, flickEnd: 0.66, crit: 0.085, maxJump: 10, q: 0.11, blur: 0.05, fill: 4, sub: 4 }
   };
-  var DIFF_ORDER = ['EASY', 'NORMAL', 'HARD', 'EXPERT'];
+  var DIFF_ORDER = ['EASY', 'BASIC', 'NORMAL', 'HARD', 'EXPERT', 'MASTER', 'INSANE', 'OVERDRIVE'];
   var PATTERNS = ['step', 'stairs', 'zigzag', 'trill', 'jump', 'sweep', 'mirror'];
+
+  /* ── 채보 생성 (보컬 중심) ───────────────────────────────────────────────
+     · 노트 시각 — 보컬 음절 시작(보컬 대역 온셋). 보컬 무게(vac)가 낮은
+       드럼·반주 온셋은 높은 단계에서만 약하게 섞는다.
+     · 종류 — 보컬 피크 세기(accent) → 보통/크리티컬, 보컬 지속(sus) → 롱 노트,
+       프레이즈 끝(숨)에서 음이 올라가는 곳 → 플릭.
+     · 5~8단계 — 16분 채움(fill)·계단·트릴·동시치기·교차 롱·연속 플릭. */
+  function eventOf(o, wgt) {
+    return {
+      t: o.t, s: o.s, w: wgt, vac: o.vac == null ? 0.6 : o.vac,
+      cen: o.cen || 800, hi: o.hi || 0, sus: o.sus || 0, fill: false
+    };
+  }
+
+  /* 사이가 빈 곳을 보컬이 살아 있는 동안 16분 격자로 채운다 — 16비트 연타·계단.
+     보컬이 끊긴 곳(숨)에는 채우지 않는다. */
+  function fillGaps(list, A, cfg, phase, beat, env, hopT) {
+    if (!list.length || !env) return list;
+    var step = beat / Math.max(2, cfg.sub || 4);
+    var out = [list[0]];
+    var vocalOn = A.vocal !== false;
+    for (var i = 0; i + 1 < list.length; i++) {
+      var a = list[i], b = list[i + 1];
+      var gap = b.t - a.t;
+      if (gap > cfg.minGap * 2.2 && cfg.fill > 0) {
+        var slots = Math.floor((gap - cfg.minGap * 2) / step);
+        var n = Math.min(cfg.fill, slots);
+        var made = 0;
+        var k0 = Math.ceil((a.t + cfg.minGap * 0.9 - phase) / step);
+        var k1 = Math.floor((b.t - cfg.minGap * 0.9 - phase) / step);
+        for (var k = k0; k <= k1 && made < n; k++) {
+          var t = phase + k * step;
+          if (t <= a.t + cfg.minGap * 0.6 || t >= b.t - cfg.minGap * 0.6) continue;
+          var v = envAt(env, hopT, t);
+          if (vocalOn && v < 0.26) continue;
+          var f = (t - a.t) / gap;
+          out.push({
+            t: round3(t), s: a.s * (0.5 + 0.5 * (1 - Math.abs(f - 0.5) * 2)) * 0.86,
+            w: 0.5, vac: 0.5, cen: a.cen, hi: a.hi, sus: 0, fill: true, gapOn: 0
+          });
+          made++;
+        }
+      }
+      out.push(b);
+    }
+    return out;
+  }
 
   function generate(A, difficulty, opt) {
     opt = opt || {};
     var diff = String(difficulty || 'NORMAL').toUpperCase();
     var cfg = DIFF[diff] || DIFF.NORMAL;
+    var stage = Math.max(1, DIFF_ORDER.indexOf(diff) + 1);
     var density = clamp(opt.density == null ? 1 : opt.density, 0.4, 1.8);
-    var rnd = mulberry32((opt.seed == null ? 7403 : opt.seed) + diff.length * 977 + diff.charCodeAt(0) * 31);
+    var rnd = mulberry32((opt.seed == null ? 7403 : opt.seed) + stage * 977 + diff.charCodeAt(0) * 31);
     var beat = 60 / (A.bpm || 120);
     var phase = ((A.phase || 0) % beat + beat) % beat;
     var dur = A.duration || 0;
     var onsets = (A.onsets || []).slice();
     if (!onsets.length) return emptyChart(A, diff);
 
-    var strengths = onsets.map(function (o) { return o.s; });
-    var thr = quantile(strengths, cfg.q);
-    var maxS = quantile(strengths, 0.97) || 1;
-    var cands = onsets.filter(function (o) { return o.s >= thr && o.t > 1.6 && o.t < dur - 1.2; });
+    var vocal = A.vocal !== false;
+    var hopT = A.hopTime || 0.02;
+    var susEnv = (vocal && A.vocEnv) ? A.vocEnv : (A.env || null);
+    var i, o;
 
-    /* ── 1) 시간 선택: 난이도별 최소 간격 + 전체 밀도 예산 ── */
-    var picked = [];
-    var lastT = -9;
+    /* ── 1) 후보 시각 — 보컬 음절 시작 중심 ── */
+    var weights = [];
+    for (i = 0; i < onsets.length; i++) {
+      o = onsets[i];
+      var vac0 = clamp(o.vac == null ? 0.6 : o.vac, 0, 1);
+      weights.push(o.s * (vocal ? (0.35 + 0.65 * vac0) : 1));
+    }
+    var thr = quantile(weights, cfg.q);
+    var maxS = quantile(weights, 0.97) || 1;
+    var vacFloor = vocal
+      ? Math.max(0.06, quantile(onsets.map(function (x) { return x.vac || 0; }), 0.30) * 0.7)
+      : 0;
+
+    var picked = [], lastT = -9;
     var gapScale = 1 / density;
-    for (var i = 0; i < cands.length; i++) {
-      var o = cands[i];
-      var minGap = cfg.minGap * gapScale;
-      /* 박에서 너무 벗어난 약한 온셋은 EASY·NORMAL 에서는 건너뛴다 */
+    for (i = 0; i < onsets.length; i++) {
+      o = onsets[i];
+      var wgt = weights[i];
+      if (wgt < thr) continue;
+      if (o.t < 1.2 || o.t > dur - 1.0) continue;
+      /* 보컬이 거의 없는 순간(드럼만) — 높은 단계에서만, 그것도 약하게 */
+      if (vocal && (o.vac || 0) < vacFloor && wgt < thr * 1.5 && stage < 5) continue;
       var pos = (o.t - phase) / beat;
       var offBeat = Math.abs(pos - Math.round(pos));
-      if (cfg.blur > 0 && offBeat > cfg.blur && o.s < thr * 1.5) continue;
+      /* 박에서 벗어난 약한 온셋은 건너뛴다 — 단, 보컬 곡에서는 가수가 박을
+         비켜 부르는 경우가 많으므로 보컬 온셋은 그대로 살린다. */
+      if (cfg.blur > 0 && !vocal && offBeat > cfg.blur && wgt < thr * 1.6) continue;
+      if (cfg.blur > 0 && vocal && offBeat > cfg.blur && wgt < thr * 0.8 && (o.vac || 0) < vacFloor) continue;
+      var minGap = cfg.minGap * gapScale;
       if (o.t - lastT < minGap) {
         /* 바로 앞 후보와 너무 가까우면 센 쪽을 남긴다 */
-        if (picked.length && o.s > picked[picked.length - 1].s * 1.35) {
-          picked[picked.length - 1] = o;
+        if (picked.length && wgt > (picked[picked.length - 1].w || 0) * 1.2) {
+          picked[picked.length - 1] = eventOf(o, wgt);
           lastT = o.t;
         }
         continue;
       }
-      var allowed = Math.floor((o.t - 1.6) * cfg.nps * density) + 1;
+      var allowed = Math.floor((o.t - 1.2) * cfg.nps * density) + 1;
       if (picked.length >= allowed + 2) continue;
-      picked.push(o);
+      picked.push(eventOf(o, wgt));
       lastT = o.t;
     }
 
-    /* ── 2) 레인·종류 배치 ── */
+    /* ── 2) 빈 곳에 16분 채움 노트(연타·계단) ── */
+    /* 프레이즈 끝(숨)을 가리기 위해 채움 전에 '다음 보컬 온셋까지의 거리'를 적어 둔다 */
+    for (i = 0; i < picked.length; i++) {
+      picked[i].gapOn = (i + 1 < picked.length) ? Math.max(0, picked[i + 1].t - picked[i].t) : 2;
+    }
+    picked = fillGaps(picked, A, cfg, phase, beat, susEnv, hopT);
+
+    /* ── 3) 레인·종류 배치 ── */
     var notes = [];
-    /* 레인별 점유 — 이미 놓은 노트가 차지한 [시각 시작, 시각 끝] 목록.
-       롱 노트는 곡선으로 지나가는 레인까지 모두 차지한다. */
     var occ = occMake(2.2);
     var posC = 5.5, dir = 1, pattern = 'step', phraseNo = -1, notesInPhrase = 0;
-    var trillBase = 3;
-    var lastCenter = 5.5;
-    var cenMin = quantile(A.onsets.map(function (x) { return x.cen || 800; }), 0.15) || 200;
-    var cenMax = quantile(A.onsets.map(function (x) { return x.cen || 800; }), 0.9) || 3000;
-    var hiMed = median(A.onsets.map(function (x) { return x.hi || 0; }));
+    var trillBase = 3, lastCenter = 5.5, lastType = '';
+    var cenMin = quantile(onsets.map(function (x) { return x.cen || 800; }), 0.15) || 200;
+    var cenMax = quantile(onsets.map(function (x) { return x.cen || 800; }), 0.9) || 3000;
+    var hiMed = median(onsets.map(function (x) { return x.hi || 0; }));
+    var prevCen = cenMin;
 
     for (i = 0; i < picked.length; i++) {
       var on = picked[i];
@@ -499,38 +688,58 @@
       }
       notesInPhrase++;
 
-      /* 이 노트의 폭 */
       var accent = on.s / Math.max(1e-6, maxS);
       var w = accent > 0.86 ? 3 : 2;
       var barStart = Math.abs(beatPos - Math.round(beatPos / 4) * 4) < 0.09;
-      var isCrit = rnd() < cfg.crit || (barStart && accent > 0.62 && rnd() < 0.45);
-      if (isCrit) { w = accent > 0.9 ? 4 : 3; }
+      var nextT = (i + 1 < picked.length) ? picked[i + 1].t : t + 2;
+      var gapNext = nextT - t;
+      var gapOn = (on.gapOn == null ? gapNext : on.gapOn);
+      /* 프레이즈 끝 = 다음 보컬 음절까지 충분히 쉼(숨) */
+      var breath = gapOn > Math.max(0.38, beat * 0.8);
+      var sus = on.sus || 0;
+
+      /* 종류 — 보컬 피크 세기 / 지속 / 프레이즈 끝 상승 */
+      var type = 'tap';
+      var isCrit = rnd() < cfg.crit + (accent > 0.92 ? cfg.crit : 0)
+        + (barStart && accent > 0.66 ? cfg.crit * 2.2 : 0);
+      if (isCrit) {
+        type = 'critical';
+        w = accent > 0.9 ? 4 : 3;
+      } else if (sus >= 0.40 && t > 2.5 && rnd() < cfg.long * (dense ? 0.55 : 1)) {
+        type = 'long';                                         /* 길게 끄는 보컬 → 롱 노트 */
+      } else if (vocal && breath && rnd() < cfg.flickEnd) {
+        type = 'flick';                                        /* 프레이즈 끝 상승음 */
+      } else if (rnd() < cfg.flick && gapOn > 0.10) {
+        type = 'flick';
+      } else if (lastType === 'flick' && rnd() < cfg.flick * 0.6) {
+        type = 'flick';                                        /* 연속 플릭 */
+      }
 
       /* 목표 위치: 소리 높이(무게중심) → 왼쪽(낮음)·오른쪽(높음) */
       var cn = clamp(((on.cen || 800) - cenMin) / Math.max(1, cenMax - cenMin), 0, 1);
       var pitchPos = w / 2 + cn * (12 - w);
 
-      /* 패턴 이동 */
+      /* 패턴 이동 — 빽빽한 구간은 계단·트릴로 좁게 */
+      var dense = gapNext < 0.145;
       var next = posC;
-      var stepAmt = 1.9 + accent * 1.4;
+      var stepAmt = Math.min(2.4 + accent * 1.2, dense ? 2.2 : 3.4);
       if (pattern === 'step' || pattern === 'stairs') {
         next = posC + dir * stepAmt;
         if (pattern === 'stairs' && notesInPhrase % 4 === 0) dir *= -1;
       } else if (pattern === 'zigzag') {
-        next = posC + dir * (2.4 + rnd() * 1.2);
+        next = posC + dir * (2.2 + rnd() * 1.2);
         dir *= -1;
       } else if (pattern === 'trill') {
         next = (notesInPhrase % 2 ? trillBase + 3 : trillBase) + w / 2;
       } else if (pattern === 'jump') {
-        next = posC + dir * (3.2 + rnd() * 2.6);
+        next = posC + dir * (dense ? 2.6 : (3.2 + rnd() * 2.6));
         if (rnd() < 0.4) dir *= -1;
       } else if (pattern === 'sweep') {
-        next = posC + dir * 2.6;
+        next = posC + dir * (dense ? 1.8 : 2.6);
       } else if (pattern === 'mirror') {
         next = 12 - posC;
       }
       var target = next * 0.55 + pitchPos * 0.45;
-      /* 너무 멀리 뛰지 않게 */
       var jump = target - lastCenter;
       var lim = cfg.maxJump;
       if (Math.abs(jump) > lim) target = lastCenter + (jump > 0 ? lim : -lim);
@@ -538,22 +747,18 @@
 
       var lane0 = clamp(Math.round(target - w / 2), 0, 12 - w);
 
-      /* 다음 노트 시각 — 롱 노트 길이의 상한으로 쓴다 */
-      var nextT = (i + 1 < picked.length) ? picked[i + 1].t : t + 2;
-
-      /* 노트 종류 */
-      var type = 'tap';
-      if (isCrit) type = 'critical';
-      else if (rnd() < cfg.long && nextT - t > 0.34 && t > 3.5) type = 'long';
-      else if (rnd() < cfg.flick && (on.hi || 0) >= hiMed * 0.92 && nextT - t > 0.22) type = 'flick';
-
+      /* 롱 노트 길이·곡선 */
       var hold = 0, curves = [0];
       if (type === 'long') {
-        hold = Math.min(0.55 + rnd() * 0.95, Math.max(0.42, nextT - t + 0.25));
-        if (hold < 0.36) type = 'tap';
+        hold = Math.min(Math.max(0.42, sus * 0.8), stage >= 6 ? 1.15 : 1.7);
+        if (hold < 0.40) type = 'tap';
         else {
           var curve0 = 0;
-          if (rnd() < 0.45) curve0 = (rnd() < 0.5 ? -1 : 1) * Math.round(0.5 + rnd() * 1.4);
+          if (stage >= 6 && rnd() < 0.34) {
+            curve0 = (posC < 6 ? 1 : -1) * (2 + Math.floor(rnd() * 2));   /* 교차 롱 노트 */
+          } else if (rnd() < 0.45) {
+            curve0 = (rnd() < 0.5 ? -1 : 1) * Math.round(0.5 + rnd() * 1.4);
+          }
           curves = curve0 ? [curve0, 0] : [0];
         }
       }
@@ -590,24 +795,28 @@
       }
       posC = pick.lane + w / 2;
       lastCenter = posC;
+      lastType = type;
+      prevCen = on.cen || prevCen;
       occAdd(occ, pick.lane, w, type === 'long' ? pick.endLane : null, t, type === 'long' ? t + hold : t);
       notes.push(note);
 
-      /* 동시치기 — 같은 시각에 레인을 한 칸 띄운 폭 다른 노트 하나 더 */
-      if (note.type !== 'long' && rnd() < cfg.chord && t - lastT > 0.24) {
-        var w2 = 2;
-        var right = note.lane + note.w + 1, left = note.lane - 1 - w2;
-        var cand2 = note.lane < 6 ? [right, right + 1, left, left - 1] : [left, left - 1, right, right + 1];
-        for (var q = 0; q < cand2.length; q++) {
-          var lane2 = cand2[q];
-          if (lane2 < 0 || lane2 + w2 > 12) continue;
-          if (!occFree(occ, lane2, w2, null, t, t)) continue;
-          notes.push({ t: note.t, lane: lane2, w: w2, type: 'tap' });
-          occAdd(occ, lane2, w2, null, t, t);
-          break;
+      /* 동시치기 — 같은 시각에 레인을 한 칸 띄운 폭 다른 노트를 하나 더 */
+      if (note.type !== 'long' && rnd() < cfg.chord) {
+        var extra = stage >= 7 ? (rnd() < 0.35 ? 2 : 1) : 1;
+        for (var e2 = 0; e2 < extra; e2++) {
+          var w2 = 2;
+          var right = note.lane + note.w + 1, left = note.lane - 1 - w2;
+          var cand2 = note.lane < 6 ? [right, right + 1, left, left - 1] : [left, left - 1, right, right + 1];
+          for (var q = 0; q < cand2.length; q++) {
+            var lane2 = cand2[q];
+            if (lane2 < 0 || lane2 + w2 > 12) continue;
+            if (!occFree(occ, lane2, w2, null, t, t)) continue;
+            notes.push({ t: note.t, lane: lane2, w: w2, type: 'tap' });
+            occAdd(occ, lane2, w2, null, t, t);
+            break;
+          }
         }
       }
-      lastT = t;
     }
 
     /* 같은 시각·같은 레인·같은 폭 정리 */
@@ -630,7 +839,8 @@
       duration: round3(dur),
       difficulty: diff,
       notes: clean,
-      gen: { version: 2, seed: opt.seed == null ? 7403 : opt.seed, density: density, onsets: onsets.length }
+      vocal: vocal,
+      gen: { version: 3, seed: opt.seed == null ? 7403 : opt.seed, density: density, onsets: onsets.length, vocal: vocal }
     };
   }
 
@@ -692,8 +902,9 @@
   }
 
   return {
-    version: 2,
+    version: 3,
     FFT_N: FFT_N, HOP: HOP, BANDS: BANDS,
+    FBANDS: FBANDS, VOC_LO: VOC_LO, VOC_HI: VOC_HI, FRM_LO: FRM_LO, FRM_HI: FRM_HI,
     DIFF: DIFF, DIFF_ORDER: DIFF_ORDER,
     analyze: analyze,
     analyzeAsync: analyzeAsync,
@@ -701,6 +912,9 @@
     generateAll: generateAll,
     makeFFT: makeFFT,
     quantile: quantile,
-    _internal: { spectral: spectral, pickOnsets: pickOnsets, tempoFromEnv: tempoFromEnv }
+    _internal: {
+      spectral: spectral, pickOnsets: pickOnsets, tempoFromEnv: tempoFromEnv,
+      attachSustain: attachSustain, fillGaps: fillGaps, zNorm: zNorm, pctNorm: pctNorm
+    }
   };
 });
