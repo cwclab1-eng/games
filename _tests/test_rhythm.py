@@ -20,6 +20,8 @@
   [화면] 작은 폰(360×740·393×851·851×393·640×320) — 큰 START ▶ 비잘림 + 오른쪽 도움말
   [화면] 결과 화면 풀사이즈 2단(표지·등급 링·점수·정확도 / 판정 5종·비율 바·MAX COMBO·큰 버튼) — 4종 화면 비잘림
   [화면] 홈 2×2 버튼(화면 방향 바꾸기 제거) · 곡 선택 오른쪽 도움말 카드
+  [E2E ] 공개곡 — public-songs.json 읽기·🌐 공개 배지·원격 채보 캐시·음원 스트리밍·폴백
+  [E2E ] 공개 등록 파일(MP3·표지·채보 base64 묶음·20MB 경고) · 공개 취소 파일 · 읽기 전용
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
 import re, math, struct, wave, base64, subprocess
@@ -106,12 +108,25 @@ def serve():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
 
 
-def new_page(br, w=412, h=892, mobile=True):
+def pub_list_json(songs, **kw):
+    d = {'format': 'hanpan-rhythm-public-songs', 'version': 1, 'updated': '2026-12-14', 'songs': songs}
+    d.update(kw)
+    return json.dumps(d, ensure_ascii=False)
+
+
+def new_page(br, w=412, h=892, mobile=True, public='empty'):
+    """public='empty' — 공개곡 목록을 빈 목록으로 고정한다(수록곡 13곡 기준 검사가 흔들리지 않게).
+    public='real' — 저장소의 진짜 public-songs.json 을 받는다.
+    public=[...] 또는 JSON 문자열 — 그 내용을 목록으로 쓴다."""
     ctx = br.new_context(viewport={'width': w, 'height': h}, has_touch=mobile, is_mobile=mobile,
                          device_scale_factor=1)
     pg = ctx.new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append('PAGEERROR ' + str(e)))
+    if public != 'real':
+        body = pub_list_json(public) if isinstance(public, list) else (pub_list_json([]) if public == 'empty' else str(public))
+        pg.route('**/public-songs.json*', lambda route: route.fulfill(
+            status=200, content_type='application/json; charset=utf-8', body=body))
     return pg, errs
 
 
@@ -2111,8 +2126,250 @@ def run_cover(br):
     pg.context.close()
 
 
+# ═══════════════════════════════════════════════════════════════════════════
+#  공개곡 — 관리자가 올린 곡을 저장소에 두고 모두가 플레이
+# ═══════════════════════════════════════════════════════════════════════════
+def run_public(br):
+    print('\n[E2E] 공개곡 — 관리자 올린 곡을 모두가 플레이', flush=True)
+    tmp = os.path.join(GH, '_tests', '_tmp')
+    os.makedirs(tmp, exist_ok=True)
+    wav = make_click_wav(os.path.join(tmp, 'pub_t.wav'), seconds=9.0, bpm=120)
+    mp3 = make_click_mp3(wav)
+    if not mp3 or not os.path.exists(mp3):
+        ck('공개곡 — 시험용 MP3 준비', False, 'ffmpeg 실패')
+        return
+    mp3_bytes = open(mp3, 'rb').read()
+    notes = [{'t': round(1.0 + i * 0.5, 3), 'lane': i % 10, 'w': 2, 'type': 'tap'} for i in range(14)]
+    chart = {'bpm': 120, 'offset': 0, 'phase': 0, 'duration': 9.0, 'difficulty': 'SONG', 'level': 17,
+             'laneCount': 12, 'gen': {'version': 5, 'seed': 7, 'density': 1}, 'vocal': False, 'notes': notes}
+    with open(os.path.join(tmp, 'pub_t_chart.json'), 'w', encoding='utf-8') as f:
+        json.dump({'format': 'hanpan-rhythm-chart', 'version': 1,
+                   'song': {'id': 'pub-t1', 'title': '공개 시험곡'}, 'chart': chart}, f, ensure_ascii=False)
+    with open(os.path.join(tmp, 'pub_t_plain.json'), 'w', encoding='utf-8') as f:
+        json.dump(chart, f, ensure_ascii=False)
+    art = open(os.path.join(GH, 'rhythm', 'img', 'ep1.jpg'), 'rb').read()
+
+    e1 = {'id': 'pub-t1', 'title': '공개 시험곡', 'artist': '시험', 'bpm': 120, 'level': 17,
+          'duration': 9.0, 'audio': '../_tests/_tmp/pub_t.mp3', 'cover': 'img/ep1.jpg',
+          'chart': '../_tests/_tmp/pub_t_chart.json', 'addedAt': '2026-12-14'}
+    e2 = {'id': 'pub-t2', 'title': '채보 없는 공개곡', 'artist': '시험', 'bpm': 120, 'level': 12,
+          'duration': 9.0, 'audio': '../_tests/_tmp/pub_t.mp3', 'cover': '',
+          'chart': '../_tests/_tmp/nope_chart.json', 'addedAt': '2026-12-14'}
+
+    # ── 1) 목록을 읽어 곡 목록에 붙이고 카드에 🌐 공개 배지 ──
+    pg, errs = new_page(br, public=[e1, e2])
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') == 15, 15, 0.2)
+    ck('공개곡 — public-songs.json 을 읽어 곡 목록에 붙임(수록 13 + 공개 2)', ok,
+       pg.evaluate('RHYTHM_APP.api.songs().map(function(s){return s.id;})'))
+    pg.click('#btnPlay')
+    time.sleep(0.8)
+    ck('공개곡 — 곡 선택 카드 15장', pg.eval_on_selector_all('.scard', 'e => e.length') == 15,
+       pg.eval_on_selector_all('.scard', 'e => e.length'))
+    badges = pg.evaluate("""() => Array.from(document.querySelectorAll('.scard')).map(e => {
+      const c = e.querySelector('.srcc');
+      return c ? (c.className.replace('srcc ', '') + '|' + c.textContent) : '';
+    })""")
+    ck('공개곡 — 공개곡 카드에만 🌐 공개 배지(수록곡은 배지 없음)',
+       badges.count('pub|🌐 공개') == 2 and badges.count('') == 13, badges)
+    pg.evaluate("RHYTHM_APP.api.select('pub-t1')")
+    time.sleep(0.5)
+    st_txt = pg.inner_text('#songStat')
+    ck('공개곡 — 곡 정보에 공개곡 표시·LV·BPM', '공개곡' in st_txt and 'LV' in st_txt and 'BPM' in st_txt, st_txt)
+    ck('공개곡 — 카드 표지가 저장소 그림 주소', 'img/ep1.jpg' in pg.evaluate(
+        "() => document.querySelector('.scard.on .cover').style.backgroundImage"),
+        pg.evaluate("() => document.querySelector('.scard.on .cover').style.backgroundImage"))
+    pg.screenshot(path=os.path.join(SHOTS, '90-공개곡-곡선택.png'))
+
+    # ── 2) 원격 채보를 받아 캐시 / 없는 채보는 오디오 분석으로 폴백 ──
+    loaded = wait_for(lambda: (pg.evaluate('RHYTHM_APP.api.publicState()')[0] or {}).get('chart'), 20, 0.3)
+    ps = pg.evaluate('RHYTHM_APP.api.publicState()')
+    ck('공개곡 — 원격 차트 파일을 받아 채보로 씀', loaded and ps[0]['notes'] == len(notes), ps)
+    cached = pg.evaluate("async () => { const r = await RHYTHM_STORE.getChart('pub-t1', 'SONG'); return r ? r.chart.notes.length : 0; }")
+    ck('공개곡 — 받은 채보를 기기(IndexedDB)에 캐시', cached == len(notes), cached)
+    fb = wait_for(lambda: (pg.evaluate('RHYTHM_APP.api.publicState()')[1] or {}).get('chart'), 90, 0.4)
+    ps2 = pg.evaluate('RHYTHM_APP.api.publicState()')
+    ck('공개곡 — 채보 파일이 없으면 오디오 분석으로 폴백(재생 가능)', fb and ps2[1]['notes'] > 3, ps2)
+
+    # ── 3) 원격 음원 재생 ──
+    pg.evaluate("RHYTHM_APP.api.start('pub-t1', {autoplay: true})")
+    okp = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
+    time.sleep(1.0)
+    a = pg.evaluate("() => { const P = RHYTHM_APP.P; return { src: P && P.audio ? P.audio.src : '', dur: P && P.audio ? P.audio.duration : 0, title: (document.getElementById('hudTitle')||{}).textContent || '' }; }")
+    ck('공개곡 — 저장소 음원 주소로 재생(스트리밍)', okp and a['src'].startswith('http') and '/_tests/_tmp/pub_t.mp3' in a['src'], a)
+    ck('공개곡 — 음원 길이를 읽고 플레이 화면 제목 표시', a['dur'] > 5 and a['title'] == '공개 시험곡', a)
+    time.sleep(4.0)
+    stt = pg.evaluate('RHYTHM_APP.api.state()')
+    ck('공개곡 — 자동 연주로 노트 판정 발생', stt['score'] > 0, {k: stt[k] for k in ('score', 'time', 'counts')})
+    pg.screenshot(path=os.path.join(SHOTS, '90b-공개곡-플레이.png'))
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # ── 4) 공개곡은 읽기 전용 · 내 음악 관리 목록에 섞이지 않음 ──
+    rows = pg.evaluate('RHYTHM_APP.api.coverRows().map(r => r.id)')
+    ck('공개곡 — 내 음악 표지 목록에 섞이지 않음', not any(str(r).startswith('pub-') for r in rows), rows)
+    ck('공개곡 — 공개곡에는 공개 등록 버튼이 없음',
+       pg.evaluate("() => document.querySelectorAll('[data-act=\"mine-pub\"]').length") == 0)
+    mod = pg.evaluate("""() => {
+      const s = RHYTHM_APP.songs.filter(x => x.pub)[0];
+      return { charts: Object.keys(s.charts), editable: !!s.blob };
+    }""")
+    ck('공개곡 — 채보는 읽기 전용(기기 파일 blob 없음 · 다운로드 스트리밍)',
+       mod['charts'] == ['SONG'] and mod['editable'] is False, mod)
+    bad = [e for e in errs if 'PAGEERROR' in e]
+    ck('공개곡 — 재생·캐시 중 스크립트 오류 없음', len(bad) == 0, bad[:3])
+    pg.context.close()
+
+    # ── 5) 빈 목록·깨진 JSON 은 조용히 무시(수록곡 그대로) ──
+    for label, public in (('빈 목록', []), ('깨진 JSON', '{oops')):
+        pgb, errsb = new_page(br, public=public)
+        pgb.goto(BASE + '/rhythm/', wait_until='load')
+        time.sleep(1.0)
+        n = pgb.evaluate('RHYTHM_APP.api.songs().length')
+        ck('공개곡 — %s 이면 수록곡 13곡 그대로 열림' % label, n == 13, n)
+        ck('공개곡 — %s 에서 스크립트 오류 없음' % label, len([e for e in errsb if 'PAGEERROR' in e]) == 0, errsb[:2])
+        pgb.context.close()
+
+    # ── 6) 공개 등록 파일(번들) 만들기 ──
+    print('\n[E2E] 공개 등록 파일 · 공개 취소 파일', flush=True)
+    e4 = dict(e1, id='pub-pubtest', title='공개된 내 곡', chart='../_tests/_tmp/pub_t_plain.json')
+    pg4, errs4 = new_page(br, public=[e1, e4])
+    pg4.goto(BASE + '/rhythm/', wait_until='load')
+    wait_for(lambda: pg4.evaluate('RHYTHM_APP.api.songs().length') == 15, 15, 0.2)
+    plain = wait_for(lambda: (pg4.evaluate('RHYTHM_APP.api.publicState()')[1] or {}).get('chart'), 20, 0.3)
+    ck('공개곡 — 차트 파일이 채보만 있는 형식이어도 읽음', plain,
+       pg4.evaluate('RHYTHM_APP.api.publicState()'))
+    pg4.evaluate("""async (arg) => {
+      const buf = await (await fetch(arg.mp3)).arrayBuffer();
+      const blob = new Blob([buf], {type: 'audio/mpeg'});
+      const cvb = await (await fetch('img/ep1.jpg')).blob();
+      const cover = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result)); fr.readAsDataURL(cvb); });
+      await RHYTHM_STORE.saveAudio({ id: 'u_pubtest', name: '공개 시험곡.mp3', mime: 'audio/mpeg', blob: blob,
+        duration: 9.0, bpm: 120, phase: 0, title: '공개 시험곡', artist: '시험', album: '',
+        cover: cover, coverSource: 'user', coverLocked: true, addedAt: Date.now() - 5000 });
+      await RHYTHM_STORE.saveChart('u_pubtest', 'SONG', arg.chart);
+      return true;
+    }""", {'mp3': '../_tests/_tmp/pub_t.mp3', 'chart': chart})
+    pg4.reload(wait_until='load')
+    ok4 = wait_for(lambda: pg4.evaluate('RHYTHM_APP.api.songs().length') == 16, 15, 0.25)
+    ck('공개 등록 — 기기의 내 음악이 목록에 함께 있음', ok4,
+       pg4.evaluate('RHYTHM_APP.api.songs().map(function(s){return s.id;})'))
+    meta = pg4.evaluate("RHYTHM_APP.api.publicBuild('u_pubtest')")
+    ck('공개 등록 파일 — 이름·형식·버전', str(meta['name']).startswith('공개곡_') and meta['format'] == 'hanpan-rhythm-public-song'
+       and meta['version'] == 1 and meta['id'] == 'pub-pubtest', meta)
+    ck('공개 등록 파일 — 곡 정보(제목·가수·BPM·LV)', meta['song']['title'] == '공개 시험곡'
+       and meta['song']['level'] == 17 and meta['song']['bpm'] == 120, meta['song'])
+    js = pg4.evaluate("RHYTHM_APP.api.publicBuildJson('u_pubtest')")
+    obj = json.loads(js)
+    ck('공개 등록 파일 — MP3 base64 왕복 일치', base64.b64decode(obj['audio']['base64']) == mp3_bytes,
+       (len(obj['audio']['base64']), len(mp3_bytes)))
+    ck('공개 등록 파일 — 음원 MIME', obj['audio']['mime'] == 'audio/mpeg', obj['audio']['mime'])
+    ck('공개 등록 파일 — 표지 base64 왕복 일치', base64.b64decode(obj['cover']['base64']) == art,
+       (obj['cover']['mime'], len(obj['cover']['base64']), len(art)))
+    ck('공개 등록 파일 — 채보 노트·LV 그대로', len(obj['chart']['notes']) == len(notes) and obj['chart']['level'] == 17,
+       (len(obj['chart']['notes']), obj['chart']['level']))
+    ck('공개 등록 파일 — 크기 보고가 실제 JSON 바이트와 일치', meta['size'] == len(js.encode('utf-8')),
+       (meta['size'], len(js.encode('utf-8'))))
+    ck('공개 등록 파일 — 20MB 미만이면 경고 없음', meta['tooBig'] is False, meta['size'])
+
+    # 만든 파일의 채보를 그대로 저장소에 올린 상황 — 다른 사용자 화면에서 읽히는지
+    with open(os.path.join(tmp, 'pub_from_bundle.json'), 'w', encoding='utf-8') as f:
+        json.dump(obj['chart'], f, ensure_ascii=False)
+    pg5, errs5 = new_page(br, public=[{'id': 'pub-frombundle', 'title': '묶음에서 올린 곡', 'artist': '시험',
+                                      'bpm': 120, 'level': 17, 'duration': 9.0,
+                                      'audio': '../_tests/_tmp/pub_t.mp3', 'cover': '',
+                                      'chart': '../_tests/_tmp/pub_from_bundle.json', 'addedAt': '2026-12-14'}])
+    pg5.goto(BASE + '/rhythm/', wait_until='load')
+    okb = wait_for(lambda: bool(pg5.evaluate('RHYTHM_APP.api.publicState()') and
+                                pg5.evaluate('RHYTHM_APP.api.publicState()')[0]['notes'] > 3), 25, 0.3)
+    ck('공개 등록 파일 — 번들의 채보가 그대로 다른 화면에서 플레이됨', okb,
+       pg5.evaluate('RHYTHM_APP.api.publicState()'))
+    ck('공개 등록 파일 — 올린 쪽 오류 없음', len([e for e in errs5 if 'PAGEERROR' in e]) == 0, errs5[:2])
+    pg5.context.close()
+
+    # 20MB 초과 — 경고만 하고 그래도 만든다
+    pg4.evaluate("""async () => {
+      await RHYTHM_STORE.saveAudio({ id: 'u_big', name: '큰 파일.mp3', mime: 'audio/mpeg',
+        blob: new Blob([new Uint8Array(21 * 1024 * 1024)], {type: 'audio/mpeg'}),
+        duration: 20, bpm: 120, phase: 0, title: '큰 파일', artist: '시험', addedAt: Date.now() - 1000 });
+      await RHYTHM_STORE.saveChart('u_big', 'SONG',
+        { bpm: 120, duration: 20, level: 10, notes: [{t: 1, lane: 1, w: 2, type: 'tap'}] });
+      return true;
+    }""")
+    pg4.reload(wait_until='load')
+    wait_for(lambda: pg4.evaluate('RHYTHM_APP.api.songs().length') == 17, 15, 0.25)
+    bigb = pg4.evaluate("RHYTHM_APP.api.publicBuild('u_big')")
+    ck('공개 등록 — 20MB 를 넘으면 경고(tooBig) 표시하고 그래도 만든다',
+       bigb['tooBig'] is True and bigb['size'] > 20 * 1024 * 1024, {k: bigb[k] for k in ('size', 'tooBig')})
+
+    # 공개 취소 파일
+    rt = pg4.evaluate("RHYTHM_APP.api.publicRetract('u_pubtest')")
+    ck('공개 취소 파일 — 형식·버전·id', rt == {'format': 'hanpan-rhythm-public-song-retract', 'version': 1,
+                                                'id': 'pub-pubtest'}, rt)
+
+    # ── 7) 관리자 화면 — 공개 등록/공개됨 · 공개곡 목록(읽기 전용) ──
+    ck('공개 등록 버튼 — 관리자가 아니면 화면에 없음',
+       pg4.evaluate("() => document.querySelectorAll('[data-act=\"mine-pub\"]').length") == 0)
+    pg4.click('#btnAdmin')
+    time.sleep(0.6)
+    pg4.fill('#adNick', '석호')
+    pg4.fill('#adPw', ADMIN_PW)
+    pg4.click('#btnAdminLogin')
+    time.sleep(1.0)
+    pg4.click('#adminTabs .tab[data-tab="mine"]')
+    time.sleep(0.5)
+    ck('내 음악 — 🌐 공개 등록 버튼(관리자)',
+       pg4.evaluate("() => document.querySelectorAll('[data-act=\"mine-pub\"][data-s=\"u_big\"]').length") == 1)
+    ck('내 음악 — 이미 공개된 곡은 🌐 공개됨 + 공개 취소 파일',
+       '공개됨' in pg4.inner_text('#panelMine') and
+       pg4.evaluate("() => document.querySelectorAll('[data-act=\"mine-retract\"][data-s=\"u_pubtest\"]').length") == 1)
+    ck('내 음악 — 공개곡 목록을 읽기 전용으로 보여 줌',
+       pg4.evaluate("() => { const b = document.getElementById('pubList'); return !!b && b.textContent.indexOf('공개 시험곡') >= 0; }"))
+    ck('채보 관리 — 공개곡은 에디터·자동 생성 버튼이 없음(읽기 전용)',
+       pg4.evaluate("() => { const c = document.querySelector('#panelCharts .card2[data-pub=\"1\"]'); return !!c && c.querySelectorAll('button[data-act=\"edit\"],button[data-act=\"auto\"]').length === 0; }"))
+    pg4.screenshot(path=os.path.join(SHOTS, '90c-관리자-내음악-공개등록.png'))
+
+    pg4.click('#panelMine button[data-act="mine-pub"][data-s="u_big"]')
+    okm = wait_for(lambda: pg4.is_visible('#modal') and '아르미' in pg4.inner_text('#modalCard'), 12, 0.3)
+    ck('공개 등록 — 파일을 만든 뒤 아르미에게 보내라는 안내', okm,
+       pg4.inner_text('#modalCard')[:160] if pg4.is_visible('#modal') else '')
+    if okm:
+        ck('공개 등록 — 20MB 경고 문구가 안내에 보임', '20MB' in pg4.inner_text('#modalCard'), pg4.inner_text('#modalCard')[:200])
+        ck('공개 등록 — 파일 다시 받기 버튼', pg4.is_visible('#pubAgain'))
+        pg4.screenshot(path=os.path.join(SHOTS, '90d-공개등록-안내.png'))
+        pg4.click('#modalClose')
+        time.sleep(0.3)
+    ck('공개 등록 — 진행 중 스크립트 오류 없음', len([e for e in errs4 if 'PAGEERROR' in e]) == 0,
+       [e for e in errs4 if 'PAGEERROR' in e][:3])
+    pg4.context.close()
+
+    # ── 8) 라이브 저장소의 public-songs.json — 실제 파일이 규격에 맞고 카드로 뜨는가 ──
+    real_path = os.path.join(GH, 'rhythm', 'public-songs.json')
+    real = json.load(open(real_path, encoding='utf-8'))
+    ck('저장소 public-songs.json — 형식·버전', real.get('format') == 'hanpan-rhythm-public-songs'
+       and real.get('version') == 1 and isinstance(real.get('songs'), list), list(real)[:4])
+    pg6, errs6 = new_page(br, public='real')
+    pg6.goto(BASE + '/rhythm/', wait_until='load')
+    n6 = 13 + len(real['songs'])
+    ok6 = wait_for(lambda: pg6.evaluate('RHYTHM_APP.api.songs().length') == n6, 20, 0.25)
+    ck('라이브 공개곡 목록 — 실제 파일대로 곡 목록에 붙음(%d곡)' % n6, ok6,
+       pg6.evaluate('RHYTHM_APP.api.publicState()'))
+    if real['songs']:
+        okc = wait_for(lambda: all(r['chart'] for r in pg6.evaluate('RHYTHM_APP.api.publicState()')), 30, 0.3)
+        ck('라이브 공개곡 — 채보·음원이 실제로 열림', okc, pg6.evaluate('RHYTHM_APP.api.publicState()'))
+        pg6.click('#btnPlay')
+        time.sleep(0.6)
+        ck('라이브 공개곡 — 곡 카드에 🌐 공개 배지',
+           pg6.evaluate("() => document.querySelectorAll('.srcc.pub').length") == len(real['songs']))
+        pg6.evaluate("RHYTHM_APP.api.select('%s')" % real['songs'][0]['id'])
+        time.sleep(0.4)
+        pg6.screenshot(path=os.path.join(SHOTS, '90e-라이브-공개곡-곡선택.png'))
+    ck('라이브 공개곡 — 오류 없음', len([e for e in errs6 if 'PAGEERROR' in e]) == 0, errs6[:2])
+    pg6.context.close()
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
-# RH_TEST_PART=1/2/3/4 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
+# RH_TEST_PART=1/2/3/4/5 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
     '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사'),
@@ -2121,11 +2378,13 @@ PARTS = {
           ('landscape', '가로 화면 검사'), ('start', 'START 버튼 비잘림 검사'),
           ('result_fit', '결과 화면 풀사이즈 비잘림 검사')],
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
+    '5': [('public', '공개곡 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
     'legacy': run_legacy_upgrade, 'forced': run_forced_landscape, 'landscape': run_landscape,
     'start': run_start_fit, 'result_fit': run_result_fit, 'rotate': run_rotate, 'portal': run_portal_card,
+    'public': run_public,
 }
 
 
@@ -2143,7 +2402,8 @@ def main():
                                               ('start', 'START 버튼 비잘림 검사'),
                                               ('result_fit', '결과 화면 풀사이즈 비잘림 검사'),
                                               ('rotate', '기기 회전 검사'),
-                                              ('portal', '포털 카드 검사')]
+                                              ('portal', '포털 카드 검사'),
+                                              ('public', '공개곡 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])

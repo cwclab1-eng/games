@@ -20,6 +20,12 @@
   var LS_SET = 'rhythm.settings.v2';
   var LS_BEST = 'rhythm.best.v1';
   var LS_ADMIN = 'hanpan.rhythm.admin.v1';
+  /* 공개곡 — 관리자가 올린 곡을 저장소에 두고 모두가 플레이한다 */
+  var PUB_LIST = 'public-songs.json';
+  var PUB_FORMAT = 'hanpan-rhythm-public-songs';
+  var PUB_BUNDLE = 'hanpan-rhythm-public-song';
+  var PUB_RETRACT = 'hanpan-rhythm-public-song-retract';
+  var PUB_MAX = 20 * 1024 * 1024;      /* 20MB 를 넘으면 경고만 하고 그래도 만든다 */
 
   var DEF = { speed: 4.0, offset: 0, volume: 0.8, fail: true, autoSpeed: false, se: 0.7 };
   var THEMES = [
@@ -161,10 +167,29 @@
         if (String(r.diff).toUpperCase() !== CHART) return;
         applySavedChart(r.songId, r.diff, r.chart);
       });
+      renderSongs();          /* 수록곡·내 음악은 먼저 보여 준다(공개곡 목록은 이어서) */
+      /* 공개곡 — 저장소 목록을 곡 목록 뒤에 붙인다(실패·오프라인은 수록곡만으로) */
+      return fetchPublicList();
+    }).then(function (pubList) {
+      App.public = pubList || [];
+      App.public.forEach(function (rec) {
+        if (App.songs.some(function (s) { return s.id === rec.id; })) return;
+        App.songs.push(publicSong(rec));
+      });
+      return ST.allCharts();
+    }).then(function (rows) {
+      rows.forEach(function (r) {
+        if (!isPubId(r.songId)) return;
+        if (String(r.diff).toUpperCase() !== CHART) return;
+        applySavedChart(r.songId, r.diff, r.chart);
+      });
       renderSongs();
       return ST.getBg();
     }).then(function (bg) {
       if (bg && bg.dataUrl) applyBg(bg.dataUrl, false);
+      /* 공개곡 채보를 받고(한 번 받으면 기기에 캐시), 그것도 없으면 오디오를 분석한다 */
+      return loadPublicCharts();
+    }).then(function () {
       /* 예전 채보(8단계·gen.version < 5)로 저장된 내 음악은 곡당 1채보(v5)로 다시 만든다 */
       scheduleUpgrades();
     }).catch(function (e) { console.warn(e); });
@@ -179,6 +204,8 @@
   function needsUpgrade(song) {
     if (!song) return false;
     var c = song.charts[CHART];
+    /* 공개곡은 저장소의 채보를 그대로 쓴다 — 그것도 없을 때만 오디오를 분석해 만든다 */
+    if (song.pub) return !c && !!song.pubChartFailed;
     if (!c) return true;
     if (!song.builtin && c.gen && !(c.gen.version >= GEN_VERSION)) return true;
     return false;
@@ -228,6 +255,100 @@
     song.charts[diff] = c;
   }
 
+  /* ── 공개곡 ────────────────────────────────────────────────────────────
+     저장소에 있는 public-songs.json 목록을 읽어 곡 선택 목록 뒤에 붙인다.
+     음원·표지·채보는 같은 저장소의 파일을 주소로 바로 받아 쓴다(파일을 기기에 통째로
+     넣지 않는다). 채보는 한 번 받아 기기에 캐시하고, 없거나 깨졌으면 오디오를 분석해
+     만든다(기존 자동 분석 경로). 공개곡은 읽기 전용 — 삭제·수정 목록에 섞지 않는다. */
+  function pubUrl(path) {
+    try { return new URL(String(path), document.baseURI).href; } catch (e) { return String(path); }
+  }
+  function pubIdOf(song) {
+    return 'pub-' + String((song && song.id) || '').replace(/^u_/, '').replace(/[^A-Za-z0-9_-]/g, '');
+  }
+  function isPubId(id) { return String(id || '').indexOf('pub-') === 0; }
+  function kindLabel(song) {
+    if (!song) return '';
+    return song.builtin ? '수록곡' : (song.pub ? '공개곡' : '내 음악');
+  }
+  function pubEntryOf(song) {
+    var id = pubIdOf(song);
+    return (App.public || []).filter(function (r) { return r.id === id; })[0] || null;
+  }
+  function publicSong(rec) {
+    return {
+      id: rec.id, title: rec.title || '공개곡', artist: rec.artist || '공개곡',
+      album: '', from: '공개곡', src: rec.audio ? pubUrl(rec.audio) : null, blob: null,
+      theme: THEMES[2], icon: '🌐', cover: rec.cover ? pubUrl(rec.cover) : '',
+      bpm: +rec.bpm || 120, phase: 0, duration: +rec.duration || 0,
+      builtin: false, pub: true, pubEntry: rec, charts: {},
+      chartUrl: rec.chart ? pubUrl(rec.chart) : '', addedAt: rec.addedAt || ''
+    };
+  }
+  function fetchPublicList() {
+    if (!root.fetch) return Promise.resolve([]);
+    return fetch(pubUrl(PUB_LIST), { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (!data || data.format !== PUB_FORMAT || !Array.isArray(data.songs)) return [];
+      var seen = {};
+      return data.songs.filter(function (rec) {
+        if (!rec || !rec.id || !rec.title || !rec.audio) return false;
+        if (seen[rec.id]) return false;
+        seen[rec.id] = 1;
+        return true;
+      });
+    }).catch(function (e) {
+      /* 파일이 없거나 깨졌거나 오프라인 — 조용히 수록곡만으로 연다 */
+      try { console.warn('[공개곡] 목록을 읽지 못했습니다 —', e && e.message ? e.message : e); } catch (e2) { }
+      return [];
+    });
+  }
+  function pubChartFrom(json, song) {
+    var c = (json && json.chart && Array.isArray(json.chart.notes)) ? json.chart : json;
+    if (!c || !Array.isArray(c.notes) || !c.notes.length) return null;
+    var lv = (song.pubEntry && +song.pubEntry.level) || c.level || 1;
+    var ch = cloneChart(Object.assign({
+      bpm: song.bpm, duration: song.duration, phase: 0, level: lv, difficulty: CHART
+    }, c), song);
+    if (!ch.notes || !ch.notes.length) return null;
+    ch.level = lv;
+    ch.difficulty = CHART;
+    return ch;
+  }
+  function loadPublicChart(song) {
+    if (!song || !song.pub) return Promise.resolve(false);
+    if (song.charts[CHART]) return Promise.resolve(true);
+    if (song.pubChartLoading) return song.pubChartLoading;
+    if (!song.chartUrl) { song.pubChartFailed = true; return Promise.resolve(false); }
+    song.pubChartLoading = fetch(song.chartUrl, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (json) {
+      var ch = pubChartFrom(json, song);
+      if (!ch) throw new Error('채보 형식이 아닙니다');
+      song.charts[CHART] = ch;
+      song.pubChartLoading = null;
+      return ST.saveChart(song.id, CHART, ch).then(function () { return true; });
+    }).catch(function (e) {
+      try { console.warn('[공개곡] 채보를 받지 못했습니다 —', song.title, e && e.message ? e.message : e); } catch (e2) { }
+      song.pubChartFailed = true;          /* 오디오 분석 경로로 폴백 */
+      song.pubChartLoading = null;
+      return false;
+    });
+    return song.pubChartLoading;
+  }
+  function loadPublicCharts() {
+    var list = App.songs.filter(function (s) { return s.pub && !s.charts[CHART]; });
+    if (!list.length) return Promise.resolve(0);
+    return Promise.all(list.map(loadPublicChart)).then(function (res) {
+      var n = res.filter(Boolean).length;
+      if (n) renderSongs();
+      return n;
+    });
+  }
+
   function uploadedSong(rec) {
     var fnTitle = String(rec.name || '내 음악').replace(/\.[^.]+$/, '');
     return {
@@ -247,6 +368,7 @@
   function mySongs(onlyMissing) {
     return App.songs.filter(function (s) {
       if (s.builtin) return false;
+      if (s.pub) return false;                  /* 공개곡은 읽기 전용 — 내 음악 관리 대상이 아니다 */
       if (s.coverLocked) return false;          /* 내 사진으로 직접 고른 표지는 건드리지 않는다 */
       if (onlyMissing && s.cover) return false;
       return true;
@@ -343,7 +465,7 @@
   function renderCoverList() {
     var box = $('cvList');
     if (!box) return;
-    var mine = App.songs.filter(function (s) { return !s.builtin; });
+    var mine = App.songs.filter(function (s) { return !s.builtin && !s.pub; });
     box.innerHTML = mine.length ? mine.map(function (s) {
       return '<div class="cvrow" data-s="' + s.id + '">' +
         '<div class="cvthumb"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
@@ -465,7 +587,9 @@
       var b = App.best[s.id];
       return '<div class="scard' + (on ? ' on' : '') + '" data-i="' + i + '" style="--ca:' + s.theme.a + ';--cb:' + s.theme.b + '">' +
         '<div class="cover"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
-        (s.cover ? '' : '<b>' + s.icon + '</b>') + '<span class="bpm">' + Math.round(s.bpm) + ' BPM</span></div>' +
+        (s.cover ? '' : '<b>' + s.icon + '</b>') +
+        (s.builtin ? '' : (s.pub ? '<span class="srcc pub">🌐 공개</span>' : '<span class="srcc mine">👤 내 곡</span>')) +
+        '<span class="bpm">' + Math.round(s.bpm) + ' BPM</span></div>' +
         '<div class="meta"><div class="t">' + esc(s.title) + '</div><div class="s">' + esc(s.artist) + '</div>' +
         '<div class="b"><span class="rankchip ' + (b ? b.rank : '') + '">LV ' + (c ? (c.level || 1) : (s.upgrading ? '…' : '-')) +
         (b ? ' · ' + b.rank : '') + '</span></div></div></div>';
@@ -556,11 +680,12 @@
       '<div class="songhero">' +
       '<div class="sh-lv"><span>LV</span><b>' + lvTxt + '</b></div>' +
       '<div class="sh-info">' +
-      '<div class="sh-line">🎼 <b>' + Math.round(song.bpm) + '</b> BPM · ' + (song.builtin ? '수록곡' : '내 음악') + '</div>' +
+      '<div class="sh-line">🎼 <b>' + Math.round(song.bpm) + '</b> BPM · ' + kindLabel(song) + '</div>' +
       (st
         ? '<div class="sh-line">노트 <b>' + st.total + '</b>개 · 롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></div>'
         : '<div class="sh-line">' + (song.upgrading ? '가수 목소리로 채보를 만드는 중…' : '채보 없음 — 관리자에서 생성') + '</div>') +
-      '<div class="sh-sub">가수 목소리에 맞춘 채보 1개 · 동시치기 없이 한 노트씩</div>' +
+      '<div class="sh-sub">' + (song.pub ? '공개곡 — 저장소에서 음원을 받아 재생 · 채보는 기기에 캐시'
+        : '가수 목소리에 맞춘 채보 1개 · 동시치기 없이 한 노트씩') + '</div>' +
       '</div>' +
       (best ? '<div class="sh-best">최고<br>' + fmt(best.score) + ' (' + best.rank + ')</div>' : '') +
       '</div>';
@@ -1550,44 +1675,66 @@
       var c = s.charts[CHART];
       var st = c ? E.chartStats(c) : null;
       var best = App.best[s.id];
-      return '<div class="card2"><h3>' + (s.icon || '🎵') + ' ' + esc(s.title) +
-        ' <span class="muted" style="font-weight:600">· ' + Math.round(s.bpm) + ' BPM · ' + (s.builtin ? '수록곡' : '내 음악') + '</span></h3>' +
+      return '<div class="card2"' + (s.pub ? ' data-pub="1"' : '') + '><h3>' + (s.icon || '🎵') + ' ' + esc(s.title) +
+        ' <span class="muted" style="font-weight:600">· ' + Math.round(s.bpm) + ' BPM · ' + kindLabel(s) + '</span></h3>' +
         '<div class="muted" style="margin-bottom:6px">' + esc(s.artist) + ' — ' + esc(s.from || '') + '</div>' +
         '<div class="chartrow">' +
         '<span class="nm">LV ' + (c ? (c.level || 1) : '-') + '</span>' +
         '<span class="ct">' + (c ? ('<b>' + st.total + '</b>개 · 롱 ' + st.long + ' · 플릭 ' + st.flick + (c.edited ? ' · 수정됨' : '')) : '없음') +
         (best ? ' · 최고 ' + best.rank : '') + '</span>' +
-        (c ? '<button class="mini" data-act="test" data-s="' + s.id + '">▶</button>' +
-          '<button class="mini blue" data-act="edit" data-s="' + s.id + '">✏️</button>' +
-          '<button class="mini" data-act="exp" data-s="' + s.id + '">⬇</button>' : '') +
-        '<button class="mini gold" data-act="auto" data-s="' + s.id + '">♻</button>' +
+        (c ? '<button class="mini" data-act="test" data-s="' + s.id + '">▶</button>' : '') +
+        /* 공개곡은 읽기 전용 — 에디터·자동 생성으로 고치지 않는다(원본은 저장소) */
+        (c && !s.pub ? '<button class="mini blue" data-act="edit" data-s="' + s.id + '">✏️</button>' : '') +
+        (c ? '<button class="mini" data-act="exp" data-s="' + s.id + '">⬇</button>' : '') +
+        (s.pub ? '<span class="pubchip">🌐 공개곡</span>' : '<button class="mini gold" data-act="auto" data-s="' + s.id + '">♻</button>') +
         '</div></div>';
     }).join('');
     $('panelCharts').innerHTML = html || '<div class="muted">곡이 없습니다.</div>';
   }
 
   function renderPanelMine() {
-    var list = App.songs.filter(function (s) { return !s.builtin; });
+    var list = App.songs.filter(function (s) { return !s.builtin && !s.pub; });
     var html = '<div class="card2"><h3>🎧 내 음악으로 플레이</h3>' +
       '<p class="muted">기기의 MP3·WAV 파일을 올리면 스펙트럼 분석 → 박자(BPM)·위상 추정 → 가수 목소리에 맞춘 채보 1개를 만들어 바로 플레이합니다. 파일은 이 기기에만 저장됩니다.</p>' +
       '<div class="mrow"><button class="mini gold" id="btnMineAdd" style="padding:10px 14px">＋ 음악 올리기</button>' +
       '<button class="mini" id="btnMineCovers" style="padding:10px 14px">🖼️ 표지 찾기</button></div></div>' +
       (list.length ? list.map(function (s) {
         var c = s.charts[CHART];
-        return '<div class="card2" style="display:flex;align-items:center;gap:10px">' +
+        var pe = pubEntryOf(s);
+        return '<div class="card2" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
           '<div class="cvthumb"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
           (s.cover ? '' : '🎵') + '</div>' +
           '<div style="flex:1;min-width:0"><b>' + esc(s.title) + '</b>' +
           '<div class="muted">' + esc(s.artist) + ' · ' + Math.round(s.bpm) + ' BPM · ' + Math.round(s.duration) + '초 · ' +
           (c ? 'LV ' + (c.level || 1) + ' · 노트 ' + c.notes.length + '개' : '채보 없음') + ' · ' + coverStatus(s) + '</div></div>' +
           '<button class="mini blue" data-act="mine-cover" data-s="' + s.id + '" title="표지 다시 찾기">🖼️</button>' +
+          (pe
+            ? '<span class="pubchip">🌐 공개됨</span>' +
+              '<button class="mini" data-act="mine-retract" data-s="' + s.id + '" title="공개 취소 파일 만들기">공개 취소 파일</button>'
+            : '<button class="mini gold" data-act="mine-pub" data-s="' + s.id + '" title="공개 등록 파일 만들기">🌐 공개 등록</button>') +
           '<button class="mini" data-act="mine-del" data-s="' + s.id + '">삭제</button></div>';
-      }).join('') : '<div class="muted">아직 올린 음악이 없습니다.</div>');
+      }).join('') : '<div class="muted">아직 올린 음악이 없습니다.</div>') +
+      renderPanelPublic();
     $('panelMine').innerHTML = html;
     var add = $('btnMineAdd');
     if (add) add.addEventListener('click', pickAudio);
     var cv = $('btnMineCovers');
     if (cv) cv.addEventListener('click', openCovers);
+  }
+
+  /* 공개 등록 목록 — 저장소 public-songs.json 에 올라간 곡(읽기 전용) */
+  function renderPanelPublic() {
+    var rows = App.public || [];
+    return '<div class="card2" id="pubList"><h3>🌐 공개곡 — 모두가 플레이</h3>' +
+      '<p class="muted">저장소 <b>public-songs.json</b> 에 올라간 곡입니다. 모두의 곡 선택 화면에 <b>🌐 공개</b> 배지로 보이고, ' +
+      '음원은 받아서 스트리밍하며 채보는 한 번 받아 기기에 캐시합니다. 여기서는 읽기만 합니다(수정·내리기는 저장소에서).</p>' +
+      (rows.length ? rows.map(function (r) {
+        return '<div class="chartrow" data-pub="' + esc(r.id) + '"><span class="nm">LV ' + (r.level || 1) + '</span>' +
+          '<span class="ct"><b>' + esc(r.title) + '</b> · ' + esc(r.artist || '') + ' · ' + Math.round(+r.bpm || 0) + ' BPM</span>' +
+          '<span class="pubchip">🌐</span></div>';
+      }).join('')
+        : '<div class="muted">아직 공개된 곡이 없습니다. 내 음악의 <b>🌐 공개 등록</b>으로 만든 파일을 아르미에게 보내면 저장소에 올라갑니다.</div>') +
+      '</div>';
   }
 
   function renderPanelData() {
@@ -1677,6 +1824,122 @@
     inp.click();
   }
 
+  /* ── 공개 등록 파일 만들기(관리자) ──────────────────────────────────────────
+     브라우저에 GitHub 토큰을 넣지 않는다. 대신 이 곡의 음원·표지·채보를 base64 한 파일로
+     묶어 내려받고, 운영자(아르미)가 저장소에 올린다. 올리기 전까지는 아무것도 바뀌지 않는다. */
+  function dataUrlParts(d) {
+    var s = String(d || ''), i = s.indexOf(',');
+    if (i < 0) return null;
+    var head = s.slice(0, i), mime = (head.match(/^data:([^;,]+)/) || [])[1] || '';
+    return { mime: mime, base64: s.slice(i + 1) };
+  }
+  function blobBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(dataUrlParts(fr.result) || { mime: blob.type || '', base64: '' }); };
+      fr.onerror = function () { reject(fr.error || new Error('파일을 읽지 못했습니다')); };
+      fr.readAsDataURL(blob);
+    });
+  }
+  function coverBytes(song) {
+    var cv = (song && song.cover) || '';
+    if (!cv) return Promise.resolve(null);
+    var p = dataUrlParts(cv);
+    if (p && p.mime && p.base64) return Promise.resolve(p);
+    if (/^https?:/i.test(cv)) {              /* 인터넷 표지 주소만 있으면 받아서 넣어 본다 */
+      return fetch(cv).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+      }).then(blobBase64).catch(function () { return null; });
+    }
+    return Promise.resolve(null);
+  }
+  function cleanChart(c) {
+    if (!c) return null;
+    return {
+      bpm: c.bpm, offset: c.offset || 0, phase: c.phase || 0, duration: c.duration,
+      difficulty: CHART, level: c.level || 1, laneCount: 12,
+      gen: c.gen, vocal: c.vocal,
+      notes: (c.notes || []).map(function (n) {
+        var o = { t: n.t, lane: n.lane, w: n.w, type: n.type };
+        if (n.to != null) o.to = n.to;
+        if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
+        if (n.dir) o.dir = n.dir;
+        return o;
+      })
+    };
+  }
+  function safeFileName(s) {
+    return String(s == null ? '' : s).replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 60) || '곡';
+  }
+  function downloadJson(name, text) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+  function publicBundle(song) {
+    if (!song) return Promise.reject(new Error('곡이 없습니다'));
+    var chart = song.charts[CHART] || null;
+    if (!chart) return Promise.reject(new Error('채보가 없습니다 — 먼저 채보를 만들어 주세요'));
+    return ST.getAudio(song.id).then(function (rec) {
+      if (!rec || !rec.blob) throw new Error('올린 음악 파일이 기기에 없습니다');
+      return Promise.all([blobBase64(rec.blob), coverBytes(song)]).then(function (parts) {
+        var audio = parts[0] || { mime: '', base64: '' }, cover = parts[1];
+        var id = pubIdOf(song);
+        var bundle = {
+          format: PUB_BUNDLE, version: 1,
+          song: {
+            id: id, title: song.title, artist: song.artist || '',
+            bpm: Math.round(song.bpm || 0), level: chart.level || 1,
+            duration: Math.round((song.duration || chart.duration || 0) * 1000) / 1000
+          },
+          chart: cleanChart(chart),
+          cover: cover ? { mime: cover.mime || 'image/jpeg', base64: cover.base64 } : null,
+          audio: { mime: audio.mime || rec.mime || 'audio/mpeg', base64: audio.base64 }
+        };
+        var json = JSON.stringify(bundle);
+        var size = new Blob([json]).size;
+        return {
+          json: json, size: size, tooBig: size > PUB_MAX, id: id,
+          name: '공개곡_' + safeFileName(song.title) + '.json'
+        };
+      });
+    });
+  }
+  function registerPublic(song) {
+    toast('🌐 공개 등록 파일을 만드는 중…', 2200);
+    publicBundle(song).then(function (b) {
+      downloadJson(b.name, b.json);
+      var card = modalOpen(
+        '<h3>🌐 공개 등록 파일</h3>' +
+        '<p class="muted">' + esc(song.title) + ' — ' + Math.round(b.size / 1024) + ' KB · 파일 이름 <b>' + esc(b.name) + '</b>' +
+        (b.tooBig ? '<br><b style="color:#ffb86b">⚠ 20MB가 넘습니다.</b> 파일은 그대로 만들어지지만 올리기·받기가 느릴 수 있어요.' : '') + '</p>' +
+        '<div class="card2"><p><b>이 파일을 아르미에게 보내면 저장소에 올라가 모든 사용자가 플레이할 수 있습니다.</b></p>' +
+        '<p class="muted">올라가면 곡 선택 화면에 <b>🌐 공개</b> 배지로 보이고, 음원은 받아서 스트리밍하며 채보는 한 번 받아 기기에 캐시합니다. 이 기기 파일은 그대로 남습니다.</p></div>' +
+        '<div class="mrow"><button class="btn primary" id="pubAgain">파일 다시 받기</button></div>');
+      var again = card.querySelector('#pubAgain');
+      if (again) again.addEventListener('click', function () {
+        downloadJson(b.name, b.json);
+        toast('공개 등록 파일을 다시 받았습니다', 1600);
+      });
+    }).catch(function (e) {
+      toast('공개 등록 파일을 만들지 못했어요: ' + (e && e.message ? e.message : e), 3000);
+    });
+  }
+  function retractPublic(song) {
+    var id = pubIdOf(song);
+    var name = '공개취소_' + safeFileName(song.title) + '.json';
+    downloadJson(name, JSON.stringify({ format: PUB_RETRACT, version: 1, id: id }));
+    modalOpen(
+      '<h3>🌐 공개 취소 파일</h3>' +
+      '<p class="muted">' + esc(song.title) + ' · <b>' + esc(id) + '</b></p>' +
+      '<div class="card2"><p><b>이 파일을 아르미에게 보내면</b> 저장소의 공개 목록에서 이 곡을 내립니다.</p>' +
+      '<p class="muted">내리면 모두의 곡 선택 화면에서 사라집니다. 이 기기의 내 음악은 그대로 남습니다.</p></div>');
+  }
+
   function bindAdminEvents() {
     $('btnAdminLogin').addEventListener('click', adminLogin);
     $('adPw').addEventListener('keydown', function (e) { if (e.key === 'Enter') adminLogin(); });
@@ -1730,6 +1993,18 @@
       }
     });
     $('panelMine').addEventListener('click', function (e) {
+      var pb = e.target.closest('button[data-act="mine-pub"]');
+      if (pb) {
+        var ps = App.songs.filter(function (x) { return x.id === pb.getAttribute('data-s'); })[0];
+        if (ps) registerPublic(ps);
+        return;
+      }
+      var rb = e.target.closest('button[data-act="mine-retract"]');
+      if (rb) {
+        var rs = App.songs.filter(function (x) { return x.id === rb.getAttribute('data-s'); })[0];
+        if (rs) retractPublic(rs);
+        return;
+      }
       var cb = e.target.closest('button[data-act="mine-cover"]');
       if (cb) {
         var cs = App.songs.filter(function (x) { return x.id === cb.getAttribute('data-s'); })[0];
@@ -2152,7 +2427,8 @@
     loadSongs().then(function () {
       var s0 = App.songs.filter(function (x) { return x.id === 'ep3'; })[0] || App.songs[0];
       setHomeCover(s0);
-      setScreen('home');
+      /* 목록이 늦게 차도 된다 — 이미 사용자가 다른 화면에 들어갔으면 화면을 건드리지 않는다 */
+      if (App.screen === 'home') setScreen('home');
     });
     /* 시험·외부 조작용 */
     App.ready = true;
@@ -2166,7 +2442,8 @@
       return App.songs.map(function (s) {
         var c = s.charts[CHART];
         return {
-          id: s.id, title: s.title, bpm: s.bpm, builtin: s.builtin,
+          id: s.id, title: s.title, bpm: s.bpm, builtin: s.builtin, pub: !!s.pub,
+          src: s.src || '', chartUrl: s.chartUrl || '',
           charts: Object.keys(s.charts), level: c ? c.level : null,
           notes: c ? c.notes.length : 0,
           gen: c && c.gen ? c.gen.version : null
@@ -2266,7 +2543,7 @@
     },
     coverBatch: function (opt) { return coverBatch(opt || {}); },
     coverRows: function () {
-      return App.songs.filter(function (s) { return !s.builtin; }).map(function (s) {
+      return App.songs.filter(function (s) { return !s.builtin && !s.pub; }).map(function (s) {
         return {
           id: s.id, title: s.title, artist: s.artist, cover: !!s.cover,
           source: s.coverSource || '', locked: !!s.coverLocked, query: s.coverQuery || '',
@@ -2275,6 +2552,55 @@
       });
     },
     setBg: function (url) { applyBg(url, true); },
+    /* ── 공개곡 (시험·확인용 포함) ── */
+    publicSongs: function () {
+      return (App.public || []).map(function (r) { return Object.assign({}, r); });
+    },
+    publicState: function () {
+      return App.songs.filter(function (s) { return s.pub; }).map(function (s) {
+        var c = s.charts[CHART];
+        return {
+          id: s.id, title: s.title, src: s.src, cover: s.cover, chartUrl: s.chartUrl,
+          chart: !!c, notes: c ? c.notes.length : 0, level: c ? c.level : null,
+          failed: !!s.pubChartFailed
+        };
+      });
+    },
+    pubId: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      return s ? pubIdOf(s) : 'pub-' + String(songId || '');
+    },
+    publicBuild: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      if (!s) return Promise.reject(new Error('no song'));
+      return publicBundle(s).then(function (b) {
+        var o = JSON.parse(b.json);
+        return {
+          name: b.name, size: b.size, tooBig: b.tooBig, id: b.id,
+          format: o.format, version: o.version, song: o.song,
+          chartNotes: o.chart ? o.chart.notes.length : 0, chartLevel: o.chart ? o.chart.level : null,
+          coverMime: o.cover ? o.cover.mime : '', coverB64: o.cover ? o.cover.base64.length : 0,
+          audioMime: o.audio.mime, audioB64: o.audio.base64.length
+        };
+      });
+    },
+    publicBuildJson: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      if (!s) return Promise.reject(new Error('no song'));
+      return publicBundle(s).then(function (b) { return b.json; });
+    },
+    publicRetract: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      return { format: PUB_RETRACT, version: 1, id: s ? pubIdOf(s) : 'pub-' + String(songId || '') };
+    },
+    publicRegister: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      if (s) registerPublic(s);
+    },
+    publicRetractFile: function (songId) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      if (s) retractPublic(s);
+    },
     /* 시험·화면 확인용 — 실제 플레이 없이 결과 화면 한 장을 그린다(기록은 건드리지 않음) */
     resultDemo: function (o) {
       o = o || {};

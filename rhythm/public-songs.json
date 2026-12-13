@@ -1,0 +1,19 @@
+{
+ "format": "hanpan-rhythm-public-songs",
+ "version": 1,
+ "updated": "2026-12-14",
+ "songs": [
+  {
+   "id": "pub-dance03",
+   "title": "한강 드라이브 (공개곡 예시)",
+   "artist": "Odyssey-74",
+   "bpm": 140,
+   "level": 25,
+   "duration": 104.673,
+   "audio": "audio/public/pub-dance03.mp3",
+   "cover": "audio/public/pub-dance03.jpg",
+   "chart": "charts/public/pub-dance03.json",
+   "addedAt": "2026-12-14"
+  }
+ ]
+}
