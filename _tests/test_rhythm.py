@@ -14,6 +14,8 @@
   [E2E ] 관리자(석호) 인증 → 채보 자동 생성(곡당 1개) → 저장 → 에디터
   [E2E ] 내 음악 올리기(MP3) → 보컬 분석 → 채보 1개 → 바로 플레이
   [E2E ] 예전 4단계로 저장된 내 음악 → 곡당 1채보(v5) 자동 업그레이드
+  [단위] 앨범 표지 — ID3v2.2/2.3/2.4 APIC·제목·가수 추출 · 파일명 정리 · 검색 점수
+  [E2E ] 내 음악 표지 — MP3 태그 그림 · iTunes 검색 · 일괄 🖼️ 표지 찾기 · 내 사진 고정
   [화면] 세로 뷰포트 강제 가로 회전(#app 90°) + 좌표 역변환 + 가로 레이아웃
   [화면] 작은 폰(360×740·393×851·851×393·640×320) — 큰 START ▶ 비잘림 + 오른쪽 도움말
   [화면] 홈 2×2 버튼(화면 방향 바꾸기 제거) · 곡 선택 오른쪽 도움말 카드
@@ -684,6 +686,85 @@ UNIT_JS = r"""
 }
 """
 
+
+COVER_JS = r"""
+async (args) => {
+  const CO = window.RHYTHM_COVER;
+  const out = {};
+  const enc = new TextEncoder();
+  const ss = n => [(n >>> 21) & 0x7f, (n >>> 14) & 0x7f, (n >>> 7) & 0x7f, n & 0x7f];
+  const jpg = Uint8Array.from(atob(args.jpg), c => c.charCodeAt(0));
+
+  function frame(id, payload, ver) {
+    const h = []; for (const ch of id) h.push(ch.charCodeAt(0));
+    const sz = ver === 4 ? ss(payload.length)
+      : [(payload.length >>> 24) & 255, (payload.length >>> 16) & 255, (payload.length >>> 8) & 255, payload.length & 255];
+    return new Uint8Array([...h, ...sz, 0, 0, ...payload]);
+  }
+  const t = s => new Uint8Array([3, ...enc.encode(s)]);
+  const u16 = s => {
+    const b = new Uint8Array(3 + s.length * 2);
+    b[0] = 1; b[1] = 0xFF; b[2] = 0xFE;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      b[3 + i * 2] = c & 255; b[4 + i * 2] = (c >> 8) & 255;
+    }
+    return b;
+  };
+  const apic = new Uint8Array([0, ...enc.encode('image/jpeg'), 0, 3, 0, ...jpg]);
+  function tag(ver, frames) {
+    const body = new Uint8Array(frames.reduce((a, f) => [...a, ...f], []));
+    return new Uint8Array([0x49, 0x44, 0x33, ver, 0, 0, ...ss(body.length), ...body]);
+  }
+  // ── ID3v2.3 (APIC + TIT2/TPE1/TALB) ──
+  const b3 = tag(3, [frame('TIT2', t("I Don't Care"), 3), frame('TPE1', t('2NE1'), 3),
+                     frame('TALB', u16('To Anyone'), 3), frame('APIC', apic, 3)]);
+  const p3 = CO.parseId3(b3);
+  out.v23 = {
+    ok: p3.ok, ver: p3.version, title: p3.title, artist: p3.artist, album: p3.album,
+    mime: p3.picture && p3.picture.mime, len: p3.picture && p3.picture.bytes.length,
+    same: p3.picture ? p3.picture.bytes.length === jpg.length &&
+      p3.picture.bytes[0] === jpg[0] && p3.picture.bytes[jpg.length - 1] === jpg[jpg.length - 1] : false
+  };
+  // ── ID3v2.4 (synchsafe 프레임 크기) ──
+  const p4 = CO.parseId3(tag(4, [frame('TIT2', t("Can't Nobody"), 4), frame('TPE1', t('2NE1'), 4), frame('APIC', apic, 4)]));
+  out.v24 = { ok: p4.ok, ver: p4.version, title: p4.title, artist: p4.artist, len: p4.picture && p4.picture.bytes.length };
+  // ── ID3v2.2 (TT2/TP1/PIC 3자리) ──
+  const f22 = (id, payload) => new Uint8Array([...[...id].map(c => c.charCodeAt(0)),
+    (payload.length >> 16) & 255, (payload.length >> 8) & 255, payload.length & 255, ...payload]);
+  const body22 = new Uint8Array([...f22('TT2', t('Lemon Tree')), ...f22('TP1', t('2NE1')),
+    ...f22('PIC', new Uint8Array([0, 0x4A, 0x50, 0x47, 3, 0, ...jpg]))]);
+  const p22 = CO.parseId3(new Uint8Array([0x49, 0x44, 0x33, 2, 0, 0, ...ss(body22.length), ...body22]));
+  out.v22 = { ok: p22.ok, ver: p22.version, title: p22.title, artist: p22.artist, len: p22.picture && p22.picture.bytes.length };
+  // ── 태그 없는 MP3 · 깨진 태그 ──
+  out.none = CO.parseId3(new Uint8Array([0xFF, 0xFB, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+  out.broken = CO.parseId3(new Uint8Array([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, 0, 5, 1, 2]));
+  // ── 파일명 정리 ──
+  const names = ['091 이승기 - 연.mp3', '2ne1-i dont care.mp3', 'All For You - 서인국.mp3',
+    "2NE1-CAN'T NOBODY.mp3", '02너무늦었잖아.mp3', '02. 이승기 - 연애시대.mp3', '4 Walls.mp3'];
+  out.clean = names.map(n => {
+    const c = CO.cleanName(n);
+    return { n: n, text: c.text, title: c.title, artist: c.artist };
+  });
+  out.cands = CO.candidates({ name: '2ne1-i dont care.mp3' }).map(c => ({ term: c.term, alts: c.alts.length }));
+  // ── 검색 점수 ──
+  const it = { trackName: "I Don't Care", artistName: '2NE1', collectionName: '2NE1 1st Mini Album' };
+  out.score = {
+    right: CO.score(it, { title: 'i dont care', artist: '2ne1' }),
+    wrongArtist: CO.score(it, { title: 'i dont care', artist: '누구' }),
+    wrongTitle: CO.score({ trackName: 'Fire', artistName: '2NE1' }, { title: 'i dont care', artist: '2ne1' }),
+    inst: CO.score({ trackName: 'All for You (Instrumental)', artistName: 'Seo In Guk' }, { title: 'All for You', artist: '서인국' }),
+    normal: CO.score({ trackName: 'All for You', artistName: 'Seo In Guk' }, { title: 'All for You', artist: '서인국' })
+  };
+  // ── 앨범 아트 → 400px 이하 Data URL ──
+  const du = await CO.toDataUrl(new Blob([jpg], { type: 'image/jpeg' }), 400);
+  const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = du; setTimeout(() => r(null), 4000); });
+  out.dataUrl = { head: du ? du.slice(0, 23) : '', w: im ? im.naturalWidth : 0, h: im ? im.naturalHeight : 0, bytes: du ? du.length : 0 };
+  out.bigArt = CO.bigArt('https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg');
+  return out;
+}
+"""
+
 SETTLE_JS = r"""
 () => {
   const E = window.RHYTHM_ENGINE;
@@ -723,6 +804,49 @@ SETTLE_JS = r"""
   return out;
 }
 """
+
+
+def run_cover_unit(pg, jpg_path):
+    """앨범 표지 — ID3v2 태그 파서·파일명 정리·검색 점수·Data URL(단위)."""
+    import base64
+    print('\n[단위] 앨범 표지 — ID3 태그 · 파일명 정리 · 검색 점수', flush=True)
+    jpg_b64 = base64.b64encode(open(jpg_path, 'rb').read()).decode('ascii')
+    u = pg.evaluate(COVER_JS, {'jpg': jpg_b64})
+    v = u['v23']
+    ck('ID3v2.3 — APIC 앨범 아트 추출(바이트 그대로)', v['ok'] and v['len'] > 1000 and v['same'] and v['mime'] == 'image/jpeg', v)
+    ck('ID3v2.3 — TIT2 제목·TPE1 가수·TALB 앨범(UTF-16 포함)', v['title'] == "I Don't Care" and v['artist'] == '2NE1' and v['album'] == 'To Anyone', v)
+    v4 = u['v24']
+    ck('ID3v2.4 — synchsafe 프레임 크기로도 앨범 아트·제목 추출',
+       v4['ok'] and v4['ver'] == '2.4' and v4['title'] == "Can't Nobody" and v4['len'] > 1000, v4)
+    v2 = u['v22']
+    ck('ID3v2.2 — TT2/TP1/PIC(3자리) 태그도 추출', v2['ok'] and v2['title'] == 'Lemon Tree' and v2['len'] > 1000, v2)
+    ck('태그 없는 MP3·깨진 태그 — 오류 없이 "없음"', u['none']['ok'] is False and u['broken']['ok'] is False, (u['none'], u['broken']))
+    cl = {c['n']: c for c in u['clean']}
+    a = cl['091 이승기 - 연.mp3']
+    ck('파일명 정리 — "091 이승기 - 연" → 이승기 / 연', a['artist'] == '이승기' and a['title'] == '연', a)
+    b = cl['2ne1-i dont care.mp3']
+    ck('파일명 정리 — "2ne1-i dont care" → 2ne1 / i dont care',
+       b['artist'].lower() == '2ne1' and b['title'].lower().replace("'", '') == 'i dont care', b)
+    c = cl['All For You - 서인국.mp3']
+    ck('파일명 정리 — "All For You - 서인국" → 제목 All For You / 가수 서인국',
+       c['title'] == 'All For You' and c['artist'] == '서인국', c)
+    d = cl["2NE1-CAN'T NOBODY.mp3"]
+    ck("파일명 정리 — \"2NE1-CAN'T NOBODY\" → 2NE1 / CAN'T NOBODY",
+       d['artist'] == '2NE1' and d['title'] == "CAN'T NOBODY", d)
+    e = cl['02너무늦었잖아.mp3']
+    ck('파일명 정리 — 트랙 번호 붙은 "02너무늦었잖아" → 너무늦었잖아', e['text'] == '너무늦었잖아', e)
+    f = cl['4 Walls.mp3']
+    ck('파일명 정리 — 곡 이름이 숫자로 시작해도 그대로("4 Walls")', f['text'] == '4 Walls', f)
+    g = cl['02. 이승기 - 연애시대.mp3']
+    ck('파일명 정리 — "02. 이승기 - 연애시대" → 이승기 / 연애시대', g['artist'] == '이승기' and g['title'] == '연애시대', g)
+    ck('검색어 후보 — 가수+곡명 순서로 만든다', len(u['cands']) >= 2 and u['cands'][0]['term'] == '2ne1 i dont care', u['cands'])
+    sc = u['score']
+    ck('검색 점수 — 제목·가수가 맞는 결과가 가장 높다', sc['right'] >= 0.9 and sc['right'] > sc['wrongArtist'], sc)
+    ck('검색 점수 — 제목이 다른 곡은 탈락(0.3 미만)', sc['wrongTitle'] < 0.3, sc)
+    ck('검색 점수 — 반주(Instrumental) 판은 같은 제목이라도 뒤로', sc['inst'] < sc['normal'] and sc['normal'] >= 0.6, sc)
+    du = u['dataUrl']
+    ck('앨범 아트 → 400×400 이하 JPEG Data URL', du['head'].startswith('data:image/jpeg;base64') and du['w'] == 400 and du['h'] == 400 and du['bytes'] > 3000, du)
+    ck('iTunes 표지 URL — 100×100 → 600×600', u['bigArt'].endswith('/600x600bb.jpg'), u['bigArt'])
 
 
 def run_unit(pg):
@@ -1673,17 +1797,210 @@ def run_start_fit(br):
         pg.context.close()
 
 
+def make_tagged_mp3(out_path, src_mp3, jpg_path, title, artist, album):
+    """ID3v2.3(TIT2·TPE1·TALB·APIC) 태그를 붙인 시험용 MP3 를 만든다."""
+    img = open(jpg_path, 'rb').read()
+    data = open(src_mp3, 'rb').read()
+
+    def ss(n):
+        return bytes([(n >> 21) & 0x7f, (n >> 14) & 0x7f, (n >> 7) & 0x7f, n & 0x7f])
+
+    def frame(fid, payload):
+        n = len(payload)
+        return fid.encode() + bytes([(n >> 24) & 255, (n >> 16) & 255, (n >> 8) & 255, n & 255]) + b'\x00\x00' + payload
+
+    def text(v):
+        return b'\x03' + v.encode('utf-8')
+
+    body = (frame('TIT2', text(title)) + frame('TPE1', text(artist)) + frame('TALB', text(album)) +
+            frame('APIC', b'\x00image/jpeg\x00\x03\x00' + img))
+    with open(out_path, 'wb') as f:
+        f.write(b'ID3\x03\x00\x00' + ss(len(body)) + body + data)
+    return out_path
+
+
+def run_cover(br):
+    """앨범 표지 — MP3 태그 그림, iTunes 검색, 곡 선택 화면 🖼️ 일괄 찾기, 내 사진 고정."""
+    import urllib.parse
+    print('\n[E2E] 내 음악 앨범 표지 — 태그 그림 · 인터넷 검색 · 일괄 찾기', flush=True)
+    tmp = os.path.join(GH, '_tests', '_tmp')
+    os.makedirs(tmp, exist_ok=True)
+    jpg1_path = os.path.join(GH, 'rhythm', 'img', 'ep1.jpg')
+    jpg2_path = os.path.join(GH, 'rhythm', 'img', 'ep2.jpg')
+    tagged = make_tagged_mp3(os.path.join(tmp, 'cover_tagged.mp3'),
+                             os.path.join(GH, 'rhythm', 'audio', 'dance01.mp3'),
+                             jpg1_path, "I Don't Care", '2NE1', '2NE1 1st Mini Album')
+    state = {'net': 'ok', 'art': open(jpg1_path, 'rb').read(), 'hits': 0, 'unknown_match': False}
+
+    def itunes(route):
+        state['hits'] += 1
+        if state['net'] == 'fail':
+            route.abort()
+            return
+        term = urllib.parse.unquote(route.request.url.split('term=')[1].split('&')[0])
+        low = term.lower()
+        if "don" in low or '2ne1' in low:
+            track, artist, album = "I Don't Care", '2NE1', '2NE1 1st Mini Album'
+        elif 'all' in low or '서인국' in term:
+            track, artist, album = 'All for You', 'Seo In Guk', 'Reply 1997 OST'
+        elif state.get('unknown_match'):
+            track, artist, album = term, 'Unknown Artist', 'Unknown Album'
+        else:
+            track, artist, album = 'Nothing At All', 'Nobody', 'Some Album'
+        route.fulfill(status=200, content_type='text/javascript',
+                      headers={'access-control-allow-origin': '*'},
+                      body=json.dumps({'resultCount': 1, 'results': [{
+                          'trackName': track, 'artistName': artist, 'collectionName': album,
+                          'artworkUrl100': 'https://is1-ssl.mzstatic.com/image/thumb/x/100x100bb.jpg'}]}))
+
+    def artwork(route):
+        route.fulfill(status=200, content_type='image/jpeg',
+                      headers={'access-control-allow-origin': '*'}, body=state['art'])
+
+    pg, errs = new_page(br)
+    pg.route('https://itunes.apple.com/**', itunes)
+    pg.route('https://is1-ssl.mzstatic.com/**', artwork)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(0.9)
+
+    def rows():
+        return pg.evaluate('RHYTHM_APP.api.coverRows()')
+
+    def row(sid):
+        for r in rows():
+            if r['id'] == sid:
+                return r
+        return {}
+
+    # ── 1) MP3 태그에 든 앨범 그림을 그대로 (인터넷 요청 0회) ──
+    pg.evaluate("""async () => {
+      const buf = await (await fetch('/_tests/_tmp/cover_tagged.mp3')).arrayBuffer();
+      RHYTHM_APP.api.analyzeFile(new File([buf], '2ne1-i dont care.mp3', {type: 'audio/mpeg'}));
+    }""")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') == 14, 90, 0.4)
+    ck('표지 — 올린 MP3 분석·등록 완료', ok, pg.evaluate('RHYTHM_APP.api.songs()')[-1:] if ok else '')
+    r0 = rows()[0] if rows() else {}
+    ck('표지 — MP3 안의 앨범 아트(APIC)를 표지로 씀', r0.get('cover') and r0.get('source') == 'id3' and r0.get('len', 0) > 3000, r0)
+    ck('표지 — 태그의 제목·가수를 곡 정보로 씀', r0.get('title') == "I Don't Care" and r0.get('artist') == '2NE1', r0)
+    ck('표지 — 태그 그림이 있으면 인터넷 검색을 하지 않음', state['hits'] == 0, state['hits'])
+    bg = pg.evaluate("""() => {
+      const c = Array.from(document.querySelectorAll('#songStrip .scard')).pop();
+      return c ? c.querySelector('.cover').style.backgroundImage.slice(0, 30) : '';
+    }""")
+    ck('표지 — 곡 선택 카드가 실제 표지 그림으로 바뀜', 'data:image/jpeg' in bg, bg)
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
+
+    # ── 2) 표지 없는 내 음악 3곡(예전 업로드) → 🖼️ 일괄 찾기 ──
+    pg.evaluate("""async () => {
+      const add = async (id, name, delay) => {
+        const blob = await (await fetch('/rhythm/audio/dance03.mp3')).blob();
+        await RHYTHM_STORE.saveAudio({ id: id, name: name, mime: 'audio/mpeg',
+          blob: new File([blob], name, {type: 'audio/mpeg'}),
+          duration: 120, bpm: 130, phase: 0, addedAt: Date.now() + delay });
+      };
+      await add('u_old1', 'All For You - 서인국.mp3', 1);
+      await add('u_old2', '2ne1-i dont care.mp3', 2);
+      await add('u_old3', '듣보잡 노래.mp3', 3);
+    }""")
+    pg.reload(wait_until='load')
+    time.sleep(1.2)
+    ck('표지 — 예전에 올린 곡은 기본 아이콘 상태로 시작', all(not r['cover'] for r in rows() if r['id'].startswith('u_old')), rows())
+
+    pg.click('#btnPlay')
+    time.sleep(0.4)
+    pg.click('#btnSongsCover')
+    time.sleep(0.4)
+    ck('표지 — 곡 선택 화면 🖼️ 버튼으로 표지 화면이 열림', pg.evaluate("!!document.getElementById('cvList')"), '')
+    ck('표지 — 내 음악이 곡마다 한 줄씩 보임', pg.evaluate("document.querySelectorAll('#cvList .cvrow').length") == 4,
+       pg.evaluate("document.querySelectorAll('#cvList .cvrow').length"))
+    pg.screenshot(path=os.path.join(SHOTS, '70-표지-찾기-화면.png'))
+
+    pg.click('#cvAll')
+    prog = pg.evaluate("(document.getElementById('cvStat')||{}).textContent||''")
+    ck('표지 — 진행 상태가 보임(표지 찾는 중 n/n)', '찾는 중' in prog, prog)
+    done = wait_for(lambda: '찾음' in (pg.evaluate("(document.getElementById('cvStat')||{}).textContent||''") or ''), 60, 0.25)
+    ck('표지 — 일괄 찾기 완료(못 찾은 곡은 남김)',
+       done and '2곡 찾음' in pg.evaluate("document.getElementById('cvStat').textContent") and
+       '1곡 못 찾음' in pg.evaluate("document.getElementById('cvStat').textContent"),
+       pg.evaluate("(document.getElementById('cvStat')||{}).textContent"))
+    ck('표지 — 검색으로 찾은 표지가 곡에 붙음', row('u_old1').get('cover') and row('u_old1').get('source') == 'itunes', row('u_old1'))
+    ck('표지 — 확실한 검색 결과면 곡 제목·가수도 정리(2NE1 I Don\'t Care)',
+       row('u_old2').get('title') == "I Don't Care" and row('u_old2').get('artist') == '2NE1', row('u_old2'))
+    ck('표지 — 어설픈 결과로 곡 이름을 바꾸지 않음(All For You - 서인국 그대로)',
+       row('u_old1').get('title') == 'All For You - 서인국', row('u_old1').get('title'))
+    ck('표지 — 관계없는 곡은 표지를 붙이지 않음', not row('u_old3').get('cover'), row('u_old3'))
+    pg.screenshot(path=os.path.join(SHOTS, '71-표지-찾기-완료.png'))
+
+    # ── 3) 새로고침(IndexedDB) 후에도 표지 유지 ──
+    pg.reload(wait_until='load')
+    time.sleep(1.2)
+    ck('표지 — 새로고침 후에도 기기에 저장된 표지가 그대로', row('u_old1').get('cover') and row('u_old2').get('cover'), rows())
+
+    # ── 4) 검색어를 고쳐 다시 찾기 ──
+    pg.click('#btnPlay')
+    time.sleep(0.4)
+    pg.click('#btnSongsCover')
+    time.sleep(0.4)
+    pg.click('#cvList .cvrow[data-s="u_old3"] button[data-act="cv-find"]')
+    time.sleep(0.2)
+    ck('표지 — 🔎 를 누르면 검색어 입력칸이 열림',
+       pg.evaluate("!document.querySelector('.cvqline[data-q=\\\"u_old3\\\"]').classList.contains('hidden')"), '')
+    pg.locator('.cvqline[data-q="u_old3"] .cvq').fill('2NE1 I Don\'t Care')
+    pg.click('.cvqline[data-q="u_old3"] button[data-act="cv-go"]')
+    found = wait_for(lambda: bool(row('u_old3').get('cover')), 25, 0.25)
+    ck('표지 — 검색어를 고쳐 찾으면 그 곡에도 표지가 붙음', found and row('u_old3').get('source') == 'itunes', row('u_old3'))
+
+    # ── 5) 내 사진으로 바꾸면 그 뒤 일괄 찾기도 건드리지 않음 ──
+    before = row('u_old3').get('len')
+    with pg.expect_file_chooser() as fci:
+        pg.click('#cvList .cvrow[data-s="u_old3"] button[data-act="cv-pic"]')
+    fci.value.set_files(jpg2_path)
+    locked = wait_for(lambda: row('u_old3').get('locked') is True, 20, 0.25)
+    ck('표지 — 📷 내 사진으로 표지를 바꾸면 "내 사진"으로 고정',
+       locked and row('u_old3').get('source') == 'user' and row('u_old3').get('cover'), row('u_old3'))
+    pg.screenshot(path=os.path.join(SHOTS, '72-표지-내사진.png'))
+
+    pg.evaluate("""async () => {
+      const blob = await (await fetch('/rhythm/audio/dance04.mp3')).blob();
+      await RHYTHM_STORE.saveAudio({ id: 'u_old4', name: '듣보잡 노래.mp3', mime: 'audio/mpeg',
+        blob: new File([blob], '듣보잡 노래.mp3', {type: 'audio/mpeg'}),
+        duration: 120, bpm: 120, phase: 0, addedAt: Date.now() + 9 });
+    }""")
+    pg.reload(wait_until='load')
+    time.sleep(1.2)
+    after = row('u_old3')
+    ck('표지 — 고정한 내 사진은 새로고침해도 그대로', after.get('locked') is True and after.get('source') == 'user' and abs(after.get('len', 0) - before) < 20000, (before, after))
+
+    # ── 6) 인터넷이 안 될 때 — 오류 없이 기본 아이콘 유지 ──
+    state['net'] = 'fail'
+    res = pg.evaluate("() => RHYTHM_APP.api.coverFind('u_old4')")
+    time.sleep(0.5)
+    ck('표지 — 인터넷이 안 되면 조용히 못 찾음(오류·덮어쓰기 없음)',
+       not row('u_old4').get('cover'), row('u_old4'))
+    state['net'] = 'ok'
+    state['unknown_match'] = True
+    pg.evaluate("RHYTHM_APP.api.coverFind('u_old4')")
+    got = wait_for(lambda: bool(row('u_old4').get('cover')), 25, 0.25)
+    ck('표지 — 다시 연결되면 그 곡 표지도 찾음', got, row('u_old4'))
+
+    bad = [e for e in errs if 'PAGEERROR' in e]
+    ck('표지 — E2E 중 스크립트 오류 없음', len(bad) == 0, bad[:3])
+    pg.context.close()
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
 # RH_TEST_PART=1/2/3/4 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
-    '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사')],
+    '2': [('saved', '저장된 채보 겹침 정리 검사'), ('song_end', '곡 끝 → 결과 화면 검사'),
+          ('cover', '앨범 표지 · 일괄 찾기 검사')],
     '3': [('legacy', '옛 4단계 → v5 1채보 업그레이드'), ('forced', '무조건 가로모드 검사'),
           ('landscape', '가로 화면 검사'), ('start', 'START 버튼 비잘림 검사')],
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
 }
 FN = {
-    'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end,
+    'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
     'legacy': run_legacy_upgrade, 'forced': run_forced_landscape, 'landscape': run_landscape,
     'start': run_start_fit, 'rotate': run_rotate, 'portal': run_portal_card,
 }
@@ -1696,6 +2013,7 @@ def main():
     plan = PARTS[part] if part in PARTS else [('unit', None), ('e2e', 'E2E 실행'),
                                               ('saved', '저장된 채보 겹침 정리 검사'),
                                               ('song_end', '곡 끝 → 결과 화면 검사'),
+                                              ('cover', '앨범 표지 · 일괄 찾기 검사'),
                                               ('legacy', '옛 4단계 → v5 1채보 업그레이드'),
                                               ('forced', '무조건 가로모드 검사'),
                                               ('landscape', '가로 화면 검사'),
@@ -1712,6 +2030,7 @@ def main():
                     pg.goto(BASE + '/rhythm/', wait_until='load')
                     time.sleep(0.9)
                     run_unit(pg)
+                    run_cover_unit(pg, os.path.join(GH, 'rhythm', 'img', 'ep1.jpg'))
                     pg.context.close()
                 except Exception:
                     traceback.print_exc()

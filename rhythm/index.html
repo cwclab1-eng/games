@@ -484,6 +484,22 @@ button{font-family:inherit}
   box-shadow:0 24px 70px rgba(0,0,0,.6)}
 #modalCard h3{margin:0 0 8px;font-size:16px}
 #modalCard .muted{margin:0 0 8px}
+/* 앨범 표지 찾기 — 내 음악 한 줄씩 */
+#cvList{max-height:min(50vh,330px);overflow-y:auto;overscroll-behavior:contain;margin-top:6px}
+.cvrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.07)}
+.cvrow:first-child{border-top:0}
+.cvthumb{flex:0 0 auto;width:42px;height:42px;border-radius:9px;display:grid;place-items:center;font-size:18px;
+  background:linear-gradient(150deg,#223,#446);background-size:cover;background-position:center;
+  border:1px solid rgba(255,255,255,.14)}
+.cvm{flex:1;min-width:0}
+.cvm b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvm .sub{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.cvrow .mini{flex:0 0 auto;padding:6px 8px;font-size:12px;line-height:1}
+.cvqline{display:flex;gap:6px;padding:0 0 8px}
+.cvqline input{flex:1;min-width:0;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:9px;
+  color:#eaf2ff;padding:7px 9px;font-size:12px}
+.cvbtn{display:flex;gap:7px;align-items:center;margin-top:2px}
+.cvbtn .mini{padding:9px 12px;font-size:12.5px}
 .mrow{display:flex;gap:7px;margin-top:9px}
 .mrow .btn{flex:1}
 
@@ -534,6 +550,7 @@ button{font-family:inherit}
       <button class="iconbtn" id="btnSongBack" aria-label="뒤로">←</button>
       <h2 id="songTitle">곡 선택<span class="topcount" id="songCount">13곡</span></h2>
       <div class="grow"></div>
+      <button class="iconbtn" id="btnSongsCover" aria-label="앨범 표지 찾기" title="내 음악 앨범 표지 자동 찾기">🖼️</button>
       <button class="btn sm upbtn" id="btnSongsUpload" title="내 음악(MP3·WAV) 올리기">🎧 올리기</button>
       <button class="iconbtn" id="btnSongsAdmin" aria-label="관리자" title="관리자">🔐</button>
       <button class="iconbtn pfsown" data-pfs-own aria-label="전체화면" title="전체화면">⤡</button>
@@ -580,7 +597,7 @@ button{font-family:inherit}
             </div>
             <div class="hcard opt">
               <h4>🎧 내 음악 올리기</h4>
-              <p>상단 <b>🎧 올리기</b>로 MP3·WAV를 올리면 가수 목소리를 분석해 채보를 만들고 바로 플레이합니다. 파일은 <b>기기 밖으로 나가지 않습니다</b>.</p>
+              <p>상단 <b>🎧 올리기</b>로 MP3·WAV를 올리면 가수 목소리를 분석해 채보를 만들고 바로 플레이합니다. 파일은 <b>기기 밖으로 나가지 않습니다</b>. 옆 <b>🖼️</b> 버튼은 올린 곡의 <b>실제 앨범 표지</b>를 찾아 붙여 줍니다.</p>
             </div>
             <div class="hcard wide low">
               <h4>⌨️ PC 키보드</h4>
@@ -730,6 +747,7 @@ button{font-family:inherit}
 <script src="analyzer.js"></script>
 <script src="charts.js"></script>
 <script src="store.js"></script>
+<script src="cover.js"></script>
 <script src="landscape.js"></script>
 <script src="render.js"></script>
 <script src="editor.js"></script>

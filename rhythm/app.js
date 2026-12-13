@@ -8,7 +8,7 @@
    ============================================================================= */
 (function (root) {
   'use strict';
-  var E = root.RHYTHM_ENGINE, AN = root.RHYTHM_ANALYZER, ST = root.RHYTHM_STORE;
+  var E = root.RHYTHM_ENGINE, AN = root.RHYTHM_ANALYZER, ST = root.RHYTHM_STORE, CO = root.RHYTHM_COVER;
   var $ = function (id) { return document.getElementById(id); };
   var LANES = 12;
   /* v5 — 난이도 1~8단계를 없애고, 곡마다 보컬에 맞춘 채보 1개만 쓴다.
@@ -225,13 +225,225 @@
   }
 
   function uploadedSong(rec) {
+    var fnTitle = String(rec.name || '내 음악').replace(/\.[^.]+$/, '');
     return {
-      id: rec.id, title: rec.name.replace(/\.[^.]+$/, ''), artist: '내 음악',
+      id: rec.id, title: rec.title || fnTitle, artist: rec.artist || '내 음악',
+      album: rec.album || '',
       from: '기기에서 올림', src: null, blob: rec.blob, mime: rec.mime,
       theme: rec.theme || THEMES[3], icon: rec.icon || '🎧', cover: rec.cover || '',
+      coverSource: rec.coverSource || '', coverLocked: !!rec.coverLocked, coverQuery: rec.coverQuery || '',
       bpm: rec.bpm, phase: rec.phase || 0, duration: rec.duration,
       builtin: false, charts: {}, addedAt: rec.addedAt
     };
+  }
+
+  /* ── 앨범 표지 — MP3 태그(1순위) → 인터넷 앨범 재킷(2순위) ───────────────
+     올린 곡의 표지가 기본 아이콘이면 실제 앨범 표지를 찾아 카드에 붙인다.
+     찾은 그림은 400×400 JPEG Data URL 로 기기(IndexedDB)에 저장한다. */
+  function mySongs(onlyMissing) {
+    return App.songs.filter(function (s) {
+      if (s.builtin) return false;
+      if (s.coverLocked) return false;          /* 내 사진으로 직접 고른 표지는 건드리지 않는다 */
+      if (onlyMissing && s.cover) return false;
+      return true;
+    });
+  }
+
+  function patchAudio(song, patch) {
+    return ST.getAudio(song.id).then(function (rec) {
+      if (!rec) return null;
+      var next = Object.assign({}, rec, patch);
+      return ST.saveAudio(next).then(function () { return next; });
+    });
+  }
+
+  function applyCoverResult(song, res) {
+    if (!song || !res) return Promise.resolve(false);
+    var patch = {}, hit = false;
+    /* 표지와 함께 — 제목·가수도 깔끔하게. 단, 어설픈 검색 결과로 곡 이름을 망치지 않도록
+       MP3 태그(score 1)이거나 검색이 충분히 확실할 때(0.7+)만 이름을 바꾼다. */
+    var strong = res.source === 'id3' || (res.score || 0) >= 0.7;
+    if (res.cover) { song.cover = res.cover; patch.cover = res.cover; hit = true; }
+    if (res.source) { song.coverSource = res.source; patch.coverSource = res.source; }
+    if (strong && res.title && res.title.length >= 2 && res.title !== song.title) {
+      song.title = res.title; patch.title = res.title; hit = true;
+    }
+    if (strong && res.artist && res.artist !== song.artist) { song.artist = res.artist; patch.artist = res.artist; }
+    if (res.album && strong) { song.album = res.album; patch.album = res.album; }
+    if (res.query) { song.coverQuery = res.query; patch.coverQuery = res.query; }
+    if (res.trackName) { song.trackName = res.trackName; patch.trackName = res.trackName; }
+    patch.coverAt = Date.now();
+    return patchAudio(song, patch).then(function () { return hit; });
+  }
+
+  /* 한 곡 — opt.query 를 주면 그 검색어로, 아니면 태그·파일명으로 */
+  function findCoverOne(song, opt) {
+    opt = opt || {};
+    if (!song || song.builtin || !CO) return Promise.resolve(null);
+    return ST.getAudio(song.id).then(function (rec) {
+      if (!rec) return null;
+      var src = {
+        id: rec.id, name: rec.name || (song.title + '.mp3'), blob: rec.blob,
+        title: rec.title || '', artist: rec.artist || ''
+      };
+      return CO.find(src, { query: opt.query, onlySearch: opt.onlySearch, state: opt.state, delay: opt.delay })
+        .then(function (res) { return applyCoverResult(song, res).then(function () { return res; }); });
+    }).catch(function (e) { console.warn('표지 찾기 실패', e); return null; });
+  }
+
+  /* 여러 곡 — 기본 표지인 내 음악을 차례로(요청 몰림 방지) */
+  function coverBatch(opt) {
+    opt = opt || {};
+    if (App.coverRunning) return App.coverRunning;
+    var list = mySongs(opt.onlyMissing !== false);
+    var stat = { total: list.length, done: 0, found: 0, missed: 0 };
+    if (!list.length) return Promise.resolve(stat);
+    var state = {}, i = 0;
+    function next() {
+      if (i >= list.length || (opt.limit && stat.done >= opt.limit)) {
+        App.coverRunning = null;
+        return Promise.resolve(stat);
+      }
+      var song = list[i++];
+      return findCoverOne(song, { state: state, delay: opt.delay == null ? 240 : opt.delay })
+        .then(function (res) {
+          if (res && res.cover) stat.found++; else stat.missed++;
+        }).catch(function () { stat.missed++; })
+        .then(function () {
+          stat.done = i;
+          try {
+            renderSongs();
+            if (App.screen === 'admin') renderPanelMine();
+            if (opt.onProgress) opt.onProgress(stat, song);
+          } catch (e) { console.warn('표지 갱신 화면 오류', e); }
+          return next();
+        });
+    }
+    App.coverRunning = next();
+    return App.coverRunning;
+  }
+
+  function coverStatus(s) {
+    if (s.coverLocked || s.coverSource === 'user') return '내 사진';
+    if (s.coverSource === 'id3') return 'MP3 태그 그림';
+    if (s.coverSource === 'itunes' || s.coverSource === 'itunes-url') return '인터넷에서 찾음';
+    return s.cover ? '표지 있음' : '기본 아이콘';
+  }
+
+  function renderCoverList() {
+    var box = $('cvList');
+    if (!box) return;
+    var mine = App.songs.filter(function (s) { return !s.builtin; });
+    box.innerHTML = mine.length ? mine.map(function (s) {
+      return '<div class="cvrow" data-s="' + s.id + '">' +
+        '<div class="cvthumb"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
+        (s.cover ? '' : '🎵') + '</div>' +
+        '<div class="cvm"><b>' + esc(s.title) + '</b><div class="sub">' + esc(s.artist) + ' · ' + coverStatus(s) + '</div></div>' +
+        '<button class="mini" data-act="cv-find" title="검색어를 고쳐 다시 찾기">🔎</button>' +
+        '<button class="mini blue" data-act="cv-pic" title="내 사진으로 표지 바꾸기">📷</button>' +
+        '</div>' +
+        '<div class="cvqline hidden" data-q="' + s.id + '">' +
+        '<input class="cvq" placeholder="가수 곡명" value="' + esc(s.coverQuery || s.title) + '">' +
+        '<button class="mini gold" data-act="cv-go" data-s="' + s.id + '">찾기</button></div>';
+    }).join('')
+      : '<div class="muted" style="padding:6px 0 10px">아직 올린 음악이 없습니다. 상단 <b>🎧 올리기</b>로 MP3를 올리면 표지도 함께 찾아 드립니다.</div>';
+  }
+
+  function setCoverStat(msg) {
+    var el = $('cvStat');
+    if (el) el.innerHTML = msg;
+  }
+
+  function openCovers() {
+    modalOpen(
+      '<h3>🖼️ 앨범 표지 자동 찾기</h3>' +
+      '<p class="muted">MP3 안에 든 앨범 아트를 먼저 쓰고, 없으면 <b>곡 제목·가수</b>로 인터넷(iTunes)에서 실제 앨범 재킷을 찾아 붙입니다. 찾은 표지는 이 기기에 저장되어 다음에 바로 보입니다. 음원 파일은 밖으로 나가지 않고 <b>글자만</b> 검색합니다.</p>' +
+      '<div class="cvbtn"><button class="mini gold" id="cvAll">🖼️ 표지 찾기</button>' +
+      '<span class="muted" id="cvStat" style="margin:0"></span></div>' +
+      '<div id="cvList"></div>');
+    renderCoverList();
+    var all = $('cvAll');
+    if (all) all.addEventListener('click', runCoverBatchUI);
+  }
+
+  function runCoverBatchUI() {
+    if (App.coverRunning) { toast('표지를 찾는 중입니다…', 1200); return; }
+    var n = mySongs(true).length;
+    if (!n) { setCoverStat('모든 곡에 표지가 있습니다'); return; }
+    var btn = $('cvAll');
+    if (btn) { btn.disabled = true; btn.textContent = '찾는 중…'; }
+    setCoverStat('표지 찾는 중 0/' + n + '…');
+    coverBatch({
+      onProgress: function (st) { setCoverStat('표지 찾는 중 ' + st.done + '/' + st.total + '…'); }
+    }).then(function (st) {
+      var b = $('cvAll');
+      if (b) { b.disabled = false; b.textContent = '🖼️ 표지 찾기'; }
+      setCoverStat('✅ ' + st.found + '곡 찾음' + (st.missed ? ' · ' + st.missed + '곡 못 찾음' : ''));
+      renderCoverList();
+      renderSongs();
+      toast('🖼️ 표지 ' + st.found + '곡을 찾았습니다' + (st.missed ? ' — 못 찾은 곡은 🔎로 검색어를 바꿔 보세요' : ''), 3200);
+    });
+  }
+
+  /* 내 사진을 표지로 */
+  function pickCoverImage(song) {
+    if (!song) return;
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      CO.toDataUrl(f, 400).then(function (d) {
+        if (!d) { toast('사진을 읽지 못했어요', 2200); return; }
+        song.cover = d; song.coverSource = 'user'; song.coverLocked = true;
+        patchAudio(song, { cover: d, coverSource: 'user', coverLocked: true }).then(function () {
+          renderSongs(); renderCoverList();
+          if (App.screen === 'admin') renderPanelMine();
+          toast('📷 내 사진으로 표지를 바꿨습니다', 1800);
+        });
+      });
+    };
+    inp.click();
+  }
+
+  /* 모달 안 클릭(위임) — 모달 내용은 다시 그려져도 #modalCard 는 그대로다 */
+  function onCoverClick(e) {
+    var b = e.target.closest('button[data-act]');
+    if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (!act || act.indexOf('cv-') !== 0) return;
+    var qbox = b.closest('.cvqline');
+    var sid = b.getAttribute('data-s') || (qbox && qbox.getAttribute('data-q'));
+    var row = b.closest('.cvrow');
+    if (!sid && row) sid = row.getAttribute('data-s');
+    var song = sid ? App.songs.filter(function (s) { return s.id === sid; })[0] : null;
+    if (!song) return;
+    if (act === 'cv-find') {
+      var q = (row && row.nextElementSibling && row.nextElementSibling.classList.contains('cvqline'))
+        ? row.nextElementSibling : null;
+      if (!q) q = b.closest('#cvList') ? b.closest('#cvList').querySelector('.cvqline[data-q="' + sid + '"]') : null;
+      if (q) {
+        q.classList.toggle('hidden');
+        if (!q.classList.contains('hidden')) {
+          var inp = q.querySelector('.cvq');
+          if (inp) { inp.focus(); inp.select(); }
+        }
+      }
+    } else if (act === 'cv-go') {
+      var line = b.closest('.cvqline');
+      var input = line && line.querySelector('.cvq');
+      var query = input ? input.value.trim() : '';
+      if (!query) { toast('검색어를 적어 주세요'); return; }
+      b.disabled = true; b.textContent = '…';
+      findCoverOne(song, { query: query }).then(function (res) {
+        renderSongs(); renderCoverList();
+        if (res && res.cover) toast('🖼️ ' + (song.title || '') + ' — 표지를 찾았습니다', 2200);
+        else toast('표지를 못 찾았어요 — 다른 검색어로 해 보세요', 2600);
+      });
+    } else if (act === 'cv-pic') {
+      pickCoverImage(song);
+    }
   }
 
   /* ── 곡 선택 화면 (v5 — 곡마다 보컬 채보 1개 · 곡 자체 LV) ──────────────── */
@@ -452,15 +664,24 @@
     }
     audioContext();
     prog(0.03, '파일을 읽는 중…');
+    var tags = null, coverP = Promise.resolve(null);
     file.arrayBuffer().then(function (buf) {
-      prog(0.08, '오디오를 푸는 중…');
+      /* 1순위 — MP3 안의 앨범 아트·제목·가수 */
+      prog(0.06, '음악 정보(앨범 그림)를 읽는 중…');
+      try { tags = CO.parseId3(new Uint8Array(buf)); } catch (e) { tags = null; }
+      if (tags && tags.picture && tags.picture.bytes && tags.picture.bytes.length > 64) {
+        coverP = CO.toDataUrl(new Blob([tags.picture.bytes], { type: tags.picture.mime || 'image/jpeg' }), CO.MAX);
+      }
+      prog(0.09, '오디오를 푸는 중…');
       return decodeToMono(buf, 22050);
     }).then(function (m) {
       prog(0.12, '스펙트럼 분석 중…');
       return AN.analyzeAsync(m.pcm, m.sr, {
         left: m.left || m.pcm, right: m.right || null,
         onProgress: function (p) { prog(0.12 + p * 0.66, '스펙트럼 분석 ' + Math.round(p * 100) + '%'); }
-      }).then(function (A) { return { A: A, dur: m.duration }; });
+      }).then(function (A) {
+        return coverP.then(function (cover) { return { A: A, dur: m.duration, cover: cover }; });
+      });
     }).then(function (o) {
       prog(0.82, '채보를 만드는 중…');
       var id = 'u_' + Date.now().toString(36);
@@ -470,7 +691,11 @@
         id: id, name: name, mime: file.type || 'audio/mpeg', blob: file,
         duration: Math.round(o.dur * 1000) / 1000, bpm: o.A.bpm, phase: o.A.phase,
         theme: THEMES[3 + (App.songs.length % 2)], icon: ICONS[Math.floor(Math.random() * ICONS.length)],
-        cover: '',
+        title: (tags && tags.title) || '',
+        artist: (tags && tags.artist) || '',
+        album: (tags && tags.album) || '',
+        cover: o.cover || '',
+        coverSource: o.cover ? 'id3' : '',
         addedAt: Date.now()
       };
       prog(0.94, '저장 중…');
@@ -489,6 +714,15 @@
       renderSongs();
       toast('🎵 채보 준비 완료 — 바로 시작합니다', 1600);
       setTimeout(function () { startPlay(song); }, 260);
+      /* 2순위 — 태그에 그림이 없으면 인터넷(iTunes)에서 앨범 재킷을 찾는다 */
+      if (!song.cover) {
+        findCoverOne(song, { delay: 200 }).then(function (res) {
+          if (res && res.cover) {
+            renderSongs();
+            toast('🖼️ ' + (song.title || '내 음악') + ' — 앨범 표지를 찾았습니다', 2200);
+          }
+        });
+      }
     }).catch(function (e) {
       console.error(e);
       modalClose();
@@ -1179,18 +1413,24 @@
     var list = App.songs.filter(function (s) { return !s.builtin; });
     var html = '<div class="card2"><h3>🎧 내 음악으로 플레이</h3>' +
       '<p class="muted">기기의 MP3·WAV 파일을 올리면 스펙트럼 분석 → 박자(BPM)·위상 추정 → 가수 목소리에 맞춘 채보 1개를 만들어 바로 플레이합니다. 파일은 이 기기에만 저장됩니다.</p>' +
-      '<div class="mrow"><button class="mini gold" id="btnMineAdd" style="padding:10px 14px">＋ 음악 올리기</button></div></div>' +
+      '<div class="mrow"><button class="mini gold" id="btnMineAdd" style="padding:10px 14px">＋ 음악 올리기</button>' +
+      '<button class="mini" id="btnMineCovers" style="padding:10px 14px">🖼️ 표지 찾기</button></div></div>' +
       (list.length ? list.map(function (s) {
         var c = s.charts[CHART];
         return '<div class="card2" style="display:flex;align-items:center;gap:10px">' +
+          '<div class="cvthumb"' + (s.cover ? ' style="background-image:url(\'' + esc(s.cover) + '\')"' : '') + '>' +
+          (s.cover ? '' : '🎵') + '</div>' +
           '<div style="flex:1;min-width:0"><b>' + esc(s.title) + '</b>' +
-          '<div class="muted">' + Math.round(s.bpm) + ' BPM · ' + Math.round(s.duration) + '초 · ' +
-          (c ? 'LV ' + (c.level || 1) + ' · 노트 ' + c.notes.length + '개' : '채보 없음') + '</div></div>' +
+          '<div class="muted">' + esc(s.artist) + ' · ' + Math.round(s.bpm) + ' BPM · ' + Math.round(s.duration) + '초 · ' +
+          (c ? 'LV ' + (c.level || 1) + ' · 노트 ' + c.notes.length + '개' : '채보 없음') + ' · ' + coverStatus(s) + '</div></div>' +
+          '<button class="mini blue" data-act="mine-cover" data-s="' + s.id + '" title="표지 다시 찾기">🖼️</button>' +
           '<button class="mini" data-act="mine-del" data-s="' + s.id + '">삭제</button></div>';
       }).join('') : '<div class="muted">아직 올린 음악이 없습니다.</div>');
     $('panelMine').innerHTML = html;
     var add = $('btnMineAdd');
     if (add) add.addEventListener('click', pickAudio);
+    var cv = $('btnMineCovers');
+    if (cv) cv.addEventListener('click', openCovers);
   }
 
   function renderPanelData() {
@@ -1333,6 +1573,18 @@
       }
     });
     $('panelMine').addEventListener('click', function (e) {
+      var cb = e.target.closest('button[data-act="mine-cover"]');
+      if (cb) {
+        var cs = App.songs.filter(function (x) { return x.id === cb.getAttribute('data-s'); })[0];
+        if (!cs) return;
+        cb.disabled = true; cb.textContent = '…';
+        findCoverOne(cs, {}).then(function (res) {
+          renderPanelMine(); renderSongs();
+          if (res && res.cover) toast('🖼️ ' + cs.title + ' — 표지를 찾았습니다', 2200);
+          else toast('표지를 못 찾았어요 — 곡 선택 화면의 🖼️에서 검색어를 고쳐 보세요', 2800);
+        });
+        return;
+      }
       var b = e.target.closest('button[data-act="mine-del"]');
       if (!b) return;
       var id = b.getAttribute('data-s');
@@ -1552,6 +1804,8 @@
     });
     $('btnUpload').addEventListener('click', function () { audioContext(); pickAudio(); });
     if ($('btnSongsUpload')) $('btnSongsUpload').addEventListener('click', function () { audioContext(); pickAudio(); });
+    if ($('btnSongsCover')) $('btnSongsCover').addEventListener('click', function () { audioContext(); openCovers(); });
+    if ($('modalCard')) $('modalCard').addEventListener('click', onCoverClick);
     if ($('btnRotate')) $('btnRotate').addEventListener('click', function () {
       if (root.RHYTHM_LAND) {
         root.RHYTHM_LAND.flip();
@@ -1846,6 +2100,22 @@
     },
     saveTmpGen: function () { return saveTmpGen(true); },
     analyzeFile: function (file) { uploadAudio(file); },
+    /* 앨범 표지 */
+    openCovers: openCovers,
+    coverFind: function (songId, query) {
+      var s = App.songs.filter(function (x) { return x.id === songId; })[0];
+      return findCoverOne(s, query ? { query: query } : {});
+    },
+    coverBatch: function (opt) { return coverBatch(opt || {}); },
+    coverRows: function () {
+      return App.songs.filter(function (s) { return !s.builtin; }).map(function (s) {
+        return {
+          id: s.id, title: s.title, artist: s.artist, cover: !!s.cover,
+          source: s.coverSource || '', locked: !!s.coverLocked, query: s.coverQuery || '',
+          dataUrl: s.cover ? s.cover.slice(0, 23) : '', len: s.cover ? s.cover.length : 0
+        };
+      });
+    },
     setBg: function (url) { applyBg(url, true); }
   };
 
