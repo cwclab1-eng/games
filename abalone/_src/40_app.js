@@ -99,11 +99,15 @@
   function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 
   function loadState() {
-    var d = defaults();
     var raw = store.get(LS_KEY);
-    if (!raw) return d;
+    if (!raw) return defaults();
     var s;
-    try { s = JSON.parse(raw); } catch (e) { return d; }
+    try { s = JSON.parse(raw); } catch (e) { return defaults(); }
+    return mergeState(s);
+  }
+
+  function mergeState(s) {
+    var d = defaults();
     if (!s || typeof s !== 'object') return d;
     // 얕은 병합 + 민감한 부분은 기본값 유지
     d.admin = Object.assign(d.admin, s.admin || {});
@@ -1340,6 +1344,48 @@
   }
   ['#csvBtn', '#dashCsvBtn'].forEach(function (s) { var el = $(s); if (el) el.addEventListener('click', downloadCsv); });
   ['#jsonBtn', '#dashJsonBtn'].forEach(function (s) { var el = $(s); if (el) el.addEventListener('click', downloadJson); });
+
+  function pickBackup() {
+    var inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'application/json,.json';
+    inp.style.display = 'none';
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (f) restoreBackup(f);
+      inp.remove();
+    });
+    document.body.appendChild(inp);
+    inp.click();
+  }
+  function restoreBackup(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      var parsed;
+      try { parsed = JSON.parse(r.result); } catch (e) { toast('백업 파일을 읽지 못했습니다. JSON 파일이 맞는지 확인해 주세요.'); return; }
+      if (!parsed || !Array.isArray(parsed.products) || !Array.isArray(parsed.orders)) {
+        toast('임금님 전복 백업 파일이 아닙니다.');
+        return;
+      }
+      if (!window.confirm('백업 파일로 복원할까요?\n지금 이 브라우저의 주문 ' + state.orders.length + '건과 설정이 백업 내용으로 바뀝니다.')) return;
+      var keepPw = state.admin.pw;
+      state = mergeState(parsed);
+      state.admin.pw = keepPw;
+      saveState();
+      prodBuffer = [];
+      renderStorefront();
+      renderAdminAll();
+      renderOrders();
+      fillSellerForm();
+      renderProductEditors();
+      fillPayForm();
+      fillReturnForm();
+      toast('백업을 복원했습니다. (관리자 비밀번호는 그대로입니다)');
+    };
+    r.onerror = function () { toast('파일을 읽지 못했습니다.'); };
+    r.readAsText(file);
+  }
+  ['#jsonRestoreBtn', '#dashRestoreBtn'].forEach(function (s) { var el = $(s); if (el) el.addEventListener('click', pickBackup); });
 
   /* =========================================================
      초기화

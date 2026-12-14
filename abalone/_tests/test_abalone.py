@@ -11,6 +11,8 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path('/workspace/work/gh_games/abalone').resolve()
 SHOTS = pathlib.Path('/workspace/documents/임금님전복-확인')
 SHOTS.mkdir(parents=True, exist_ok=True)
+E2E = SHOTS / '_e2e'
+E2E.mkdir(parents=True, exist_ok=True)
 PORT = int(os.environ.get('PORT', '0'))  # 0 = 빈 포트 자동
 
 results = []
@@ -72,15 +74,15 @@ def main():
             check('메인: 섹션 %s 존재' % sec, page.locator(sec).count() == 1)
         check('메인: 콘솔 오류 없음', not errors, errors[:3])
         check('메인: 페이지 오류 없음', not page_errors, page_errors[:3])
-        page.screenshot(path=str(SHOTS / '01_모바일_메인.png'), full_page=False)
-        page.screenshot(path=str(SHOTS / '02_모바일_메인_전체.png'), full_page=True)
+        page.screenshot(path=str(E2E / '01_모바일_메인.png'), full_page=False)
+        page.screenshot(path=str(E2E / '02_모바일_메인_전체.png'), full_page=True)
 
         # ---------- 2. 요리 모달 ----------
         page.locator('#recipeGrid .rcard').first.click()
         page.wait_for_selector('#recipeMask.open')
         check('요리: 전복회 모달', page.locator('#recipeTitle').inner_text() == '전복회')
         check('요리: 조리 순서 5단계', page.locator('#recipeBody ol li').count() == 5)
-        page.screenshot(path=str(SHOTS / '03_모바일_요리.png'))
+        page.screenshot(path=str(E2E / '03_모바일_요리.png'))
         page.locator('#recipeMask .sheet-close').click()
         page.wait_for_selector('#recipeMask', state='hidden')
 
@@ -120,7 +122,7 @@ def main():
         page.locator('#qtyMinus').click()
         check('주문서: 1kg 아래로 내려가지 않음', page.locator('#qtyValue').inner_text() == '1kg')
         page.locator('#qtyPlus').click()
-        page.screenshot(path=str(SHOTS / '04_모바일_주문서.png'))
+        page.screenshot(path=str(E2E / '04_모바일_주문서.png'))
 
         # ---------- 4. 검증: 빈 제출 ----------
         page.locator('#orderSubmit').click()
@@ -149,7 +151,7 @@ def main():
         check('완료: 주문 데이터 옵션', o['kg'] == 2 and o['gift'] is True and o['brush'] is True and o['total'] == 119000,
               {k: o.get(k) for k in ('kg', 'gift', 'brush', 'total')})
         check('완료: 상태 입금대기', o['status'] == '입금대기')
-        page.screenshot(path=str(SHOTS / '05_모바일_주문완료.png'))
+        page.screenshot(path=str(E2E / '05_모바일_주문완료.png'))
 
         # 복사 버튼 (클립보드 권한)
         ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin='http://127.0.0.1:%d' % port)
@@ -165,7 +167,7 @@ def main():
         check('조회: 주문번호로 결과 표시', page.locator('#lookupResult .found-card').count() == 1)
         check('조회: 주문번호 일치', no in page.locator('#lookupResult').inner_text())
         check('조회: 입금대기 표시', '입금대기' in page.locator('#lookupResult').inner_text())
-        page.screenshot(path=str(SHOTS / '06_모바일_주문조회.png'))
+        page.screenshot(path=str(E2E / '06_모바일_주문조회.png'))
 
         # 이름+연락처 조회
         page.locator('#segName').click()
@@ -196,7 +198,7 @@ def main():
         check('관리자: 오늘 접수 1건', '1' in page.locator('#dToday').inner_text())
         check('관리자: 오늘 매출 119,000원', '119,000' in page.locator('#dSales').inner_text(),
               page.locator('#dSales').inner_text())
-        page.screenshot(path=str(SHOTS / '07_관리자_현황.png'))
+        page.screenshot(path=str(E2E / '07_관리자_현황.png'))
 
         # 세션 유지: 새로고침 후 관리자 바로 열림
         page.reload(wait_until='networkidle')
@@ -233,7 +235,7 @@ def main():
         ed.locator('[data-f=stock]').select_option('0')
         ed.locator('[data-f=desc]').fill('관리자에서 바꾼 설명입니다.')
         # 사진 업로드
-        shot = SHOTS / '_업로드용_샘플.png'
+        shot = E2E / '_업로드용_샘플.png'
         page.screenshot(path=str(shot))
         page.set_input_files('#prodEditors input[data-photo="0"]', str(shot))
         page.wait_for_timeout(500)
@@ -250,7 +252,7 @@ def main():
         check('상품 설정: 사진 반영', c0.locator('.pcard-media img').count() == 1)
         check('상품 설정: 최저가 갱신', page.locator('#heroFromPrice').inner_text() == '43,000원',
               page.locator('#heroFromPrice').inner_text())
-        page.screenshot(path=str(SHOTS / '08_모바일_상품반영.png'))
+        page.screenshot(path=str(E2E / '08_모바일_상품반영.png'))
         admin_click(page)
         page.wait_for_selector('#adminPanel.open')
 
@@ -305,7 +307,7 @@ def main():
         check('주문 관리: 상태 저장', o['status'] == '입금완료', o['status'])
         check('주문 관리: 송장 저장', o['tracking'] == '1234567890123', o['tracking'])
         check('주문 관리: 저장 후 배지 갱신', '입금완료' in card.inner_text())
-        page.screenshot(path=str(SHOTS / '09_관리자_주문관리.png'))
+        page.screenshot(path=str(E2E / '09_관리자_주문관리.png'))
 
         # 상태 필터
         page.locator('#orderFilters button[data-filter="발송준비"]').click()
@@ -343,6 +345,28 @@ def main():
               page.evaluate("""() => { const o = JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).orders[0];
                   return 'sms:' + o.recvPhone.replace(/[^0-9]/g,''); }""").endswith('01012345678'))
 
+        # 백업·복원
+        page.on('dialog', lambda d: d.accept())
+        with page.expect_download(timeout=8000) as dlj:
+            page.locator('#jsonBtn').click()
+        bak_path = dlj.value.path()
+        bak = json.loads(pathlib.Path(bak_path).read_text(encoding='utf-8'))
+        check('백업: JSON 내려받기', len(bak.get('orders', [])) == 1 and bak['seller']['shopName'] == '완도 임금님 전복',
+              bak.get('seller', {}).get('shopName'))
+        page.locator('#adminTabs button[data-tab=seller]').click()
+        page.fill('#sfShop', '복원 전 이름')
+        page.locator('#sellerSave').click()
+        check('복원 전: 이름 변경', page.locator('#brandName').inner_text() == '복원 전 이름',
+              page.locator('#brandName').inner_text())
+        page.locator('#adminTabs button[data-tab=dash]').click()
+        with page.expect_file_chooser(timeout=8000) as fci:
+            page.locator('#dashRestoreBtn').click()
+        fci.value.set_files(bak_path)
+        page.wait_for_timeout(700)
+        check('복원: 상호명 되돌림', page.locator('#brandName').inner_text() == '완도 임금님 전복',
+              page.locator('#brandName').inner_text())
+        check('복원: 주문 유지', page.evaluate("JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).orders.length") == 1)
+
         # 주문 조회에 상태 반영
         page.locator('#adminSiteBtn').click()
         page.locator('#lookup').scroll_into_view_if_needed()
@@ -355,13 +379,13 @@ def main():
         # ---------- 13. 모바일 스크린샷 ----------
         page.evaluate("window.scrollTo(0,0)")
         page.wait_for_timeout(300)
-        page.screenshot(path=str(SHOTS / '10_모바일_히어로.png'))
+        page.screenshot(path=str(E2E / '10_모바일_히어로.png'))
         page.evaluate("document.getElementById('products').scrollIntoView()")
         page.wait_for_timeout(400)
-        page.screenshot(path=str(SHOTS / '11_모바일_상품.png'))
+        page.screenshot(path=str(E2E / '11_모바일_상품.png'))
         page.evaluate("document.getElementById('shipping').scrollIntoView()")
         page.wait_for_timeout(400)
-        page.screenshot(path=str(SHOTS / '12_모바일_배송.png'))
+        page.screenshot(path=str(E2E / '12_모바일_배송.png'))
 
         # ---------- 14. 데스크톱 ----------
         ctx2 = browser.new_context(viewport={'width': 1280, 'height': 900}, locale='ko-KR', timezone_id='Asia/Seoul')
@@ -369,13 +393,13 @@ def main():
         derr = []
         page2.on('pageerror', lambda e: derr.append(str(e)))
         page2.goto(url, wait_until='networkidle')
-        page2.screenshot(path=str(SHOTS / '20_데스크톱_메인.png'))
-        page2.screenshot(path=str(SHOTS / '21_데스크톱_전체.png'), full_page=True)
+        page2.screenshot(path=str(E2E / '20_데스크톱_메인.png'))
+        page2.screenshot(path=str(E2E / '21_데스크톱_전체.png'), full_page=True)
         check('데스크톱: 상단 내비 노출', page2.locator('.top-nav').is_visible())
         check('데스크톱: 상품 3열', page2.locator('#productGrid .pcard').count() == 3)
         page2.locator('#productGrid .pcard').nth(2).locator('[data-order]').click()
         page2.wait_for_selector('#orderMask.open')
-        page2.screenshot(path=str(SHOTS / '22_데스크톱_주문서.png'))
+        page2.screenshot(path=str(E2E / '22_데스크톱_주문서.png'))
         check('데스크톱: 주문서 다이얼로그', page2.locator('#orderMask.open').count() == 1)
         check('데스크톱: 페이지 오류 없음', not derr, derr[:2])
         ctx2.close()
@@ -401,7 +425,7 @@ def main():
             page3.wait_for_selector('#doneMask.open')
             check('단독본: 주문 접수', page3.locator('#doneNo').inner_text().startswith('JW'))
             check('단독본: 주문 저장', page3.evaluate("(()=>{try{return JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).orders.length}catch(e){return -1}})()") == 1)
-            page3.screenshot(path=str(SHOTS / '14_단독실행본.png'))
+            page3.screenshot(path=str(E2E / '14_단독실행본.png'))
             check('단독본: 페이지 오류 없음', not ferr, ferr[:2])
             ctx3.close()
 
@@ -409,11 +433,11 @@ def main():
         page.locator('#footAdmin').click()
         page.wait_for_timeout(300)
         if page.locator('#adminMask.open').count():
-            page.screenshot(path=str(SHOTS / '13_모바일_관리자로그인.png'))
+            page.screenshot(path=str(E2E / '13_모바일_관리자로그인.png'))
             page.locator('#adminMask .sheet-close').click()
         else:
             # 세션이 남아 바로 열린 경우
-            page.screenshot(path=str(SHOTS / '13_모바일_관리자로그인.png'))
+            page.screenshot(path=str(E2E / '13_모바일_관리자로그인.png'))
 
         browser.close()
 
