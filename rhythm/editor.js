@@ -471,7 +471,7 @@
   /* ── 입력 ───────────────────────────────────────────────────────────── */
   function pointerPos(e) {
     var L = root.RHYTHM_LAND;
-    if (L && L.state().rotated) return L.toLocal(e.clientX, e.clientY);
+    if (L && L.toLocal) return L.toLocal(e.clientX, e.clientY);
     var r = Ed.cv.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
