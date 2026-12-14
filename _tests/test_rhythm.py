@@ -20,6 +20,9 @@
   [화면] 작은 폰(360×740·393×851·851×393·640×320) — 큰 START ▶ 비잘림 + 오른쪽 도움말
   [화면] 결과 화면 풀사이즈 2단(표지·등급 링·점수·정확도 / 판정 5종·비율 바·MAX COMBO·큰 버튼) — 4종 화면 비잘림
   [화면] 홈 2×2 버튼(화면 방향 바꾸기 제거) · 곡 선택 오른쪽 도움말 카드
+  [화면] 화면 모드 — 🖥️ 가로모드 / 👍 엄지 세로모드(홈 선택·저장·기기 회전과 무관하게 고정)
+  [화면] 엄지 세로모드 — 실제 세로 화면(393×851)·홈/곡 선택 1단·세로 판정선 80%·엄지 터치 패드·
+         12레인 역투영·판정선 아래 터치 판정·결과 세로 1단(위아래)·에디터/관리자 비잘림·가로 화면의 430×900 세로 프레임
   [E2E ] 공개곡 — public-songs.json 읽기·🌐 공개 배지·원격 채보 캐시·음원 스트리밍·폴백
   [E2E ] 공개 등록 파일(MP3·표지·채보 base64 묶음·20MB 경고) · 공개 취소 파일 · 읽기 전용
 """
@@ -2467,6 +2470,349 @@ def run_nick(br):
     pg.context.close()
 
 
+def run_thumb(br):
+    """홈에서 고르는 화면 모드 — 🖥️ 가로모드 / 👍 엄지 세로모드.
+    · 홈에서 고르고 localStorage 에 저장, 다시 열어도 그 모드
+    · 기기를 돌려도(orientationchange·resize) 모드가 저절로 바뀌지 않는다
+    · 엄지 세로모드 — 90도 회전 없이 실제 세로 화면(393×851), 홈·곡 선택·플레이·에디터·결과가 세로에 맞게
+    · 판정선 아래 터치 패드·12레인 역투영 정확, 결과는 세로 1단(위아래) 풀사이즈
+    """
+    print('\n[화면] 엄지 세로모드 — 홈 선택·고정·세로 플레이·세로 결과', flush=True)
+    pg, errs = new_page(br, 393, 851, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.3)
+
+    MEAS = r"""() => {
+      var loc = function (el) { if (!el) return null; var r = el.getBoundingClientRect();
+        return { t:+r.top.toFixed(1), b:+r.bottom.toFixed(1), l:+r.left.toFixed(1), r:+r.right.toFixed(1), w:+r.width.toFixed(1), h:+r.height.toFixed(1) }; };
+      var app = document.getElementById('app');
+      var ar = app.getBoundingClientRect();
+      var wrap = document.querySelector('#scr-home .wrap');
+      var strip = document.getElementById('songStrip');
+      return {
+        L: RHYTHM_LAND.state(), mode: RHYTHM_APP.api.mode(), screen: RHYTHM_APP.screen,
+        vw: innerWidth, vh: innerHeight,
+        app: { l:+ar.left.toFixed(1), t:+ar.top.toFixed(1), w:+ar.width.toFixed(1), h:+ar.height.toFixed(1),
+               tf: getComputedStyle(app).transform, cw: getComputedStyle(app).getPropertyValue('--cw').trim(),
+               ch: getComputedStyle(app).getPropertyValue('--ch').trim() },
+        home: { hero: loc(document.querySelector('#scr-home .hero')), actions: loc(document.querySelector('#scr-home .home-actions')),
+                modeSel: loc(document.getElementById('modeSel')), play: loc(document.getElementById('btnPlay')),
+                layout: { playTop: document.getElementById('btnPlay').offsetTop,
+                          modeTop: document.getElementById('modeSel').offsetTop,
+                          modeW: document.getElementById('modeSel').offsetWidth,
+                          actW: document.querySelector('#scr-home .home-actions').offsetWidth,
+                          btns: document.querySelectorAll('.home-actions > .btn').length },
+                scroll: wrap ? [wrap.scrollHeight, wrap.clientHeight] : [0, 0] },
+        songs: { start: loc(document.getElementById('btnStart')), colL: loc(document.querySelector('#scr-songs .colL')),
+                 colR: loc(document.querySelector('#scr-songs .colR')), strip: loc(strip), cards: document.querySelectorAll('.scard').length,
+                 help: loc(document.getElementById('songHelp')), body: loc(document.querySelector('#scr-songs .body')),
+                 scroll: strip ? [strip.scrollWidth, strip.clientWidth] : [0, 0] },
+        play: { cv: loc(document.getElementById('playCv')), geom: RHYTHM_APP.renderer.geom() },
+        ed: { cv: loc(document.getElementById('edCv')), bar: loc(document.querySelector('.ed-bar')),
+              top: loc(document.querySelector('.ed-top')) }
+      };
+    }"""
+
+    def overflow():
+        return pg.evaluate(r"""() => {
+          var W = innerWidth, bad = [];
+          document.querySelectorAll('#app *').forEach(function (el) {
+            var r = el.getBoundingClientRect();
+            if (r.width > 0 && (r.right > W + 1.5 || r.left < -1.5)) {
+              var st = getComputedStyle(el);
+              if (st.position === 'fixed' || st.display === 'none') return;
+              for (var p = el.parentElement; p; p = p.parentElement) {
+                var ox = getComputedStyle(p).overflowX;
+                if (ox === 'auto' || ox === 'scroll') return;
+              }
+              bad.push((el.id || el.className || el.tagName) + ':' + Math.round(r.right));
+            }
+          });
+          return bad.slice(0, 8);
+        }""")
+
+    # ── 1) 기본은 가로모드, 홈에 모드 단추 두 개 ─────────────────────
+    d = pg.evaluate(MEAS)
+    ck('기본 모드 = 🖥️ 가로모드 — 세로로 들면 90도 회전', d['mode'] == 'land' and d['L']['rotated'] is True
+       and d['L']['W'] == 851 and d['L']['H'] == 393, d['L'])
+    ck('홈에 화면 모드 단추 두 개(가로/엄지 세로)', pg.is_visible('#modeLand') and pg.is_visible('#modeThumb'))
+    ck('지금 모드(가로)에 선택 표시', pg.evaluate("() => document.getElementById('modeLand').classList.contains('on')")
+       and not pg.evaluate("() => document.getElementById('modeThumb').classList.contains('on')"))
+    ck('홈 2×2 버튼 균형 유지 — 플레이 아래 모드 줄(가로 폭 꽉), 나머지 4단추 그대로',
+       d['home']['layout']['playTop'] < d['home']['layout']['modeTop']
+       and abs(d['home']['layout']['modeW'] - d['home']['layout']['actW']) <= 1
+       and d['home']['layout']['btns'] == 5, d['home']['layout'])
+
+    # ── 2) 👍 엄지 세로모드로 바꾸기 ─────────────────────────────
+    pg.click('#modeThumb')
+    time.sleep(1.0)
+    d = pg.evaluate(MEAS)
+    ck('👍 엄지 세로모드 — 90도 회전을 끄고 실제 세로 화면(393×851)',
+       d['mode'] == 'thumb' and d['L']['rotated'] is False and d['L']['W'] == 393 and d['L']['H'] == 851, d['L'])
+    ck('#app 이 세로 화면 그대로 — 393×851, 회전 transform 없음',
+       abs(d['app']['w'] - 393) <= 1 and abs(d['app']['h'] - 851) <= 1 and d['app']['tf'] in ('none', ''), d['app'])
+    ck('선택한 모드를 localStorage 에 저장', pg.evaluate("() => localStorage.getItem('rhythm.screenmode.v1')") == 'thumb',
+       pg.evaluate("() => localStorage.getItem('rhythm.screenmode.v1')"))
+    ck('버튼에 지금 모드 표시(엄지 켜짐·가로 꺼짐)',
+       pg.evaluate("() => document.getElementById('modeThumb').classList.contains('on')")
+       and not pg.evaluate("() => document.getElementById('modeLand').classList.contains('on')"))
+    ck('홈 — 히어로 위·버튼 아래(세로 한 단, 스크롤 없이)',
+       d['home']['layout']['playTop'] > 0 and d['home']['hero']['b'] <= d['home']['actions']['t'] + 2
+       and d['home']['scroll'][0] <= d['home']['scroll'][1] + 1, d['home'])
+    pg.screenshot(path=os.path.join(SHOTS, '71-세로모드-홈.png'))
+
+    # 다시 열어도 그 모드
+    pg.reload(wait_until='load')
+    time.sleep(1.4)
+    d = pg.evaluate(MEAS)
+    ck('다시 열어도 👍 엄지 세로모드 유지(저장된 모드)',
+       d['mode'] == 'thumb' and d['L']['rotated'] is False and d['L']['W'] == 393, d['L'])
+
+    # ── 3) 기기를 돌려도 모드가 저절로 바뀌지 않는다 ──────────────
+    pg.set_viewport_size({'width': 851, 'height': 393})
+    time.sleep(0.9)
+    d = pg.evaluate(MEAS)
+    ck('기기를 눕혀도 모드가 저절로 바뀌지 않음(93→가로 전환 없음)',
+       d['mode'] == 'thumb' and d['L']['rotated'] is False, d['L'])
+    ck('가로로 넓은 화면에서도 세로 프레임(세로>가로)을 화면 안 가운데 둠',
+       d['app']['h'] > d['app']['w'] and d['app']['w'] <= 851 and d['app']['h'] <= 393 + 1
+       and abs((d['app']['l'] + d['app']['w'] / 2) - 851 / 2) <= 2, d['app'])
+    pg.screenshot(path=os.path.join(SHOTS, '72-세로모드-눕혀도-유지.png'))
+    pg.evaluate("() => window.dispatchEvent(new Event('orientationchange'))")
+    time.sleep(0.6)
+    ck('orientationchange·resize 가 와도 세로모드 그대로',
+       pg.evaluate('RHYTHM_APP.api.mode()') == 'thumb'
+       and pg.evaluate('RHYTHM_APP.api.landscape()')['rotated'] is False)
+    pg.set_viewport_size({'width': 393, 'height': 851})
+    time.sleep(0.9)
+    d = pg.evaluate(MEAS)
+    ck('다시 세로로 세워도 세로 화면 그대로(393×851)',
+       d['mode'] == 'thumb' and abs(d['app']['w'] - 393) <= 1 and abs(d['app']['h'] - 851) <= 1, d['app'])
+
+    # ── 4) 곡 선택 — 세로 1단 ───────────────────────────────────
+    pg.click('#btnPlay')
+    time.sleep(0.9)
+    d = pg.evaluate(MEAS)
+    ck('곡 선택 — START ▶ 가 화면 안(잘림 없음)',
+       d['songs']['start']['t'] >= 0 and d['songs']['start']['b'] <= 851 - 4, d['songs']['start'])
+    ck('곡 선택 — 곡 카드 13장, 가로 넘김 줄이 화면 안',
+       d['songs']['cards'] == 13 and d['songs']['strip']['w'] > 0, {'cards': d['songs']['cards'], 'strip': d['songs']['strip']})
+    ck('곡 선택 — 세로 1단(곡 목록 위 / 설정·기록·도움말 아래)',
+       d['songs']['colL']['b'] <= d['songs']['colR']['t'] + 1
+       and d['songs']['colR']['l'] <= d['songs']['colL']['l'] + 1, {'L': d['songs']['colL'], 'R': d['songs']['colR']})
+    ck('곡 선택 — 도움말 카드가 아래 영역에 있고 화면 밖으로 안 넘침',
+       d['songs']['help'] is not None and d['songs']['help']['t'] >= d['songs']['colR']['t'] - 1
+       and d['songs']['help']['l'] >= -0.5, d['songs']['help'])
+    ov = overflow()
+    ck('곡 선택 — 가로 넘침 없음', len(ov) == 0, ov)
+    pg.screenshot(path=os.path.join(SHOTS, '73-세로모드-곡선택.png'))
+
+    # ── 5) 플레이 — 세로 트랙·엄지 패드·역투영 ───────────────────
+    pg.evaluate("RHYTHM_APP.api.select('ep1')")
+    pg.evaluate("RHYTHM_APP.api.start('ep1')")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
+    time.sleep(1.8)
+    d = pg.evaluate(MEAS)
+    g = d['play']['geom']
+    ck('세로모드 플레이 시작', ok and d['play']['cv']['w'] > 0)
+    ck('플레이 캔버스가 세로 화면(393×851)',
+       abs(d['play']['cv']['w'] - 393) <= 1 and abs(d['play']['cv']['h'] - 851) <= 1, d['play']['cv'])
+    ck('세로 판정선이 화면 위 76~84%%(엄지가 닿는 높이)', 0.76 <= g['hitRatio'] <= 0.84, g)
+    ck('판정선 아래 엄지 터치 패드 120px 이상', g['yB'] - g['yN'] >= 120, {'pad': round(g['yB'] - g['yN'], 1), 'yN': g['yN']})
+    ck('세로 — 트랙 바닥 폭이 화면의 92~100%%',
+       0.92 <= (g['halfB'] * 2) / g['W'] <= 1.0, round(g['halfB'] * 2 / g['W'], 3))
+    rows = pg.evaluate(r"""() => {
+      var R = RHYTHM_APP.renderer, g = R.geom(), out = {};
+      [g.yN, (g.yN + g.yB) / 2, g.yB - 6].forEach(function (y) {
+        var good = 0;
+        for (var l = 0; l < 12; l++) if (R.laneAt(R.laneX(l, y), y) === l) good++;
+        out[Math.round(y)] = good;
+      });
+      return { rows: out, laneW: g.laneW, yN: g.yN, yB: g.yB };
+    }""")
+    ck('세로 — 판정선·패드 어느 높이든 12레인 역투영 정확',
+       all(v == 12 for v in rows['rows'].values()), rows)
+    st = pg.evaluate('RHYTHM_APP.api.state()')
+    ck('세로 — 노트·시간 진행(실제 플레이)', st['notes'] > 500 and st['time'] > 0.5, {k: st[k] for k in ('notes', 'time')})
+    pg.screenshot(path=os.path.join(SHOTS, '74-세로모드-플레이.png'))
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # 세로모드 — 판정선 아래 패드를 눌러도 그 레인 노트가 맞는다
+    tiny = {'bpm': 120, 'duration': 6.0, 'phase': 0,
+            'notes': [{'t': 1.2, 'lane': 4, 'w': 2, 'type': 'tap'},
+                      {'t': 2.4, 'lane': 9, 'w': 2, 'type': 'tap'}]}
+    pg.evaluate("""(c) => RHYTHM_APP.api.start('ep1','EASY',{chart:c, preview:true, autoplay:false})""", tiny)
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10)
+    scr = pg.evaluate(r"""() => {
+      var R = RHYTHM_APP.renderer, g = R.geom();
+      var lx = R.laneX(5, g.yB - 60), ly = g.yB - 60;      /* 노트(4~6레인) 안쪽, 판정선 아래 패드 */
+      var p = RHYTHM_APP.api.toScreen(lx, ly);
+      return { lx: lx, ly: ly, sx: p.x, sy: p.y };
+    }""")
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= 1.14, 6, 0.01)
+    pg.touchscreen.tap(scr['sx'], scr['sy'])
+    time.sleep(0.4)
+    stt = pg.evaluate('RHYTHM_APP.api.state()')
+    hits = stt['counts']['perfect'] + stt['counts']['great'] + stt['counts']['good']
+    ck('세로모드 — 판정선 아래 패드를 눌러도 그 레인 노트 판정', hits >= 1, {'counts': stt['counts'], 'touch': scr})
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    # ── 6) 결과 — 세로 1단(위아래) 풀사이즈 ─────────────────────
+    RM = r"""() => {
+      var loc = function (el) { if (!el) return null; var r = el.getBoundingClientRect();
+        return { t:+r.top.toFixed(1), b:+r.bottom.toFixed(1), l:+r.left.toFixed(1), r:+r.right.toFixed(1), w:+r.width.toFixed(1), h:+r.height.toFixed(1) }; };
+      var q = function (s) { return document.querySelector(s); };
+      var br3 = document.getElementById('btnToSongs').getBoundingClientRect();
+      var hit = document.elementFromPoint(br3.left + br3.width / 2, br3.top + br3.height / 2);
+      return {
+        W: RHYTHM_LAND.state().W, H: RHYTHM_LAND.state().H, screen: RHYTHM_APP.screen,
+        shown: !document.getElementById('scr-result').classList.contains('hidden'),
+        grade: document.getElementById('scr-result').getAttribute('data-grade'),
+        panels: [loc(q('.res-left')), loc(q('.res-right'))],
+        leftScroll: [q('.res-left').scrollHeight, q('.res-left').clientHeight],
+        rightScroll: [q('.res-right').scrollHeight, q('.res-right').clientHeight],
+        jacket: loc(document.getElementById('resJacket')), song: loc(document.getElementById('resSong')),
+        rankBox: loc(q('.res-rankbox')), rank: loc(document.getElementById('resRank')),
+        score: loc(document.getElementById('resScore')), acc: loc(q('.res-accwrap')), badges: loc(document.getElementById('resBadges')),
+        cards: Array.prototype.map.call(document.querySelectorAll('#resCounts .rcard'), loc),
+        ratio: loc(document.getElementById('resRatio')), combo: loc(q('.res-combo')), next: loc(q('.cm-next')),
+        btns: [loc(document.getElementById('btnRetry')), loc(document.getElementById('btnToSongs'))],
+        fx: loc(document.getElementById('resFx')), fxPointer: getComputedStyle(q('.res-stage')).pointerEvents,
+        btnHit: hit ? (hit.id || hit.className || hit.tagName) : '',
+        texts: { rank: document.getElementById('resRank').innerText.trim(),
+                 score: document.getElementById('resScore').innerText.trim(),
+                 acc: document.getElementById('resAcc').innerText.trim(),
+                 counts: document.getElementById('resCounts').innerText.replace(/\s+/g, ' ') }
+      };
+    }"""
+    DEMO_S = {'rank': 'S+', 'score': 998420, 'maxCombo': 540, 'isNew': True, 'fullCombo': True,
+              'counts': {'perfect': 512, 'great': 22, 'good': 4, 'bad': 1, 'miss': 1}}
+    DEMO_F = {'rank': 'F', 'score': 0, 'acc': 0, 'maxCombo': 0, 'failed': True,
+              'counts': {'perfect': 0, 'great': 0, 'good': 0, 'bad': 0, 'miss': 19}}
+    for grade, demo in (('S+', DEMO_S), ('F', DEMO_F)):
+        pg.evaluate("(o) => RHYTHM_APP.api.resultDemo(o)", demo)
+        time.sleep(0.8)
+        m = pg.evaluate(RM)
+        W, H = m['W'], m['H']
+
+        def inside(e):
+            return e is not None and e['t'] >= -0.6 and e['b'] <= H + 0.6 and e['l'] >= -0.6 and e['r'] <= W + 0.6
+
+        Lf, Rt = m['panels']
+        ck('세로 결과 표시·등급 — %s' % grade,
+           m['shown'] and m['screen'] == 'result' and m['grade'] == grade and m['texts']['rank'] == grade, m['texts'])
+        ck('세로 결과 — 위(곡·등급·점수) / 아래(판정·콤보·버튼) 1단 — %s' % grade,
+           Lf['b'] <= Rt['t'] + 1 and Lf['l'] <= 12 and Lf['r'] >= W - 12 and Rt['r'] >= W - 12, {'L': Lf, 'R': Rt})
+        ck('세로 결과 — 두 단이 화면을 꽉 채움(폭 %.0f%% · 높이 %.0f%%) — %s' % (
+            (Lf['r'] - Lf['l']) / W * 100, (Rt['b'] - Lf['t']) / H * 100, grade),
+           (Lf['r'] - Lf['l']) >= W * 0.92 and (Rt['b'] - Lf['t']) >= H * 0.94 and Lf['t'] <= 12 and Rt['b'] >= H - 12,
+           {'L': Lf, 'R': Rt})
+        ck('세로 결과 — 표지·제목·등급 링·점수·정확도가 화면 안 — %s' % grade,
+           all(inside(m[k]) for k in ('jacket', 'song', 'rankBox', 'score', 'acc')),
+           {k: m[k] for k in ('jacket', 'song', 'rankBox', 'score', 'acc')})
+        ck('세로 결과 — 등급이 초대형·점수 큰 숫자·정확도 %% — %s' % grade,
+           m['rank']['h'] >= H * 0.055 and m['texts']['acc'].endswith('%') and m['texts']['score'].replace(',', '').isdigit(),
+           {'rank': m['rank'], 'score': m['texts']['score'], 'acc': m['texts']['acc']})
+        ck('세로 결과 — 왼편 위아래 순서 겹침 없음 — %s' % grade,
+           m['song']['b'] <= m['rankBox']['t'] + 1 and m['rankBox']['b'] <= m['score']['t'] + 1
+           and m['score']['b'] <= m['acc']['t'] + 1 and m['acc']['b'] <= m['badges']['t'] + 2,
+           {k: m[k] for k in ('song', 'rankBox', 'score', 'acc', 'badges')})
+        ck('세로 결과 — 판정 5장 한 줄·겹침 없음·화면 안 — %s' % grade,
+           len(m['cards']) == 5 and all(inside(c) for c in m['cards'])
+           and all(m['cards'][i]['r'] <= m['cards'][i + 1]['l'] + 0.6 for i in range(4))
+           and all(t in m['texts']['counts'] for t in ('PERFECT', 'GREAT', 'GOOD', 'BAD', 'MISS')), m['cards'])
+        ck('세로 결과 — 비율 바·MAX COMBO·다음 등급 화면 안·겹침 없음 — %s' % grade,
+           inside(m['ratio']) and inside(m['combo']) and m['ratio']['b'] <= m['combo']['t'] + 1
+           and m['combo']['b'] <= m['btns'][0]['t'] + 1 and m['next']['b'] <= m['combo']['b'] + 0.6,
+           {'ratio': m['ratio'], 'combo': m['combo'], 'next': m['next']})
+        ck('세로 결과 — 다시 하기·곡 선택 버튼 화면 안·겹침 없음 — %s' % grade,
+           all(inside(b) for b in m['btns']) and m['btns'][0]['r'] <= m['btns'][1]['l'] - 1
+           and m['btns'][1]['b'] <= H - 4, m['btns'])
+        ck('세로 결과 — 패널 안에서 잘리지 않음(스크롤 없음) — %s' % grade,
+           m['leftScroll'][0] <= m['leftScroll'][1] + 1 and m['rightScroll'][0] <= m['rightScroll'][1] + 1, m['leftScroll'] + m['rightScroll'])
+        ck('세로 결과 — 빛가루·조명이 버튼 클릭을 가리지 않음 — %s' % grade,
+           m['fxPointer'] == 'none' and m['fx']['w'] > 0 and m['btnHit'] == 'btnToSongs', {'fx': m['fx'], 'hit': m['btnHit']})
+        ck('세로 결과 — 스크립트 오류 없음 — %s' % grade,
+           len([e for e in errs if 'PAGEERROR' in e]) == 0, [e for e in errs if 'PAGEERROR' in e][:2])
+        pg.screenshot(path=os.path.join(SHOTS, '75-세로모드-결과-%s.png' % grade.replace('+', 'p')))
+
+    pg.click('#btnToSongs')
+    time.sleep(0.4)
+    ck('세로 결과 → 곡 선택 버튼 동작', pg.evaluate('RHYTHM_APP.screen') == 'songs', pg.evaluate('RHYTHM_APP.screen'))
+
+    # 실제 플레이가 끝나면 세로 결과로 자동 전환
+    pg.evaluate("""(c) => RHYTHM_APP.api.start('ep1', {chart: c, autoplay: true})""",
+                {'bpm': 120, 'duration': 3.6, 'phase': 0,
+                 'notes': [{'t': 1.0, 'lane': 2, 'w': 2, 'type': 'tap'},
+                           {'t': 1.8, 'lane': 6, 'w': 2, 'type': 'tap'},
+                           {'t': 2.6, 'lane': 9, 'w': 2, 'type': 'tap'}]})
+    shown = wait_for(lambda: pg.is_visible('#scr-result'), 25)
+    m = pg.evaluate(RM) if shown else {}
+    ck('세로모드 — 실제 플레이가 끝나면 세로 결과 화면으로 자동 전환',
+       shown and m.get('panels') and m['panels'][0]['b'] <= m['panels'][1]['t'] + 1,
+       {'shown': shown, 'state': pg.evaluate('RHYTHM_APP.api.state()')})
+    pg.screenshot(path=os.path.join(SHOTS, '76-세로모드-결과-자동전환.png'))
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
+
+    # ── 7) 에디터·관리자도 세로에서 잘리지 않는다 ────────────────
+    pg.evaluate("() => { var s = RHYTHM_APP.songs.filter(function(x){return x.id==='ep1';})[0]; RHYTHM_EDITOR.open(s, 'SONG', s.charts.SONG); }")
+    time.sleep(0.9)
+    d = pg.evaluate(MEAS)
+    ck('에디터 — 세로 화면에 캔버스·도구 막대가 화면 안',
+       d['ed']['top']['t'] >= 0 and d['ed']['bar']['b'] <= 852 and d['ed']['cv']['h'] > 200, d['ed'])
+    pg.screenshot(path=os.path.join(SHOTS, '77-세로모드-에디터.png'))
+    pg.evaluate('RHYTHM_EDITOR.close()')
+    time.sleep(0.4)
+    pg.evaluate('RHYTHM_APP.api.adminOpen()')
+    time.sleep(0.5)
+    ad = pg.evaluate(r"""() => { var q=function(s){return document.querySelector(s);};
+      var loc=function(e){ if(!e) return null; var r=e.getBoundingClientRect(); return {l:+r.left.toFixed(1),t:+r.top.toFixed(1),r:+r.right.toFixed(1),b:+r.bottom.toFixed(1)}; };
+      return { screen: RHYTHM_APP.screen, gate: loc(q('#adminGate')), top: loc(q('#scr-admin .topbar')) }; }""")
+    ck('관리자 — 세로 화면에서 인증 카드가 화면 안',
+       ad['screen'] == 'admin' and ad['gate'] and ad['gate']['l'] >= -0.5 and ad['gate']['r'] <= 393.5, ad)
+    pg.screenshot(path=os.path.join(SHOTS, '78-세로모드-관리자.png'))
+    pg.click('#btnAdminBack')
+    time.sleep(0.4)
+
+    # ── 8) 가로모드로 되돌리면 다시 90도 회전 ─────────────────
+    ck('홈으로 돌아옴', pg.evaluate('RHYTHM_APP.screen') == 'home', pg.evaluate('RHYTHM_APP.screen'))
+    pg.click('#modeLand')
+    time.sleep(1.0)
+    d = pg.evaluate(MEAS)
+    ck('🖥️ 가로모드로 되돌리면 세로 기기에서 다시 90도 회전(851×393)',
+       d['mode'] == 'land' and d['L']['rotated'] is True and d['L']['W'] == 851 and d['L']['H'] == 393, d['L'])
+    ck('가로모드 선택도 저장', pg.evaluate("() => localStorage.getItem('rhythm.screenmode.v1')") == 'land')
+    pg.screenshot(path=os.path.join(SHOTS, '79-가로모드-되돌림.png'))
+    pg.reload(wait_until='load')
+    time.sleep(1.3)
+    ck('다시 열어도 🖥️ 가로모드 유지',
+       pg.evaluate('RHYTHM_APP.api.mode()') == 'land'
+       and pg.evaluate('RHYTHM_APP.api.landscape()')['rotated'] is True)
+    pg.context.close()
+
+    # 가로 화면(폰을 눕힘)에서도 세로모드는 세로 프레임으로 고정
+    pg2, errs2 = new_page(br, 851, 393, mobile=True)
+    pg2.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.1)
+    pg2.evaluate("RHYTHM_APP.api.setMode('thumb')")
+    time.sleep(0.8)
+    st2 = pg2.evaluate('RHYTHM_APP.api.landscape()')
+    box2 = pg2.evaluate("() => { var r=document.getElementById('app').getBoundingClientRect(); return {l:r.left,t:r.top,w:r.width,h:r.height}; }")
+    ck('가로 화면 + 엄지 세로모드 — 회전 없이 세로 프레임(430×900)을 줄여 가운데',
+       st2['mode'] == 'thumb' and st2['rotated'] is False and st2['W'] == 430 and st2['H'] == 900
+       and box2['h'] > box2['w'] and box2['h'] <= 394, {'state': st2, 'box': box2})
+    pg2.screenshot(path=os.path.join(SHOTS, '80-가로화면-세로모드-프레임.png'))
+    pg2.evaluate("RHYTHM_APP.api.setMode('land')")
+    time.sleep(0.6)
+    ck('가로 화면 + 가로모드 — 회전 없이 그대로 가로(851×393)',
+       pg2.evaluate('RHYTHM_APP.api.landscape()')['rotated'] is False
+       and pg2.evaluate('RHYTHM_APP.api.landscape()')['W'] == 851)
+    pg2.context.close()
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
 # RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
@@ -2479,6 +2825,7 @@ PARTS = {
     '4': [('rotate', '기기 회전 검사'), ('portal', '포털 카드 검사')],
     '5': [('public', '공개곡 검사')],
     '6': [('nick', '닉네임 검사')],
+    '7': [('thumb', '엄지 세로모드 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -2486,6 +2833,7 @@ FN = {
     'start': run_start_fit, 'result_fit': run_result_fit, 'rotate': run_rotate, 'portal': run_portal_card,
     'public': run_public,
     'nick': run_nick,
+    'thumb': run_thumb,
 }
 
 
@@ -2505,7 +2853,8 @@ def main():
                                               ('rotate', '기기 회전 검사'),
                                               ('portal', '포털 카드 검사'),
                                               ('public', '공개곡 검사'),
-                                              ('nick', '닉네임 검사')]
+                                              ('nick', '닉네임 검사'),
+                                              ('thumb', '엄지 세로모드 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])

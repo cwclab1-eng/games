@@ -1321,11 +1321,11 @@
   }
 
   /* ── 입력 ─────────────────────────────────────────────────────────────── */
-  /* 화면 좌표 → 게임(가로) 좌표.
-     세로 뷰포트에서 #app 을 90도 돌린 경우(landscape.js)에도 정확히 역변환한다. */
+  /* 화면 좌표 → 게임 좌표.
+     가로모드의 90도 회전과 세로모드의 프레임 축소를 landscape.js 가 모두 역변환한다. */
   function pointOf(e) {
     var L = root.RHYTHM_LAND;
-    if (L && L.state().rotated) return L.toLocal(e.clientX, e.clientY);
+    if (L && L.toLocal) return L.toLocal(e.clientX, e.clientY);
     var box = $('playCv').getBoundingClientRect();
     return { x: e.clientX - box.left, y: e.clientY - box.top };
   }
@@ -2261,6 +2261,30 @@
     );
   }
 
+  /* ── 화면 모드 (홈에서 고른다 — 기기 회전과 무관하게 고정) ─────────── */
+  function modeButtons() {
+    var m = 'land';
+    try { if (root.RHYTHM_LAND && root.RHYTHM_LAND.mode) m = root.RHYTHM_LAND.mode(); } catch (e) { }
+    var pair = [['modeLand', 'land'], ['modeThumb', 'thumb']];
+    for (var i = 0; i < pair.length; i++) {
+      var b = $(pair[i][0]);
+      if (!b) continue;
+      var on = m === pair[i][1];
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function applyMode(m) {
+    var now = m;
+    if (root.RHYTHM_LAND && root.RHYTHM_LAND.setMode) now = root.RHYTHM_LAND.setMode(m);
+    modeButtons();
+    if (App.renderer) App.renderer.resize();
+    if (root.RHYTHM_EDITOR && root.RHYTHM_EDITOR.resize) { try { root.RHYTHM_EDITOR.resize(); } catch (e) { } }
+    fitHelp();
+    toast(now === 'thumb' ? '👍 엄지 세로모드 — 세로 화면으로 고정' : '🖥️ 가로모드 — 가로 화면으로 고정', 1500);
+    return now;
+  }
+
   /* ── 화면 연결 ────────────────────────────────────────────────────────── */
   function bind() {
     bindStripNav();
@@ -2268,6 +2292,8 @@
       audioContext();
       setScreen('songs'); renderSongs();
     });
+    if ($('modeLand')) $('modeLand').addEventListener('click', function () { audioContext(); applyMode('land'); });
+    if ($('modeThumb')) $('modeThumb').addEventListener('click', function () { audioContext(); applyMode('thumb'); });
     $('btnUpload').addEventListener('click', function () { audioContext(); pickAudio(); });
     if ($('btnSongsUpload')) $('btnSongsUpload').addEventListener('click', function () { audioContext(); pickAudio(); });
     if ($('btnSongsCover')) $('btnSongsCover').addEventListener('click', function () { audioContext(); openCovers(); });
@@ -2349,6 +2375,7 @@
       if (App.renderer) App.renderer.resize();
       if (root.RHYTHM_EDITOR && root.RHYTHM_EDITOR.resize) { try { root.RHYTHM_EDITOR.resize(); } catch (e) { } }
       fitHelp();
+      modeButtons();
     });
     /* 기기 회전 — 브라우저가 새 크기를 늦게 확정하므로 몇 번 맞춘다 */
     function relayout() { if (App.renderer) App.renderer.resize(); }
@@ -2461,6 +2488,7 @@
     });
     bindPfs();
     if (root.RHYTHM_LAND) root.RHYTHM_LAND.update();
+    modeButtons();
     window.addEventListener('rhythm:landscape', function () { if (FX.on) setTimeout(fxResize, 90); });
     App.renderer = root.RHYTHM_RENDER.create($('playCv'));
     bind();
@@ -2540,8 +2568,11 @@
     },
     chartDiff: function () { return CHART; },
     landscape: function () {
-      return root.RHYTHM_LAND ? root.RHYTHM_LAND.state() : { rotated: false, W: innerWidth, H: innerHeight };
+      return root.RHYTHM_LAND ? root.RHYTHM_LAND.state() : { mode: 'land', rotated: false, W: innerWidth, H: innerHeight };
     },
+    /* 화면 모드 — 홈에서 고른 모드가 저장되고, 회전해도 바뀌지 않는다 */
+    mode: function () { return root.RHYTHM_LAND ? root.RHYTHM_LAND.mode() : 'land'; },
+    setMode: applyMode,
     toLocal: function (x, y) {
       return root.RHYTHM_LAND ? root.RHYTHM_LAND.toLocal(x, y) : { x: x, y: y };
     },

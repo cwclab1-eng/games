@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<title>한판 리듬 — 12레인 3D 리듬게임 · 보컬 맞춤 채보 · 곡별 LV · 가로모드 전용</title>
-<meta name="description" content="위에서 아래로 펼쳐지는 12레인 3D 원근 트랙 리듬게임. 가수 목소리에 맞춘 채보 1개, 곡마다 다른 난이도(LV), 동시치기 없는 1노트 진행, 손가락 위치 보정, 무조건 가로모드. 수록곡 13곡(달빛그대 OST 3곡 + 90년대 댄스·랩 10곡), 기기 MP3/WAV 를 올리면 즉석 분석→보컬 채보 자동 생성.">
+<title>한판 리듬 — 12레인 3D 리듬게임 · 보컬 맞춤 채보 · 곡별 LV · 가로모드/엄지 세로모드</title>
+<meta name="description" content="위에서 아래로 펼쳐지는 12레인 3D 원근 트랙 리듬게임. 가수 목소리에 맞춘 채보 1개, 곡마다 다른 난이도(LV), 동시치기 없는 1노트 진행, 손가락 위치 보정. 홈에서 고르는 화면 모드 — 가로모드 / 엄지 세로모드(기기 회전과 무관하게 고정). 수록곡 13곡(달빛그대 OST 3곡 + 90년대 댄스·랩 10곡), 기기 MP3/WAV 를 올리면 즉석 분석→보컬 채보 자동 생성.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230a0d1c'/%3E%3Cpath d='M62 18v46a14 14 0 1 1-9-13V30l-22 5v34a14 14 0 1 1-9-13V27z' fill='%23ffd257'/%3E%3C/svg%3E">
 <style>
 /* =============================================================================
@@ -120,6 +120,102 @@ button{font-family:inherit}
 .home-actions #btnPlay{grid-column:1 / -1;min-height:52px;font-size:17px}
 .home-actions .btn{min-height:44px}
 .home-note{grid-column:1 / -1;text-align:center;color:#6f7b99;font-size:10.5px;line-height:1.5;margin:2px 0 0}
+
+/* ── 화면 모드 고르기 (홈) — 🖥️ 가로모드 / 👍 엄지 세로모드 ── */
+.modeSel{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.modeBtn{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-height:42px;padding:5px 6px;border-radius:12px;cursor:pointer;white-space:nowrap;
+  border:1px solid var(--line);background:rgba(255,255,255,.045);color:#c7d3ee;
+  font:800 12px/1.15 inherit;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease,transform .1s ease;
+}
+.modeBtn small{font-size:9px;font-weight:700;color:#7f8cab;letter-spacing:.01em}
+.modeBtn:active{transform:scale(.98)}
+.modeBtn.on{
+  background:linear-gradient(180deg,rgba(124,231,255,.24),rgba(60,140,255,.10));
+  border-color:rgba(124,231,255,.70);color:#eaf8ff;
+  box-shadow:0 0 0 1px rgba(124,231,255,.22),0 8px 20px rgba(60,170,255,.18);
+}
+.modeBtn.on small{color:#a9d8ff}
+
+/* =============================================================================
+   👍 엄지 세로모드 — 홈·곡 선택·플레이·결과를 세로 비율에 맞춘다
+   (가로 화면에서도 모드는 세로로 고정 — landscape.js 가 430×900 세로 프레임을 줄여 둔다)
+   크기는 뷰포트 단위 대신 landscape.js 가 넣어 주는 --cw(프레임 폭)·--ch(프레임 높이)로 잡는다.
+   ============================================================================= */
+/* 홈 — 히어로 위, 버튼 아래(한 손 엄지) */
+#app.thumbapp #scr-home .wrap{
+  flex-direction:column;justify-content:center;align-items:center;gap:clamp(8px,calc(var(--ch) * .014),18px);
+  padding:calc(8px + var(--safe-t)) 18px calc(14px + var(--safe-b));max-width:520px;
+}
+#app.thumbapp .hero{flex:0 0 auto;gap:3px}
+#app.thumbapp .jacket{width:clamp(82px,calc(var(--ch) * .125),124px);height:clamp(82px,calc(var(--ch) * .125),124px);border-radius:22px}
+#app.thumbapp .logo{font-size:clamp(30px,calc(var(--cw) * .085),44px)}
+#app.thumbapp .tagline{font-size:12.5px;margin-top:6px}
+#app.thumbapp .home-actions{flex:0 1 auto;width:100%;max-width:430px;gap:8px}
+#app.thumbapp .home-actions #btnPlay{min-height:clamp(56px,calc(var(--ch) * .075),74px);font-size:clamp(18px,calc(var(--cw) * .05),23px);border-radius:16px}
+#app.thumbapp .home-actions .btn{min-height:46px;font-size:14px}
+#app.thumbapp .modeBtn{min-height:46px;font-size:12.5px}
+#app.thumbapp .home-note{font-size:10.5px}
+
+/* 곡 선택 — 위(곡·LV·START) / 아래(설정·기록·도움말), 아래는 스크롤 */
+#app.thumbapp #scr-songs .body{display:flex;flex-direction:column;gap:7px;padding:0 10px calc(8px + var(--safe-b))}
+#app.thumbapp #scr-songs .colL{flex:0 0 auto;gap:7px}
+#app.thumbapp #scr-songs .lscroll{flex:0 0 auto;overflow:visible}
+#app.thumbapp #scr-songs .stripwrap{flex:0 0 auto;height:clamp(148px,calc(var(--ch) * .215),204px)}
+#app.thumbapp #scr-songs .scard{width:clamp(116px,calc(var(--cw) * .34),156px)}
+#app.thumbapp #scr-songs .colR{flex:1 1 auto;min-height:0;overflow-y:auto;border-radius:14px}
+#app.thumbapp #scr-songs .songhero{padding:8px 10px}
+#app.thumbapp #scr-songs .startrow .btn.primary{min-height:clamp(60px,calc(var(--ch) * .095),88px);font-size:clamp(21px,calc(var(--cw) * .062),30px)}
+
+/* 플레이 — 판정선 아래 엄지 패드, 상단 HUD는 한 줄로 */
+#app.thumbapp .hud-top{gap:6px;padding:max(6px,calc(var(--safe-t) * .5)) 10px 0}
+#app.thumbapp .hud-score{min-width:74px}
+#app.thumbapp .hud-score b{font-size:21px}
+#app.thumbapp .hud-mid .t{font-size:11.5px}
+#app.thumbapp .hud-life{width:82px}
+#app.thumbapp .hud-pause{width:44px;height:44px;border-radius:14px;font-size:17px;right:9px;top:max(48px,calc(var(--safe-t) * .5 + 42px))}
+#app.thumbapp .hud-combo{top:32%;right:12px}
+#app.thumbapp .hud-judge{top:54%}
+/* 세로모드에는 회전이 없으니 일시정지 메뉴의 화면 방향 버튼은 숨긴다 */
+#app.thumbapp #btnPauseFlip{display:none}
+
+/* 결과 — 세로 1단(위: 곡·등급·점수 / 아래: 판정·콤보·버튼) 풀사이즈 무대 */
+#app.thumbapp #scr-result .res{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1.02fr) minmax(0,1fr);
+  gap:7px;padding:calc(6px + var(--safe-t)) 9px calc(8px + var(--safe-b));
+}
+#app.thumbapp .res-left{gap:clamp(2px,calc(var(--ch) * .006),7px);padding:8px 10px}
+#app.thumbapp .res-right{gap:clamp(3px,calc(var(--ch) * .007),9px);padding:8px 10px}
+#app.thumbapp .res-songcard{gap:10px}
+#app.thumbapp .res-jacket{width:clamp(46px,calc(var(--cw) * .20),104px);height:clamp(46px,calc(var(--cw) * .20),104px)}
+#app.thumbapp .res-song{font-size:clamp(15px,calc(var(--cw) * .045),24px)}
+#app.thumbapp .res-artist{font-size:clamp(10px,calc(var(--cw) * .028),15px)}
+#app.thumbapp .res-pill{font-size:clamp(9px,calc(var(--cw) * .024),12px)}
+#app.thumbapp .res-rankbox{width:clamp(92px,calc(var(--cw) * .40),190px);height:clamp(92px,calc(var(--cw) * .40),190px)}
+#app.thumbapp .res-rank{font-size:clamp(52px,calc(var(--cw) * .27),140px)}
+#app.thumbapp .res-rank.r2{font-size:clamp(40px,calc(var(--cw) * .215),118px)}
+#app.thumbapp .res-score{font-size:clamp(30px,calc(var(--cw) * .115),66px)}
+#app.thumbapp .res-scoreline .lb{font-size:clamp(8px,calc(var(--cw) * .021),12px)}
+#app.thumbapp .res-accwrap{max-width:min(100%,340px);gap:4px}
+#app.thumbapp .res-acchead{font-size:clamp(9px,calc(var(--cw) * .024),13px)}
+#app.thumbapp .res-acchead b{font-size:clamp(11px,calc(var(--cw) * .031),18px)}
+#app.thumbapp .res-acctrack{height:clamp(6px,calc(var(--cw) * .016),10px)}
+#app.thumbapp .res-badge{font-size:clamp(8px,calc(var(--cw) * .021),12px);padding:3px 9px}
+#app.thumbapp .res-top{font-size:clamp(8px,calc(var(--cw) * .021),12px)}
+#app.thumbapp .res-counts{gap:5px}
+#app.thumbapp .rcard{padding:6px 3px 5px;border-radius:11px}
+#app.thumbapp .rcard span{font-size:clamp(7.5px,calc(var(--cw) * .021),11px)}
+#app.thumbapp .rcard b{font-size:clamp(19px,calc(var(--cw) * .062),34px)}
+#app.thumbapp .res-ratio{height:clamp(6px,calc(var(--cw) * .018),11px)}
+#app.thumbapp .cm-main b{font-size:clamp(42px,calc(var(--cw) * .15),86px)}
+#app.thumbapp .cm-main .lb{font-size:clamp(7.5px,calc(var(--cw) * .021),12px)}
+#app.thumbapp .cm-main .cap{font-size:clamp(8.5px,calc(var(--cw) * .023),13px)}
+#app.thumbapp .nx-row{font-size:clamp(8px,calc(var(--cw) * .022),12px)}
+#app.thumbapp .nx-row b{font-size:clamp(9px,calc(var(--cw) * .026),14px)}
+#app.thumbapp .res-btns .btn{min-height:clamp(46px,calc(var(--ch) * .058),64px);font-size:clamp(15px,calc(var(--cw) * .045),21px);border-radius:14px}
 
 /* =============================================================================
    곡 선택 — 왼쪽(곡·LV·시작) / 오른쪽(기록·설정)
@@ -706,10 +802,14 @@ button{font-family:inherit}
       <div class="hero">
         <div class="jacket" id="homeJacket"><span>🎵</span></div>
         <h1 class="logo"><b>한판</b> <em>리듬</em></h1>
-        <p class="tagline">12레인 원근 트랙 · 가수 목소리에 맞춘 채보 1개<br>곡마다 다른 난이도(LV) · 가로모드 전용</p>
+        <p class="tagline">12레인 원근 트랙 · 가수 목소리에 맞춘 채보 1개<br>곡마다 다른 난이도(LV) · 가로모드 / 엄지 세로모드</p>
       </div>
       <div class="home-actions">
         <button class="btn primary wide" id="btnPlay">▶ 플레이 시작</button>
+        <div class="modeSel" id="modeSel" role="group" aria-label="화면 모드 — 기기 회전과 상관없이 고른 모드로 고정">
+          <button class="modeBtn" id="modeLand" data-mode="land" type="button" aria-pressed="true"><span>🖥️ 가로모드</span><small>폰을 눕혀 넓게</small></button>
+          <button class="modeBtn" id="modeThumb" data-mode="thumb" type="button" aria-pressed="false"><span>👍 엄지 세로모드</span><small>세로 화면 · 한 손</small></button>
+        </div>
         <button class="btn" id="btnUpload">🎧 내 음악으로 플레이</button>
         <button class="btn" id="btnSettings">⚙ 설정</button>
         <button class="btn ghost" id="btnAdmin">🔐 관리자(석호)</button>

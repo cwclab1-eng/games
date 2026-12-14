@@ -73,26 +73,36 @@
     };
     R.setBg = function (img) { R.bgImage = img || null; };
 
-    /* 화면 배치 — 무조건 가로 화면(가로모드 전용). 세로 뷰포트는 #app 회전이 가로로 만든다.
-       판정선은 화면 위에서 82%(아래에서 18%) — 엄지로 치기 좋은 높이다.
-       그 아래로 레일을 화면 바닥까지 이어 터치 패드로 쓴다.
-       트랙은 화면 가로를 거의 다 채운다(바닥 폭 = 화면 폭의 94%). */
+    /* 화면 배치
+       · 가로모드(W > H) — 판정선은 화면 위에서 82%(아래에서 18%). 트랙 바닥 폭 = 화면 폭의 94%.
+       · 엄지 세로모드(W < H) — 판정선을 80%로 조금 올리고 아래 터치 패드를 넉넉히(H의 19% 이상).
+         엄지가 닿는 아래쪽에 레일을 화면 바닥까지 이어 쓰고, 트랙은 폭을 거의 다 쓴다(96%).
+       노트·판정선 좌표는 어느 모드에서도 't == now 이면 노트 중심 = 판정선' 으로 같다. */
     var HIT_Y = 0.82;
     var BOTTOM_FILL = 0.94;
     function layout() {
       var W = R.W, H = R.H;
       var wide = W > H * 1.15;
-      var topPad = wide ? 38 : Math.max(64, H * 0.115);
-      var padMin = wide ? Math.max(44, H * 0.105) : Math.max(96, H * 0.155);
-      var yN = Math.min(H - padMin, H * HIT_Y);         /* 판정선 */
+      var portrait = !wide && H > W * 1.05;
+      var topPad, padMin, yF, fill;
+      if (portrait) {
+        topPad = Math.max(46, H * 0.07);
+        padMin = Math.max(132, H * 0.19);
+        yF = Math.max(topPad + 30, H * 0.23);
+        fill = 0.96;
+      } else {
+        topPad = wide ? 38 : Math.max(64, H * 0.115);
+        padMin = wide ? Math.max(44, H * 0.105) : Math.max(96, H * 0.155);
+        yF = wide ? Math.max(topPad + 54, H * 0.235)
+                  : Math.max(topPad + 36, H * 0.325);
+        fill = BOTTOM_FILL;
+      }
+      var yN = Math.min(H - padMin, H * (portrait ? 0.80 : HIT_Y));   /* 판정선 */
       var yB = H;                                       /* 레일·터치 영역 끝 */
-      /* 가로 — 상단 HUD 아래에서 트랙을 바로 시작한다(앨범 아트는 작게, 비중 없이) */
-      var yF = wide ? Math.max(topPad + 54, H * 0.235)
-                    : Math.max(topPad + 36, H * 0.325);
-      /* 바닥 폭을 화면의 94%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
+      /* 바닥 폭을 화면의 94~96%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
       var sf = 1 + (yB - yN) * (1 - 1 / D) / Math.max(1, yN - yF);
-      var wN = Math.min(W * BOTTOM_FILL / 2 / sf, W * 0.42);
-      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, topPad: topPad, wide: wide };
+      var wN = Math.min(W * fill / 2 / sf, W * (portrait ? 0.46 : 0.42));
+      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, topPad: topPad, wide: wide, portrait: portrait };
     }
 
     function proj(L, q) {
@@ -109,7 +119,7 @@
     function jacketRect(L) {
       var js = L.wide
         ? Math.max(30, Math.min(L.W * 0.075, (L.yF - L.topPad) * 0.72, 74))
-        : Math.max(72, Math.min(L.W * 0.295, (L.yF - L.topPad) * 0.94, 146));
+        : Math.max(72, Math.min(L.W * (L.portrait ? 0.30 : 0.295), (L.yF - L.topPad) * 0.94, 146));
       return { x: L.cx - js / 2, y: L.topPad + (L.yF - L.topPad - js) * 0.5, s: js };
     }
 
@@ -155,7 +165,7 @@
       var L = layout();
       var jr = jacketRect(L);
       return {
-        W: L.W, H: L.H, cx: L.cx, yF: L.yF, yN: L.yN, yB: L.yB,
+        W: L.W, H: L.H, cx: L.cx, yF: L.yF, yN: L.yN, yB: L.yB, portrait: !!L.portrait,
         wN: L.wN, halfB: halfAt(L, L.yB), laneW: 2 * L.wN / LANES, hitRatio: L.yN / L.H,
         jacketTop: jr.y, jacketBottom: jr.y + jr.s, jacketSize: jr.s
       };
