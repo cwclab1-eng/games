@@ -1,0 +1,418 @@
+<!-- ===== 주문서 ===== -->
+<div class="mask" id="orderMask" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+  <div class="sheet" id="orderSheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="orderTitle">주문서 작성</h2>
+        <span class="sub">완도 노화도 산지직송 · 1kg 기준</span>
+      </div>
+      <button class="sheet-close" type="button" data-close="orderMask" aria-label="주문서 닫기">×</button>
+    </div>
+
+    <form class="sheet-body" id="orderForm" novalidate autocomplete="on">
+      <div class="sheet-sec">
+        <h3><span class="num">1</span> 규격 선택</h3>
+        <div class="spec-list" id="specList"></div>
+      </div>
+
+      <div class="sheet-sec">
+        <h3><span class="num">2</span> 수량과 옵션</h3>
+        <div class="field">
+          <span class="field-label">수량 <span class="hint">(1kg 단위 · 최대 10kg)</span></span>
+          <div class="stepper" role="group" aria-label="수량">
+            <button type="button" id="qtyMinus" aria-label="수량 줄이기">−</button>
+            <div class="v" id="qtyValue" aria-live="polite">1kg</div>
+            <button type="button" id="qtyPlus" aria-label="수량 늘리기">+</button>
+          </div>
+        </div>
+        <div style="display:grid;gap:8px;margin-top:10px">
+          <label class="opt-row">
+            <input type="checkbox" id="optGift">
+            <div class="opt-txt"><b>선물용 포장</b><small>보자기 · 리본 · 손글씨 카드 포함</small></div>
+            <span class="fee" id="giftFeeLabel">+3,000원</span>
+          </label>
+          <label class="opt-row">
+            <input type="checkbox" id="optBrush" checked>
+            <div class="opt-txt"><b>손질 솔 동봉</b><small>전복 껍데기를 씻는 손질 솔을 함께 보냅니다</small></div>
+            <span class="fee">무료</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="sheet-sec">
+        <h3><span class="num">3</span> 받는 분</h3>
+        <div class="form-grid two">
+          <div class="field">
+            <label for="recvName">받는 분 성함<span class="req">*</span></label>
+            <input class="inp" id="recvName" name="recvName" placeholder="홍길동" autocomplete="name">
+            <span class="err" id="errRecvName"></span>
+          </div>
+          <div class="field">
+            <label for="recvPhone">연락처<span class="req">*</span></label>
+            <input class="inp" id="recvPhone" name="recvPhone" placeholder="010-1234-5678" inputmode="tel" autocomplete="tel">
+            <span class="err" id="errRecvPhone"></span>
+          </div>
+          <div class="field" style="grid-column:1/-1">
+            <label for="recvAddr">주소<span class="req">*</span></label>
+            <input class="inp" id="recvAddr" name="recvAddr" placeholder="도로명 주소 (예: 서울 구로구 천왕로 12)">
+            <span class="err" id="errRecvAddr"></span>
+          </div>
+          <div class="field" style="grid-column:1/-1">
+            <label for="recvAddr2">상세 주소</label>
+            <input class="inp" id="recvAddr2" name="recvAddr2" placeholder="동·호수 (예: 110동 108호)">
+          </div>
+          <div class="field" style="grid-column:1/-1">
+            <label for="recvMemo">배송 메시지</label>
+            <input class="inp" id="recvMemo" name="recvMemo" placeholder="예: 문 앞에 두고 문자 주세요 / 부재 시 경비실">
+          </div>
+        </div>
+        <label class="check" style="margin-top:12px">
+          <input type="checkbox" id="sameAsBuyer" checked>
+          주문하는 사람과 받는 사람이 같습니다
+        </label>
+        <div id="buyerBlock" class="form-grid two" style="margin-top:10px" hidden>
+          <div class="field">
+            <label for="buyerName">주문하시는 분 성함<span class="req">*</span></label>
+            <input class="inp" id="buyerName" placeholder="홍길동">
+          </div>
+          <div class="field">
+            <label for="buyerPhone">주문하시는 분 연락처<span class="req">*</span></label>
+            <input class="inp" id="buyerPhone" placeholder="010-1234-5678" inputmode="tel">
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-sec">
+        <h3><span class="num">4</span> 배송 희망일</h3>
+        <div class="field">
+          <label for="wantDate">받고 싶으신 날</label>
+          <input class="inp" type="date" id="wantDate">
+          <span class="hint">입력하지 않으면 가장 빠른 출고일로 보내 드립니다. 희망일은 택배사 사정에 따라 하루 정도 달라질 수 있습니다.</span>
+        </div>
+      </div>
+
+      <div class="sheet-sec">
+        <h3><span class="num">5</span> 결제 방법</h3>
+        <div class="pay-list" id="payList">
+          <label class="spec on" data-pay="bank">
+            <input type="radio" name="pay" value="bank" checked>
+            <div><span class="sname">무통장 입금</span><span class="sdesc">아래 계좌로 입금해 주세요 · 입금 확인 후 출고</span></div>
+          </label>
+          <label class="spec" data-pay="store">
+            <input type="radio" name="pay" value="store">
+            <div><span class="sname">스마트스토어에서 결제</span><span class="sdesc">카드·간편결제로 결제 (판매자 스토어로 이동)</span></div>
+          </label>
+          <label class="spec" data-pay="kakao">
+            <input type="radio" name="pay" value="kakao">
+            <div><span class="sname">카카오페이로 송금</span><span class="sdesc">카카오페이 링크로 결제 (판매자 링크로 이동)</span></div>
+          </label>
+        </div>
+        <div class="bank-box" id="orderBankBox" style="margin-top:10px">
+          <div class="bb-top"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg> 무통장 입금 계좌</div>
+          <div class="acct" id="orderBankAcct">농협 000-0000-0000-00</div>
+          <div class="kv"><span>예금주</span><b id="orderBankHolder">정○○</b></div>
+          <div class="kv"><span>입금자명</span><b>주문하시는 분 성함과 같게</b></div>
+          <p class="small-note" id="orderBankGuide" style="margin-top:6px;color:#6b7785"></p>
+        </div>
+        <p class="small-note" id="orderPayExtra" style="margin-top:8px;color:#6b7785"></p>
+      </div>
+
+      <div class="sheet-sec">
+        <h3><span class="num">6</span> 결제 금액</h3>
+        <div class="paysum" id="paySum">
+          <div class="row"><span id="sumSpecName">8~9미 · 1kg</span><b id="sumProduct">49,000원</b></div>
+          <div class="row" id="sumGiftRow" hidden><span>선물용 포장</span><b id="sumGift">3,000원</b></div>
+          <div class="row"><span>배송비</span><b id="sumShip">무료</b></div>
+          <div class="total"><span>총 결제 금액</span><b id="sumTotal">49,000원</b></div>
+        </div>
+      </div>
+
+      <div class="form-err" id="orderErr" role="alert"></div>
+
+      <label class="check agree">
+        <input type="checkbox" id="agree">
+        <span>주문 내용과 개인정보 수집·이용(이름·연락처·주소, 배송 목적)에 동의합니다. <span class="req">*</span></span>
+      </label>
+
+      <div class="sheet-submit">
+        <button class="btn block" type="submit" id="orderSubmit">주문서 접수하기</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 주문 완료 ===== -->
+<div class="mask" id="doneMask" role="dialog" aria-modal="true" aria-labelledby="doneTitle">
+  <div class="sheet" style="max-width:560px">
+    <div class="sheet-head">
+      <div>
+        <h2>주문 접수 완료</h2>
+        <span class="sub">임금님 전복 · 완도 노화도</span>
+      </div>
+      <button class="sheet-close" type="button" data-close="doneMask" aria-label="닫기">×</button>
+    </div>
+    <div class="done-wrap">
+      <div class="done-check"><svg width="30" height="30" viewBox="0 0 24 24"><use href="#i-check"/></svg></div>
+      <h2 id="doneTitle">주문이 접수되었습니다</h2>
+      <p>아래 계좌로 입금해 주시면 확인 후 순서대로 준비해 보내 드립니다.</p>
+      <div class="done-no">주문번호 <b id="doneNo">JW000000-0000</b></div>
+
+      <div class="bank-box" id="doneBankBox">
+        <div class="bb-top"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg> 입금 안내</div>
+        <div class="acct" id="doneAcct">농협 000-0000-0000-00</div>
+        <div class="kv"><span>예금주</span><b id="doneHolder">정○○</b></div>
+        <div class="kv"><span>입금 금액</span><b class="amt" id="doneAmount">49,000원</b></div>
+        <div class="kv"><span>입금자명</span><b id="doneSender">홍길동</b></div>
+      </div>
+
+      <div class="done-actions">
+        <button class="btn" type="button" id="copyOrderBtn">주문 내용 복사</button>
+        <button class="btn gold" type="button" id="smsSellerBtn">판매자에게 문자 보내기</button>
+        <button class="btn ghost" type="button" id="shareOrderBtn">카카오톡·공유로 보내기</button>
+        <button class="btn ghost" type="button" id="goLookupBtn">주문 조회에서 확인</button>
+      </div>
+
+      <div class="done-note" id="doneNote"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 요리 상세 ===== -->
+<div class="mask" id="recipeMask" role="dialog" aria-modal="true" aria-labelledby="recipeTitle">
+  <div class="sheet" style="max-width:600px">
+    <div class="sheet-head">
+      <div>
+        <h2 id="recipeTitle">전복 요리</h2>
+        <span class="sub">손질법과 조리 순서</span>
+      </div>
+      <button class="sheet-close" type="button" data-close="recipeMask" aria-label="닫기">×</button>
+    </div>
+    <div class="recipe-hero" id="recipeIcon"></div>
+    <div class="recipe-body" id="recipeBody"></div>
+    <div style="padding:8px 18px 20px">
+      <a class="btn block gold" href="#products" data-close="recipeMask">이 요리에 맞는 전복 주문하기</a>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 관리자 로그인 ===== -->
+<div class="mask" id="adminMask" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+  <div class="sheet" style="max-width:440px">
+    <div class="sheet-head">
+      <div>
+        <h2 id="adminLoginTitle">관리자 로그인</h2>
+        <span class="sub">임금님 전복 · 판매자 전용</span>
+      </div>
+      <button class="sheet-close" type="button" data-close="adminMask" aria-label="닫기">×</button>
+    </div>
+    <form class="sheet-body" id="adminLoginForm" style="padding-bottom:20px" autocomplete="off">
+      <div class="field">
+        <label for="adminPw">비밀번호</label>
+        <input class="inp" type="password" id="adminPw" placeholder="비밀번호 4자 이상" autocomplete="current-password">
+      </div>
+      <label class="check"><input type="checkbox" id="rememberAdmin" checked> 이 브라우저에서 로그인 유지</label>
+      <div class="admin-login-err" id="adminLoginErr">비밀번호가 맞지 않습니다.</div>
+      <button class="btn block dark" type="submit">관리자 페이지 열기</button>
+      <p class="small-note" id="adminPwHint">처음이시면 기본 암호 <b>1234</b> 로 들어오신 뒤, [판매자 설정]에서 꼭 바꿔 주세요.</p>
+      <p class="small-note" style="color:#8d8574">주문과 설정은 이 브라우저(기기)에만 저장됩니다. 휴대폰과 컴퓨터가 서로 다른 목록을 보여 줄 수 있으니, 실제 운영 때는 주문 문자를 함께 보관해 주세요.</p>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 관리자 페이지 ===== -->
+<div class="admin-shell" id="adminPanel" role="dialog" aria-modal="true" aria-label="관리자 페이지">
+  <div class="admin-top">
+    <div class="admin-top-in">
+      <div>
+        <h1>임금님 전복 · 관리자</h1>
+        <span class="who" id="adminWho">현황을 불러오는 중…</span>
+      </div>
+      <button class="btn small ghost" type="button" id="adminSiteBtn" style="color:#f4efe2;border-color:rgba(233,207,142,.45)">사이트 보기</button>
+      <button class="btn small warn" type="button" id="adminLogout">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="admin-tabs" id="adminTabs" role="tablist">
+    <button type="button" data-tab="dash" class="on">📊 현황</button>
+    <button type="button" data-tab="orders">🧾 주문 관리</button>
+    <button type="button" data-tab="seller">🏪 판매자 설정</button>
+    <button type="button" data-tab="products">🦪 상품 설정</button>
+    <button type="button" data-tab="pay">💳 결제·배송</button>
+    <button type="button" data-tab="returns">↩️ 반품·교환</button>
+  </div>
+
+  <div class="admin-main">
+    <!-- 현황 -->
+    <section class="admin-pane on" id="pane-dash">
+      <div class="stat-grid">
+        <div class="stat hl"><span>오늘 매출</span><b id="dSales">0<small>원</small></b></div>
+        <div class="stat"><span>오늘 접수</span><b id="dToday">0<small>건</small></b></div>
+        <div class="stat"><span>입금대기</span><b id="dWait">0<small>건</small></b></div>
+        <div class="stat"><span>발송준비</span><b id="dReady">0<small>건</small></b></div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><span>전체 주문</span><b id="dTotal">0<small>건</small></b></div>
+        <div class="stat"><span>입금완료</span><b id="dPaid">0<small>건</small></b></div>
+        <div class="stat"><span>발송완료</span><b id="dSent">0<small>건</small></b></div>
+        <div class="stat"><span>누적 매출</span><b id="dAllSales">0<small>원</small></b></div>
+      </div>
+
+      <div class="acard">
+        <h2><span class="dot"></span>최근 주문</h2>
+        <div id="dRecent"><p class="empty">아직 주문이 없습니다. 고객이 주문서를 보내면 여기에 바로 쌓입니다.</p></div>
+      </div>
+
+      <div class="acard">
+        <h2><span class="dot"></span>규격별 판매 현황</h2>
+        <div style="overflow-x:auto">
+          <table class="tbl" id="dTopTable">
+            <thead><tr><th>규격</th><th>판매가(1kg)</th><th>판매량</th><th>상태</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="acard">
+        <h2><span class="dot"></span>데이터 보관</h2>
+        <p class="desc">주문·설정은 이 브라우저에 저장됩니다. 기기를 바꾸거나 기록을 지울 때를 대비해 백업 파일을 받아 두세요.</p>
+        <div class="btn-row">
+          <button class="btn dark small" type="button" id="dashCsvBtn">주문 CSV 내려받기</button>
+          <button class="btn ghost small" type="button" id="dashJsonBtn">전체 데이터 백업(JSON)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 주문 관리 -->
+    <section class="admin-pane" id="pane-orders">
+      <div class="acard">
+        <h2><span class="dot"></span>주문 내역</h2>
+        <p class="desc">상태를 바꾸고 <b>저장</b>을 누르면 바로 반영됩니다. 송장번호는 택배사와 함께 입력해 주세요.</p>
+        <div class="filter-row" id="orderFilters">
+          <button type="button" data-filter="all" class="on">전체 <span id="cntAll">0</span></button>
+          <button type="button" data-filter="입금대기">입금대기</button>
+          <button type="button" data-filter="입금완료">입금완료</button>
+          <button type="button" data-filter="발송준비">발송준비</button>
+          <button type="button" data-filter="발송완료">발송완료</button>
+          <button type="button" data-filter="취소">취소</button>
+        </div>
+        <div class="admin-search">
+          <input class="inp" id="adminSearch" placeholder="주문번호·이름·연락처로 검색">
+          <button class="btn small dark" type="button" id="adminSearchBtn">검색</button>
+        </div>
+        <div class="btn-row" style="margin-bottom:12px">
+          <button class="btn small ghost" type="button" id="csvBtn">엑셀(CSV) 다운로드</button>
+          <button class="btn small ghost" type="button" id="jsonBtn">전체 백업</button>
+        </div>
+        <div id="adminOrderList"><p class="empty">주문이 없습니다.</p></div>
+      </div>
+    </section>
+
+    <!-- 판매자 설정 -->
+    <section class="admin-pane" id="pane-seller">
+      <div class="acard">
+        <h2><span class="dot"></span>판매자 정보</h2>
+        <p class="desc">여기서 저장한 값이 사이트 상단·주문서·푸터에 바로 나타납니다.</p>
+        <div class="form-grid two">
+          <div class="field"><label for="sfShop">상호명</label><input class="inp" id="sfShop" placeholder="임금님 전복"></div>
+          <div class="field"><label for="sfOwner">대표자명</label><input class="inp" id="sfOwner" placeholder="정○○"></div>
+          <div class="field"><label for="sfOrigin">생산지</label><input class="inp" id="sfOrigin" placeholder="전남 완도군 노화읍"></div>
+          <div class="field"><label for="sfPhone">고객센터 전화번호</label><input class="inp" id="sfPhone" placeholder="010-0000-0000" inputmode="tel"></div>
+          <div class="field"><label for="sfHours">운영시간</label><input class="inp" id="sfHours" placeholder="평일 09:00 ~ 18:00 (주말·공휴일 문의 가능)"></div>
+          <div class="field"><label for="sfEmail">이메일 (선택)</label><input class="inp" id="sfEmail" placeholder="help@example.com" inputmode="email"></div>
+          <div class="field"><label for="sfBiz">사업자등록번호 (선택)</label><input class="inp" id="sfBiz" placeholder="000-00-00000"></div>
+          <div class="field"><label for="sfMailOrder">통신판매업 신고번호 (선택)</label><input class="inp" id="sfMailOrder" placeholder="제0000-전남완도-0000호"></div>
+        </div>
+        <div class="btn-row" style="margin-top:14px"><button class="btn dark" type="button" id="sellerSave">판매자 정보 저장</button></div>
+      </div>
+
+      <div class="acard">
+        <h2><span class="dot"></span>관리자 비밀번호</h2>
+        <p class="desc">기본 암호는 <b>1234</b>입니다. 실제로 쓰실 때는 꼭 바꿔 주세요. (이 기기에만 저장되는 잠금입니다.)</p>
+        <div class="form-grid">
+          <div class="field"><label for="pwCur">현재 비밀번호</label><input class="inp" type="password" id="pwCur" autocomplete="current-password"></div>
+          <div class="pw-row">
+            <div class="field" style="flex:1 1 160px"><label for="pwNew">새 비밀번호 (4자 이상)</label><input class="inp" type="password" id="pwNew" autocomplete="new-password"></div>
+            <div class="field" style="flex:1 1 160px"><label for="pwNew2">새 비밀번호 확인</label><input class="inp" type="password" id="pwNew2" autocomplete="new-password"></div>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:14px"><button class="btn dark" type="button" id="pwSave">비밀번호 변경</button></div>
+      </div>
+    </section>
+
+    <!-- 상품 설정 -->
+    <section class="admin-pane" id="pane-products">
+      <div class="acard">
+        <h2><span class="dot"></span>규격·가격·재고</h2>
+        <p class="desc">가격은 1kg 기준입니다. 할인 가격을 비우면 정가로 판매합니다. 품절로 바꾸면 주문 버튼이 잠깁니다.</p>
+        <div id="prodEditors" style="display:grid;gap:14px"></div>
+        <div class="form-grid two" style="margin-top:16px;border-top:1px dashed var(--line);padding-top:14px">
+          <div class="field">
+            <label for="sfGiftFee">선물용 포장 추가금 (원)</label>
+            <input class="inp" id="sfGiftFee" inputmode="numeric" placeholder="3000">
+            <span class="hint">0으로 두면 선물 포장을 무료로 제공합니다.</span>
+          </div>
+          <div class="field">
+            <label for="sfMaxKg">1회 최대 주문 수량 (kg)</label>
+            <input class="inp" id="sfMaxKg" inputmode="numeric" placeholder="10">
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:14px"><button class="btn dark" type="button" id="prodSave">상품 설정 저장</button></div>
+      </div>
+    </section>
+
+    <!-- 결제·배송 -->
+    <section class="admin-pane" id="pane-pay">
+      <div class="acard">
+        <h2><span class="dot"></span>입금 계좌</h2>
+        <p class="desc">주문서와 완료 화면, 푸터에 그대로 표시됩니다.</p>
+        <div class="form-grid two">
+          <div class="field"><label for="pfBank">입금 은행</label><input class="inp" id="pfBank" placeholder="농협"></div>
+          <div class="field"><label for="pfHolder">예금주</label><input class="inp" id="pfHolder" placeholder="정○○"></div>
+          <div class="field" style="grid-column:1/-1"><label for="pfAccount">계좌번호</label><input class="inp" id="pfAccount" placeholder="000-0000-0000-00" inputmode="numeric"></div>
+          <div class="field" style="grid-column:1/-1"><label for="pfGuide">결제 안내 문구</label><textarea class="inp" id="pfGuide" placeholder="입금자명을 주문자 성함과 같게 입력해 주세요. 입금 확인 후 순차 출고됩니다."></textarea></div>
+          <div class="field" style="grid-column:1/-1"><label for="pfCash">현금영수증 안내</label><textarea class="inp" id="pfCash" placeholder="현금영수증이 필요하시면 주문서 배송 메시지에 휴대폰 번호를 남겨 주세요."></textarea></div>
+        </div>
+      </div>
+
+      <div class="acard">
+        <h2><span class="dot"></span>다른 결제 수단 (선택)</h2>
+        <p class="desc">스마트스토어·카카오페이 링크를 넣으면 주문서에 결제 버튼이 생깁니다. 비워 두면 무통장 입금만 보입니다.</p>
+        <div class="form-grid">
+          <div class="field"><label for="pfStore">스마트스토어 주소</label><input class="inp" id="pfStore" placeholder="https://smartstore.naver.com/..."></div>
+          <div class="field"><label for="pfKakao">카카오페이 송금 링크</label><input class="inp" id="pfKakao" placeholder="https://qr.kakaopay.com/..."></div>
+        </div>
+      </div>
+
+      <div class="acard">
+        <h2><span class="dot"></span>배송비</h2>
+        <div class="form-grid two">
+          <div class="field"><label for="pfShipFee">기본 배송비 (원)</label><input class="inp" id="pfShipFee" inputmode="numeric" placeholder="0"></div>
+          <div class="field"><label for="pfFreeOver">무료 배송 기준 (원)</label><input class="inp" id="pfFreeOver" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <p class="small-note" style="margin-top:8px">둘 다 0이면 항상 무료 배송입니다. 예: 기본 4,000원 · 40,000원 이상 무료.</p>
+      </div>
+
+      <div class="btn-row"><button class="btn dark" type="button" id="paySave">결제·배송 설정 저장</button></div>
+    </section>
+
+    <!-- 반품·교환 -->
+    <section class="admin-pane" id="pane-returns">
+      <div class="acard">
+        <h2><span class="dot"></span>반품·교환 처리</h2>
+        <div class="form-grid">
+          <div class="field"><label for="rfAddr">반품 받을 주소</label><input class="inp" id="rfAddr" placeholder="전남 완도군 노화읍 ○○리 (임금님 전복 출하장)"></div>
+          <div class="field"><label for="rfFee">반품 배송비 (원)</label><input class="inp" id="rfFee" inputmode="numeric" placeholder="6000"></div>
+          <div class="field"><label for="rfPolicy">반품·교환 안내 문구</label><textarea class="inp" id="rfPolicy" style="min-height:110px"></textarea></div>
+          <div class="field">
+            <label for="rfRules">안내 수칙 (한 줄에 하나씩)</label>
+            <textarea class="inp" id="rfRules" style="min-height:130px"></textarea>
+            <span class="hint">사이트의 ‘반품·교환 안내’ 목록으로 그대로 표시됩니다.</span>
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top:14px"><button class="btn dark" type="button" id="returnSave">반품·교환 설정 저장</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
