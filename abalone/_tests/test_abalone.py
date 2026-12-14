@@ -19,9 +19,22 @@ results = []
 def admin_click(page):
     """모바일에서는 상단 내비가 숨고 퀵 메뉴가 보인다."""
     if page.locator('#navAdmin').is_visible():
-        admin_click(page)
+        page.locator('#navAdmin').click()
     else:
         page.locator('#quickAdmin').click()
+
+
+def make_upload_images():
+    """사진 올리기 검사용 600x400 이미지 두 장 (PIL 이 없으면 화면 캡처로 대체)"""
+    try:
+        from PIL import Image
+        a = E2E / '_업로드_사진A.png'
+        b = E2E / '_업로드_사진B.png'
+        Image.new('RGB', (600, 400), (198, 52, 46)).save(a)
+        Image.new('RGB', (600, 400), (38, 92, 190)).save(b)
+        return a, b
+    except Exception:
+        return None, None
 
 
 def check(name, cond, detail=''):
@@ -76,6 +89,42 @@ def main():
         check('메인: 페이지 오류 없음', not page_errors, page_errors[:3])
         page.screenshot(path=str(E2E / '01_모바일_메인.png'), full_page=False)
         page.screenshot(path=str(E2E / '02_모바일_메인_전체.png'), full_page=True)
+
+        # ---------- 1b. 실사풍 사진 로드 ----------
+        up_a, up_b = make_upload_images()
+        if up_a is None:
+            _tmp = E2E / '_업로드_샘플_임시.png'
+            page.screenshot(path=str(_tmp))
+            up_a = up_b = _tmp
+        check('사진: 히어로 사진 로드',
+              page.evaluate("(()=>{const i=document.getElementById('heroPhoto');return !!i&&i.complete&&i.naturalWidth>0})()"))
+        check('사진: 히어로 사진 원본 크기(1000px 이상)',
+              page.evaluate("document.getElementById('heroPhoto').naturalWidth") >= 1000,
+              page.evaluate("document.getElementById('heroPhoto').naturalWidth"))
+        check('사진: 히어로 사진 cover 비율',
+              page.evaluate("getComputedStyle(document.getElementById('heroPhoto')).objectFit") == 'cover')
+        check('사진: 히어로 사진이 화면 폭 넘지 않음',
+              page.evaluate("document.getElementById('heroPhoto').getBoundingClientRect().right") <= 393,
+              page.evaluate("document.getElementById('heroPhoto').getBoundingClientRect().right"))
+        prod_srcs = page.evaluate("[...document.querySelectorAll('#productGrid .pcard-media img')].map(i=>i.getAttribute('src'))")
+        check('사진: 상품 사진 3장 연결', len(prod_srcs) == 3 and all('images/p' in s for s in prod_srcs), prod_srcs)
+        check('사진: 상품 사진 로드',
+              page.evaluate("[...document.querySelectorAll('#productGrid .pcard-media img')].every(i=>i.complete&&i.naturalWidth>0)"))
+        check('사진: 상품 사진 cover 비율',
+              page.evaluate("getComputedStyle(document.querySelector('#productGrid .pcard-media img')).objectFit") == 'cover')
+        check('사진: 상품 사진 alt 글',
+              page.evaluate("[...document.querySelectorAll('#productGrid .pcard-media img')].every(i=>i.alt.indexOf('활전복')>=0)"))
+        page.evaluate("document.getElementById('cooking').scrollIntoView()")
+        page.wait_for_timeout(700)
+        page.evaluate("document.getElementById('shipping').scrollIntoView()")
+        page.wait_for_timeout(700)
+        check('사진: 요리 사진 5장 로드',
+              page.evaluate("[...document.querySelectorAll('#recipeGrid .rthumb img')].filter(i=>i.complete&&i.naturalWidth>0).length") == 5)
+        check('사진: 포장 사진 로드',
+              page.evaluate("(()=>{const i=document.getElementById('packPhoto');return !!i&&i.complete&&i.naturalWidth>0})()"))
+        check('사진: 화면(판매 페이지) 모든 사진 로드',
+              page.evaluate("[...document.querySelectorAll('#home img')].every(i=>i.complete&&i.naturalWidth>0)"))
+        page.screenshot(path=str(E2E / '15_모바일_사진_포장.png'))
 
         # ---------- 2. 요리 모달 ----------
         page.locator('#recipeGrid .rcard').first.click()
@@ -256,7 +305,103 @@ def main():
         admin_click(page)
         page.wait_for_selector('#adminPanel.open')
 
+        # ---------- 9b. 사진 관리(관리자) ----------
+        page.locator('#adminTabs button[data-tab=photos]').click()
+        page.wait_for_selector('#photoEditors .photo-item')
+        check('사진 관리: 항목 10개', page.locator('#photoEditors .photo-item').count() == 10,
+              page.locator('#photoEditors .photo-item').count())
+        check('사진 관리: 상품 설정에서 올린 사진이 [내 사진]',
+              '내 사진' in page.locator('#photoEditors [data-pkey=p67] .pi-top').inner_text())
+        check('사진 관리: 나머지는 [기본 사진]',
+              '기본 사진' in page.locator('#photoEditors [data-pkey=hero] .pi-top').inner_text())
+        check('사진 관리: 기본 사진은 복원 버튼 잠김',
+              page.locator('#photoEditors [data-pkey=hero] [data-preset]').is_disabled())
+        check('사진 관리: 사진 10개 미리보기 로드',
+              page.evaluate("[...document.querySelectorAll('#photoEditors .pi-prev img')].filter(i=>i.complete&&i.naturalWidth>0).length") >= 9)
+        page.screenshot(path=str(E2E / '40_관리자_사진설정.png'))
+
+        # 히어로 사진 교체
+        page.set_input_files('#photoEditors input[data-pup=hero]', str(up_a))
+        page.wait_for_timeout(800)
+        check('사진 관리: 히어로 업로드 후 [내 사진]',
+              '내 사진' in page.locator('#photoEditors [data-pkey=hero] .pi-top').inner_text())
+        check('사진 관리: 히어로 사진 저장(data URL)',
+              page.evaluate("((JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).photos||{}).hero||'').startsWith('data:image/jpeg')"))
+        check('사진 관리: 올린 뒤 복원 버튼 활성',
+              page.locator('#photoEditors [data-pkey=hero] [data-preset]').is_enabled())
+        check('사진 관리: 저장 용량 안내 표시',
+              '내 사진' in page.locator('#photoUsage').inner_text(), page.locator('#photoUsage').inner_text())
+        page.locator('#adminSiteBtn').click()
+        page.wait_for_timeout(400)
+        check('사진 관리: 히어로 사진 교체 반영',
+              page.evaluate("document.getElementById('heroPhoto').src.startsWith('data:image/jpeg')"))
+        check('사진 관리: 교체 사진 로드',
+              page.evaluate("(()=>{const i=document.getElementById('heroPhoto');return i.complete&&i.naturalWidth>0})()"))
+        page.screenshot(path=str(E2E / '41_모바일_사진교체_히어로.png'))
+
+        # 요리 사진 교체 → 카드·레시피 모달
+        admin_click(page)
+        page.wait_for_selector('#adminPanel.open')
+        page.locator('#adminTabs button[data-tab=photos]').click()
+        page.wait_for_timeout(250)
+        page.set_input_files('#photoEditors input[data-pup=soup]', str(up_b))
+        page.wait_for_timeout(800)
+        check('사진 관리: 요리 사진 저장',
+              page.evaluate("((JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).photos||{}).soup||'').startsWith('data:image/jpeg')"))
+        page.locator('#adminSiteBtn').click()
+        page.wait_for_timeout(300)
+        check('사진 관리: 요리 카드 사진 반영',
+              page.evaluate("document.querySelector('#recipeGrid .rcard[data-recipe=soup] .rthumb img').src.startsWith('data:image/jpeg')"))
+        page.locator('#recipeGrid .rcard[data-recipe=soup]').click()
+        page.wait_for_selector('#recipeMask.open')
+        page.wait_for_timeout(400)
+        check('사진 관리: 레시피 모달 사진 반영',
+              page.evaluate("document.querySelector('#recipeIcon img').src.startsWith('data:image/jpeg')"))
+        check('사진 관리: 레시피 모달 사진 로드',
+              page.evaluate("(()=>{const i=document.querySelector('#recipeIcon img');return !!i&&i.complete&&i.naturalWidth>0})()"))
+        page.locator('#recipeMask .sheet-close').click()
+        page.wait_for_timeout(200)
+
+        # ↺ 기본 사진 복원
+        admin_click(page)
+        page.wait_for_selector('#adminPanel.open')
+        page.locator('#adminTabs button[data-tab=photos]').click()
+        page.wait_for_timeout(250)
+        page.locator('#photoEditors [data-pkey=soup] [data-preset]').click()
+        page.wait_for_timeout(500)
+        check('사진 관리: 기본 사진 복원 저장',
+              page.evaluate("!((JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).photos||{}).soup)"))
+        check('사진 관리: 복원 후 [기본 사진] 배지',
+              '기본 사진' in page.locator('#photoEditors [data-pkey=soup] .pi-top').inner_text())
+        page.locator('#adminSiteBtn').click()
+        page.wait_for_timeout(300)
+        check('사진 관리: 복원 후 기본 사진 표시',
+              'images/soup.jpg' in page.evaluate("document.querySelector('#recipeGrid .rcard[data-recipe=soup] .rthumb img').src"))
+
+        # 상품 사진을 사진 탭에서 교체 → 상품 카드·상품 설정 미리보기 동기화
+        admin_click(page)
+        page.wait_for_selector('#adminPanel.open')
+        page.locator('#adminTabs button[data-tab=photos]').click()
+        page.wait_for_timeout(250)
+        page.set_input_files('#photoEditors input[data-pup=p10]', str(up_b))
+        page.wait_for_timeout(800)
+        check('사진 관리: 상품 사진 저장(products[2].img)',
+              page.evaluate("JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).products.filter(p=>p.id==='p10')[0].img.startsWith('data:image/jpeg')"))
+        page.locator('#adminTabs button[data-tab=products]').click()
+        page.wait_for_timeout(400)
+        check('사진 관리: 상품 설정 미리보기 동기화',
+              page.evaluate("[...document.querySelectorAll('#prodEditors .prev img')].map(i=>i.src.startsWith('data:image/jpeg'))[2]"))
+        page.locator('#adminSiteBtn').click()
+        page.wait_for_timeout(300)
+        check('사진 관리: 상품 카드 사진 반영',
+              page.evaluate("document.querySelector('#productGrid .pcard:nth-child(3) .pcard-media img').src.startsWith('data:image/jpeg')"))
+        check('사진 관리: localStorage 용량 4MB 이하',
+              page.evaluate("Math.round((localStorage.getItem('imgeumnim_abalone_v1')||'').length/1024)") < 4096,
+              str(page.evaluate("Math.round((localStorage.getItem('imgeumnim_abalone_v1')||'').length/1024)")) + 'KB')
+
         # ---------- 10. 결제 설정 ----------
+        admin_click(page)
+        page.wait_for_selector('#adminPanel.open')
         page.locator('#adminTabs button[data-tab=pay]').click()
         page.fill('#pfBank', '신한은행')
         page.fill('#pfAccount', '110-123-456789')
@@ -353,6 +498,9 @@ def main():
         bak = json.loads(pathlib.Path(bak_path).read_text(encoding='utf-8'))
         check('백업: JSON 내려받기', len(bak.get('orders', [])) == 1 and bak['seller']['shopName'] == '완도 임금님 전복',
               bak.get('seller', {}).get('shopName'))
+        check('백업: 올린 사진도 포함', ((bak.get('photos') or {}).get('hero') or '').startswith('data:image/jpeg'))
+        check('백업: 올린 상품 사진도 포함',
+              any((p.get('img') or '').startswith('data:image/jpeg') for p in bak.get('products', [])))
         page.locator('#adminTabs button[data-tab=seller]').click()
         page.fill('#sfShop', '복원 전 이름')
         page.locator('#sellerSave').click()
@@ -366,6 +514,7 @@ def main():
         check('복원: 상호명 되돌림', page.locator('#brandName').inner_text() == '완도 임금님 전복',
               page.locator('#brandName').inner_text())
         check('복원: 주문 유지', page.evaluate("JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).orders.length") == 1)
+        check('복원: 올린 사진 유지', page.evaluate("document.getElementById('heroPhoto').src.startsWith('data:image/jpeg')"))
 
         # 주문 조회에 상태 반영
         page.locator('#adminSiteBtn').click()
@@ -375,6 +524,24 @@ def main():
         page.locator('#lookupNoForm button[type=submit]').click()
         check('조회: 관리자 변경 상태 반영', '입금완료' in page.locator('#lookupResult').inner_text())
         check('조회: 송장 표시', '1234567890123' in page.locator('#lookupResult').inner_text())
+
+        # ---------- 12b. 사진 전체 기본값 복원 ----------
+        admin_click(page)
+        page.wait_for_selector('#adminPanel.open')
+        page.locator('#adminTabs button[data-tab=photos]').click()
+        page.wait_for_timeout(300)
+        page.locator('#photoResetAll').click()
+        page.wait_for_timeout(800)
+        check('사진 관리: 모든 사진 기본값 복원',
+              page.evaluate("Object.keys((JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).photos||{})).length") == 0)
+        check('사진 관리: 상품 사진도 기본으로',
+              page.evaluate("JSON.parse(localStorage.getItem('imgeumnim_abalone_v1')).products.every(p=>!p.img)"))
+        check('사진 관리: 복원 후 모두 [기본 사진]',
+              page.evaluate("[...document.querySelectorAll('#photoEditors .pi-top .badge')].every(b=>b.textContent==='기본 사진')"))
+        page.locator('#adminSiteBtn').click()
+        page.wait_for_timeout(400)
+        check('사진 관리: 히어로 기본 사진 복귀',
+              'images/hero.jpg' in page.evaluate("document.getElementById('heroPhoto').src"))
 
         # ---------- 13. 모바일 스크린샷 ----------
         page.evaluate("window.scrollTo(0,0)")
@@ -397,6 +564,7 @@ def main():
         page2.screenshot(path=str(E2E / '21_데스크톱_전체.png'), full_page=True)
         check('데스크톱: 상단 내비 노출', page2.locator('.top-nav').is_visible())
         check('데스크톱: 상품 3열', page2.locator('#productGrid .pcard').count() == 3)
+        check('데스크톱: 요리 사진 5장', page2.locator('#recipeGrid .rthumb img').count() == 5)
         page2.locator('#productGrid .pcard').nth(2).locator('[data-order]').click()
         page2.wait_for_selector('#orderMask.open')
         page2.screenshot(path=str(E2E / '22_데스크톱_주문서.png'))
@@ -414,6 +582,12 @@ def main():
             page3.goto('file://' + str(standalone), wait_until='load')
             page3.wait_for_timeout(500)
             check('단독본: 메인 렌더', page3.locator('#productGrid .pcard').count() == 3)
+            check('단독본: 히어로 사진 인라인 로드',
+                  page3.evaluate("(()=>{const i=document.getElementById('heroPhoto');return i.src.startsWith('data:image/jpeg')&&i.complete&&i.naturalWidth>0})()"))
+            check('단독본: 상품 사진 인라인 로드',
+                  page3.evaluate("[...document.querySelectorAll('#productGrid .pcard-media img')].every(i=>i.src.startsWith('data:image/jpeg')&&i.complete&&i.naturalWidth>0)"))
+            check('단독본: 외부 images/ 경로 없음',
+                  page3.evaluate("document.documentElement.innerHTML.indexOf('images/') < 0"))
             check('단독본: localStorage 저장', page3.evaluate("(()=>{try{localStorage.setItem('__t','1');const v=localStorage.getItem('__t');localStorage.removeItem('__t');return v==='1'}catch(e){return false}})()"))
             page3.locator('#productGrid .pcard').nth(2).locator('[data-order]').click()
             page3.wait_for_selector('#orderMask.open')

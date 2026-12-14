@@ -182,22 +182,25 @@ ul,ol{margin:0;padding:0;list-style:none}
   color:#f2ecdb;font-size:12.5px;font-weight:700;backdrop-filter:blur(4px);
 }
 .chip b{color:var(--gold-2)}
-.hero-art{position:relative;display:flex;justify-content:center;align-items:center;margin:4px 0 -10px}
-.shell-wrap{position:relative;width:min(70vw,340px);aspect-ratio:1/1;display:grid;place-items:center}
-.shell-wrap::before{
-  content:"";position:absolute;inset:2%;border-radius:50%;
-  background:radial-gradient(circle at 38% 32%,rgba(233,207,142,.22),rgba(13,155,124,.10) 55%,transparent 70%);
-  filter:blur(4px);
+.hero-art{position:relative;display:flex;justify-content:center;align-items:center;margin:12px 0 -2px}
+.hero-photo{
+  position:relative;margin:0;width:100%;max-width:460px;aspect-ratio:4/3;border-radius:20px;overflow:hidden;
+  background:#04182a;border:1px solid rgba(233,207,142,.34);
+  box-shadow:0 30px 60px -32px rgba(0,0,0,.9),inset 0 0 0 1px rgba(255,253,248,.05);
 }
-.shell-wrap svg{width:100%;height:100%;position:relative;filter:drop-shadow(0 26px 34px rgba(0,0,0,.42));transform:rotate(-7deg)}
+.hero-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 58%}
+.hero-photo::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,18,30,.22),rgba(4,18,30,0) 38%,rgba(4,18,30,.58));
+}
 .float-tag{
-  position:absolute;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;
+  position:absolute;z-index:2;padding:8px 12px;border-radius:12px;font-size:12px;font-weight:800;
   background:rgba(255,253,248,.94);color:var(--navy);box-shadow:0 12px 24px -14px rgba(0,0,0,.6);
   display:flex;align-items:center;gap:7px;white-space:nowrap;
 }
 .float-tag i{width:8px;height:8px;border-radius:50%;background:#18b98d;box-shadow:0 0 0 4px rgba(24,185,141,.18)}
-.float-tag.t1{top:12%;left:-2%}
-.float-tag.t2{bottom:16%;right:-4%}
+.float-tag.t1{top:11px;left:11px}
+.float-tag.t2{bottom:11px;right:11px}
 .float-tag.t3{bottom:2%;left:6%;font-size:11.5px;background:rgba(7,37,59,.86);color:var(--gold-2);border:1px solid rgba(233,207,142,.35)}
 .hero-badges{
   position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
@@ -212,10 +215,10 @@ ul,ol{margin:0;padding:0;list-style:none}
   .hero-grid{grid-template-columns:1.05fr .95fr;align-items:center;gap:30px}
   .hero p.lead{font-size:16px}
   .hero-art{margin:0}
-  .shell-wrap{width:min(40vw,440px)}
+  .hero-photo{max-width:470px;aspect-ratio:5/4}
   .hero-badges{grid-column:1/-1;margin-top:6px}
-  .float-tag.t1{top:8%;left:0}
-  .float-tag.t2{bottom:12%;right:0}
+  .float-tag.t1{top:14px;left:14px}
+  .float-tag.t2{bottom:14px;right:14px}
 }
 
 /* ---------- 섹션 공통 ---------- */
@@ -241,11 +244,17 @@ section{scroll-margin-top:106px}
 .pcard:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
 .pcard.featured{border-color:rgba(200,163,74,.6);box-shadow:0 22px 42px -26px rgba(168,124,26,.55)}
 .pcard-media{position:relative;aspect-ratio:16/10;overflow:hidden;background:radial-gradient(120% 100% at 50% 0%,#0d3d4a,#061c2b 70%);display:grid;place-items:center}
-.pcard-media img{width:100%;height:100%;object-fit:cover}
-.pcard-media svg.shell-mini{width:124%;height:124%;transform:translate(10%,-4%) rotate(9deg);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
+.pcard-media img{position:relative;z-index:0;width:100%;height:100%;object-fit:cover;object-position:50% 52%;transition:transform .5s ease}
+.pcard:hover .pcard-media img{transform:scale(1.045)}
+.pcard-media::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(4,18,30,.20),rgba(4,18,30,0) 36%,rgba(4,18,30,.52));
+}
+.pcard-media .rank,.pcard-media .kg,.pcard-media .soldout{z-index:2}
+.pcard-media svg.shell-mini{z-index:0;width:124%;height:124%;transform:translate(10%,-4%) rotate(9deg);filter:drop-shadow(0 18px 24px rgba(0,0,0,.45))}
 .pcard:nth-child(2) .pcard-media svg.shell-mini{filter:hue-rotate(-12deg) saturate(1.08) brightness(1.02)}
 .pcard:nth-child(3) .pcard-media svg.shell-mini{filter:hue-rotate(14deg) brightness(1.05)}
-.pcard-media .veil{position:absolute;inset:0;background:radial-gradient(120% 80% at 20% 8%,rgba(233,207,142,.22),transparent 60%)}
+.pcard-media .veil{position:absolute;inset:0;z-index:1;background:radial-gradient(120% 80% at 20% 8%,rgba(233,207,142,.22),transparent 60%)}
 .pcard-media .kg{
   position:absolute;left:12px;bottom:12px;font-size:11.5px;font-weight:800;color:var(--gold-3);
   letter-spacing:.08em;text-transform:uppercase;
@@ -286,15 +295,24 @@ section{scroll-margin-top:106px}
 @media(max-width:759px){.recipe-grid .rcard:last-child{grid-column:1/-1}}
 .rcard{
   text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-md);
-  padding:16px 14px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:8px;
-  transition:transform .16s ease,border-color .2s ease;
+  padding:0;overflow:hidden;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:0;
+  transition:transform .16s ease,border-color .2s ease,box-shadow .2s ease;
 }
-.rcard:hover{transform:translateY(-3px);border-color:rgba(13,122,99,.45)}
-.rcard .ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(150deg,#0a2c45,#04182a);color:var(--gold-2)}
-.rcard .ico svg{width:23px;height:23px}
-.rcard b{font-size:15.5px;letter-spacing:-.02em}
-.rcard span{font-size:12px;color:var(--muted);line-height:1.5}
-.rcard .more{font-size:11.5px;font-weight:900;color:var(--emerald);margin-top:auto}
+.rcard:hover{transform:translateY(-3px);border-color:rgba(13,122,99,.45);box-shadow:var(--shadow)}
+.rcard .rthumb{position:relative;display:block;aspect-ratio:4/3;overflow:hidden;background:linear-gradient(160deg,#0a2c45,#04182a)}
+.rcard .rthumb img{width:100%;height:100%;object-fit:cover;transition:transform .45s ease}
+.rcard:hover .rthumb img{transform:scale(1.06)}
+.rcard .rthumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,18,30,0) 48%,rgba(4,18,30,.55))}
+.rcard .rthumb .ico{
+  position:absolute;left:9px;bottom:9px;z-index:2;width:30px;height:30px;border-radius:9px;
+  display:grid;place-items:center;background:rgba(6,26,42,.84);color:var(--gold-2);
+  border:1px solid rgba(233,207,142,.38);backdrop-filter:blur(3px);
+}
+.rcard .rthumb .ico svg{width:17px;height:17px}
+.rcard .rbody{display:flex;flex-direction:column;gap:5px;padding:12px 13px 14px;flex:1}
+.rcard .rbody b{font-size:15.5px;letter-spacing:-.02em}
+.rcard .rbody > span:not(.more){font-size:12px;color:var(--muted);line-height:1.5}
+.rcard .more{font-size:11.5px;font-weight:900;color:var(--emerald);margin-top:auto;padding-top:2px}
 .recipe-lead{margin-top:16px;background:linear-gradient(150deg,#0a2c45,#062033);border-radius:var(--r-lg);padding:20px;color:#e9eef3;display:grid;gap:12px}
 .recipe-lead h3{color:var(--gold-2);font-size:16px;letter-spacing:-.02em}
 .recipe-lead ol{counter-reset:s;display:grid;gap:8px}
@@ -321,6 +339,11 @@ section{scroll-margin-top:106px}
 .step .ico{width:38px;height:38px;color:var(--emerald);margin:6px 0 8px}
 .step b{display:block;font-size:15px;letter-spacing:-.02em}
 .step p{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+.pack-shot{position:relative;margin:0 0 16px;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow-sm);background:#0a2c45}
+.pack-shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:50% 55%}
+.pack-shot figcaption{display:flex;align-items:center;gap:8px;background:linear-gradient(150deg,#0a2c45,#04182a);color:#f2ecdb;padding:11px 14px;font-size:12.5px;font-weight:800;letter-spacing:-.01em;line-height:1.45}
+.pack-shot figcaption::before{content:"";width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:#18b98d;box-shadow:0 0 0 3px rgba(24,185,141,.18)}
+@media(min-width:820px){.pack-shot img{aspect-ratio:21/9;max-height:360px}}
 .ship-table{
   margin-top:18px;width:100%;border-collapse:collapse;background:var(--paper);
   border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;font-size:13.5px;
@@ -501,8 +524,12 @@ select.inp{
 .done-note{font-size:12px;color:var(--muted);text-align:left;background:rgba(255,253,248,.7);border:1px dashed var(--line);border-radius:12px;padding:11px 13px;line-height:1.6;white-space:pre-line}
 
 /* ---------- 요리 상세 ---------- */
-.recipe-hero{height:110px;display:grid;place-items:center;background:linear-gradient(160deg,#0a2c45,#04182a);color:var(--gold-2);border-radius:18px;margin:16px 18px 0}
-.recipe-hero svg{width:52px;height:52px}
+.recipe-hero{position:relative;height:196px;overflow:hidden;border-radius:18px;margin:16px 18px 0;background:linear-gradient(160deg,#0a2c45,#04182a);color:var(--gold-2)}
+.recipe-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+.recipe-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,18,30,0) 44%,rgba(4,18,30,.62))}
+.recipe-hero .rh-ico{position:absolute;left:12px;bottom:12px;z-index:2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(6,26,42,.82);border:1px solid rgba(233,207,142,.42);backdrop-filter:blur(3px)}
+.recipe-hero .rh-ico svg{width:22px;height:22px}
+@media(min-width:560px){.recipe-hero{height:232px}}
 .recipe-body{padding:16px 18px 6px;display:grid;gap:14px}
 .recipe-body h3{font-size:14px;font-weight:900;color:var(--navy);display:flex;align-items:center;gap:7px}
 .recipe-body h3::before{content:"";width:5px;height:16px;border-radius:2px;background:var(--gold)}
@@ -623,6 +650,24 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
   display:grid;place-items:center;color:var(--gold-2);font-size:10.5px;flex:0 0 auto;
 }
 .img-pick .prev img{width:100%;height:100%;object-fit:cover}
+.photo-grid{display:grid;gap:10px;grid-template-columns:repeat(2,1fr)}
+@media(min-width:640px){.photo-grid{gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+.photo-item{border:1px solid var(--line);border-radius:14px;padding:10px;background:#fff;display:grid;gap:7px;align-content:start}
+.pi-top{display:flex;justify-content:space-between;align-items:flex-start;gap:5px;flex-wrap:wrap;min-height:34px}
+.pi-top b{font-size:12.5px;letter-spacing:-.01em;line-height:1.3}
+.pi-top .badge{font-size:10.5px;padding:2px 7px}
+.pi-prev{aspect-ratio:16/10;border-radius:9px;overflow:hidden;background:#0a2c45;display:grid;place-items:center}
+.pi-prev img{width:100%;height:100%;object-fit:cover}
+.pi-hint{font-size:10.5px;color:var(--muted);line-height:1.45;min-height:2.9em}
+.pi-upload{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;
+  border:1px dashed rgba(13,122,99,.55);border-radius:9px;background:#f2faf7;color:var(--emerald);
+  font-size:12px;font-weight:900;cursor:pointer;
+}
+.pi-upload:active{background:#e6f4ef}
+.pi-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.photo-item .btn.small{font-size:11.5px;min-height:34px;padding:6px 8px}
+.photo-usage{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:10px}
 .small-note{font-size:11.5px;color:var(--muted);line-height:1.6}
 .pw-row{display:flex;gap:8px;flex-wrap:wrap}
 .pw-row .inp{flex:1 1 150px}
@@ -808,15 +853,12 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
           </div>
         </div>
 
-        <div class="hero-art" aria-hidden="true">
-          <div class="shell-wrap">
-            <svg viewBox="0 0 240 220" role="img">
-              <use href="#i-shell"/>
-            </svg>
+        <div class="hero-art">
+          <figure class="hero-photo">
+            <img id="heroPhoto" src="images/hero.jpg" alt="완도 노화도 청정 바다에서 갓 잡아 올려 얼음 위에 담은 활전복" decoding="async">
             <span class="float-tag t1"><i></i> 오늘 노화도 바다</span>
             <span class="float-tag t2"><i></i> 1kg 단위 산지직송</span>
-            <span class="float-tag t3">水溫 14.2℃ · 청정 해역</span>
-          </div>
+          </figure>
         </div>
       </div>
 
@@ -858,34 +900,59 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
 
       <div class="recipe-grid" id="recipeGrid">
         <button class="rcard" type="button" data-recipe="hoe">
-          <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-knife"/></svg></span>
-          <b>전복회</b>
-          <span>살아 있는 전복을 얇게 — 초고추장과 함께</span>
-          <span class="more">레시피 보기 →</span>
+          <span class="rthumb">
+            <img src="images/hoe.jpg" alt="전복회" loading="lazy" decoding="async">
+            <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-knife"/></svg></span>
+          </span>
+          <span class="rbody">
+            <b>전복회</b>
+            <span>살아 있는 전복을 얇게 — 초고추장과 함께</span>
+            <span class="more">레시피 보기 →</span>
+          </span>
         </button>
         <button class="rcard" type="button" data-recipe="butter">
-          <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-pan"/></svg></span>
-          <b>전복버터구이</b>
-          <span>버터 간장에 노릇하게, 아이도 잘 먹어요</span>
-          <span class="more">레시피 보기 →</span>
+          <span class="rthumb">
+            <img src="images/butter.jpg" alt="전복버터구이" loading="lazy" decoding="async">
+            <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-pan"/></svg></span>
+          </span>
+          <span class="rbody">
+            <b>전복버터구이</b>
+            <span>버터 간장에 노릇하게, 아이도 잘 먹어요</span>
+            <span class="more">레시피 보기 →</span>
+          </span>
         </button>
         <button class="rcard" type="button" data-recipe="porridge">
-          <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-bowl"/></svg></span>
-          <b>전복죽</b>
-          <span>내장까지 갈아 넣어 진한 초록빛</span>
-          <span class="more">레시피 보기 →</span>
+          <span class="rthumb">
+            <img src="images/porridge.jpg" alt="전복죽" loading="lazy" decoding="async">
+            <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-bowl"/></svg></span>
+          </span>
+          <span class="rbody">
+            <b>전복죽</b>
+            <span>내장까지 갈아 넣어 진한 초록빛</span>
+            <span class="more">레시피 보기 →</span>
+          </span>
         </button>
         <button class="rcard" type="button" data-recipe="soup">
-          <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-pot"/></svg></span>
-          <b>전복미역국</b>
-          <span>생일 아침에 올리는 든든한 한 그릇</span>
-          <span class="more">레시피 보기 →</span>
+          <span class="rthumb">
+            <img src="images/soup.jpg" alt="전복미역국" loading="lazy" decoding="async">
+            <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-pot"/></svg></span>
+          </span>
+          <span class="rbody">
+            <b>전복미역국</b>
+            <span>생일 아침에 올리는 든든한 한 그릇</span>
+            <span class="more">레시피 보기 →</span>
+          </span>
         </button>
         <button class="rcard" type="button" data-recipe="steam">
-          <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-steam"/></svg></span>
-          <b>전복찜</b>
-          <span>껍데기째 쪄서 버터간장 소스로</span>
-          <span class="more">레시피 보기 →</span>
+          <span class="rthumb">
+            <img src="images/steam.jpg" alt="전복찜" loading="lazy" decoding="async">
+            <span class="ico"><svg viewBox="0 0 24 24"><use href="#i-steam"/></svg></span>
+          </span>
+          <span class="rbody">
+            <b>전복찜</b>
+            <span>껍데기째 쪄서 버터간장 소스로</span>
+            <span class="more">레시피 보기 →</span>
+          </span>
         </button>
       </div>
 
@@ -912,6 +979,11 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
         <h2>잡은 그날, 산소를 채워 보냅니다</h2>
         <p>전복은 물 밖에서도 오래 살아 있지만, 산소가 부족하면 쉽게 약해집니다. 그래서 산소를 채운 싱싱팩과 아이스박스로 온도를 잡아 보냅니다.</p>
       </div>
+
+      <figure class="pack-shot">
+        <img id="packPhoto" src="images/packing.jpg" alt="산소를 채운 싱싱팩과 아이스팩, 아이스박스로 포장한 임금님 전복" loading="lazy" decoding="async">
+        <figcaption>산소 싱싱팩 · 아이스팩 · 아이스박스 — 잡은 날 바로 포장해 보냅니다</figcaption>
+      </figure>
 
       <div class="steps">
         <div class="step">
@@ -1308,6 +1380,7 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     <button type="button" data-tab="orders">🧾 주문 관리</button>
     <button type="button" data-tab="seller">🏪 판매자 설정</button>
     <button type="button" data-tab="products">🦪 상품 설정</button>
+    <button type="button" data-tab="photos">🖼️ 사진</button>
     <button type="button" data-tab="pay">💳 결제·배송</button>
     <button type="button" data-tab="returns">↩️ 반품·교환</button>
   </div>
@@ -1433,6 +1506,19 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
       </div>
     </section>
 
+    <!-- 사진 -->
+    <section class="admin-pane" id="pane-photos">
+      <div class="acard">
+        <h2><span class="dot"></span>사이트 사진</h2>
+        <p class="desc">히어로·상품·요리·포장 사진을 직접 찍은 사진으로 바꿀 수 있습니다. 올린 사진은 1000px JPEG로 줄여 이 브라우저에 저장되고, <b>전체 데이터 백업(JSON)</b>에도 함께 담깁니다. 올린 사진이 없으면 기본 사진이 나옵니다.</p>
+        <div class="photo-grid" id="photoEditors"></div>
+        <p class="photo-usage" id="photoUsage"></p>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn small ghost" type="button" id="photoResetAll">↺ 모든 사진 기본값으로 복원</button>
+        </div>
+      </div>
+    </section>
+
     <!-- 결제·배송 -->
     <section class="admin-pane" id="pane-pay">
       <div class="acard">
@@ -1489,6 +1575,27 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* =========================================================
+   기본 사진 목록
+   - 관리자가 [관리자 → 사진]에서 새 사진을 올리면 그 사진이,
+     올린 사진이 없으면 여기 기본 사진이 사이트에 나옵니다.
+   - product 가 적힌 항목은 상품 사진이라 상품 정보(img)에 저장됩니다.
+   - build.py 가 단독 실행본을 만들 때 이 경로들을 base64 사진으로 바꿔 넣습니다.
+   ========================================================= */
+window.JW_PHOTOS = {
+  hero:     { src: 'images/hero.jpg',     label: '히어로 대표 사진',     hint: '첫 화면 큰 사진 · 가로 사진 권장' },
+  p67:      { src: 'images/p67.jpg',      label: '6~7미 상품 사진',      hint: '상품 카드 · 가로 16:10', product: 'p67' },
+  p89:      { src: 'images/p89.jpg',      label: '8~9미 상품 사진',      hint: '상품 카드 · 가로 16:10', product: 'p89' },
+  p10:      { src: 'images/p10.jpg',      label: '10미 이상 상품 사진',  hint: '상품 카드 · 가로 16:10', product: 'p10' },
+  hoe:      { src: 'images/hoe.jpg',      label: '전복회 사진',          hint: '요리 카드·레시피' },
+  butter:   { src: 'images/butter.jpg',   label: '전복버터구이 사진',    hint: '요리 카드·레시피' },
+  porridge: { src: 'images/porridge.jpg', label: '전복죽 사진',          hint: '요리 카드·레시피' },
+  soup:     { src: 'images/soup.jpg',     label: '전복미역국 사진',      hint: '요리 카드·레시피' },
+  steam:    { src: 'images/steam.jpg',    label: '전복찜 사진',          hint: '요리 카드·레시피' },
+  packing:  { src: 'images/packing.jpg',  label: '포장·배송 사진',       hint: '산소 싱싱팩·아이스박스 · 가로 사진' }
+};
+</script>
 <script>
 /* =========================================================
    임금님 전복 — 완도 노화도 산지직송 판매 페이지
@@ -1583,6 +1690,7 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
         ]
       },
       orders: [],
+      photos: {},
       seq: 0
     };
   }
@@ -1607,6 +1715,7 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     d.payment = Object.assign(d.payment, s.payment || {});
     d.returns = Object.assign(d.returns, s.returns || {});
     if (Array.isArray(s.returns && s.returns.rules)) d.returns.rules = s.returns.rules;
+    d.photos = Object.assign(d.photos, s.photos || {});
     if (Array.isArray(s.products)) {
       d.products = d.products.map(function (base) {
         var found = null;
@@ -1691,6 +1800,39 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
   }
   function activeProducts() { return state.products.filter(function (p) { return p.stock; }); }
   function priceOf(p) { return (p.sale && p.sale < p.price) ? p.sale : p.price; }
+
+  /* ---------------- 사진 ---------------- */
+  var PHOTO_DEFS = window.JW_PHOTOS || {};
+  function photoSrc(key) {
+    var def = PHOTO_DEFS[key];
+    if (!def) return '';
+    if (def.product) {
+      var p = productById(def.product);
+      if (p && p.img) return p.img;
+    } else if (state.photos && state.photos[key]) {
+      return state.photos[key];
+    }
+    return def.src || '';
+  }
+  function hasCustomPhoto(key) {
+    var def = PHOTO_DEFS[key];
+    if (!def) return false;
+    if (def.product) {
+      var p = productById(def.product);
+      return !!(p && p.img);
+    }
+    return !!(state.photos && state.photos[key]);
+  }
+  function renderPhotos() {
+    var hero = $('#heroPhoto');
+    if (hero) hero.src = photoSrc('hero');
+    var pack = $('#packPhoto');
+    if (pack) pack.src = photoSrc('packing');
+    $$('#recipeGrid .rcard').forEach(function (b) {
+      var img = b.querySelector('.rthumb img');
+      if (img) img.src = photoSrc(b.getAttribute('data-recipe'));
+    });
+  }
 
   /* ---------------- 요리 데이터 ---------------- */
   var RECIPES = {
@@ -1805,6 +1947,7 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     $('#giftFeeLabel').textContent = Number(state.options.giftFee) > 0 ? '+' + won(state.options.giftFee) : '무료';
 
     renderProducts();
+    renderPhotos();
 
     var prices = activeProducts().map(priceOf);
     var from = prices.length ? Math.min.apply(null, prices) : 0;
@@ -1821,8 +1964,9 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
       var hasSale = p.sale && p.sale < p.price;
       var off = hasSale ? Math.round((1 - p.sale / p.price) * 100) : 0;
       var featured = p.id === 'p89' || idx === 1;
-      var media = p.img
-        ? '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + ' 활전복 사진">'
+      var src = photoSrc(p.id);
+      var media = src
+        ? '<img src="' + esc(src) + '" alt="' + esc(p.name) + ' 활전복 사진" loading="eager" decoding="async">'
         : '<svg class="shell-mini" viewBox="0 0 240 220" aria-hidden="true"><use href="#i-shell"/></svg><span class="veil"></span>';
       return '' +
         '<article class="pcard' + (featured ? ' featured' : '') + '" data-product="' + esc(p.id) + '">' +
@@ -2212,7 +2356,8 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     var r = RECIPES[key];
     if (!r) return;
     $('#recipeTitle').textContent = r.title;
-    $('#recipeIcon').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + r.icon + '"/></svg>';
+    $('#recipeIcon').innerHTML = '<img src="' + esc(photoSrc(key)) + '" alt="' + esc(r.title) + '">' +
+      '<span class="rh-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + r.icon + '"/></svg></span>';
     $('#recipeBody').innerHTML = '' +
       '<p style="font-size:13.5px;color:#3f4d5a;line-height:1.7">' + esc(r.intro) + '</p>' +
       '<div><h3>재료</h3><div class="ing">' + r.ing.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
@@ -2380,6 +2525,7 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     if (name === 'orders') renderOrders();
     if (name === 'seller') fillSellerForm();
     if (name === 'products') renderProductEditors();
+    if (name === 'photos') renderPhotoEditors();
     if (name === 'pay') fillPayForm();
     if (name === 'returns') fillReturnForm();
   }
@@ -2400,6 +2546,7 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     var today = state.orders.filter(function (o) { return isToday(o.at); });
     var wait = state.orders.filter(function (o) { return o.status === '입금대기'; }).length;
     $('#adminWho').textContent = '오늘 ' + today.length + '건 접수 · 입금대기 ' + wait + '건 · 전체 ' + state.orders.length + '건';
+    renderPhotoEditors();
   }
 
   function renderDash() {
@@ -2648,11 +2795,11 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
             '<div class="field" style="grid-column:1/-1"><label>설명 문구</label><textarea class="inp" data-f="desc" style="min-height:70px">' + esc(p.desc || '') + '</textarea></div>' +
             '<div class="field" style="grid-column:1/-1"><label>대표 사진</label>' +
               '<div class="img-pick">' +
-                '<div class="prev">' + (p.img ? '<img src="' + esc(p.img) + '" alt="">' : '사진 없음') + '</div>' +
+                '<div class="prev"><img src="' + esc(photoSrc(p.id)) + '" alt=""></div>' +
                 '<input type="file" accept="image/*" data-photo="' + i + '" style="font-size:12px;max-width:100%">' +
-                '<button class="btn small ghost" type="button" data-photo-clear="' + i + '">사진 삭제</button>' +
+                '<button class="btn small ghost" type="button" data-photo-clear="' + i + '"' + (p.img ? '' : ' disabled') + '>↺ 기본 사진 복원</button>' +
               '</div>' +
-              '<span class="hint">가로 사진을 권합니다. 올리면 900px로 줄여 저장합니다.</span>' +
+              '<span class="hint">가로 사진을 권합니다. 올리면 1000px로 줄여 저장하고, 비우면 기본 사진이 나옵니다.</span>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -2696,20 +2843,23 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
   }
 
   function reRenderPhoto(idx, dataUrl) {
+    var p = prodBuffer[idx];
     var wrap = $('#prodEditors').querySelector('[data-pedit="' + idx + '"] .prev');
-    if (!wrap) return;
-    wrap.innerHTML = dataUrl ? '<img src="' + esc(dataUrl) + '" alt="">' : '사진 없음';
-    toast(dataUrl ? '사진을 불러왔습니다. [상품 설정 저장]을 누르면 사이트에 반영됩니다.' : '사진을 지웠습니다. 저장을 눌러 주세요.');
+    var src = dataUrl || photoSrc(p ? p.id : '');
+    if (wrap) wrap.innerHTML = src ? '<img src="' + esc(src) + '" alt="">' : '사진 없음';
+    var cl = $('#prodEditors').querySelector('[data-photo-clear="' + idx + '"]');
+    if (cl) cl.disabled = !dataUrl;
+    toast(dataUrl ? '사진을 불러왔습니다. [상품 설정 저장]을 누르면 사이트에 반영됩니다.' : '기본 사진으로 돌렸습니다. 저장을 눌러 주세요.');
   }
 
-  function readPhoto(file, cb) {
+  function readPhoto(file, cb, maxW) {
     if (!/^image\//.test(file.type)) { toast('이미지 파일만 올릴 수 있습니다.'); return; }
     if (file.size > 8 * 1024 * 1024) { toast('사진은 8MB 이하로 올려 주세요.'); return; }
     var reader = new FileReader();
     reader.onload = function () {
       var img = new Image();
       img.onload = function () {
-        var max = 900;
+        var max = maxW || 900;
         var w = img.width, h = img.height;
         if (Math.max(w, h) > max) {
           var k = max / Math.max(w, h);
@@ -2727,6 +2877,125 @@ footer a{color:#dbe4ea;text-decoration:underline;text-decoration-color:rgba(233,
     };
     reader.readAsDataURL(file);
   }
+
+  /* =========================================================
+     관리자 — 사이트 사진(히어로·상품·요리·포장)
+     ========================================================= */
+  function photoBytes() {
+    var n = 0;
+    Object.keys(PHOTO_DEFS).forEach(function (k) {
+      if (!hasCustomPhoto(k)) return;
+      var s = photoSrc(k) || '';
+      if (s.indexOf('data:') === 0) n += Math.round(s.length * 0.75);
+    });
+    return n;
+  }
+
+  function renderPhotoEditors() {
+    var box = $('#photoEditors');
+    if (!box) return;
+    box.innerHTML = Object.keys(PHOTO_DEFS).map(function (key) {
+      var def = PHOTO_DEFS[key];
+      var custom = hasCustomPhoto(key);
+      return '' +
+        '<div class="photo-item" data-pkey="' + esc(key) + '">' +
+          '<div class="pi-top"><b>' + esc(def.label) + '</b><span class="badge ' + (custom ? 'paid' : 'out') + '">' + (custom ? '내 사진' : '기본 사진') + '</span></div>' +
+          '<div class="pi-prev"><img src="' + esc(photoSrc(key)) + '" alt="' + esc(def.label) + '" loading="lazy"></div>' +
+          '<span class="pi-hint">' + esc(def.hint || '') + ' · 8MB 이하</span>' +
+          '<label class="pi-upload">📷 사진 올리기<input type="file" accept="image/*" data-pup="' + esc(key) + '"></label>' +
+          '<button class="btn small ghost" type="button" data-preset="' + esc(key) + '"' + (custom ? '' : ' disabled') + '>↺ 기본 사진 복원</button>' +
+        '</div>';
+    }).join('');
+    var n = Object.keys(PHOTO_DEFS).filter(function (k) { return hasCustomPhoto(k); }).length;
+    var u = $('#photoUsage');
+    if (u) {
+      u.textContent = n
+        ? '내 사진 ' + n + '장 · 약 ' + Math.round(photoBytes() / 1024).toLocaleString('ko-KR') + 'KB (이 브라우저에 저장, 백업 JSON에 포함)'
+        : '지금은 모두 기본 사진입니다. 사진을 올리면 히어로·상품 카드·요리·포장에 바로 반영됩니다.';
+    }
+  }
+
+  function setPhoto(key, dataUrl) {
+    var def = PHOTO_DEFS[key];
+    if (!def) return false;
+    var prev;
+    if (def.product) {
+      var p = productById(def.product);
+      if (!p) return false;
+      prev = p.img || '';
+      p.img = dataUrl;
+    } else {
+      if (!state.photos) state.photos = {};
+      prev = state.photos[key] || '';
+      if (dataUrl) state.photos[key] = dataUrl;
+      else delete state.photos[key];
+    }
+    if (!saveState()) {
+      if (def.product) {
+        var p2 = productById(def.product);
+        if (p2) p2.img = prev;
+      } else if (prev) state.photos[key] = prev;
+      else delete state.photos[key];
+      renderProducts();
+      renderPhotos();
+      toast('저장 공간이 부족해 사진을 넣지 못했습니다. 사진 수를 줄이거나 백업 후 정리해 주세요.');
+      return false;
+    }
+    if (def.product) {
+      var bi = -1;
+      for (var i = 0; i < prodBuffer.length; i++) if (prodBuffer[i].id === def.product) { bi = i; break; }
+      if (bi >= 0) {
+        prodBuffer[bi].img = dataUrl;
+        var edBox = $('#prodEditors');
+        var pv = edBox && edBox.querySelector('[data-pedit="' + bi + '"] .prev');
+        if (pv) pv.innerHTML = '<img src="' + esc(photoSrc(def.product)) + '" alt="">';
+        var pc = edBox && edBox.querySelector('[data-photo-clear="' + bi + '"]');
+        if (pc) pc.disabled = !dataUrl;
+      }
+    }
+    renderProducts();
+    renderPhotos();
+    renderPhotoEditors();
+    toast(dataUrl ? def.label + '을(를) 바꿨습니다. 사이트에 바로 반영됩니다.' : def.label + '을(를) 기본 사진으로 되돌렸습니다.');
+    return true;
+  }
+
+  (function bindPhotoPane() {
+    var box = $('#photoEditors');
+    if (!box) return;
+    box.addEventListener('change', function (e) {
+      var inp = e.target.closest('[data-pup]');
+      if (!inp || !inp.files || !inp.files[0]) return;
+      var key = inp.getAttribute('data-pup');
+      readPhoto(inp.files[0], function (dataUrl) {
+        if (!setPhoto(key, dataUrl)) inp.value = '';
+      }, 1000);
+    });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-preset]');
+      if (!b) return;
+      setPhoto(b.getAttribute('data-preset'), '');
+    });
+    var all = $('#photoResetAll');
+    if (all) all.addEventListener('click', function () {
+      var n = Object.keys(PHOTO_DEFS).filter(function (k) { return hasCustomPhoto(k); }).length;
+      if (!n) { toast('이미 모두 기본 사진입니다.'); return; }
+      if (!window.confirm('올린 사진 ' + n + '장을 모두 지우고 기본 사진으로 되돌릴까요?')) return;
+      Object.keys(PHOTO_DEFS).forEach(function (k) {
+        var def = PHOTO_DEFS[k];
+        if (!hasCustomPhoto(k)) return;
+        if (def.product) { var p = productById(def.product); if (p) p.img = ''; }
+        else delete state.photos[k];
+      });
+      prodBuffer = [];
+      saveState();
+      renderProducts();
+      renderPhotos();
+      renderPhotoEditors();
+      renderProductEditors();
+      toast('모든 사진을 기본 사진으로 되돌렸습니다.');
+    });
+  })();
 
   $('#prodSave').addEventListener('click', function () {
     // 화면 입력을 버퍼로 한 번 더 긁어온다

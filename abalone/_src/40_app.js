@@ -92,6 +92,7 @@
         ]
       },
       orders: [],
+      photos: {},
       seq: 0
     };
   }
@@ -116,6 +117,7 @@
     d.payment = Object.assign(d.payment, s.payment || {});
     d.returns = Object.assign(d.returns, s.returns || {});
     if (Array.isArray(s.returns && s.returns.rules)) d.returns.rules = s.returns.rules;
+    d.photos = Object.assign(d.photos, s.photos || {});
     if (Array.isArray(s.products)) {
       d.products = d.products.map(function (base) {
         var found = null;
@@ -200,6 +202,39 @@
   }
   function activeProducts() { return state.products.filter(function (p) { return p.stock; }); }
   function priceOf(p) { return (p.sale && p.sale < p.price) ? p.sale : p.price; }
+
+  /* ---------------- 사진 ---------------- */
+  var PHOTO_DEFS = window.JW_PHOTOS || {};
+  function photoSrc(key) {
+    var def = PHOTO_DEFS[key];
+    if (!def) return '';
+    if (def.product) {
+      var p = productById(def.product);
+      if (p && p.img) return p.img;
+    } else if (state.photos && state.photos[key]) {
+      return state.photos[key];
+    }
+    return def.src || '';
+  }
+  function hasCustomPhoto(key) {
+    var def = PHOTO_DEFS[key];
+    if (!def) return false;
+    if (def.product) {
+      var p = productById(def.product);
+      return !!(p && p.img);
+    }
+    return !!(state.photos && state.photos[key]);
+  }
+  function renderPhotos() {
+    var hero = $('#heroPhoto');
+    if (hero) hero.src = photoSrc('hero');
+    var pack = $('#packPhoto');
+    if (pack) pack.src = photoSrc('packing');
+    $$('#recipeGrid .rcard').forEach(function (b) {
+      var img = b.querySelector('.rthumb img');
+      if (img) img.src = photoSrc(b.getAttribute('data-recipe'));
+    });
+  }
 
   /* ---------------- 요리 데이터 ---------------- */
   var RECIPES = {
@@ -314,6 +349,7 @@
     $('#giftFeeLabel').textContent = Number(state.options.giftFee) > 0 ? '+' + won(state.options.giftFee) : '무료';
 
     renderProducts();
+    renderPhotos();
 
     var prices = activeProducts().map(priceOf);
     var from = prices.length ? Math.min.apply(null, prices) : 0;
@@ -330,8 +366,9 @@
       var hasSale = p.sale && p.sale < p.price;
       var off = hasSale ? Math.round((1 - p.sale / p.price) * 100) : 0;
       var featured = p.id === 'p89' || idx === 1;
-      var media = p.img
-        ? '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + ' 활전복 사진">'
+      var src = photoSrc(p.id);
+      var media = src
+        ? '<img src="' + esc(src) + '" alt="' + esc(p.name) + ' 활전복 사진" loading="eager" decoding="async">'
         : '<svg class="shell-mini" viewBox="0 0 240 220" aria-hidden="true"><use href="#i-shell"/></svg><span class="veil"></span>';
       return '' +
         '<article class="pcard' + (featured ? ' featured' : '') + '" data-product="' + esc(p.id) + '">' +
@@ -721,7 +758,8 @@
     var r = RECIPES[key];
     if (!r) return;
     $('#recipeTitle').textContent = r.title;
-    $('#recipeIcon').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + r.icon + '"/></svg>';
+    $('#recipeIcon').innerHTML = '<img src="' + esc(photoSrc(key)) + '" alt="' + esc(r.title) + '">' +
+      '<span class="rh-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + r.icon + '"/></svg></span>';
     $('#recipeBody').innerHTML = '' +
       '<p style="font-size:13.5px;color:#3f4d5a;line-height:1.7">' + esc(r.intro) + '</p>' +
       '<div><h3>재료</h3><div class="ing">' + r.ing.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div></div>' +
@@ -889,6 +927,7 @@
     if (name === 'orders') renderOrders();
     if (name === 'seller') fillSellerForm();
     if (name === 'products') renderProductEditors();
+    if (name === 'photos') renderPhotoEditors();
     if (name === 'pay') fillPayForm();
     if (name === 'returns') fillReturnForm();
   }
@@ -909,6 +948,7 @@
     var today = state.orders.filter(function (o) { return isToday(o.at); });
     var wait = state.orders.filter(function (o) { return o.status === '입금대기'; }).length;
     $('#adminWho').textContent = '오늘 ' + today.length + '건 접수 · 입금대기 ' + wait + '건 · 전체 ' + state.orders.length + '건';
+    renderPhotoEditors();
   }
 
   function renderDash() {
@@ -1157,11 +1197,11 @@
             '<div class="field" style="grid-column:1/-1"><label>설명 문구</label><textarea class="inp" data-f="desc" style="min-height:70px">' + esc(p.desc || '') + '</textarea></div>' +
             '<div class="field" style="grid-column:1/-1"><label>대표 사진</label>' +
               '<div class="img-pick">' +
-                '<div class="prev">' + (p.img ? '<img src="' + esc(p.img) + '" alt="">' : '사진 없음') + '</div>' +
+                '<div class="prev"><img src="' + esc(photoSrc(p.id)) + '" alt=""></div>' +
                 '<input type="file" accept="image/*" data-photo="' + i + '" style="font-size:12px;max-width:100%">' +
-                '<button class="btn small ghost" type="button" data-photo-clear="' + i + '">사진 삭제</button>' +
+                '<button class="btn small ghost" type="button" data-photo-clear="' + i + '"' + (p.img ? '' : ' disabled') + '>↺ 기본 사진 복원</button>' +
               '</div>' +
-              '<span class="hint">가로 사진을 권합니다. 올리면 900px로 줄여 저장합니다.</span>' +
+              '<span class="hint">가로 사진을 권합니다. 올리면 1000px로 줄여 저장하고, 비우면 기본 사진이 나옵니다.</span>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -1205,20 +1245,23 @@
   }
 
   function reRenderPhoto(idx, dataUrl) {
+    var p = prodBuffer[idx];
     var wrap = $('#prodEditors').querySelector('[data-pedit="' + idx + '"] .prev');
-    if (!wrap) return;
-    wrap.innerHTML = dataUrl ? '<img src="' + esc(dataUrl) + '" alt="">' : '사진 없음';
-    toast(dataUrl ? '사진을 불러왔습니다. [상품 설정 저장]을 누르면 사이트에 반영됩니다.' : '사진을 지웠습니다. 저장을 눌러 주세요.');
+    var src = dataUrl || photoSrc(p ? p.id : '');
+    if (wrap) wrap.innerHTML = src ? '<img src="' + esc(src) + '" alt="">' : '사진 없음';
+    var cl = $('#prodEditors').querySelector('[data-photo-clear="' + idx + '"]');
+    if (cl) cl.disabled = !dataUrl;
+    toast(dataUrl ? '사진을 불러왔습니다. [상품 설정 저장]을 누르면 사이트에 반영됩니다.' : '기본 사진으로 돌렸습니다. 저장을 눌러 주세요.');
   }
 
-  function readPhoto(file, cb) {
+  function readPhoto(file, cb, maxW) {
     if (!/^image\//.test(file.type)) { toast('이미지 파일만 올릴 수 있습니다.'); return; }
     if (file.size > 8 * 1024 * 1024) { toast('사진은 8MB 이하로 올려 주세요.'); return; }
     var reader = new FileReader();
     reader.onload = function () {
       var img = new Image();
       img.onload = function () {
-        var max = 900;
+        var max = maxW || 900;
         var w = img.width, h = img.height;
         if (Math.max(w, h) > max) {
           var k = max / Math.max(w, h);
@@ -1236,6 +1279,125 @@
     };
     reader.readAsDataURL(file);
   }
+
+  /* =========================================================
+     관리자 — 사이트 사진(히어로·상품·요리·포장)
+     ========================================================= */
+  function photoBytes() {
+    var n = 0;
+    Object.keys(PHOTO_DEFS).forEach(function (k) {
+      if (!hasCustomPhoto(k)) return;
+      var s = photoSrc(k) || '';
+      if (s.indexOf('data:') === 0) n += Math.round(s.length * 0.75);
+    });
+    return n;
+  }
+
+  function renderPhotoEditors() {
+    var box = $('#photoEditors');
+    if (!box) return;
+    box.innerHTML = Object.keys(PHOTO_DEFS).map(function (key) {
+      var def = PHOTO_DEFS[key];
+      var custom = hasCustomPhoto(key);
+      return '' +
+        '<div class="photo-item" data-pkey="' + esc(key) + '">' +
+          '<div class="pi-top"><b>' + esc(def.label) + '</b><span class="badge ' + (custom ? 'paid' : 'out') + '">' + (custom ? '내 사진' : '기본 사진') + '</span></div>' +
+          '<div class="pi-prev"><img src="' + esc(photoSrc(key)) + '" alt="' + esc(def.label) + '" loading="lazy"></div>' +
+          '<span class="pi-hint">' + esc(def.hint || '') + ' · 8MB 이하</span>' +
+          '<label class="pi-upload">📷 사진 올리기<input type="file" accept="image/*" data-pup="' + esc(key) + '"></label>' +
+          '<button class="btn small ghost" type="button" data-preset="' + esc(key) + '"' + (custom ? '' : ' disabled') + '>↺ 기본 사진 복원</button>' +
+        '</div>';
+    }).join('');
+    var n = Object.keys(PHOTO_DEFS).filter(function (k) { return hasCustomPhoto(k); }).length;
+    var u = $('#photoUsage');
+    if (u) {
+      u.textContent = n
+        ? '내 사진 ' + n + '장 · 약 ' + Math.round(photoBytes() / 1024).toLocaleString('ko-KR') + 'KB (이 브라우저에 저장, 백업 JSON에 포함)'
+        : '지금은 모두 기본 사진입니다. 사진을 올리면 히어로·상품 카드·요리·포장에 바로 반영됩니다.';
+    }
+  }
+
+  function setPhoto(key, dataUrl) {
+    var def = PHOTO_DEFS[key];
+    if (!def) return false;
+    var prev;
+    if (def.product) {
+      var p = productById(def.product);
+      if (!p) return false;
+      prev = p.img || '';
+      p.img = dataUrl;
+    } else {
+      if (!state.photos) state.photos = {};
+      prev = state.photos[key] || '';
+      if (dataUrl) state.photos[key] = dataUrl;
+      else delete state.photos[key];
+    }
+    if (!saveState()) {
+      if (def.product) {
+        var p2 = productById(def.product);
+        if (p2) p2.img = prev;
+      } else if (prev) state.photos[key] = prev;
+      else delete state.photos[key];
+      renderProducts();
+      renderPhotos();
+      toast('저장 공간이 부족해 사진을 넣지 못했습니다. 사진 수를 줄이거나 백업 후 정리해 주세요.');
+      return false;
+    }
+    if (def.product) {
+      var bi = -1;
+      for (var i = 0; i < prodBuffer.length; i++) if (prodBuffer[i].id === def.product) { bi = i; break; }
+      if (bi >= 0) {
+        prodBuffer[bi].img = dataUrl;
+        var edBox = $('#prodEditors');
+        var pv = edBox && edBox.querySelector('[data-pedit="' + bi + '"] .prev');
+        if (pv) pv.innerHTML = '<img src="' + esc(photoSrc(def.product)) + '" alt="">';
+        var pc = edBox && edBox.querySelector('[data-photo-clear="' + bi + '"]');
+        if (pc) pc.disabled = !dataUrl;
+      }
+    }
+    renderProducts();
+    renderPhotos();
+    renderPhotoEditors();
+    toast(dataUrl ? def.label + '을(를) 바꿨습니다. 사이트에 바로 반영됩니다.' : def.label + '을(를) 기본 사진으로 되돌렸습니다.');
+    return true;
+  }
+
+  (function bindPhotoPane() {
+    var box = $('#photoEditors');
+    if (!box) return;
+    box.addEventListener('change', function (e) {
+      var inp = e.target.closest('[data-pup]');
+      if (!inp || !inp.files || !inp.files[0]) return;
+      var key = inp.getAttribute('data-pup');
+      readPhoto(inp.files[0], function (dataUrl) {
+        if (!setPhoto(key, dataUrl)) inp.value = '';
+      }, 1000);
+    });
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-preset]');
+      if (!b) return;
+      setPhoto(b.getAttribute('data-preset'), '');
+    });
+    var all = $('#photoResetAll');
+    if (all) all.addEventListener('click', function () {
+      var n = Object.keys(PHOTO_DEFS).filter(function (k) { return hasCustomPhoto(k); }).length;
+      if (!n) { toast('이미 모두 기본 사진입니다.'); return; }
+      if (!window.confirm('올린 사진 ' + n + '장을 모두 지우고 기본 사진으로 되돌릴까요?')) return;
+      Object.keys(PHOTO_DEFS).forEach(function (k) {
+        var def = PHOTO_DEFS[k];
+        if (!hasCustomPhoto(k)) return;
+        if (def.product) { var p = productById(def.product); if (p) p.img = ''; }
+        else delete state.photos[k];
+      });
+      prodBuffer = [];
+      saveState();
+      renderProducts();
+      renderPhotos();
+      renderPhotoEditors();
+      renderProductEditors();
+      toast('모든 사진을 기본 사진으로 되돌렸습니다.');
+    });
+  })();
 
   $('#prodSave').addEventListener('click', function () {
     // 화면 입력을 버퍼로 한 번 더 긁어온다

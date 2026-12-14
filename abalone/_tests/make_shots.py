@@ -14,6 +14,8 @@ for f in OUT.glob('_업로드용_샘플*'):
     f.unlink()
 for f in OUT.glob('[0-9][0-9]_*.png'):
     f.unlink()
+for f in OUT.glob('*_관리자_사진설정.png'):
+    f.unlink()
 
 
 class Server(socketserver.ThreadingTCPServer):
@@ -56,6 +58,19 @@ def shot(page, name, full=False):
     print('  saved', name)
 
 
+def preload(page):
+    """lazy 사진까지 모두 그려지도록 페이지를 끝까지 훑고 맨 위로 돌아온다."""
+    h = page.evaluate('document.body.scrollHeight')
+    y = 0
+    while y < h:
+        page.evaluate('window.scrollTo(0, %d)' % y)
+        page.wait_for_timeout(70)
+        y += 700
+        h = page.evaluate('document.body.scrollHeight')
+    page.evaluate('window.scrollTo(0,0)')
+    page.wait_for_timeout(900)
+
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     ctx = browser.new_context(viewport={'width': 393, 'height': 851}, device_scale_factor=2,
@@ -65,6 +80,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
 
     shot(page, '01_모바일_히어로.png')
+    preload(page)
     page.evaluate("document.getElementById('mobileCta').style.display='none'")
     shot(page, '02_모바일_전체.png', full=True)
     page.evaluate("document.getElementById('mobileCta').style.display=''")
@@ -164,6 +180,13 @@ with sync_playwright() as p:
     page.wait_for_timeout(350)
     shot(page, '17_관리자_상품설정.png')
 
+    page.locator('#adminTabs button[data-tab=photos]').click()
+    page.wait_for_timeout(450)
+    shot(page, '17a_관리자_사진설정.png')
+    page.locator('#adminPanel').evaluate("el => el.scrollTop = 620")
+    page.wait_for_timeout(300)
+    shot(page, '17b_관리자_사진설정_아래.png')
+
     page.locator('#adminTabs button[data-tab=pay]').click()
     page.wait_for_timeout(300)
     shot(page, '18_관리자_결제설정.png')
@@ -181,6 +204,7 @@ with sync_playwright() as p:
     d.goto(URL, wait_until='networkidle')
     d.wait_for_timeout(500)
     shot(d, '20_데스크톱_히어로.png')
+    preload(d)
     shot(d, '21_데스크톱_전체.png', full=True)
     d.evaluate("document.getElementById('products').scrollIntoView()")
     d.wait_for_timeout(400)
