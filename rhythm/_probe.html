@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>rhythm probe</title></head>
+<body><script src="analyzer.js"></script>
+<script src="engine.js"></script>
+<script>
+window.decodeMono = async function(url, targetRate){
+  var sr = targetRate || 22050;
+  var ctx = new (window.AudioContext||window.webkitAudioContext)();
+  var buf = await (await fetch(url)).arrayBuffer();
+  var audio = await ctx.decodeAudioData(buf);
+  var ch = audio.numberOfChannels, n = audio.length, i, c;
+  var L = audio.getChannelData(0).slice();
+  var R = (ch > 1 ? audio.getChannelData(1) : audio.getChannelData(0)).slice();
+  var mono = new Float32Array(n);
+  for (i = 0; i < n; i++) mono[i] = (L[i] + R[i]) * 0.5;
+  ctx.close();
+  var ratio = audio.sampleRate / sr, outN = audio.sampleRate === sr ? n : Math.floor(n / ratio);
+  function rs(a) {
+    if (audio.sampleRate === sr) return a;
+    var out = new Float32Array(outN);
+    for (var q = 0; q < outN; q++) {
+      var x = q * ratio, i0 = Math.floor(x), f = x - i0;
+      var va = a[i0] || 0, vb = a[i0 + 1] || 0;
+      out[q] = va + (vb - va) * f;
+    }
+    return out;
+  }
+  return { pcm: rs(mono), left: rs(L), right: ch > 1 ? rs(R) : null, sr: sr, duration: audio.duration, channels: ch };
+};
+</script></body></html>

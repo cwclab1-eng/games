@@ -255,6 +255,7 @@
       if (n.to != null) o.to = n.to;
       if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
       if (n.dir) o.dir = n.dir;
+      if (n.pair != null) o.pair = n.pair;
       return o;
     });
     Ed.chart = c;
@@ -581,6 +582,7 @@
         if (n.to != null) o.to = n.to;
         if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
         if (n.dir) o.dir = n.dir;
+        if (n.pair != null) o.pair = n.pair;      /* 클라이맥스 두 손 동시치기 쌍 */
         return o;
       })
     };
@@ -632,6 +634,7 @@
           if (n.to != null) o.to = n.to;
           if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
           if (n.dir) o.dir = n.dir;
+          if (n.pair != null) o.pair = n.pair;
           return o;
         });
         if (c.bpm) { Ed.bpm = c.bpm; $('edBpm').value = c.bpm; }

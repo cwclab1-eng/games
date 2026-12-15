@@ -730,6 +730,12 @@
     for (si = 0; si < spans.length; si++) spanSecs += spans[si][1] - spans[si][0];
     for (si = 0; si < onsets.length; si++) if (inSpans(spans, onsets[si].t)) vocOnsets++;
     var vocalNps = spanSecs > 1 ? vocOnsets / spanSecs : onsets.length / Math.max(1, duration);
+    /* 소리 크기(볼륨) 포락선 — 클라이맥스(가장 시끄러운 하이라이트) 찾기에 쓴다.
+       totEnergy 는 프레임마다 Mid 전체 크기 합이라 그대로는 값이 크게 흔들려
+       로그를 씌우고 10%~95% 백분위로 0~1 로 펴 둔다. */
+    var loudLog = new Float32Array(sp.totEnergy ? sp.totEnergy.length : 0);
+    for (i = 0; i < loudLog.length; i++) loudLog[i] = Math.log(1 + (sp.totEnergy[i] || 0) * 0.6);
+    var loudN = loudLog.length ? smooth3(pctNorm(smooth3(loudLog))) : new Float32Array(0);
     var cenShares = [];
     for (i = 0; i < sp.cenShare.length; i += 3) cenShares.push(sp.cenShare[i]);
     return {
@@ -757,7 +763,8 @@
       sideRatio: Math.round(median(sp.sideShare ? Array.prototype.slice.call(sp.sideShare) : [0]) * 1000) / 1000,
       centerShare: Math.round(median(cenShares) * 1000) / 1000,
       spans: spans,           /* 가수가 실제로 부르는 구간 [t0,t1] — 낮은 난이도 게이트 */
-      vocalAct: vocN          /* 프레임별 보컬 활동도(0~1) */
+      vocalAct: vocN,         /* 프레임별 보컬 활동도(0~1) */
+      loudEnv: loudN          /* 프레임별 소리 크기(0~1) — 클라이맥스 판단 */
     };
   }
 
@@ -856,21 +863,204 @@
      앞에서부터 놓으면서
        · 직전에 놓은 노트와 시작 간격이 minGap(45ms)보다 가까우면 버리고
        · 롱 노트가 [t, to] 로 진행 중인 동안에 시작하는 노트도 버린다.
-     → 화면 판정선에 어떤 순간에도 노트가 하나만 있다(동시치기 0건). */
+     → 원칙은 '판정선에 노트가 하나'지만, 클라이맥스에서 짝지어진 두 노트(pair)는
+       예외로 둘 다 남긴다(정확히 2노트 동시치기). */
   function makeSequential(notes, minGap) {
     var gap = (minGap == null ? SEQ_MIN : minGap);
-    var out = [], lastT = -1e9, holdEnd = -1e9, dropped = 0;
+    var out = [], lastT = -1e9, holdEnd = -1e9, dropped = 0, last = null;
     for (var i = 0; i < notes.length; i++) {
       var n = notes[i];
       if (!n || !isFinite(n.t)) continue;
-      if (n.t - lastT < gap - 1e-9) { dropped++; continue; }
       if (n.t < holdEnd - 1e-9) { dropped++; continue; }
+      if (n.t - lastT < gap - 1e-9) {
+        var twin = n.pair != null && last && last.pair === n.pair &&
+          Math.abs(n.t - last.t) <= 1e-6 && n.type !== 'long' && last.type !== 'long';
+        if (!twin) { dropped++; continue; }
+      }
       out.push(n);
       lastT = n.t;
+      last = n;
       if (n.type === 'long') holdEnd = Math.max(holdEnd, (n.to != null ? n.to : n.t));
     }
     out.dropped = dropped;
     return out;
+  }
+
+  /* ── 클라이맥스(하이라이트) 구간 ────────────────────────────────────────
+     곡 전체의 소리 에너지(저역+전체 플럭스)를 2초 창으로 풀어 가장 큰 곳을 찾는다.
+     그 지점 앞 2초·뒤 5초를 하이라이트 구간으로 본다(보통 후렴 한 번).
+     두 손 동시치기는 이 구간 안에서만 놓는다. */
+  var CLIMAX_WIN = 2.0, CLIMAX_BEFORE = 2.0, CLIMAX_AFTER = 5.0;
+  function climaxWindow(A, opt) {
+    opt = opt || {};
+    var env = (A && (A.rhythmEnv || A.env)) || [];
+    var hop = (A && A.hopTime > 0) ? A.hopTime : 0.01;
+    var dur = (A && A.duration > 0) ? A.duration : env.length * hop;
+    if (env.length < 8 || !(dur > 4)) return null;
+    var w = Math.max(4, Math.round((opt.win || CLIMAX_WIN) / hop));
+    if (env.length <= w) return null;
+    /* 클라이맥스 = '소리가 크고(보컬이 차 있고) 온셋이 촘촘한' 구간.
+       env(전체 온셋)는 평균 0 으로 정규화돼 있어 제곱으로 세기를 보고,
+       보컬 지속 에너지(vocEnv 0~1)를 함께 섞어 후렴을 고른다. */
+    var voc = (A && (A.vocEnv || A.vocalAct)) || [];
+    var loud = (A && A.loudEnv) || [];
+    var n = env.length, i, v, sq = [];
+    var p90 = 1;
+    for (i = 0; i < n; i++) { v = env[i] || 0; sq.push(v * v); }
+    var sorted = sq.slice().sort(function (a, b) { return a - b; });
+    p90 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.90))] || 0;
+    if (!(p90 > 1e-9)) p90 = 1;
+    /* 소리 크기(loudEnv)가 가장 큰 곳이 곡의 하이라이트다. 보컬이 차 있고
+       온셋이 촘촘한 정도를 조금씩 보태 후렴 한 곳으로 모이게 한다. */
+    var score = [];
+    for (i = 0; i < n; i++) {
+      var vv = (voc.length ? (voc[i] || 0) : 0);
+      var ll = (loud.length ? (loud[i] || 0) : 0);
+      var fl = clamp(sq[i] / p90, 0, 1);
+      score.push(loud.length ? (0.60 * ll + 0.22 * vv + 0.18 * fl)
+        : (0.62 * vv + 0.38 * fl));
+    }
+    /* 창을 밀며 평균 → 국소 최댓값(후보)을 모은다 */
+    var acc = 0, mean = new Float64Array(Math.max(0, n - w + 1)), i0;
+    for (i = 0; i < w; i++) acc += score[i] || 0;
+    for (i = 0; i + w <= n; i++) {
+      if (i > 0) { acc += (score[i + w - 1] || 0) - (score[i - 1] || 0); }
+      mean[i] = acc / w;
+    }
+    var cands = [];
+    for (i = 0; i < mean.length; i++) {
+      /* 곡 첫머리·끝머리(페이드 인/아웃·필터 초반 튐)는 클라이맥스가 아니다 */
+      if (i * hop < 3 || (i + w) * hop > dur - 1.5) continue;
+      var pv = mean[i - 1] == null ? -1e18 : mean[i - 1], nv = mean[i + 1] == null ? -1e18 : mean[i + 1];
+      if (mean[i] >= pv && mean[i] >= nv) cands.push({ i: i, v: mean[i] });
+    }
+    if (!cands.length) {
+      /* 평평한 곡 — 국소 최댓값이 없으면 전체 최댓값 한 곳 */
+      var bi = 0;
+      for (i = 1; i < mean.length; i++) if (mean[i] > mean[bi]) bi = i;
+      cands.push({ i: bi, v: mean[bi] });
+    }
+    cands.sort(function (a, b) { return b.v - a.v; });
+    cands = cands.slice(0, 14);
+
+    /* 후보 중에서 고른다 — 소리가 큰 곳이 우선이되, 그 구간에 칠 노트가
+       충분히 있어야 두 손 동시치기가 의미 있다(마지막 롱톤만 늘어진 곳은 제외). */
+    var notes = opt.notes || null;
+    function notesIn(t0, t1) {
+      if (!notes) return 18;
+      var c2 = 0;
+      for (var q = 0; q < notes.length; q++) {
+        var nt = notes[q].t;
+        if (nt >= t0 && nt <= t1) c2++;
+      }
+      return c2;
+    }
+    var pick = null;
+    for (i = 0; i < cands.length; i++) {
+      var pk = (cands[i].i + w / 2) * hop;
+      var a0 = Math.max(2.2, pk - (opt.before == null ? CLIMAX_BEFORE : opt.before));
+      var a1 = Math.min(dur - 1.2, pk + (opt.after == null ? CLIMAX_AFTER : opt.after));
+      if (!(a1 - a0 >= 3)) continue;
+      var cnt = notesIn(a0, a1);
+      var sc = cands[i].v * (0.62 + 0.38 * clamp(cnt / 16, 0, 1));
+      if (!pick || sc > pick.sc) pick = { sc: sc, v: cands[i].v, t0: a0, t1: a1, peak: pk, notes: cnt };
+    }
+    if (!pick) return null;
+    return {
+      t0: round3(pick.t0), t1: round3(pick.t1), peak: round3(pick.peak),
+      energy: Math.round(pick.v * 100) / 100, notes: pick.notes
+    };
+  }
+
+  /* ── 클라이맥스 두 손 동시치기 추가 ─────────────────────────────────────
+     구간 안의 강한 박자에 놓인 일반/크리티컬 노트 하나를 기준으로, 반대편 손(다른
+     반쪽 6레인)에 같은 시각의 짝 노트를 붙인다. 지키는 것:
+       · 정확히 2노트만 (3개 이상 동시 시작 없음)
+       · 한쪽은 1~6레인, 다른 쪽은 7~12레인 — 두 엄지로 치기 좋게 사이를 벌린다
+       · 롱 노트 진행 중에는 붙이지 않고, 롱 노트에는 짝을 붙이지 않는다
+       · 두 동시치기 사이는 0.7초 이상 띄운다(연타처럼 보이지 않게)
+     같은 입력이면 언제나 같은 결과가 나온다. */
+  var PAIR_MIN_GAP = 0.7, PAIR_MAX = 8, PAIR_TOL_BEATS = 0.18, PAIR_HALF = 6;
+  function addClimaxPairs(notes, win, opt) {
+    opt = opt || {};
+    var src = Array.prototype.slice.call(notes || []);
+    var res = [];
+    for (var q0 = 0; q0 < src.length; q0++) res.push(src[q0]);
+    res.pairs = 0;
+    res.climax = win || null;
+    if (!win || !(win.t1 > win.t0)) return res;
+    var beat = (opt.beat > 0) ? opt.beat : 0.5;
+    var phase = opt.phase || 0;
+    var minGap = (opt.minGap == null) ? PAIR_MIN_GAP : opt.minGap;
+    var maxPairs = (opt.maxPairs == null) ? PAIR_MAX : opt.maxPairs;
+    var tol = (opt.tolBeats == null) ? PAIR_TOL_BEATS : opt.tolBeats;
+
+    /* 지금 있는 노트가 차지한 자리 — 짝을 놓을 빈 곳을 찾는 데 쓴다 */
+    var occ = occMake(2);
+    for (var i = 0; i < res.length; i++) {
+      var n0 = res[i];
+      if (!n0 || !isFinite(n0.t)) continue;
+      var end0 = (n0.type === 'long') ? Math.max(n0.to, n0.t) : n0.t;
+      occAdd(occ, n0.lane, n0.w, n0.type === 'long' ? n0.endLane : null, n0.t, end0);
+    }
+
+    /* 후보 — 구간 안, 강한 박자 근처, 한쪽 손에 완전히 들어가는 단타 노트 */
+    var cands = [];
+    for (i = 0; i < res.length; i++) {
+      var n = res[i];
+      if (!n || n.pair != null) continue;
+      if (n.t < win.t0 || n.t > win.t1) continue;
+      if (n.type !== 'tap' && n.type !== 'critical') continue;
+      var h = (n.lane + n.w <= PAIR_HALF) ? 'L' : (n.lane >= PAIR_HALF ? 'R' : '');
+      if (!h) continue;
+      var bp = (n.t - phase) / beat;
+      var d = Math.abs(bp - Math.round(bp));
+      if (d > tol) continue;
+      /* 강세 — 박자에 정확할수록, 크리티컬일수록 먼저 고른다 */
+      cands.push({ i: i, n: n, h: h, d: d, s: (n.type === 'critical' ? 1.0 : 0) + (1 - d / tol) });
+    }
+    cands.sort(function (a, b) { return (b.s - a.s) || (a.n.t - b.n.t); });
+
+    /* 고른 후보 — 시간 순서로 다시 돌면서 간격을 지키며 짝을 붙인다 */
+    var accept = [];
+    for (i = 0; i < cands.length && accept.length < maxPairs; i++) {
+      var c = cands[i], t = c.n.t, okGap = true;
+      for (var j = 0; j < accept.length; j++) {
+        if (Math.abs(accept[j].n.t - t) < minGap - 1e-9) { okGap = false; break; }
+      }
+      if (!okGap) continue;
+      accept.push(c);
+    }
+    accept.sort(function (a, b) { return a.n.t - b.n.t; });
+
+    var id = 0, added = 0;
+    for (i = 0; i < accept.length; i++) {
+      var a = accept[i].n, ah = accept[i].h, w = a.w, lane;
+      /* 대칭 자리 → 상대 손. 두 엄지 사이가 최소 2칸 비도록 벌린다 */
+      var mirrored = 12 - (a.lane + w);
+      if (ah === 'L') {
+        lane = Math.max(mirrored, a.lane + w + 2);
+        if (lane + w > 12) lane = 12 - w;
+        if (lane < PAIR_HALF) lane = PAIR_HALF;
+        if (lane - (a.lane + w) < 2) continue;
+      } else {
+        lane = Math.min(mirrored, a.lane - 2 - w);
+        if (lane < 0) continue;
+        if (lane + w > PAIR_HALF) lane = PAIR_HALF - w;
+        if (lane < 0 || (a.lane) - (lane + w) < 2) continue;
+      }
+      if (!occFree(occ, lane, w, null, a.t, a.t)) continue;
+      id++;
+      a.pair = id;
+      var partner = { t: a.t, lane: lane, w: w, type: 'tap', pair: id };
+      occAdd(occ, lane, w, null, a.t, a.t);
+      res.push(partner);
+      added++;
+    }
+    /* 시각 순서 다시 정렬(같은 시각이면 앞에 있던 노트가 먼저) */
+    res.sort(function (a, b) { return a.t - b.t; });
+    res.pairs = added;
+    return res;
   }
 
   function generate(A, difficulty, opt) {
@@ -1091,6 +1281,20 @@
     if (ENG && ENG.sanitizeNotes) clean = Array.prototype.slice.call(ENG.sanitizeNotes(clean));
     clean = Array.prototype.slice.call(makeSequential(clean, SEQ_MIN));
 
+    /* ── 클라이맥스 두 손 동시치기 ──
+       곡 에너지가 가장 높은 하이라이트 구간에서만, 강한 박자에 왼손·오른손 한 쌍
+       (정확히 2노트)을 붙인다. 그 밖의 구간은 예전처럼 한 노트씩이다. */
+    var cw = climaxWindow(A, { win: opt.climaxWin, before: opt.climaxBefore, after: opt.climaxAfter, notes: clean });
+    var pairN = 0;
+    if (cw) {
+      var paired = addClimaxPairs(clean, cw, {
+        beat: beat, phase: phase,
+        minGap: opt.pairGap, maxPairs: opt.pairMax
+      });
+      pairN = paired.pairs || 0;
+      clean = Array.prototype.slice.call(paired);
+    }
+
     return {
       bpm: A.bpm,
       offset: 0,
@@ -1102,7 +1306,8 @@
         version: 5, seed: opt.seed == null ? 7403 : opt.seed, density: density,
         onsets: onsets.length, vocal: vocal, mode: 'song',
         vocalNps: A.vocalNps || 0, bpm: A.bpm,
-        cand: cand.length, picked: picked.length
+        cand: cand.length, picked: picked.length,
+        climax: cw ? { t0: cw.t0, t1: cw.t1, peak: cw.peak, pairs: pairN } : null
       }
     };
   }
@@ -1198,12 +1403,15 @@
     generate: generate,
     generateAll: generateAll,
     makeSequential: makeSequential,
+    climaxWindow: climaxWindow,
+    addClimaxPairs: addClimaxPairs,
     tempoPrior: tempoPrior,
     makeFFT: makeFFT,
     quantile: quantile,
     _internal: {
       spectral: spectral, pickOnsets: pickOnsets, tempoFromEnv: tempoFromEnv,
       beatPhaseScan: beatPhaseScan, makeSequential: makeSequential,
+      climaxWindow: climaxWindow, addClimaxPairs: addClimaxPairs,
       attachSustain: attachSustain, zNorm: zNorm, pctNorm: pctNorm
     }
   };

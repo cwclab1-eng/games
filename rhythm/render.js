@@ -449,9 +449,18 @@
     }
 
     /* ── 판정 바(터치선) ───────────────────────────────────────────────────
-       프로세카처럼 얇은 실선 하나가 아니라, 레인 칸 경계가 또렷한 **굵은 네온 띠**로 그린다.
-       가운데(yN = 가로 82% · 세로 80%)가 판정 기준 그대로다 — q=0 이면 노트 중심이 yN. */
-    var BAR = { hot: '#ff3ea5', core: '#ffd9f0', deep: '#6e0a4e', edge: '#ff9ad8' };
+       프로세카처럼 얇은 실선 하나가 아니라, 레인 칸 경계가 또렷한 **굵은 띠**로 그린다.
+       가운데(yN = 가로 82% · 세로 80%)가 판정 기준 그대로다 — q=0 이면 노트 중심이 yN.
+       2026-12-16 — 분홍 네온 띠가 눈에 너무 튄다는 요청으로 **바 안쪽은 어두운 네이비/
+       블랙**으로 누르고, **위·아래 테두리와 12칸 세로 경계선만 은은하게 빛나는**
+       네온 테두리로 그린다. 누른 칸·막 친 칸만 순간적으로 빛난다. */
+    var BAR = {
+      line: '#8fe6ff',      /* 테두리 네온(시안) */
+      core: '#f2fdff',      /* 테두리 하얀 심 */
+      ink: '#070b18',       /* 바 안쪽 어두운 바탕 */
+      ink2: '#0c1428',
+      ink3: '#131d38'
+    };
 
     function barGeom(L) {
       var h = L.barH, w = L.wN * 2;
@@ -463,72 +472,43 @@
       var ctx2 = ctx, cx = L.cx;
       var b = barGeom(L);
       var h = b.h, laneW = b.w / LANES;
-      var pulse = 0.5 + 0.5 * Math.sin(now * 3.4);
+      var pulse = 0.5 + 0.5 * Math.sin(now * 1.9);
       var skc = sk ? sk.s.color : null;
-      /* 띠 자체는 언제나 네온 핑크 — 스킬 색은 번짐·빛·칸 테두리에만 섞어 정체를 지킨다 */
-      var hot = BAR.hot, core = BAR.core, deep = BAR.deep;
-      var edge = skc ? mixHex(BAR.edge, skc, 0.45) : BAR.edge;
-      var gcol = skc ? mixHex(hot, skc, 0.55) : hot;
-      var fever = R.fever ? 1 : 0;
-      var glow = 0.30 + pulse * 0.10 + (sk ? 0.16 : 0) + fever * 0.05;
+      var line = skc ? mixHex(BAR.line, skc, 0.42) : BAR.line;
+      var core = skc ? mixHex(BAR.core, skc, 0.22) : BAR.core;
+      var edgeK = 0.62 + pulse * 0.16 + (sk ? 0.16 : 0) + (R.fever ? 0.08 : 0);
+      var rad = Math.min(h * 0.42, 15);
 
-      /* ① 띠에 붙은 번짐 — 타원 안에서만 빛나 화면 전체를 물들이지 않는다 */
+      /* ① 바 주변을 살짝 어둡게 — 밝은 트랙 위에서도 띠가 도드라지고 눈부심이 없다 */
       ctx2.save();
-      ctx2.globalCompositeOperation = 'lighter';
-      var rx = b.w * 0.54, ry = h * 2.3;
-      ctx2.translate(cx, L.yN);
-      ctx2.scale(1, ry / rx);
-      var bloom = ctx2.createRadialGradient(0, 0, Math.max(2, h * 0.25), 0, 0, rx);
-      bloom.addColorStop(0, fade(gcol, glow * 0.95));
-      bloom.addColorStop(0.45, fade(gcol, glow * 0.30));
-      bloom.addColorStop(1, fade(gcol, 0));
-      ctx2.fillStyle = bloom;
-      ctx2.fillRect(-rx, -rx, rx * 2, rx * 2);
-      ctx2.restore();
-
-      /* ② 띠 위로 솟는 빛(노트가 지나가는 쪽) — 가장자리로 부드럽게 사라지는 타원 */
-      ctx2.save();
-      ctx2.globalCompositeOperation = 'lighter';
-      var ux = L.wN * 1.02, uy = h * 2.8;
-      ctx2.translate(cx, L.yN - h * 0.45);
-      ctx2.scale(1, uy / ux);
-      var upg = ctx2.createRadialGradient(0, 0, 0, 0, 0, ux);
-      upg.addColorStop(0, fade(gcol, 0.15 + (sk ? 0.06 : 0)));
-      upg.addColorStop(0.55, fade(gcol, 0.045));
-      upg.addColorStop(1, fade(gcol, 0));
-      ctx2.fillStyle = upg;
-      ctx2.fillRect(-ux, -ux, ux * 2, ux * 2);
-      ctx2.restore();
-
-      /* ③ 아래로 비치는 바닥 반사 */
-      ctx2.save();
-      ctx2.globalCompositeOperation = 'lighter';
-      ctx2.beginPath();
-      ctx2.ellipse(cx, L.yN + h * 0.45, b.w * 0.5, h * 1.7, 0, 0, 6.2832);
-      var dng = ctx2.createLinearGradient(0, L.yN, 0, L.yN + h * 2.2);
-      dng.addColorStop(0, fade(gcol, 0.20));
-      dng.addColorStop(1, fade(gcol, 0));
-      ctx2.fillStyle = dng;
+      ctx2.shadowColor = 'rgba(0,0,0,.68)';
+      ctx2.shadowBlur = Math.max(10, h * 0.55);
+      ctx2.fillStyle = 'rgba(2,4,10,.72)';
+      rr(ctx2, b.x, b.y, b.w, h, rad);
       ctx2.fill();
       ctx2.restore();
 
-      /* ④ 띠 몸통 */
+      /* ② 바 몸통 — 어두운 반투명 네이비(안쪽 면) */
       ctx2.save();
       var body = ctx2.createLinearGradient(0, b.y, 0, b.y + h);
-      body.addColorStop(0, fade(core, 0.96));
-      body.addColorStop(0.12, fade(hot, 0.98));
-      body.addColorStop(0.46, fade(mixHex(BAR.hot, '#4a0838', 0.42), 0.92));
-      body.addColorStop(0.84, fade(deep, 0.94));
-      body.addColorStop(1, fade(deep, 0.62));
-      ctx2.shadowColor = fade(hot, 0.95);
-      ctx2.shadowBlur = 24 + pulse * 8 + (sk ? 12 : 0);
-      rr(ctx2, b.x, b.y, b.w, h, Math.min(h * 0.42, 15));
+      body.addColorStop(0, fade(BAR.ink3, 0.92));
+      body.addColorStop(0.18, fade(BAR.ink2, 0.90));
+      body.addColorStop(0.52, fade(BAR.ink, 0.94));
+      body.addColorStop(0.88, fade(BAR.ink2, 0.92));
+      body.addColorStop(1, fade(BAR.ink3, 0.86));
+      rr(ctx2, b.x, b.y, b.w, h, rad);
       ctx2.fillStyle = body;
       ctx2.fill();
-      ctx2.shadowBlur = 0;
+      /* 가운데(판정 순간)만 아주 옅은 한 줄 — 시간 읽기용 */
+      var cg0 = ctx2.createLinearGradient(0, b.cy - h * 0.12, 0, b.cy + h * 0.12);
+      cg0.addColorStop(0, fade(line, 0));
+      cg0.addColorStop(0.5, fade(line, 0.10 + 0.04 * pulse));
+      cg0.addColorStop(1, fade(line, 0));
+      ctx2.fillStyle = cg0;
+      ctx2.fillRect(b.x + 1, b.cy - h * 0.12, b.w - 2, h * 0.24);
       ctx2.restore();
 
-      /* ⑤ 레인 칸 — 누른 칸·막 친 칸이 환하게 빛난다 */
+      /* ③ 레인 칸 — 누른 칸·막 친 칸만 순간적으로 빛난다 */
       for (var i = 0; i < LANES; i++) {
         var onLane = pressed && pressed.indexOf(i) >= 0;
         var hitAge = now - (R.laneHit[i] == null ? -9 : R.laneHit[i]);
@@ -539,62 +519,75 @@
         ctx2.save();
         ctx2.globalCompositeOperation = 'lighter';
         var cg = ctx2.createLinearGradient(0, b.y, 0, b.y + h);
-        cg.addColorStop(0, 'rgba(255,255,255,' + (0.18 + 0.62 * glowK).toFixed(3) + ')');
-        cg.addColorStop(0.5, fade(edge, 0.10 + 0.45 * glowK));
-        cg.addColorStop(1, fade(hot, 0.04 + 0.30 * glowK));
+        cg.addColorStop(0, fade(core, 0.10 + 0.42 * glowK));
+        cg.addColorStop(0.5, fade(line, 0.08 + 0.34 * glowK));
+        cg.addColorStop(1, fade(line, 0.04 + 0.22 * glowK));
         ctx2.fillStyle = cg;
         rr(ctx2, x0 + 1.5, b.y + 1.5, laneW - 3, h - 3, Math.min(6, h * 0.22));
         ctx2.fill();
         ctx2.restore();
       }
 
-      /* ⑥ 칸 구분선 — 띠를 가로지르는 또렷한 네온 격자 */
+      /* ④ 12칸 세로 경계선 — 은은한 네온 테두리(누른 칸은 더 밝게) */
       ctx2.save();
-      ctx2.strokeStyle = fade(core, 0.86);
-      ctx2.lineWidth = Math.max(1.2, h * 0.05);
-      ctx2.shadowColor = fade(hot, 0.9);
-      ctx2.shadowBlur = 9;
+      ctx2.shadowColor = fade(line, 0.85);
+      ctx2.shadowBlur = Math.max(4, h * 0.20);
+      ctx2.lineWidth = Math.max(1, h * 0.030);
       for (var g2 = 0; g2 <= LANES; g2++) {
         var gx = b.x + g2 * laneW;
         var outer = (g2 === 0 || g2 === LANES);
-        ctx2.globalAlpha = outer ? 1 : 0.66;
+        var near = 0;
+        if (pressed) {
+          for (var pi = 0; pi < pressed.length; pi++) {
+            var pl = pressed[pi];
+            if (pl === g2 - 1 || pl === g2) near = 1;
+          }
+        }
+        if (!outer) {
+          var la = Math.max(now - (R.laneHit[g2 - 1] == null ? -9 : R.laneHit[g2 - 1]), now - (R.laneHit[g2] == null ? -9 : R.laneHit[g2]));
+          if (la >= 0 && la < 0.46) near = Math.max(near, 1 - la / 0.46);
+        }
+        ctx2.strokeStyle = fade(line, clamp(edgeK * (outer ? 1 : 0.62) + near * 0.38, 0, 1));
         ctx2.beginPath();
-        ctx2.moveTo(gx, b.y + (outer ? 0 : h * 0.10));
-        ctx2.lineTo(gx, b.y + h - (outer ? 0 : h * 0.10));
+        ctx2.moveTo(gx, b.y + (outer ? 0 : h * 0.08));
+        ctx2.lineTo(gx, b.y + h - (outer ? 0 : h * 0.08));
         ctx2.stroke();
       }
-      ctx2.globalAlpha = 1;
-      /* 칸 위쪽 작은 마디 — 계단 같은 반짝임 */
-      ctx2.fillStyle = 'rgba(255,255,255,.9)';
-      for (var d = 1; d < LANES; d++) {
-        ctx2.beginPath();
-        ctx2.arc(b.x + d * laneW, b.y + h * 0.075, Math.max(1.1, h * 0.055), 0, 6.2832);
-        ctx2.fill();
-      }
       ctx2.restore();
 
-      /* ⑦ 위·아래 핫라인 — 띠 테두리의 하얀 심 */
+      /* ⑤ 위·아래 테두리 — 이 띠에서 가장 밝은 부분(하얀 심 + 네온 번짐) */
       ctx2.save();
-      ctx2.shadowColor = fade(hot, 1);
-      ctx2.shadowBlur = 16 + pulse * 10;
-      ctx2.fillStyle = fade(core, 0.98);
-      ctx2.fillRect(b.x - 1, b.y - Math.max(1.2, h * 0.05), b.w + 2, Math.max(2.2, h * 0.085));
-      ctx2.fillStyle = fade(edge, 0.92);
-      ctx2.fillRect(b.x - 1, b.y + h - Math.max(2.4, h * 0.10), b.w + 2, Math.max(2.4, h * 0.10));
+      var tTh = Math.max(1.6, h * 0.072);
+      ctx2.shadowColor = fade(line, 1);
+      ctx2.shadowBlur = Math.max(8, h * 0.34) + pulse * 4;
+      ctx2.fillStyle = fade(line, clamp(0.50 + pulse * 0.16 + (sk ? 0.12 : 0), 0, 1));
+      rr(ctx2, b.x - 0.5, b.y - tTh * 0.5, b.w + 1, tTh, tTh * 0.5);
+      ctx2.fill();
+      ctx2.fillStyle = fade(line, clamp(0.42 + pulse * 0.14 + (sk ? 0.10 : 0), 0, 1));
+      rr(ctx2, b.x - 0.5, b.y + h - tTh * 0.5, b.w + 1, tTh, tTh * 0.5);
+      ctx2.fill();
+      /* 하얀 심 — 테두리 선명도 */
+      ctx2.shadowBlur = 0;
+      ctx2.fillStyle = fade(core, 0.86);
+      rr(ctx2, b.x, b.y, b.w, Math.max(1, tTh * 0.42), 1);
+      ctx2.fill();
+      ctx2.fillStyle = fade(core, 0.70);
+      rr(ctx2, b.x, b.y + h - Math.max(1, tTh * 0.42), b.w, Math.max(1, tTh * 0.42), 1);
+      ctx2.fill();
       ctx2.restore();
 
-      /* ⑧ 흐르는 광택 */
+      /* ⑥ 흐르는 광택 — 아주 은은하게(눈부심 없이 살아 있는 느낌만) */
       ctx2.save();
       ctx2.beginPath();
-      rr(ctx2, b.x, b.y, b.w, h, Math.min(h * 0.42, 15));
+      rr(ctx2, b.x, b.y, b.w, h, rad);
       ctx2.clip();
       ctx2.globalCompositeOperation = 'lighter';
-      var sw = b.w * 0.26;
-      var sx = b.x - sw + ((now * 0.42) % 1.3) * (b.w + sw);
+      var sw = b.w * 0.22;
+      var sx = b.x - sw + ((now * 0.30) % 1.35) * (b.w + sw);
       var sh = ctx2.createLinearGradient(sx, 0, sx + sw, 0);
-      sh.addColorStop(0, 'rgba(255,255,255,0)');
-      sh.addColorStop(0.5, 'rgba(255,255,255,.20)');
-      sh.addColorStop(1, 'rgba(255,255,255,0)');
+      sh.addColorStop(0, fade(line, 0));
+      sh.addColorStop(0.5, fade(line, 0.07));
+      sh.addColorStop(1, fade(line, 0));
       ctx2.fillStyle = sh;
       ctx2.fillRect(b.x, b.y, b.w, h);
       ctx2.restore();
@@ -1108,6 +1101,64 @@
       ctx2.restore();
     }
 
+    /* ── 클라이맥스 동시치기 표식 ─────────────────────────────────────────
+       같은 시각에 왼손·오른손 두 노트가 내려오면, 두 노트를 잇는 은은한 가로
+       연결선(금빛·시안)과 양끝 마름모를 그려 '두 손으로 같이'임을 한눈에 보인다.
+       노트 뒤에 깔리도록 노트보다 먼저 그린다. */
+    function drawPairLinks(L, notes, state, sync, now, look) {
+      var map = {}, i, n, q, key;
+      for (i = 0; i < notes.length; i++) {
+        n = notes[i];
+        if (!n || n.pair == null) continue;
+        if (state && state[i] === 2) continue;
+        q = (n.t + sync - now) / look;
+        if (q < -0.16 || q > 1.0) continue;
+        (map[n.pair] = map[n.pair] || []).push({ n: n, q: Math.max(q, 0), i: i });
+      }
+      var ctx2 = ctx;
+      for (key in map) {
+        var g = map[key];
+        if (g.length < 2) continue;
+        var b0 = noteBox(L, g[0].n, g[0].q), b1 = noteBox(L, g[1].n, g[1].q);
+        var left = b0.x < b1.x ? b0 : b1, right = b0.x < b1.x ? b1 : b0;
+        var x0 = left.x + left.w, x1 = right.x;
+        if (!(x1 > x0)) continue;
+        var y = (b0.cy + b1.cy) / 2;
+        var a = clamp(1 - Math.max(0, Math.max(g[0].q, g[1].q)) * 0.35, 0.35, 1);
+        ctx2.save();
+        /* 넓은 띠 — 두 손 줄임을 부드럽게 알린다 */
+        var band = ctx2.createLinearGradient(x0, 0, x1, 0);
+        band.addColorStop(0, 'rgba(255,215,106,' + (0.26 * a).toFixed(3) + ')');
+        band.addColorStop(0.5, 'rgba(140,240,255,' + (0.34 * a).toFixed(3) + ')');
+        band.addColorStop(1, 'rgba(255,215,106,' + (0.26 * a).toFixed(3) + ')');
+        ctx2.fillStyle = band;
+        ctx2.fillRect(x0, y - left.h * 0.42, x1 - x0, left.h * 0.84);
+        /* 선 — 금빛→시안 */
+        var ln = ctx2.createLinearGradient(x0, 0, x1, 0);
+        ln.addColorStop(0, 'rgba(255,226,140,' + (0.85 * a).toFixed(3) + ')');
+        ln.addColorStop(0.5, 'rgba(190,248,255,' + (0.85 * a).toFixed(3) + ')');
+        ln.addColorStop(1, 'rgba(255,226,140,' + (0.85 * a).toFixed(3) + ')');
+        ctx2.strokeStyle = ln;
+        ctx2.lineWidth = Math.max(1.4, left.h * 0.16);
+        ctx2.shadowColor = 'rgba(150,240,255,.9)';
+        ctx2.shadowBlur = 10;
+        ctx2.beginPath();
+        ctx2.moveTo(x0, y); ctx2.lineTo(x1, y);
+        ctx2.stroke();
+        /* 양끝 마름모 — 동시 표식 */
+        ctx2.shadowBlur = 6;
+        ctx2.fillStyle = 'rgba(255,238,170,' + (0.95 * a).toFixed(3) + ')';
+        var r = Math.max(2.6, left.h * 0.30);
+        ctx2.beginPath();
+        ctx2.moveTo(x0, y - r); ctx2.lineTo(x0 + r, y); ctx2.lineTo(x0, y + r); ctx2.lineTo(x0 - r, y);
+        ctx2.closePath(); ctx2.fill();
+        ctx2.beginPath();
+        ctx2.moveTo(x1, y - r); ctx2.lineTo(x1 + r, y); ctx2.lineTo(x1, y + r); ctx2.lineTo(x1 - r, y);
+        ctx2.closePath(); ctx2.fill();
+        ctx2.restore();
+      }
+    }
+
     /* ── 프레임 ── */
     R.draw = function (o) {
       if (!R.W || !R.H) R.resize();
@@ -1133,6 +1184,8 @@
         if (state && state[i] === 2 && (n.to + sync) < now) continue;
         drawLong(L, n, now, look, state, sync);
       }
+      /* 클라이맥스 두 손 동시치기 — 노트 뒤에 연결선 */
+      drawPairLinks(L, notes, state, sync, now, look);
       /* 일반 노트 — 먼 것부터 */
       for (i = notes.length - 1; i >= 0; i--) {
         n = notes[i];
@@ -1167,7 +1220,7 @@
     /* 누른 레인 — 판정 바 아래 터치 패드 칸이 환하게 빛난다 */
     function ctx2Lanes(pressed, sk) {
       var ctx2 = ctx, L = layout();
-      var col = sk ? sk.s.color : '#ff4fb4';
+      var col = sk ? sk.s.color : '#63d8ff';
       var y0 = L.yN - Math.min(30, (L.yN - L.yF) * 0.16);
       var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 9);
       ctx2.save();

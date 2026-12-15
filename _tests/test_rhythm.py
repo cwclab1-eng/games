@@ -25,6 +25,7 @@
          12레인 역투영·판정선 아래 터치 판정·결과 세로 1단(위아래)·에디터/관리자 비잘림·가로 화면의 430×900 세로 프레임
   [E2E ] 공개곡 — public-songs.json 읽기·🌐 공개 배지·원격 채보 캐시·음원 스트리밍·폴백
   [E2E ] 공개 등록 파일(MP3·표지·채보 base64 묶음·20MB 경고) · 공개 취소 파일 · 읽기 전용
+  [단위] 클라이맥스 두 손 동시치기(정확히 2노트·반대 손·3개 금지) · 단일 타격음 · 멀티터치 판정
 """
 import os, sys, json, time, threading, http.server, socketserver, functools, traceback
 import re, math, struct, wave, base64, subprocess
@@ -440,17 +441,26 @@ UNIT_JS = r"""
     return !!(s3.charts.SONG && s3.charts.SONG.gen && s3.charts.SONG.gen.version === 5);
   }) && A.generate(ASter, 'SONG', { seed: 1 }).gen.version === 5;
 
-  /* 9) 수록 13곡 × 곡당 1채보 유효성 + 동시치기 0건 */
+  /* 9) 수록 13곡 × 곡당 1채보 유효성 + 동시 시작 규칙(클라이맥스 2노트만 허용) */
   var songs = window.RHYTHM_CHARTS.songs;
   var issues = [], totals = {}, kinds = {};
-  /* 두 노트가 45ms 안에 함께 시작하거나, 롱 노트가 진행 중에 다른 노트가 시작하면 위반 */
+  /* 두 노트가 45ms 안에 함께 시작하거나, 롱 노트가 진행 중에 다른 노트가 시작하면 위반.
+     2026-12-16 — 클라이맥스에서 짝지어진 두 노트(pair) 한 쌍만 같은 시각에 허용한다. */
   function seqBad(notes) {
     var bad = [];
     for (var i = 1; i < notes.length; i++) {
       if (notes[i].t - notes[i - 1].t < 0.045 - 1e-9) {
-        bad.push('동시시작 ' + i + ' ' + Math.round((notes[i].t - notes[i - 1].t) * 1000) + 'ms');
+        var a = notes[i - 1], b = notes[i];
+        var twin = a.pair != null && a.pair === b.pair && Math.abs(a.t - b.t) <= 1e-6 &&
+          a.type !== 'long' && b.type !== 'long' &&
+          (a.lane + a.w <= 6) !== (b.lane + b.w <= 6);
+        if (!twin) bad.push('동시시작 ' + i + ' ' + Math.round((b.t - a.t) * 1000) + 'ms');
       }
     }
+    /* 세 개 이상이 한 시각에 시작하면 무조건 위반 */
+    var g = {}, k;
+    for (i = 0; i < notes.length; i++) { k = Math.round(notes[i].t * 1000); g[k] = (g[k] || 0) + 1; }
+    for (k in g) if (g[k] > 2) bad.push('동시 ' + g[k] + '개');
     for (i = 0; i < notes.length; i++) {
       var n = notes[i];
       if (n.type !== 'long') continue;
@@ -921,10 +931,11 @@ def run_unit(pg):
     ck('신규 댄스 10곡 — 곡 자체 LV 20~30(빠른 댄스)', len(dance_lv) == 10 and all(18 <= v <= 32 for v in dance_lv.values()), dance_lv)
     ck('신규 댄스 10곡 — 노트 250개 이상', all(u['generator']['totals'].get(k, 0) >= 250 for k in dance_lv), u['generator']['totals'])
     ck('자동 생성 결정성(같은 씨앗 → 같은 채보)', u['deterministic'], '')
-    ck('동시치기 0건 — 수록 13채보 동시 시작·롱 노트 중 시작 0', len(u['generator']['issues']) == 0, u['generator']['issues'][:3])
+    ck('동시 시작 규칙 — 수록 13채보: 클라이맥스 2노트만 허용, 3개 이상·롱 노트 중 시작 0',
+       len(u['generator']['issues']) == 0, u['generator']['issues'][:3])
     ck('수록 13채보 — 롱 노트 경로·레인 폭 겹침 0건', len(u['overlaps']) == 0, u['overlaps'][:3])
     ck('생성기 출력(합성 96·128·160 BPM) — 겹침 0건', len(u['genOverlaps']) == 0, u['genOverlaps'])
-    ck('생성기 출력(합성 96·128·160 BPM) — 동시치기 0건', len(u['genSeq']) == 0, u['genSeq'])
+    ck('생성기 출력(합성 96·128·160 BPM) — 동시 시작 규칙 위반 0', len(u['genSeq']) == 0, u['genSeq'])
     ck('BPM 정밀 검출 — 160(빠른 곡)·80(느린 곡)·128 (±1)',
        all(abs(b['got'] - b['want']) <= 1 for b in u['bpm']), u['bpm'])
     ck('박자 위상 — 첫 박 오차 25ms 이내', all(b['phaseMs'] <= 25 for b in u['bpm']), u['bpm'])
@@ -2814,9 +2825,9 @@ def run_thumb(br):
 
 
 def run_touchline(br):
-    """판정선(터치선) 크기·네온 바 + 스킬 연출 (2026-12-15).
+    """판정 바(터치선) — 어두운 바탕 + 빛나는 테두리 + 스킬 연출 (2026-12-15~16).
     · 판정 바 — 가운데(yN)가 판정 기준 그대로(가로 82%·세로 80%), 두께만 대폭 두껍게
-    · 핑크/마젠타 네온 띠 + 레인 칸 격자 — 실제 캔버스 픽셀 색으로 확인
+    · 2026-12-16: 바 안쪽은 어두운 네이비/블랙, 위·아래 테두리와 12칸 세로 경계선만 빛난다
     · 누른 칸·막 친 칸이 환하게 빛난다(픽셀 밝기 비교)
     · 타격 불꽃 — 판정선 위에서 크게 터진다(밝은 픽셀 수 비교)
     · 스킬 — 콤보 구간에서 컷인·오로라가 뜨고, 배너는 노트 통로(yF 위)를 가리지 않는다
@@ -2826,7 +2837,11 @@ def run_touchline(br):
     pg, errs = new_page(br, 892, 412, mobile=True)
     pg.goto(BASE + '/rhythm/', wait_until='load')
     time.sleep(1.3)
-    pg.evaluate("() => RHYTHM_APP.api.start('ep1', 'SONG', {autoplay: true})")
+    # 판정 바 픽셀을 재려면 바 위에 노트가 없어야 한다 — 첫 노트를 6초 뒤로 둔 채보로 시작
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
+      autoplay: true,
+      chart: { notes: [{ t: 6.0, lane: 5, w: 2, type: 'tap' }], bpm: 120, phase: 0, duration: 20, level: 5 }
+    })""")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 2.4, 20, 0.2)
     ck('판정 바 검사 — 플레이 시작', ok, pg.evaluate('RHYTHM_APP.api.state()'))
 
@@ -2843,10 +2858,13 @@ def run_touchline(br):
       const cells = [], divs = [];
       for (let i = 0; i < 12; i++) cells.push(lum(cell(i)));
       for (let i = 1; i < 12; i++) divs.push(lum(div(i)));
+      const topL = lum(px(b.x + b.w * 0.5, b.y + 1));
+      const botL = lum(px(b.x + b.w * 0.5, b.y + b.h - 1));
       return { g: { barH: g.barH, barTop: g.barTop, barBottom: g.barBottom, yN: g.yN, hitRatio: g.hitRatio,
                     barW: g.barW, W: g.W, H: g.H, yF: g.yF, cutIn: g.cutIn },
                bar: b, dpr: d,
                cellColor: cell(6), cellLum: cells, divLum: divs,
+               topLum: topL, botLum: botL,
                bg: px(b.x - 40, midY) };
     }"""
     m = pg.evaluate(PX)
@@ -2859,13 +2877,18 @@ def run_touchline(br):
     ck('판정 바 폭 = 트랙 폭(화면의 70% 이상)', g['barW'] >= g['W'] * 0.70,
        {'barW': round(g['barW'], 1), 'W': g['W']})
     cc = m['cellColor']
-    ck('판정 바 색 — 핑크/마젠타 네온(R·B 높고 G 낮음)',
-       cc['r'] > 150 and cc['b'] > 90 and cc['g'] < cc['r'] * 0.82,
-       {'cell': cc})
-    ck('레인 칸 구분선 — 칸보다 밝은 세로 격자 12칸',
-       all(x > 40 for x in m['divLum']) and sum(1 for x in m['divLum'] if x > 90) >= 8,
-       {'div': [round(x) for x in m['divLum']]})
-    ck('판정 바 바깥은 어둡다(띠가 도드라짐)', m['bg']['r'] < 160, {'bg': m['bg']})
+    lum_of = lambda p: 0.2126 * p['r'] + 0.7152 * p['g'] + 0.0722 * p['b']
+    # 2026-12-16 — 분홍 네온 띠가 눈에 튄다는 요청으로 바 안쪽을 어둡게 바꿨다
+    ck('판정 바 안쪽 — 어두운 네이비/블랙(눈부심 없음, 밝기 70 미만)',
+       lum_of(cc) < 70 and max(cc['r'], cc['g'], cc['b']) < 90
+       and max(round(x) for x in m['cellLum']) < 70, {'cell': cc, 'cells': [round(x) for x in m['cellLum']]})
+    ck('12칸 세로 경계선 — 칸보다 밝게 은은히 빛난다(네온 테두리)',
+       all(x > 45 for x in m['divLum'])
+       and min(m['divLum'][i] - m['cellLum'][i] for i in range(len(m['divLum']))) > 10,
+       {'div': [round(x) for x in m['divLum']], 'cell': round(m['cellLum'][0])})
+    ck('위·아래 테두리선 — 바에서 가장 밝게 빛난다', m['topLum'] > 60 and m['botLum'] > 90,
+       {'top': round(m['topLum']), 'bottom': round(m['botLum'])})
+    ck('판정 바 바깥은 어둡다(띠가 도드라짐)', lum_of(m['bg']) < 30, {'bg': m['bg']})
 
     # ── 누른 칸 피드백 ──
     PRE = r"""() => {
@@ -2973,17 +2996,195 @@ def run_touchline(br):
       const g = RHYTHM_APP.renderer.geom(), b = RHYTHM_APP.renderer.bar();
       const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = RHYTHM_APP.renderer.dpr;
       const im = c2.getImageData(Math.round((b.x + 5.5 * b.laneW) * d), Math.round(b.cy * d), 1, 1).data;
-      return { barH: g.barH, H: g.H, ratio: g.hitRatio, pad: g.yB - (g.yN + g.barH / 2), c: { r: im[0], g: im[1], b: im[2] } };
+      const lum = (x, y) => { const q = c2.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data;
+        return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; };
+      return { barH: g.barH, H: g.H, ratio: g.hitRatio, pad: g.yB - (g.yN + g.barH / 2),
+        c: { r: im[0], g: im[1], b: im[2] },
+        top: lum(b.x + b.w * 0.5, b.y + 1), bot: lum(b.x + b.w * 0.5, b.y + b.h - 1) };
     }""")
     ck('엄지 세로모드 — 판정 바가 화면 높이의 6% 이상', gm['barH'] >= gm['H'] * 0.06,
        {'barH': round(gm['barH'], 1), 'H': gm['H']})
     ck('엄지 세로모드 — 판정선 80%·아래 터치 패드 남음',
        0.78 <= gm['ratio'] <= 0.82 and gm['pad'] >= 110, {'ratio': gm['ratio'], 'pad': round(gm['pad'], 1)})
-    ck('엄지 세로모드 — 판정 바도 핑크 네온', gm['c']['r'] > 150 and gm['c']['b'] > 90,
-       gm['c'])
+    ck('엄지 세로모드 — 판정 바도 어두운 바탕 + 빛나는 테두리',
+       (0.2126 * gm['c']['r'] + 0.7152 * gm['c']['g'] + 0.0722 * gm['c']['b']) < 70
+       and gm['top'] > 60 and gm['bot'] > 90,
+       {'cell': gm['c'], 'top': round(gm['top']), 'bottom': round(gm['bot'])})
     pg2.screenshot(path=os.path.join(SHOTS, '94-판정바-세로모드.png'))
     pg2.context.close()
     ck('판정 바·스킬 검사 중 스크립트 오류 없음', len(errs_land) == 0, (errs_land or errs2)[:3])
+
+
+def run_climax(br):
+    """클라이맥스 두 손 동시치기(2노트) + 단일 타격음 (2026-12-16).
+    · 수록 13곡 — 곡마다 클라이맥스 구간이 있고, 그 안에 왼손·오른손 동시치기가 있다
+    · 규칙 — 정확히 2노트(3개 이상 금지) · 서로 반대 손 · 사이 2칸 이상 · 롱 노트는 짝 없음
+    · 엔진 — 정리(sanitize)를 다시 돌려도 쌍이 유지되고 위반 0, 노트 수 그대로
+    · 타격음 — 판정·종류와 무관하게 같은 높이(단일음) 하나, MISS 만 낮은 소리
+    · 실제 두 손가락 동시 터치(pointerdown 두 개)가 두 노트를 각각 판정
+    · 동시치기가 있어도 만점(1,000,000) 구조는 그대로(노트마다 1단위)
+    """
+    print('\n[단위] 클라이맥스 두 손 동시치기 · 단일 타격음', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.3)
+
+    # ── 1) 수록 13곡 채보 ──
+    rows = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE, out = [];
+      window.RHYTHM_CHARTS.songs.forEach(song => {
+        const c = song.charts.SONG;
+        const raw = c.notes.length;
+        const nd = E.normalizeChart(JSON.parse(JSON.stringify(c)));
+        const pl = E.pairList(nd.notes), bad = [];
+        let minGap = 99;
+        pl.forEach(p => {
+          const aL = p.a.lane + p.a.w, bL = p.b.lane;
+          const leftFirst = p.a.lane < p.b.lane;
+          const gap = leftFirst ? (p.b.lane - aL) : (p.a.lane - (p.b.lane + p.b.w));
+          minGap = Math.min(minGap, gap);
+          if (!((aL <= 6 && p.b.lane >= 6) || (bL <= 6 && p.a.lane >= 6))) bad.push('같은 손');
+          if (Math.abs(p.a.t - p.b.t) > 1e-6) bad.push('시각 다름');
+          if (p.a.type === 'long' || p.b.type === 'long') bad.push('롱 노트 쌍');
+          if (gap < 2) bad.push('간격 ' + gap);
+        });
+        out.push({ id: song.id, raw: raw, norm: nd.notes.length, pairs: pl.length,
+          viol: E.simulViolations(nd.notes), overlap: E.findOverlaps(nd.notes).length,
+          valid: E.validateChart(nd).ok, bad: bad, minGap: minGap,
+          clim: c.gen.climax || null, level: c.level,
+          again: E.pairList(E.sanitizeNotes(nd.notes)).length });
+      });
+      return out;
+    }""")
+    ck('수록 13곡 모두 채보 정상(겹침 0·규칙 위반 0·유효)', all(
+        not r['viol'] and not r['overlap'] and r['valid'] and not r['bad'] for r in rows),
+       [r['id'] for r in rows if r['viol'] or r['overlap'] or r['bad']][:3])
+    ck('13곡 모두 정리해도 노트 수 그대로(동시치기 쌍 유지)', all(
+        r['norm'] == r['raw'] and r['again'] == r['pairs'] for r in rows),
+       [(r['id'], r['raw'], r['norm'], r['pairs'], r['again']) for r in rows if r['norm'] != r['raw']][:3])
+    ck('13곡 모두 클라이맥스 구간 + 두 손 동시치기 있음', all(
+        r['clim'] and r['clim']['t1'] > r['clim']['t0'] and r['pairs'] >= 1 for r in rows),
+       [(r['id'], r['pairs']) for r in rows if r['pairs'] < 1][:3])
+    ck('동시치기는 정확히 2노트 · 반대 손 · 사이 2칸 이상', all(r['minGap'] >= 2 for r in rows),
+       {r['id']: r['pairs'] for r in rows})
+    ck('동시치기가 곡 안에서 몇 번뿐(1~8회) — 남발하지 않는다',
+       all(1 <= r['pairs'] <= 8 for r in rows), {r['id']: r['pairs'] for r in rows})
+    print('   13곡 동시치기:', json.dumps({r['id']: r['pairs'] for r in rows}, ensure_ascii=False), flush=True)
+    print('   13곡 클라이맥스:', json.dumps({r['id']: [r['clim']['t0'], r['clim']['t1']] for r in rows if r['clim']},
+                                            ensure_ascii=False), flush=True)
+    pg.screenshot(path=os.path.join(SHOTS, 'A7-곡선택.png'))
+
+    # ── 2) 엔진 규칙 ──
+    rule = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE;
+      const mk = (notes, dur) => E.normalizeChart({ bpm: 120, duration: dur || 10, notes: notes });
+      /* 3개 이상 동시 시작 → 쌍 하나만 남고 나머지는 버려진다 */
+      const three = mk([
+        { t: 1, lane: 1, w: 2, type: 'tap', pair: 1 },
+        { t: 1, lane: 7, w: 2, type: 'tap', pair: 1 },
+        { t: 1, lane: 4, w: 2, type: 'tap', pair: 1 }]);
+      /* 같은 손 두 개는 쌍으로 인정하지 않는다(다른 손으로 옮기거나 버린다) */
+      const sameHand = mk([
+        { t: 2, lane: 1, w: 2, type: 'tap', pair: 2 },
+        { t: 2, lane: 3, w: 2, type: 'tap', pair: 2 }]);
+      /* 롱 노트는 동시치기 짝이 될 수 없다 */
+      const longPair = mk([
+        { t: 3, lane: 1, w: 2, type: 'long', to: 3.8, pair: 3 },
+        { t: 3, lane: 9, w: 2, type: 'tap', pair: 3 }]);
+      /* 짝 없는 pair 표시는 지워진다 */
+      const orphan = mk([{ t: 4, lane: 2, w: 2, type: 'tap', pair: 4 }]);
+      return {
+        three: { n: three.notes.length, pair: three.notes.filter(n => n.pair != null).length,
+                 viol: E.simulViolations(three.notes) },
+        sameHand: { n: sameHand.notes.length, pairs: E.pairList(sameHand.notes).length,
+                    viol: E.simulViolations(sameHand.notes) },
+        longPair: { n: longPair.notes.length, pairs: E.pairList(longPair.notes).length,
+                    viol: E.simulViolations(longPair.notes) },
+        orphan: { n: orphan.notes.length, pair: orphan.notes.filter(n => n.pair != null).length }
+      };
+    }""")
+    ck('3개 이상 동시 시작 금지 — 정확히 2노트만 남는다',
+       rule['three']['n'] == 2 and rule['three']['pair'] == 2 and not rule['three']['viol'], rule['three'])
+    ck('같은 손 두 개는 동시치기가 아니다 — 다른 손으로 고치거나 버린다',
+       rule['sameHand']['pairs'] == 0 or (rule['sameHand']['pairs'] == 1 and not rule['sameHand']['viol']),
+       rule['sameHand'])
+    ck('롱 노트는 동시치기 짝이 되지 않는다', rule['longPair']['pairs'] == 0, rule['longPair'])
+    ck('짝 없는 pair 표시는 지워진다', rule['orphan']['pair'] == 0, rule['orphan'])
+
+    # ── 3) 단일 타격음 ──
+    se = pg.evaluate("""() => {
+      const api = RHYTHM_APP.api;
+      const kinds = [['perfect', 'tap'], ['great', 'tap'], ['good', 'tap'], ['bad', 'tap'],
+        ['perfect', 'critical'], ['great', 'flick'], ['tail', 'long'], ['empty', '']];
+      const plans = kinds.map(k => api.sePlan(k[0], k[1]));
+      const toneOf = p => p.filter(x => x.f).map(x => x.f).join('+');
+      const tones = plans.map(toneOf);
+      return { tones: tones, same: tones.every(t => t === tones[0]),
+               miss: api.sePlan('miss', 'tap').filter(x => x.f).map(x => x.f),
+               hitPitch: plans[0].filter(x => x.f).map(x => x.f) };
+    }""")
+    ck('타격음 — 판정·노트 종류와 무관하게 같은 단일음', se['same'] and len(set(se['tones'])) == 1, se['tones'])
+    ck('타격음 — 한 가지 높이만 쓴다(음정 차이 없음)', len(set(se['hitPitch'])) == 1, se['hitPitch'])
+    ck('MISS 는 타격음이 아니라 낮은 실패음 하나', se['miss'] == [120], se['miss'])
+
+    # ── 4) 두 손가락 동시 터치 판정 ──
+    pg.evaluate("""() => {
+      const notes = [
+        { t: 1.2, lane: 2, w: 2, type: 'tap', pair: 1 },
+        { t: 1.2, lane: 8, w: 2, type: 'tap', pair: 1 },
+        { t: 2.4, lane: 4, w: 2, type: 'tap' },
+        { t: 3.4, lane: 3, w: 2, type: 'tap', pair: 2 },
+        { t: 3.4, lane: 9, w: 2, type: 'tap', pair: 2 }
+      ];
+      RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: notes, bpm: 120, phase: 0, duration: 8, level: 3 } });
+    }""")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= 1.14, 16, 0.02)
+    ck('동시치기 검사 — 첫 쌍 직전까지 재생', ok, pg.evaluate('RHYTHM_APP.api.state()'))
+    TAP2 = """async (o) => {
+      const R = RHYTHM_APP.renderer, g = R.geom();
+      const cv = document.getElementById('playCv');
+      const y = (g.yN + g.yB) / 2;
+      const p1 = RHYTHM_APP.api.toScreen(R.laneX(o.a + 0.5, y), y);
+      const p2 = RHYTHM_APP.api.toScreen(R.laneX(o.b + 0.5, y), y);
+      const ev = (id, p) => cv.dispatchEvent(new PointerEvent('pointerdown', {
+        pointerId: id, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true,
+        pointerType: 'touch', isPrimary: id === 11 }));
+      ev(11, p1); ev(12, p2);
+      await new Promise(r => setTimeout(r, 30));
+      cv.dispatchEvent(new PointerEvent('pointerup', { pointerId: 11, clientX: p1.x, clientY: p1.y, bubbles: true }));
+      cv.dispatchEvent(new PointerEvent('pointerup', { pointerId: 12, clientX: p2.x, clientY: p2.y, bubbles: true }));
+      return true;
+    }"""
+    pg.evaluate(TAP2, {'a': 2, 'b': 8})
+    time.sleep(0.4)
+    st = pg.evaluate('() => RHYTHM_APP.api.state()')
+    ck('두 손가락 동시 터치 — 두 노트가 각각 판정된다(콤보 2)',
+       st['counts']['perfect'] == 2 and st['combo'] == 2, {'counts': st['counts'], 'combo': st['combo']})
+    pg.screenshot(path=os.path.join(SHOTS, 'A8-두손-동시터치.png'))
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= 3.34, 12, 0.02)
+    pg.evaluate(TAP2, {'a': 3, 'b': 9})
+    time.sleep(0.4)
+    st2 = pg.evaluate('() => RHYTHM_APP.api.state()')
+    ck('두 번째 쌍도 두 손으로 각각 판정(합계 PERFECT 4)',
+       st2['counts']['perfect'] == 4, {'counts': st2['counts'], 'combo': st2['combo']})
+    ck('동시치기 쌍 정보가 플레이 중에도 읽힌다', len(pg.evaluate('() => RHYTHM_APP.api.pairs()')) == 2,
+       pg.evaluate('() => RHYTHM_APP.api.pairs().length'))
+
+    # ── 5) 점수 구조 — 동시치기도 노트 하나당 1단위(만점 그대로) ──
+    units = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE;
+      const notes = [{ t: 1, lane: 2, w: 2, type: 'tap', pair: 1 },
+                     { t: 1, lane: 8, w: 2, type: 'tap', pair: 1 },
+                     { t: 2, lane: 4, w: 2, type: 'tap' }];
+      const run = E.createRun({ bpm: 120, duration: 6, notes: notes });
+      return { total: run.total, unit: run.unitSum, max: run.maxScoreSum > 0 };
+    }""")
+    ck('동시치기 채보도 노트마다 1단위 — 만점 1,000,000 구조 그대로',
+       units['total'] == 3 and abs(units['unit'] - 3) < 1e-9 and units['max'], units)
+    errs_play = [e for e in errs if 'PAGEERROR' in e]
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+    pg.context.close()
+    ck('클라이맥스·타격음 검사 중 스크립트 오류 없음', len(errs_play) == 0, errs_play[:3])
 
 
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
@@ -3000,6 +3201,7 @@ PARTS = {
     '6': [('nick', '닉네임 검사')],
     '7': [('thumb', '엄지 세로모드 검사')],
     '8': [('touchline', '판정 바·스킬 검사')],
+    '9': [('climax', '클라이맥스 동시치기·단일 타격음 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -3009,6 +3211,7 @@ FN = {
     'nick': run_nick,
     'thumb': run_thumb,
     'touchline': run_touchline,
+    'climax': run_climax,
 }
 
 
@@ -3030,6 +3233,7 @@ def main():
                                               ('public', '공개곡 검사'),
                                               ('nick', '닉네임 검사'),
                                               ('touchline', '판정 바·스킬 검사'),
+                                              ('climax', '클라이맥스 동시치기·단일 타격음 검사'),
                                               ('thumb', '엄지 세로모드 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',

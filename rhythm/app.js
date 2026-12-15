@@ -160,6 +160,7 @@
         if (n.to != null) o.to = n.to;
         if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
         if (n.dir) o.dir = n.dir;
+        if (n.pair != null) o.pair = n.pair;      /* 클라이맥스 두 손 동시치기 쌍 */
         return o;
       })
     };
@@ -717,7 +718,7 @@
         ? '<div class="sh-line">노트 <b>' + st.total + '</b>개 · 롱 <b>' + st.long + '</b> · 플릭 <b>' + st.flick + '</b> · 크리티컬 <b>' + st.critical + '</b></div>'
         : '<div class="sh-line">' + (song.upgrading ? '가수 목소리로 채보를 만드는 중…' : '채보 없음 — 관리자에서 생성') + '</div>') +
       '<div class="sh-sub">' + (song.pub ? '공개곡 — 저장소에서 음원을 받아 재생 · 채보는 기기에 캐시'
-        : '가수 목소리에 맞춘 채보 1개 · 동시치기 없이 한 노트씩') + '</div>' +
+        : '가수 목소리에 맞춘 채보 1개 · 클라이맥스만 두 손 동시치기') + '</div>' +
       '</div>' +
       (best ? '<div class="sh-best"><span class="sb-nick" title="' + esc(bestNick(best)) + '">' + esc(bestNick(best)) +
         '</span> 최고<br>' + fmt(best.score) + ' (' + best.rank + ')</div>' : '') +
@@ -1316,6 +1317,27 @@
     src.stop(t + dur + 0.03);
   }
 
+  /* ── 타격음 설계 ───────────────────────────────────────────────────────
+     2026-12-16 — "판정선 터치음은 단일음으로 … 차라리 단음이 나은 것 같다":
+     판정(PERFECT/GREAT/GOOD/BAD)·노트 종류(일반·크리티컬·플릭·롱 끝)·빈 레인
+     모두 **같은 높이의 짧은 『탁』 하나**를 낸다. 음정이 곡과 어긋나지 않고,
+     연타에서도 소리가 세로 쌓이지 않는다. MISS 만은 타격이 아니라 실패 신호라
+     낮은 둔탁한 소리로 남긴다. */
+  var SE_TICK = 1180;          /* 단일음 높이(Hz) — 모든 타격음이 같다 */
+
+  function sePlan(kind, noteType) {
+    var j = kind || 'good';
+    if (j === 'miss') {
+      return [{ f: 120, d: 0.16, w: 'sawtooth', g: 0.08, kind: 'miss' }];
+    }
+    /* 모든 타격 — 같은 단일음 하나(짧은 틱) */
+    return [
+      { f: SE_TICK, d: 0.055, w: 'triangle', g: 0.22, kind: 'tick' },
+      { f: SE_TICK, d: 0.030, w: 'sine', g: 0.10, kind: 'tick' },
+      { noise: true, d: 0.012, g: 0.06, f2: 4200, kind: 'tick' }
+    ];
+  }
+
   function sfx(kind, noteType) {
     var ctx = App.audioCtx;
     if (!ctx || ctx.state !== 'running') return;
@@ -1327,38 +1349,12 @@
     var type = noteType || '';
     var key = (j !== 'miss' && j !== 'bad') && (type === 'critical' || type === 'flick') ? type : j;
     App.seCounts[key] = (App.seCounts[key] || 0) + 1;
-
-    if (type === 'critical' && j !== 'miss') {
-      /* 크리티컬 — 밝은 종 차임 */
-      seBeep(ctx, out, t, 1568, 0.26, 'sine', 0.20 * vol);
-      seBeep(ctx, out, t, 2093, 0.20, 'sine', 0.12 * vol);
-      seBeep(ctx, out, t + 0.004, 3136, 0.14, 'triangle', 0.06 * vol);
-      seClick(ctx, out, t, 0.03, 0.09 * vol, 5200, 1.2);
-    } else if (type === 'flick' && j !== 'miss') {
-      /* 플릭 — 위로 솟는 스윕 */
-      seBeep(ctx, out, t, 520, 0.14, 'sine', 0.15 * vol, 2600);
-      seClick(ctx, out, t + 0.02, 0.08, 0.05 * vol, 3200, 0.7);
-      if (j === 'perfect') seBeep(ctx, out, t + 0.05, 2637, 0.10, 'triangle', 0.045 * vol);
-    } else if (j === 'perfect') {
-      /* 맑고 경쾌한 타격음 */
-      seBeep(ctx, out, t, 1318.5, 0.075, 'sine', 0.24 * vol);
-      seBeep(ctx, out, t, 2637, 0.05, 'triangle', 0.07 * vol);
-      seClick(ctx, out, t, 0.012, 0.10 * vol, 3000, 1.0);
-    } else if (j === 'great') {
-      seBeep(ctx, out, t, 1046.5, 0.07, 'sine', 0.20 * vol);
-      seBeep(ctx, out, t, 2093, 0.045, 'triangle', 0.05 * vol);
-    } else if (j === 'good') {
-      seBeep(ctx, out, t, 784, 0.07, 'triangle', 0.15 * vol);
-    } else if (j === 'bad') {
-      seBeep(ctx, out, t, 220, 0.09, 'sawtooth', 0.09 * vol);
-    } else if (j === 'miss') {
-      seBeep(ctx, out, t, 120, 0.16, 'sawtooth', 0.08 * vol);
-    } else if (j === 'tail') {
-      seClick(ctx, out, t, 0.025, 0.05 * vol, 2600, 1.0);
-    } else if (j === 'empty') {
-      /* 빈 레인 — 가볍게 『톡』 */
-      seClick(ctx, out, t, 0.03, 0.06 * vol, 1500, 1.1);
-      seBeep(ctx, out, t, 320, 0.035, 'sine', 0.04 * vol);
+    App.seLast = { kind: j, type: type, at: Date.now() };
+    var plan = sePlan(j, type);
+    for (var i = 0; i < plan.length; i++) {
+      var p = plan[i];
+      if (p.noise) seClick(ctx, out, t, p.d, p.g * vol, p.f2, 1.2);
+      else seBeep(ctx, out, t, p.f, p.d, p.w, p.g * vol);
     }
   }
 
@@ -1964,6 +1960,7 @@
         if (n.to != null) o.to = n.to;
         if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
         if (n.dir) o.dir = n.dir;
+        if (n.pair != null) o.pair = n.pair;      /* 클라이맥스 두 손 동시치기 쌍 */
         return o;
       })
     };
@@ -2137,7 +2134,7 @@
     }).join('');
     $('panelAuto').innerHTML =
       '<div class="card2"><h3>✨ 곡 맞춤 채보 자동 생성</h3>' +
-      '<p class="muted">브라우저 안에서 음악을 직접 분석합니다(외부 전송 없음). 저역 킥·스네어와 전체 플럭스로 BPM·박자 위상을 찾고, 가수 목소리(중앙 성분)의 음절 시작에 노트를 놓습니다. 동시치기는 만들지 않습니다.</p>' +
+      '<p class="muted">브라우저 안에서 음악을 직접 분석합니다(외부 전송 없음). 저역 킥·스네어와 전체 플럭스로 BPM·박자 위상을 찾고, 가수 목소리(중앙 성분)의 음절 시작에 노트를 놓습니다. 곡 에너지가 가장 높은 클라이맥스 구간에서만 왼손·오른손 두 손 동시치기(2노트)를 붙입니다.</p>' +
       '<div class="field"><label>곡</label><select id="autoSong">' + opts + '</select></div>' +
       '<div class="field"><label>밀도</label><input type="range" id="autoDensity" min="0.6" max="1.6" step="0.05" value="1"><b class="val" id="autoDensityVal" style="width:44px;text-align:right">1.00</b></div>' +
       '<div class="mrow"><button class="btn primary" id="btnAutoRun">분석하고 생성</button></div>' +
@@ -2637,6 +2634,13 @@
     fireSkill: function (o) { return (App.renderer && App.renderer.startSkill) ? App.renderer.startSkill(o || {}) : null; },
     skillList: function () { return SKILLS.slice(); },
     bar: function () { return (App.renderer && App.renderer.bar) ? App.renderer.bar() : null; },
+    /* 타격음 — 단일음 설계와 실제 올린 횟수(확인용) */
+    sePlan: function (kind, type) { return sePlan(kind, type); },
+    seCounts: function () { return Object.assign({}, App.seCounts); },
+    seLast: function () { return App.seLast || null; },
+    /* 클라이맥스 두 손 동시치기 — 지금 플레이 중인 채보의 쌍 목록 */
+    pairs: function () { return (App.P && App.P.chart) ? E.pairList(App.P.chart.notes) : []; },
+    climax: function () { return (App.P && App.P.chart && App.P.chart.gen) ? (App.P.chart.gen.climax || null) : null; },
     geom: function () { return (App.renderer && App.renderer.geom) ? App.renderer.geom() : null; },
     landscape: function () {
       return root.RHYTHM_LAND ? root.RHYTHM_LAND.state() : { mode: 'land', rotated: false, W: innerWidth, H: innerHeight };

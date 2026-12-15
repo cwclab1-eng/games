@@ -134,6 +134,31 @@
     return true;
   }
 
+  /* ── 클라이맥스 두 손 동시치기(2노트) ─────────────────────────────────────
+     쌍으로 묶인 노트는 같은 pair 키를 갖고, 시작 시각이 같으며, 한쪽은 왼손
+     (0~5레인) 다른 쪽은 오른손(6~11레인)에 있다. 두 손가락으로 치기 좋게
+     사이를 벌려 두고, 3개 이상이 한 순간에 시작하는 일은 없다. */
+  var HALF = LANES / 2;                 /* 6 — 왼손 | 오른손 경계 */
+
+  /* 노트가 어느 손 쪽에 완전히 들어가는가 — 경계를 걸친 노트는 동시치기에 쓰지 않는다 */
+  function halfOfLane(lane, w) {
+    if (lane + w <= HALF) return 'L';
+    if (lane >= HALF) return 'R';
+    return '';
+  }
+  function halfOf(n) { return halfOfLane(n.lane, n.w); }
+
+  /* 두 노트가 '허용된 동시치기 한 쌍'인가 */
+  function pairOk(a, b) {
+    if (!a || !b || a === b) return false;
+    if (a.pair == null || b.pair == null || a.pair !== b.pair) return false;
+    if (Math.abs(a.t - b.t) > 1e-6) return false;
+    if (a.type === 'long' || b.type === 'long') return false;
+    var ha = halfOf(a), hb = halfOf(b);
+    if (!ha || !hb || ha === hb) return false;
+    return !collide(a, b, OVERLAP);      /* 두 손 자리가 겹치면 동시치기가 아니다 */
+  }
+
   /* ── 겹침 정리(sanitize) ───────────────────────────────────────────────────
      채보의 노트를 앞에서부터 놓아 가며, 이미 놓은 노트와 레인 폭이 겹치면
      가까운 빈 레인으로 비켜 준다. 12레인 어디에도 자리가 없으면 그 노트를 버린다.
@@ -151,6 +176,8 @@
       if (raw.curve != null) o.curve = raw.curve;
       if (raw.endLane != null) o.endLane = raw.endLane;
       if (raw.dir != null) o.dir = raw.dir;
+      /* 클라이맥스 동시치기 쌍 표시 */
+      if (raw.pair != null && (typeof raw.pair === 'number' || typeof raw.pair === 'string')) o.pair = raw.pair;
       if (o.type === 'long' && !(num(o.to, o.t) > o.t + 0.06)) o.type = 'tap';
       o._i = i;
       src.push(o);
@@ -163,11 +190,20 @@
     var out = [], moved = 0, dropped = 0;
     var seqMin = (opt.seqMin == null ? SEQ_MIN : opt.seqMin);
     var lastStart = -1e9, holdUntil = -1e9;
+    var lastPlaced = null, pairSeen = {};
+    var allowPairs = opt.pairs !== false;      /* 클라이맥스 2노트 동시치기 허용(기본) */
     for (i = 0; i < src.length; i++) {
       var n = src[i];
-      /* ── 동시치기 0건 ── 직전 노트와 45ms 안이거나, 앞 롱 노트가 아직 진행 중이면 버린다 */
-      if (n.t - lastStart < seqMin - 1e-9) { dropped++; continue; }
+      /* ── 동시치기 ──
+         직전 노트와 45ms 안이거나 앞 롱 노트가 진행 중이면 버린다.
+         단, 클라이맥스에서 짝지어진 두 번째 노트(pair) 한 개만 같은 시각에 허용한다. */
+      var twin = false;
+      if (allowPairs && n.pair != null && lastPlaced && (pairSeen[n.pair] || 0) === 1 &&
+        lastPlaced.pair === n.pair && Math.abs(n.t - lastPlaced.t) <= 1e-6 &&
+        n.type !== 'long' && lastPlaced.type !== 'long' && n.t >= holdUntil - 1e-9) twin = true;
+      if (!twin && n.t - lastStart < seqMin - 1e-9) { dropped++; continue; }
       if (n.t < holdUntil - 1e-9) { dropped++; continue; }
+      var twinHalf = twin ? (halfOf(lastPlaced) === 'L' ? 'R' : 'L') : '';
       var w = n.w, baseLane = n.lane, baseEnd = baseLane;
       if (n.type === 'long') {
         baseEnd = (n.endLane != null ? Math.round(num(n.endLane, baseLane)) : baseLane + Math.round(num(n.curve, 0)));
@@ -186,6 +222,8 @@
           var lane = baseLane + d, endLane = lane + cv;
           if (lane < 0 || lane + w > LANES) continue;
           if (n.type === 'long' && (endLane < 0 || endLane + w > LANES)) continue;
+          /* 동시치기 짝은 반드시 반대편 손 자리로 — 같은 손에 두 개가 오면 안 된다 */
+          if (twinHalf && halfOfLane(lane, w) !== twinHalf) continue;
           var cand = { t: n.t, lane: lane, w: w, type: n.type, to: n.to, endLane: endLane };
           if (indexFree(idx, cand, opt, laneSpan(cand))) {
             placed = lane; endAt = endLane; usedCurve = cv;
@@ -201,14 +239,60 @@
         keep.endLane = endAt;
       }
       if (n.type === 'flick' && n.dir) keep.dir = n.dir;
+      if (n.pair != null) keep.pair = n.pair;
       indexAdd(idx, keep, laneSpan(keep)[0], laneSpan(keep)[1]);
       lastStart = n.t;
       if (n.type === 'long') holdUntil = Math.max(holdUntil, num(n.to, n.t));
+      if (keep.pair != null) pairSeen[keep.pair] = (pairSeen[keep.pair] || 0) + 1;
+      lastPlaced = keep;
       out.push(keep);
+    }
+    /* 짝이 사라진 노트(한쪽이 버려짐)는 pair 표시를 지운다 — pair 는 언제나 둘 */
+    for (i = 0; i < out.length; i++) {
+      if (out[i].pair != null && (pairSeen[out[i].pair] || 0) < 2) delete out[i].pair;
     }
     out.moved = moved;
     out.dropped = dropped;
+    out.pairs = pairList(out).length;
     return out;
+  }
+
+  /* 이 채보의 동시치기 쌍 목록 — [{ pair, t, a, b, hands }] (검사·관리자 표시용) */
+  function pairList(notes) {
+    var byKey = {}, i, n, list = [], k, g;
+    for (i = 0; i < (notes || []).length; i++) {
+      n = notes[i];
+      if (!n || n.pair == null || !isFinite(n.t)) continue;
+      (byKey[n.pair] = byKey[n.pair] || []).push(n);
+    }
+    for (k in byKey) {
+      g = byKey[k];
+      if (g.length !== 2 || !pairOk(g[0], g[1])) continue;
+      var a = halfOf(g[0]) === 'L' ? g[0] : g[1], b = a === g[0] ? g[1] : g[0];
+      list.push({ pair: g[0].pair, t: Math.round(g[0].t * 1000) / 1000, a: a, b: b, hands: 'L→R' });
+    }
+    list.sort(function (x, y) { return x.t - y.t; });
+    return list;
+  }
+
+  /* 동시 시작 규칙 위반 — 3개 이상, 같은 손 두 개·룱 노트 겹침, 짝 없는 pair */
+  function simulViolations(notes) {
+    var arr = (notes || []).filter(function (n) { return n && isFinite(n.t); });
+    var order = arr.slice().sort(function (a, b) { return a.t - b.t; });
+    var bad = [], i, j, k, cnt = {};
+    for (i = 0; i < arr.length; i++) {
+      if (arr[i].pair != null) cnt[arr[i].pair] = (cnt[arr[i].pair] || 0) + 1;
+    }
+    for (k in cnt) if (cnt[k] < 2) bad.push('짝 없는 pair ' + k);
+    for (i = 0; i < order.length; i = j) {
+      j = i + 1;
+      while (j < order.length && Math.abs(order[j].t - order[i].t) <= 1e-6) j++;
+      var grp = order.slice(i, j);
+      var tt = Math.round(order[i].t * 1000) / 1000;
+      if (grp.length > 2) bad.push('동시 ' + grp.length + '개 @' + tt);
+      else if (grp.length === 2 && !pairOk(grp[0], grp[1])) bad.push('허용되지 않은 동시 @' + tt);
+    }
+    return bad;
   }
 
   /* 겹치는 노트 찾기 — 관리자·검사용. [{ i, j, dt, a, b }] */
@@ -291,6 +375,8 @@
         }
       }
       if (o.type === 'flick') o.dir = (n.dir === 'left' || n.dir === 'right') ? n.dir : 'right';
+      /* 클라이맥스 동시치기 쌍 표시는 그대로 옮긴다(정리 단계에서 재검사) */
+      if (n.pair != null && (typeof n.pair === 'number' || typeof n.pair === 'string')) o.pair = n.pair;
       list.push(o);
     }
     /* 시간 순으로 정렬(같은 시각이면 들어온 순서 유지 — 정리 결과가 매번 같게) */
@@ -341,6 +427,9 @@
           if (el + n.w > LANES) errors.push(i + ': 롱 노트 끝 레인 범위 밖');
         }
       }
+      /* 동시 시작은 클라이맥스 두 손 동시치기(정확히 2노트)만 허용한다 */
+      var sim = simulViolations(notes);
+      for (var s = 0; s < sim.length && s < 6; s++) errors.push('동시치기: ' + sim[s]);
     }
     return { ok: errors.length === 0, errors: errors, chart: chart };
   }
@@ -697,6 +786,10 @@
     noteTimeSpan: timeSpan,
     collide: collide,
     sanitizeNotes: sanitizeNotes,
+    pairOk: pairOk,
+    pairList: pairList,
+    halfOf: halfOf,
+    simulViolations: simulViolations,
     findOverlaps: findOverlaps,
     normalizeChart: normalizeChart,
     validateChart: validateChart,
