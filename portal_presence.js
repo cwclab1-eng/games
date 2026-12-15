@@ -28,6 +28,7 @@
     poker7: { name: '한판 7포커', icon: '🃏', host: true },
     jigsaw: { name: '한판 직소', icon: '🧩', host: true },
     omok: { name: '한판 오목', icon: '⚫', host: true },
+    janggi: { name: '한판 장기', icon: '♟️', host: true },
     ladder: { name: '한판 사다리', icon: '🪜', host: true },
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },

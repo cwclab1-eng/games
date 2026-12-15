@@ -54,6 +54,7 @@
     { id: 'match3-swap', name: 'Match3 스왑형', icon: '💠', bg: 'cbg' },
     { id: 'jigsaw', name: '한판 직소', icon: '🧩', bg: 'body' },
     { id: 'ladder', name: '한판 사다리', icon: '🪜', bg: 'body' },
+    { id: 'janggi', name: '한판 장기', icon: '♟️', bg: 'body' },
     { id: 'letter', name: '한판 편지지', icon: '💌', bg: 'portal' }
   ];
   var GAME = {};
