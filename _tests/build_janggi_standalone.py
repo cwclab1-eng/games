@@ -24,6 +24,8 @@ def main():
     pfs = read('/workspace/work/gh_games/portal_fullscreen.js')
     eng = read(os.path.join(SRC, 'engine.js'))
     net = read(os.path.join(SRC, 'net.js'))
+    ub = read('/workspace/work/gh_games/undo_beg.js')
+    gc = read('/workspace/work/gh_games/portal_gamecfg.js')
 
     def inline(script_src, body, tag):
         nonlocal html
@@ -36,6 +38,8 @@ def main():
     inline('../portal_fullscreen.js', pfs, 'portal_fullscreen.js')
     inline('engine.js', eng, 'engine.js')
     inline('net.js', net, 'net.js')
+    inline('../undo_beg.js', ub, 'undo_beg.js')
+    inline('../portal_gamecfg.js', gc, 'portal_gamecfg.js')
 
     # 포털 접속표시는 단독본에서 쓰지 않는다
     html = html.replace('<script>window.GZ_CFG = { game: \'janggi\' };</script>\n<script src="../portal_presence.js"></script>', '')

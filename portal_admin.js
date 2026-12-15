@@ -386,7 +386,7 @@
 
   /* ── 상태 ───────────────────────────────────────────────── */
   var shared = { games: {} };        /* 게임 id -> { at, activeId, list:[...] } */
-  var cfg = { at: 0, adultGames: {}, sets: {} };
+  var cfg = { at: 0, adultGames: {}, sets: {}, undo: {} };   /* undo: 게임 id -> 무르기 횟수(0~ / -1 무제한) */
   var setDev = { map: {} };          /* 이 기기 — 게임 id -> { general, adult, at } */
   var SET_DEV_KEY = 'gamezone.admin.sets.v1';
   var perm = { at: 0, map: {} };     /* 정규화 닉네임 -> { nick, adult, img, block, at } */
@@ -690,7 +690,7 @@
     try { r = JSON.parse(text); } catch (e) { return; }
     if (!r || r.t !== 'cfg') return;
     if ((cfg.at || 0) > (r.at || 0)) return;
-    cfg = { at: r.at || 0, adultGames: r.adultGames || {}, sets: r.sets || {} };
+    cfg = { at: r.at || 0, adultGames: r.adultGames || {}, sets: r.sets || {}, undo: r.undo || cfg.undo || {} };
     /* 셋이 바뀌면 게임 안 그림도 다시 계산한다 */
     applyAllImgHooks();
     if (PAGE_GAME) applyToGamePage();
@@ -719,8 +719,32 @@
   function publishCfg() {
     var b = bus();
     cfg.at = Date.now();
+    /* 이 기기(관리자)에도 바로 저장 — 게임 페이지는 이 값을 localStorage 에서도 읽는다 */
+    saveCfg();
     if (!b) return 0;
-    return b.publish(CFG_TOPIC, { t: 'cfg', at: cfg.at, adultGames: cfg.adultGames, sets: cfg.sets || {} }, true);
+    return b.publish(CFG_TOPIC, { t: 'cfg', at: cfg.at, adultGames: cfg.adultGames, sets: cfg.sets || {}, undo: cfg.undo || {} }, true);
+  }
+  function saveCfg() {
+    try { root.localStorage.setItem('gamezone.admin.cfg.v2', JSON.stringify({ at: cfg.at || 0, adultGames: cfg.adultGames || {}, sets: cfg.sets || {}, undo: cfg.undo || {} })); } catch (e) {}
+  }
+
+  /* ── 무르기 횟수 (게임 설정) ─────────────────────────────────
+     게임 id -> 0,1,2,3,5,10 / -1(무제한). 없으면 기본 3회.
+     장기·오목은 시작할 때 이 값을 읽는다(portal_gamecfg.js). */
+  var UNDO_DEFAULT = 3;
+  var UNDO_CHOICES = [0, 1, 2, 3, 5, -1];
+  function undoOf(gameId) {
+    var v = (cfg.undo && gameId in cfg.undo) ? cfg.undo[gameId] : null;
+    if (v == null) return UNDO_DEFAULT;
+    var n = parseInt(v, 10);
+    if (!isFinite(n)) return UNDO_DEFAULT;
+    return n < 0 ? -1 : Math.min(99, n);
+  }
+  function undoLabel(v) { return v < 0 ? '무제한' : (v + '회'); }
+  function setUndo(gameId, v) {
+    if (!cfg.undo) cfg.undo = {};
+    cfg.undo[gameId] = v;
+    publishCfg();
   }
 
   /* ── 배경 고르기 ────────────────────────────────────────── */
@@ -1310,6 +1334,10 @@
       '.paSetBtn.on small{color:#ffe7a1}',
       '.paSetBtn.adt.on{border-color:#b18cff;background:linear-gradient(140deg,rgba(177,140,255,.34),rgba(255,203,77,.12))}',
       '.paSetBtn[disabled]{opacity:.42;cursor:default}',
+      '.paCfgRow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}',
+      '.paCfgRow .paCfgName{font-size:12px;font-weight:900;color:#ffe7a1;flex:0 0 auto;min-width:76px}',
+      '.paCfgRow .paChips{flex:1 1 170px;min-width:0;flex-wrap:nowrap;overflow-x:auto}',
+      '.paCfgRow .paChip{padding:6px 9px;font-size:11px;font-weight:900}',
       '.paSetThumbs{display:flex;gap:5px;margin-top:7px}',
       '.paSetThumbs div{flex:1 1 0;min-width:0}',
       '.paSetThumbs img{width:100%;height:54px;object-fit:cover;border-radius:8px;border:1px solid rgba(255,255,255,.14);display:block}'
@@ -1423,6 +1451,7 @@
     w.innerHTML = '<div class="paSheet">'
       + '<div class="paHead"><h3>' + (adm ? '🛡️ 관리자 — 배경·게임 그림' : '🖼️ 이미지 편집') + '</h3><button class="paX" type="button" id="paClose" aria-label="닫기">✕</button></div>'
       + (adm && panelTab !== 'nick' ? setPanelHtml(g.id) : '')
+      + (adm ? undoPanelHtml() : '')
       + '<div class="paTabs">'
       + '<button type="button" class="paTab' + (panelTab === 'bg' ? ' on' : '') + '" data-pa-tab="bg">🖼️ 배경</button>'
       + '<button type="button" class="paTab' + (panelTab === 'img' ? ' on' : '') + '" data-pa-tab="img">🎴 게임 그림</button>'
@@ -1551,7 +1580,7 @@
       });
     });
     wireImgPanel(g);
-    if (adm) { wireSetPanel(g); wireNickPanel(); }
+    if (adm) { wireSetPanel(g); wireNickPanel(); wireUndoPanel(); }
     DOC.getElementById('paLogout').addEventListener('click', function () { if (isAdmin()) logout(); else closePanel(); });
   }
   /* ── 🎨 이미지 셋 패널 ────────────────────────────────────── */
@@ -1596,6 +1625,45 @@
       + '<button class="paGo" id="paSetAll" type="button">셋 있는 게임 모두</button></div>'
       + '<div class="paMsg" id="paSetMsg"></div></div>';
   }
+  /* ── 🙏 무르기 횟수 – 게임 설정 패널 ────────────────── */
+  function undoPanelHtml() {
+    function chips(gameId) {
+      var cur = undoOf(gameId);
+      return UNDO_CHOICES.map(function (v) {
+        return '<button type="button" class="paChip' + (cur === v ? ' on' : '') + '" data-pa-undo="' + gameId + '" data-pa-undov="' + v + '">' + undoLabel(v) + '</button>';
+      }).join('');
+    }
+    return '<div class="paSets" id="paUndoCfg">'
+      + '<h4>🙏 무르기 횟수<span class="st">장기 ' + undoLabel(undoOf('janggi')) + ' · 오목 ' + undoLabel(undoOf('omok')) + '</span></h4>'
+      + '<div class="paNote" style="margin-top:0">대국 중 [🙏 무르기]로 되돌릴 수 있는 횟수입니다(사람마다 · 한 판 기준). 0회면 버튼이 잠기고, 무제한은 횟수 제한 없이 청할 수 있습니다.</div>'
+      + '<div class="paCfgRow"><span class="paCfgName">♟️ 한판 장기</span><div class="paChips">' + chips('janggi') + '</div></div>'
+      + '<div class="paCfgRow"><span class="paCfgName">⚫ 한판 오목</span><div class="paChips">' + chips('omok') + '</div></div>'
+      + '<div class="paMsg" id="paUndoMsg"></div>'
+      + '</div>';
+  }
+  function wireUndoPanel() {
+    var w = DOC.getElementById('paPanel');
+    if (!w) return;
+    Array.prototype.forEach.call(w.querySelectorAll('[data-pa-undo]'), function (b) {
+      b.addEventListener('click', function () {
+        var game = b.getAttribute('data-pa-undo');
+        var v = parseInt(b.getAttribute('data-pa-undov'), 10);
+        if (!isFinite(v)) v = UNDO_DEFAULT;
+        setUndo(game, v);
+        var sheet = w.querySelector('.paSheet'), top = sheet ? sheet.scrollTop : 0;
+        renderPanel();
+        var s2 = DOC.querySelector('#paPanel .paSheet');
+        if (s2) s2.scrollTop = top;
+        var m = DOC.getElementById('paUndoMsg');
+        if (m) {
+          m.className = 'paMsg good';
+          m.textContent = (game === 'janggi' ? '♟️ 한판 장기' : '⚫ 한판 오목') + ' 무르기 ' + undoLabel(v)
+            + ' — 다음 대국부터 적용됩니다(진행 중인 대국은 그대로).';
+        }
+      });
+    });
+  }
+
   function wireSetPanel(g) {
     var w = DOC.getElementById('paPanel');
     if (!w) return;
@@ -2199,7 +2267,7 @@
   lastNick = currentNick();
   try {
     var c = JSON.parse(root.localStorage.getItem('gamezone.admin.cfg.v2') || 'null');
-    if (c && (c.adultGames || c.sets)) cfg = { at: c.at || 0, adultGames: c.adultGames || {}, sets: c.sets || {} };
+    if (c && (c.adultGames || c.sets || c.undo)) cfg = { at: c.at || 0, adultGames: c.adultGames || {}, sets: c.sets || {}, undo: c.undo || {} };
   } catch (e) {}
   loadSetDev();
   try {
@@ -2241,6 +2309,9 @@
     openLogin: openLogin,
     openPanel: openPanel,
     isAdultGame: isAdultGame,
+    undoOf: undoOf,
+    undoChoices: UNDO_CHOICES,
+    undoDefault: UNDO_DEFAULT,
     adultGames: function () { return cfg.adultGames || {}; },
     findBg: findBg,
     bgUrlFor: bgUrlFor,

@@ -529,12 +529,18 @@ def main():
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
         mark('한수 쉼 — 기보에 기록된다', pass_ok and any(m['txt'] == '한수 쉼' for m in app['log']), app['log'][-3:])
 
-        # 무르기
+        # 무르기 — 2026-12-15 개편: 비굴하게 청하고 AI가 0.6초 고민한 뒤 승낙, 한 턴만 되돌린다
         lg_before = len(app['log'])
+        left_before = run_js(pg, '() => window.JANGGI_TEST.undoState().left')
         pg.click('#btnUndo')
-        pg.wait_for_timeout(500)
+        pg.wait_for_timeout(250)
+        mid = run_js(pg, '() => window.JANGGI_TEST.undoState()')
+        mark('무르기 — 비굴한 말풍선과 함께 청한다', len(mid['bubble']) > 10 and mid['disabled'] is True, (mid['bubble'], mid['disabled']))
+        pg.wait_for_timeout(1000)
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        u2 = run_js(pg, '() => window.JANGGI_TEST.undoState()')
         mark('무르기 — 기보가 줄어든다', len(app['log']) < lg_before, (lg_before, len(app['log'])))
+        mark('무르기 — 승낙받아 횟수가 1 줄어든다', u2['left']['1'] == left_before['1'] - 1, (left_before, u2['left']))
 
         # 놓아보기
         pg.click('#btnRecord')

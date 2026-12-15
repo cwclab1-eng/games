@@ -368,6 +368,8 @@ body.focusing .bottb{visibility:hidden}
 }
 .bottb button span{font-size:16px;line-height:1}
 .bottb button i{font-style:normal;font-size:9.5px;color:#8b99b8;font-weight:700}
+.bottb button#btnUndo i{color:#ffd97a;font-size:10px;font-weight:900;letter-spacing:.01em}
+.bottb button:disabled{opacity:.42}
 .bottb button:active{background:rgba(255,255,255,.12)}
 
 /* ── 모달 ── */
@@ -753,7 +755,7 @@ body.focusing .bottb{visibility:hidden}
     </div>
 
     <div class="bottb">
-      <button id="btnUndo"><span>↺</span>무르기 <i>(둘 취소)</i></button>
+      <button id="btnUndo"><span>🙏</span>무르기 <i id="undoLeft">3회</i></button>
       <button id="btnMenu"><span>☰</span>메뉴</button>
       <button id="btnResign"><span>⚑</span>기권</button>
     </div>
@@ -788,6 +790,7 @@ body.focusing .bottb{visibility:hidden}
       <div class="mrow"><div class="mi">♊</div><div class="mt"><b>쌍삼 허용 · 금수 없음</b><span>흑·백 모두 쌍삼이 가능하고 별도의 금수 규칙이 없습니다.</span></div></div>
       <div class="mrow"><div class="mi">👆</div><div class="mt"><b>확대해서 착수</b><span>판을 한 번 누르면 그 자리 주변이 크게 확대됩니다. 둘 자리를 누르면 미리보기 돌이 올라가고, [착수 확정 · 턴 넘기기]를 눌러야 실제로 둡니다. 두 손가락으로 직접 확대·이동할 수도 있습니다.</span></div></div>
       <div class="mrow"><div class="mi">🚫</div><div class="mt"><b>이미 돌이 있는 자리</b><span>돌이 놓인 자리를 다시 누르면 경고가 뜹니다. 다른 빈 칸을 눌러 주세요.</span></div></div>
+      <div class="mrow"><div class="mi">🙏</div><div class="mt"><b>무르기</b><span>내가 둔 마지막 수를 되돌려 달라고 청할 수 있습니다. 누르면 비굴한 목소리로 빌고, 상대가 [승락]해야 내 차례로 되돌아갑니다(상대가 이미 응수했다면 내 수와 그 응수까지 한 턴 되돌아갑니다). 사람마다 정해진 횟수(기본 3회)가 있고, 상대가 거절하면 대국이 그대로 이어됩니다.</span></div></div>
       <div class="mact"><button class="btn gold" id="btnHowClose">확인</button></div>
     </div>
   </div>
@@ -865,14 +868,14 @@ body.focusing .bottb{visibility:hidden}
     </div>
   </div>
 
-  <!-- ══════════ 모달: 무르기 요청(온라인) ══════════ -->
+  <!-- ══════════ 모달: 무르기 청원 / 승낙 ══════════ -->
   <div class="modal hidden" id="mUndo">
     <div class="sheet">
-      <h3>↺ 무르기 요청</h3>
+      <h3 id="undoTitle">🙏 무르기 청원</h3>
       <p id="undoText">상대가 무르기를 요청했습니다.</p>
       <div class="mact">
         <button class="btn slate" id="btnUndoNo">거절</button>
-        <button class="btn gold" id="btnUndoYes">수락</button>
+        <button class="btn gold" id="btnUndoYes">승락</button>
       </div>
     </div>
   </div>
@@ -1837,6 +1840,8 @@ body.focusing .bottb{visibility:hidden}
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 </script>
 <script src="engine.js"></script>
+<script src="../undo_beg.js"></script>
+<script src="../portal_gamecfg.js"></script>
 <script>
 /* =============================================================================
    한판 오목 · 화면 · 대전 · 저장
@@ -1880,7 +1885,9 @@ body.focusing .bottb{visibility:hidden}
     aiTimer: 0, autoAt: 0, roundAt: 0, log: [], lastQ: null, bseq: 0,
     /* 매치(3판 2선승) — match = {round, wins:{1,2}, roundWinner, reason} */
     match: null, roundOpen: false, nextWait: false, warnTimer: 0,
-    lastBannerText: '', undoReq: false, undoMine: '', rsOpen: false,
+    lastBannerText: '', undoReq: false, rsOpen: false,
+    /* 무르기 — 관리자 설정만큼 사람마다 횟수를 가지고, 상대 승낙 뒤 한 턴만 되돌린다 */
+    undoMax: 3, undoLeft: { 1: 3, 2: 3 }, undoAsk: null, undoAskPeer: 0, undoWaitText: '',
     rematchWait: false, peerAsk: false, cfTimer: 0,
     sentMoveAt: 0,
     /* 그리기 캐시 — 수가 쌓여도 매 프레임 전체를 다시 그리지 않게 */
@@ -2825,6 +2832,7 @@ body.focusing .bottb{visibility:hidden}
     renderMovePanel();
     syncStatus();
     syncTimer();
+    syncUndoBtn();
     A.hudMs = nowMs() - h0;
   }
 
@@ -2854,7 +2862,14 @@ body.focusing .bottb{visibility:hidden}
     var turnName = (turn === L) ? shortName(L) : shortName(R);
     var mine = (A.mode === 'local') ? true : (turn === mySide());
 
-    if (A.match && A.match.roundWinner) {
+    if (A.undoWaitText) {
+      /* 무르기를 청하고 상대의 처분을 기다리는 동안 — 하단 버튼·판을 가리지 않고 상태 줄에 그대로 보인다 */
+      $('bannerIcon').textContent = '🙏';
+      $('bannerText').innerHTML = '<b>상대방의 처분을 기다리는 중...</b>'
+        + '<br><span style="font-weight:700;font-size:11px;opacity:.85">승낙하면 내 마지막 수 한 턴이 되돌아갑니다</span>';
+      banner = 'gold';
+      status = A.undoWaitText;
+    } else if (A.match && A.match.roundWinner) {
       status = roundNo() + '국 종료 — [다음 판 시작]을 눌러 주세요';
     } else if (st.over) {
       status = '판이 끝났습니다';
@@ -2928,6 +2943,7 @@ body.focusing .bottb{visibility:hidden}
     A.match = { round: 1, wins: { 1: 0, 2: 0 }, roundWinner: 0, reason: '' };
     A.roundOpen = false; A.nextWait = false;
     A.rsOpen = false;
+    undoInit();                      /* 매치를 시작할 때 관리자 설정의 무르기 횟수를 읽는다 */
     closeRoundBar();
     closeModal('mResult');
     newState(firstColorOf(1));
@@ -3100,6 +3116,8 @@ body.focusing .bottb{visibility:hidden}
     if (!A.match) newMatch();
     var m = A.match;
     if (m.roundWinner) { renderHud(); return; }
+    /* 판이 끝나면 진행 중이던 무르기 청원은 정리한다 */
+    A.undoAsk = null; A.undoAskPeer = 0; hideUndoWait(); closeModal('mUndo');
     m.roundWinner = winner;
     m.reason = reason || 'five';
     m.wins[winner] = (m.wins[winner] || 0) + 1;
@@ -3188,42 +3206,182 @@ body.focusing .bottb{visibility:hidden}
     if (A.mode === 'online' && A.role === 'host') broadcastState();
   }
 
-  /* ── 무르기 ───────────────────────────────────────────── */
-  function undoRollback(requester) {
-    if (!A.hist.length) return false;
+  /* ── 무르기(비굴한 청하기) ───────────────────────────────
+     정석호 님 요청(2026-12-15): "무르기 클릭시 한번만 물러줘 비굴한 목소리로 청하기,
+     상대는 무르기 승낙" — 누르면 ① 비굴한 목소리·굽신 효과음·말풍선으로 청하고
+     ② 상대(AI·한 폰 상대·온라인 상대)가 [승낙]해야 ③ 내 마지막 수 한 턴만 되돌아간다.
+     사람마다 정해진 횟수(관리자 페이지 설정 · 기본 3회)에서 한 번씩 차감된다. */
+  var UB = root.UndoBeg || null;
+
+  /* 관리자 페이지(portal_admin.js)가 정한 무르기 횟수 — -1 이면 무제한 */
+  function undoLimit() {
+    var v = 3;
+    try { if (root.PortalGameCfg) v = root.PortalGameCfg.undo('omok'); } catch (e) { v = 3; }
+    return (v < 0) ? -1 : v;
+  }
+  function undoInit() {
+    var m = undoLimit();
+    var n = (m < 0) ? 999 : m;
+    A.undoMax = m;
+    A.undoLeft = { 1: n, 2: n };
+    A.undoAsk = null;
+    syncUndoBtn();
+  }
+  function undoLeftOf(c) { return (A.undoLeft && A.undoLeft[c] != null) ? A.undoLeft[c] : 0; }
+  function undoUnlimited() { return A.undoMax < 0; }
+
+  /* 청하는 사람 — AI·온라인은 나, 한 폰은 방금 둔 사람(차례가 넘어갔으므로 3-차례) */
+  function undoRequester() {
+    if (!A.st) return 0;
+    if (A.mode === 'local') return 3 - A.st.turn;
+    if (A.mode === 'ai') return A.stone;
+    return A.myColor;
+  }
+  /* 되돌릴 기보 위치 — 청한 사람 차례였던 마지막 국면(내 수, 상대가 응수했으면 그 응수까지) */
+  function undoTarget(c) {
     for (var k = A.hist.length - 1; k >= 0; k--) {
       var h = A.hist[k];
-      if (h.st.over) continue;
-      if (h.st.turn !== requester) continue;
-      A.st = E.clone(h.st);
-      A.hist = A.hist.slice(0, k);
-      A.paintVer++;
-      requestDraw();
-      A.log.length = Math.min(A.log.length, h.lg || 0);
-      A.over = false;
-      A.preview = -1;
-      A.deadline = nowMs() + A.time * 1000;
-      closeModal('mResult');
-      A.rematchWait = false; A.peerAsk = false;
-      renderHud();
-      scheduleAuto();
-      return true;
+      if (!h || !h.st || h.st.over) continue;
+      if (h.st.turn !== c) continue;
+      return k;
     }
-    return false;
+    return -1;
+  }
+  function undoCanFor(c) {
+    if (!A.st || A.st.over || (A.match && A.match.roundWinner)) return false;
+    if (undoLeftOf(c) <= 0) return false;
+    if (A.mode === 'online' && !A.connected) return false;
+    return undoTarget(c) >= 0;
+  }
+  function syncUndoBtn() {
+    var b = $('btnUndo'); if (!b) return;
+    var c = undoRequester();
+    var n = undoLeftOf(c);
+    var txt = undoUnlimited() ? '무제한' : (n + '회');
+    var it = $('undoLeft');
+    if (it) { if (it.textContent !== txt) it.textContent = txt; }
+    var off = !undoCanFor(c) || !!A.undoAsk;
+    if (b.disabled !== off) b.disabled = off;
+    b.classList.toggle('off', off);
+    b.title = undoUnlimited() ? '무르기 — 횟수 제한 없음'
+      : (n > 0 ? ('무르기 — ' + n + '회 남음') : '무르기 — 횟수를 다 썼습니다');
+  }
+
+  function showUndoWait(text) {
+    A.undoWaitText = text || '🙏 상대방의 처분을 기다리는 중...';
+    renderHud();
+  }
+  function hideUndoWait() {
+    if (!A.undoWaitText) return;
+    A.undoWaitText = '';
+    A._bsig = ''; A._status = '';
+    renderHud();
+  }
+
+  /* 실제 되돌리기 — 성공하면 그 사람의 횟수를 1 차감 */
+  function applyUndo(c) {
+    var k = undoTarget(c);
+    if (k < 0) return false;
+    var h = A.hist[k];
+    A.st = E.clone(h.st);
+    A.hist = A.hist.slice(0, k);
+    A.paintVer++;
+    requestDraw();
+    A.log.length = Math.min(A.log.length, h.lg || 0);
+    A.over = false;
+    A.preview = -1;
+    A.deadline = nowMs() + A.time * 1000;
+    A.undoLeft[c] = Math.max(0, undoLeftOf(c) - 1);
+    closeModal('mResult');
+    A.rematchWait = false; A.peerAsk = false;
+    hideUndoWait();
+    renderHud();
+    syncUndoBtn();
+    scheduleAuto();
+    return true;
+  }
+
+  function undoBegLine() {
+    if (!UB) return '아이고 형님~ 제발 딱 한 번만 물러주십쇼! 손이 미끄러졌어요~!';
+    var r = UB.beg({ muted: !SET.sound });
+    return (r && r.line) || '';
+  }
+
+  /* AI — 잠깐 고민하는 연출(0.6초) 뒤 대사 한 마디와 함께 승낙 */
+  function aiUndoAsk(c) {
+    A.undoAsk = { c: c, ai: 1 };
+    syncUndoBtn();
+    showUndoWait('🙏 컴퓨터가 고민하는 중...');
+    setTimeout(function () {
+      if (!A.undoAsk || !A.undoAsk.ai) return;
+      A.undoAsk = null;
+      hideUndoWait();
+      var ok = applyUndo(c);
+      if (ok) {
+        if (UB) UB.bubble('컴퓨터: …흠, 딱 한 번뿐이야. 다음엔 안 봐준다?', 2400, 'ok');
+        toast('컴퓨터가 무르기를 들어줬습니다 — 1턴 되돌림', 2500);
+        sfx('tap');
+      } else toast('지금은 무를 수 없어요');
+      syncUndoBtn();
+    }, 620);
+  }
+
+  /* 한 폰 2인 — 청하는 사람 옆의 상대가 직접 [승낙]/[거절]을 누른다 */
+  function localUndoAsk(c, line) {
+    if (A.undoAsk) return;
+    A.undoAsk = { c: c, local: 1 };
+    syncUndoBtn();
+    $('undoTitle').textContent = '🙏 상대방에게 무르기 허락받기';
+    $('undoText').textContent = (line ? ('"' + line + '"\n\n') : '') + '상대가 딱 한 번만 물러 달라고 빕니다. 들어줄까요?';
+    $('btnUndoYes').textContent = '승락';
+    $('btnUndoNo').textContent = '거절';
+    setTimeout(function () {
+      if (!A.undoAsk || !A.undoAsk.local) return;
+      openModal('mUndo');
+    }, 900);
   }
 
   function undoPress() {
     if (!A.st) return;
-    if (A.st.over || (A.match && A.match.roundWinner)) { toast('판이 끝나 무를 수 없어요'); return; }
-    if (A.mode === 'online') {
-      if (!A.connected) { toast('연결을 기다리는 중입니다'); return; }
-      netSend({ t: 'undo-req' });
-      toast('무르기를 요청했습니다');
-      return;
+    if (A.st.over || (A.match && A.match.roundWinner)) { toast('판이 끝나 무를 수 없어요', 2000); return; }
+    if (A.undoAsk) { toast('이미 청했습니다 — 상대의 답을 기다리는 중', 2000); return; }
+    if (A.mode === 'online' && !A.connected) { toast('연결을 기다리는 중입니다'); return; }
+    var c = undoRequester();
+    if (undoLeftOf(c) <= 0) { toast('무르기 횟수를 다 썼습니다', 2000); sfx('bad'); return; }
+    if (undoTarget(c) < 0) { toast('되돌릴 내 수가 없어요', 2000); sfx('bad'); return; }
+    var line = undoBegLine();
+    if (A.mode === 'ai') { aiUndoAsk(c); return; }
+    if (A.mode === 'local') { localUndoAsk(c, line); return; }
+    /* 온라인 — 상대 화면에 같은 빌림 문구와 [승락]/[거절]이 뜬다 */
+    A.undoAsk = { c: c, mine: 1 };
+    netSend({ t: 'undo-req', c: c, n: A.myName, ln: line });
+    showUndoWait('🙏 상대방의 처분을 기다리는 중...');
+    syncUndoBtn();
+    toast('무르기를 청했습니다 — 상대의 답을 기다리는 중', 2400);
+  }
+
+  /* 거절 — 청한 쪽은 야유, 거절한 쪽은 안내 */
+  function undoRejected() {
+    A.undoAsk = null;
+    hideUndoWait();
+    syncUndoBtn();
+    if (UB) UB.bubble('상대: 안 돼! 그건 반칙이야.', 2400);
+    toast('😈 상대가 단호하게 거절했습니다!', 2600);
+    sfx('bad');
+  }
+  function undoAccepted(byMe) {
+    A.undoAsk = null;
+    A.undoAskPeer = 0;
+    hideUndoWait();
+    syncUndoBtn();
+    if (byMe) {
+      if (UB) UB.bubble('🙇 감사합니다 형님~! 복 받으실 겁니다!', 2400, 'ok');
+      toast('상대가 무르기를 들어줬습니다 — 1턴 되돌렸습니다', 2600);
+    } else {
+      if (UB) UB.bubble('그래, 이번 한 번만이다.', 2200, 'ok');
+      toast('무르기를 들어줬습니다', 2200);
     }
-    var who = (A.mode === 'ai') ? A.stone : A.st.turn;
-    if (undoRollback(who)) { toast('무르기 완료'); sfx('tap'); }
-    else toast('무를 수가 없어요');
+    sfx('tap');
   }
 
   /* ── 온라인 ───────────────────────────────────────────── */
@@ -3237,7 +3395,7 @@ body.focusing .bottb{visibility:hidden}
   function broadcastState() {
     if (!A.bus || !A.st || A.role !== 'host') return;
     A.bseq = (A.bseq || 0) + 1;
-    netSend({ t: 'st', q: A.bseq, st: E.pack(A.st), dn: A.deadline, tm: A.time, hc: A.hostColor, hn: nowMs(), lg: A.log.slice(-14), mt: matchPack() });
+    netSend({ t: 'st', q: A.bseq, st: E.pack(A.st), dn: A.deadline, tm: A.time, hc: A.hostColor, hn: nowMs(), lg: A.log.slice(-14), mt: matchPack(), ud: A.undoLeft, um: A.undoMax });
   }
 
   function matchPack() {
@@ -3395,11 +3553,20 @@ body.focusing .bottb{visibility:hidden}
         if (!d.st) return;
         if (d.q != null && A.lastQ != null && d.q <= A.lastQ && !(A.st && d.st.m === A.st.mv)) return;
         if (d.q != null) A.lastQ = d.q;
+        /* 손님도 기보를 쌓아 — 무르기를 청할 때 내 수가 어디 있었는지 찾아야 한다 */
+        var prevSt = A.st ? E.clone(A.st) : null;
+        var prevLg = A.log ? A.log.length : 0;
         A.st = E.unpack(d.st);
+        if (prevSt) {
+          if (A.st.mv > prevSt.mv) { A.hist.push({ st: prevSt, lg: prevLg }); if (A.hist.length > 120) A.hist.shift(); }
+          else if (A.st.mv < prevSt.mv) { A.hist = A.hist.slice(0, Math.max(0, A.st.mv)); A.undoAsk = null; hideUndoWait(); }
+        }
         A.paintVer++;
         requestDraw();
         if (d.lg) A.log = d.lg.slice();
         if (d.mt) applyMatch(d.mt);
+        if (d.ud) A.undoLeft = { 1: d.ud[1] | 0, 2: d.ud[2] | 0 };
+        if (d.um != null) A.undoMax = (d.um < 0) ? -1 : (d.um | 0);
         A.deadline = d.dn - A.offset;
         A.over = !!A.st.over;
         if (!A.started) { A.started = true; go('scr-game'); }
@@ -3418,23 +3585,43 @@ body.focusing .bottb{visibility:hidden}
         doMove(d.r | 0, d.c | 0, { net: 1 });
         break;
       case 'undo-req':
-        A.undoMine = (A.role === 'host') ? 'guest' : 'host';
-        $('undoText').textContent = '상대가 무르기를 요청했습니다. 들어줄까요?';
+        /* 상대가 무르기를 청해 왔다 — 같은 빌림 문구와 함께 [승낙]/[거절] */
+        if (!A.st || A.st.over || (A.match && A.match.roundWinner)) { netSend({ t: 'undo-no' }); return; }
+        A.undoAskPeer = d.c | 0;
+        $('undoTitle').textContent = '🙏 ' + (String(d.n || '상대').slice(0, 10) || '상대') + ' 님의 무르기 청원';
+        $('undoText').textContent = (d.ln ? ('"' + String(d.ln).slice(0, 120) + '"\n\n') : '') + '딱 한 번만 물러 달라고 빕니다. 들어줄까요?';
+        $('btnUndoYes').textContent = '승락';
+        $('btnUndoNo').textContent = '거절';
         openModal('mUndo');
+        if (UB) UB.bubble(String(d.ln || '한 번만 물러주십쇼~!').slice(0, 90), 2600);
+        sfx('tap');
         break;
       case 'undo-ok':
-        /* 손님이 방장의 무르기 요청을 받아들임 */
-        if (A.role === 'host') {
-          if (undoRollback(A.hostColor)) { broadcastState(); netSend({ t: 'undo-done' }); toast('무르기를 받아들였습니다'); }
-          else { netSend({ t: 'undo-no' }); toast('지금은 무를 수 없어요'); }
+        /* 상대(손님)가 승낙 → 방장이 실제로 되돌리고 양쪽에 알린다 */
+        if (A.role !== 'host') return;
+        closeModal('mUndo');
+        var wasMine = !!A.undoAsk;
+        A.undoAskPeer = 0;
+        if (applyUndo(d.c | 0)) {
+          broadcastState();
+          netSend({ t: 'undo-done', c: d.c | 0, ud: A.undoLeft });
+          undoAccepted(wasMine);
+        } else {
+          netSend({ t: 'undo-no' });
+          toast('지금은 무를 수 없어요');
         }
         break;
       case 'undo-done':
-        if (A.role === 'guest') toast('무르기가 받아들여졌습니다');
+        /* 방장이 되돌렸다 — 손님도 기보를 맞추고 횟수를 받아 적는다 */
+        closeModal('mUndo');
+        var mine2 = !!A.undoAsk;
+        if (d.ud) A.undoLeft = { 1: d.ud[1] | 0, 2: d.ud[2] | 0 };
+        undoAccepted(mine2);
         break;
       case 'undo-no':
         closeModal('mUndo');
-        toast('무르기가 거절되었습니다');
+        A.undoAskPeer = 0;
+        undoRejected();
         break;
       case 'resign':
         if (A.role !== 'host' || !A.st) return;
@@ -3599,6 +3786,8 @@ body.focusing .bottb{visibility:hidden}
     A.st = null; A.hist = []; A.started = false; A.over = false; A.rsOpen = false;
     A.match = null; A.roundOpen = false; A.nextWait = false;
     A.rematchWait = false; A.peerAsk = false;
+    A.undoAsk = null; A.undoAskPeer = 0; hideUndoWait();
+    if (UB) UB.hide();
     clearTimeout(A.cfTimer); clearTimeout(A.warnTimer);
     document.body.classList.remove('in-game');
     closeRoundBar();
@@ -3743,21 +3932,52 @@ body.focusing .bottb{visibility:hidden}
       else homeFromGame();
     };
 
-    /* 무르기 요청 */
+    /* 무르기 청원 — 승낙/거절 */
     $('btnUndoYes').onclick = function () {
       closeModal('mUndo');
+      if (A.mode === 'local' && A.undoAsk && A.undoAsk.local) {
+        var c = A.undoAsk.c;
+        A.undoAsk = null;
+        if (applyUndo(c)) {
+          if (UB) UB.bubble('🙇 감사합니다 형님~! 복 받으실 겁니다!', 2200, 'ok');
+          toast('승낙했습니다 — 1턴 되돌렸습니다', 2200);
+          sfx('tap');
+        } else toast('지금은 무를 수 없어요');
+        syncUndoBtn();
+        return;
+      }
+      /* 온라인 — 상대의 청원을 받아들임 */
+      var req = A.undoAskPeer | 0;
+      A.undoAskPeer = 0;
       if (A.role === 'host') {
-        var who = A.undoMine === 'host' ? A.hostColor : (A.hostColor === B ? W : B);
-        if (undoRollback(who)) { broadcastState(); netSend({ t: 'undo-done' }); toast('무르기를 받아들였습니다'); }
-        else { netSend({ t: 'undo-no' }); toast('지금은 무를 수 없어요'); }
+        if (req && applyUndo(req)) {
+          broadcastState();
+          netSend({ t: 'undo-done', c: req, ud: A.undoLeft });
+          undoAccepted(false);
+        } else {
+          netSend({ t: 'undo-no' });
+          toast('지금은 무를 수 없어요');
+          syncUndoBtn();
+        }
       } else {
-        netSend({ t: 'undo-ok' });
+        netSend({ t: 'undo-ok', c: req });
+        toast('승낙했습니다 — 상대에게 전했습니다');
       }
     };
     $('btnUndoNo').onclick = function () {
       closeModal('mUndo');
-      if (A.role === 'host') netSend({ t: 'undo-no' });
-      else netSend({ t: 'undo-no' });
+      if (A.mode === 'local' && A.undoAsk && A.undoAsk.local) {
+        A.undoAsk = null;
+        syncUndoBtn();
+        if (UB) UB.bubble('상대: 안 돼! 그건 반칙이야.', 2200);
+        toast('무르기를 거절했습니다', 2200);
+        sfx('bad');
+        return;
+      }
+      A.undoAskPeer = 0;
+      netSend({ t: 'undo-no' });
+      toast('무르기를 거절했습니다', 2200);
+      sfx('bad');
     };
 
     /* 판 손가락 */
@@ -3782,6 +4002,19 @@ body.focusing .bottb{visibility:hidden}
 
     if (root.PFS) root.PFS.onChange(function () { syncFullBtns(); setTimeout(function () { layout(true); }, 60); });
     syncFullBtns();
+    /* 관리자 페이지에서 무르기 횟수를 바꾸면 바로 반영(대국 중이면 남은 횟수만 넘지 않게 맞춘다) */
+    try {
+      if (root.PortalGameCfg && root.PortalGameCfg.onChange) {
+        root.PortalGameCfg.onChange(function () {
+          var m = undoLimit();
+          if (m === A.undoMax) return;
+          A.undoMax = m;
+          var cap = (m < 0) ? 999 : m;
+          A.undoLeft = { 1: Math.min(undoLeftOf(1), cap), 2: Math.min(undoLeftOf(2), cap) };
+          syncUndoBtn();
+        });
+      }
+    } catch (e) { }
     /* 첫 터치에서 오디오 열기 */
     var once = function () { var a = ac(); if (a && a.state === 'suspended') { try { a.resume(); } catch (e) { } } document.removeEventListener('pointerdown', once); };
     document.addEventListener('pointerdown', once);
@@ -3862,7 +4095,7 @@ body.focusing .bottb{visibility:hidden}
   root.OMOK_TEST = {
     state: function () { return A.st ? E.pack(A.st) : null; },
     full: function () { return A.st; },
-    app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, focus: A.focus, zoomtap: SET.zoomtap, confirm: SET.zoomtap, match: A.match, round: roundNo(), roundOpen: A.roundOpen, nextWait: A.nextWait, warn: !!($('mWarn') && !$('mWarn').classList.contains('hidden')), rsOpen: A.rsOpen, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
+    app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, mv: A.st ? A.st.mv : 0, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, focus: A.focus, zoomtap: SET.zoomtap, confirm: SET.zoomtap, match: A.match, round: roundNo(), roundOpen: A.roundOpen, nextWait: A.nextWait, warn: !!($('mWarn') && !$('mWarn').classList.contains('hidden')), rsOpen: A.rsOpen, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
     play: function (r, c) { return requestPlay(r, c); },
     tap: function (i) { tapCell(i); },
     setTime: function (n) { A.time = n; A.deadline = nowMs() + n * 1000; },
@@ -3881,6 +4114,26 @@ body.focusing .bottb{visibility:hidden}
     next: function () { return nextRound(); },
     beginRound: function (n) { beginRound(n); },
     match: function () { return A.match ? { round: A.match.round, wins: [A.match.wins[1] || 0, A.match.wins[2] || 0], roundWinner: A.match.roundWinner, reason: A.match.reason } : null; },
+    /* 무르기 시험용 */
+    undo: function () {
+      var c = undoRequester();
+      return {
+        max: A.undoMax, left: { 1: undoLeftOf(1), 2: undoLeftOf(2) }, req: c,
+        ask: A.undoAsk ? JSON.parse(JSON.stringify(A.undoAsk)) : null,
+        can: undoCanFor(c), target: undoTarget(c),
+        disabled: !!$('btnUndo').disabled,
+        label: $('btnUndo').textContent.replace(/\s+/g, ' ').trim(),
+        justify: (function () { var b = $('btnUndo'); return { disabled: !!b.disabled, label: b.textContent.replace(/\s+/g, ' ').trim() }; })(),
+        modal: !!($('mUndo') && !$('mUndo').classList.contains('hidden')),
+        wait: !!A.undoWaitText,
+        bubble: (function () { var e = $('ubgBubble'); return e && e.classList.contains('show') ? e.textContent : ''; }()),
+        lines: (root.UndoBeg ? root.UndoBeg.lines.length : 0)
+      };
+    },
+    undoPress: function () { return undoPress(); },
+    undoYes: function () { if ($('btnUndoYes')) $('btnUndoYes').click(); },
+    undoNo: function () { if ($('btnUndoNo')) $('btnUndoNo').click(); },
+    undoLeftSet: function (c, n) { A.undoLeft[c] = n; syncUndoBtn(); },
     warnOpen: function () { return !!($('mWarn') && !$('mWarn').classList.contains('hidden')); },
     closeWarn: function () { closeWarn(); }
   };
