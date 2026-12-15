@@ -1723,6 +1723,14 @@ body.watch #mResult .btn{display:none}
     go('scr-game');
     layoutBoard();
     requestDraw();
+    /* 12초 동안 방에서 아무 소식도 없으면 코드를 확인하라고 알려 준다 */
+    clearTimeout(A.watchHintT);
+    A.watchHintT = setTimeout(function () {
+      if (!A.watch || A.st) return;
+      var ch = $('turnChip');
+      if (ch) { ch.className = 'turnchip'; ch.textContent = '방을 찾지 못했습니다 — 방 코드를 확인해 주세요'; }
+      setWatchText('방을 찾지 못했습니다');
+    }, 12000);
     clearInterval(A.watchTimer);
     A.watchTimer = setInterval(function () { if (A.watch || A.watchN) updateWatchBar(); }, 2000);
     openBus('watch', c);
@@ -1730,6 +1738,7 @@ body.watch #mResult .btn{display:none}
   }
 
   function leaveWatch() {
+    clearTimeout(A.watchHintT);
     if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
     clearInterval(A.stateTimer); clearInterval(A.watchTimer); clearInterval(A.tickTimer);
     A.watch = false; A.role = ''; A.code = ''; A.started = false; A.connected = false;

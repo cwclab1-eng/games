@@ -9317,6 +9317,12 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     });
     OL.wroom.on('wst', function (m) { applyWatch(m && m.st); });
     OL.gamezoneRoom(c, 'watch');
+    clearTimeout(OL.watchHintT);
+    OL.watchHintT = setTimeout(function () {
+      if (!OL.watch || OL.S) return;
+      setWatchText('방을 찾지 못했습니다 — 방 코드를 확인해 주세요');
+      if ($('statusText')) $('statusText').textContent = '방장의 화면을 기다리는 중… (방 코드를 확인해 주세요)';
+    }, 12000);
     OL.wroom.open().then(function (ok) {
       if (!ok) setWatchText('방을 찾지 못했습니다 — 방장이 게임을 열어 두었는지 확인해 주세요');
     }, function () { setWatchText('방을 찾지 못했습니다 — 방장이 게임을 열어 두었는지 확인해 주세요'); });
@@ -9340,6 +9346,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
 
   function leaveWatch() {
     clearInterval(OL.wHelloT);
+    clearTimeout(OL.watchHintT);
     if (OL.wroom) { try { OL.wroom.close(); } catch (e) { } }
     OL.wroom = null;
     OL.watch = false; OL.role = null; OL.on = false; OL.S = null; OL.code = '';

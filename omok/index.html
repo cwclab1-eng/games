@@ -3587,9 +3587,18 @@ body.focusing .bottb{visibility:hidden}
     go('scr-game');
     renderHud();
     openBus('watch', c);
+    /* 12초 동안 방에서 아무 소식도 없으면 코드를 확인하라고 알려 준다 */
+    clearTimeout(A.watchHintT);
+    A.watchHintT = setTimeout(function () {
+      if (!A.watch || A.st) return;
+      var s = $('statusLine');
+      if (s) s.textContent = '방을 찾지 못했습니다 — 방 코드를 확인해 주세요';
+      setWatchText('방을 찾지 못했습니다');
+    }, 12000);
     return true;
   }
   function leaveWatch() {
+    clearTimeout(A.watchHintT);
     if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
     clearInterval(A.stateTimer); clearInterval(A.watchTimer);
     A.watch = false; A.role = ''; A.code = ''; A.started = false; A.connected = false;
