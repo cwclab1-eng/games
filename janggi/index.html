@@ -124,12 +124,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .gtitle small{font-size:11px;color:#a6afbe;font-weight:800}
 .bwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px 0;position:relative}
 #board{display:block;touch-action:none;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.5);flex:0 0 auto}
-.capbar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:0 10px;min-height:24px;flex:0 0 auto}
-.cside{display:flex;align-items:center;gap:5px;min-width:0}
+.capbar{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:0 10px;min-height:24px;flex:0 0 auto}
+.cside{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;overflow:hidden}
 .cside.right{justify-content:flex-end}
-.clb{font-size:9.5px;font-weight:900;letter-spacing:.2px;opacity:.85;white-space:nowrap}
+.clb{font-size:9px;font-weight:900;letter-spacing:0;opacity:.8;white-space:nowrap}
 .cptrow{display:flex;gap:2px;flex-wrap:nowrap;overflow:hidden}
-.cpt{width:21px;height:21px;display:grid;place-items:center;font:900 12px/1 "Batang","바탕",serif;
+.cpt{width:18px;height:18px;display:grid;place-items:center;font:900 10.5px/1 "Batang","바탕",serif;
   background:linear-gradient(180deg,#fbf7ec,#e3d7bd);border:1px solid #bfae8b;color:#333;
   clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);flex:0 0 auto}
 .cpt.blue{color:#1f47a8}.cpt.red{color:#c22b2b}
@@ -145,23 +145,24 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pbar{flex:0 0 auto;background:#191c21;border-top:1px solid var(--line);position:relative}
 .prog{height:3px;background:rgba(255,255,255,.07);overflow:hidden}
 .prog i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#f2821f,#ffb35e);transition:width .2s linear}
-.prow{display:flex;align-items:center;gap:6px;padding:9px 8px 5px}
-.pl,.pr{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px}
+.prow{display:flex;align-items:center;gap:6px;padding:2px 10px 7px}
+.pl,.pr{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}
 .pr{justify-content:flex-end}
+.clkrow{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px 1px}
 .av{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font:800 17px/1 "Batang","바탕",serif;
   background:radial-gradient(circle at 50% 35%,#2b3140,#1a1e26);border:2px solid #3a4150}
 .pl .av{border-color:rgba(91,135,232,.65);color:#9dbcff}
 .pr .av{border-color:rgba(239,107,91,.6);color:#ff9d8f}
-.pm{min-width:0;display:flex;flex-direction:column;gap:1px}
+.pm{min-width:0;display:flex;flex-direction:column;gap:1px;overflow:hidden}
 .pm.right{align-items:flex-end;text-align:right}
-.pn{font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}
+.pn{font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
 .pn .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .pn .dot.c{background:var(--blueL)} .pn .dot.h{background:var(--redL)}
 .pn .turnmark{color:var(--orange2);font-size:10px}
-.ps{font-size:10.5px;color:var(--dim);white-space:nowrap}
+.ps{font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
 .ps b{color:#dfe6f2;font-weight:800}
 .clk{flex:0 0 auto;display:flex;align-items:center;gap:5px}
-.ct{font-size:14px;font-weight:900;font-variant-numeric:tabular-nums;color:#cfd7e3;min-width:44px;text-align:center}
+.ct{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums;color:#cfd7e3;min-width:52px;text-align:center;letter-spacing:.4px}
 .ct.act{color:var(--orange2);text-shadow:0 0 12px rgba(242,130,31,.55)}
 .cb{font-size:10.5px;font-weight:900;color:#8b94a3;background:rgba(255,255,255,.07);border-radius:6px;min-width:16px;text-align:center;padding:2px 3px}
 .cb.act{color:#2a1602;background:var(--orange)}
@@ -377,31 +378,31 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       <div class="turnchip" id="turnChip">초 차례</div>
       <canvas id="board" aria-label="9×10 장기판"></canvas>
       <div class="capbar">
-        <div class="cside"><span class="clb" style="color:#5b87e8">초가 잡음</span><div class="cptrow" id="capByCho"></div></div>
-        <div class="cside right"><div class="cptrow" id="capByHan"></div><span class="clb" style="color:#ef6b5b">한이 잡음</span></div>
+        <div class="cside"><span class="clb" style="color:#5b87e8">초 잡음</span><div class="cptrow" id="capByCho"></div></div>
+        <div class="cside right"><div class="cptrow" id="capByHan"></div><span class="clb" style="color:#ef6b5b">한 잡음</span></div>
       </div>
     </div>
     <div class="pbar">
       <div class="prog"><i id="progBar"></i></div>
+      <div class="clkrow">
+        <span class="ct" id="tmCho">05:00</span>
+        <span class="cb" id="byCho">3</span>
+        <span class="csep"></span>
+        <span class="cb" id="byHan">3</span>
+        <span class="ct" id="tmHan">05:00</span>
+      </div>
       <div class="prow">
         <div class="pl">
           <div class="av">楚</div>
           <div class="pm">
             <div class="pn"><i class="dot c"></i><span id="nmCho">나</span></div>
-            <div class="ps"><b id="scCho">72.0</b>점 · <span id="cntCho">18</span>기물</div>
+            <div class="ps"><b id="scCho">72.0</b>점 · <span id="cntCho">16</span>기물</div>
           </div>
-        </div>
-        <div class="clk">
-          <div class="ct" id="tmCho">05:00</div>
-          <div class="cb" id="byCho">3</div>
-          <div class="csep"></div>
-          <div class="cb" id="byHan">3</div>
-          <div class="ct" id="tmHan">05:00</div>
         </div>
         <div class="pr">
           <div class="pm right">
             <div class="pn"><span id="nmHan">상대</span><i class="dot h"></i></div>
-            <div class="ps"><span id="cntHan">18</span>기물 · <b id="scHan">73.5</b>점</div>
+            <div class="ps"><span id="cntHan">16</span>기물 · <b id="scHan">73.5</b>점</div>
           </div>
           <div class="av">漢</div>
         </div>
@@ -860,7 +861,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     var box1 = $('capByCho'), box2 = $('capByHan');
     if (!box1 || !box2) return;
     function html(list, colorClass) {
-      var s = '', max = 8;
+      var s = '', max = 4;
       for (var i = 0; i < Math.min(max, list.length); i++) {
         s += '<span class="cpt ' + colorClass + '">' + E.GLYPH[list[i]][colorClass === 'blue' ? CHO : HAN] + '</span>';
       }
@@ -1794,7 +1795,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     board: function () { return { cell: G.cell, pad: G.pad, w: G.w, h: G.h }; },
     canvas: function () { try { return CV.toDataURL('image/png'); } catch (e) { return ''; } },
     geo: function () { return { w: G.w, h: G.h, cell: G.cell }; },
-    setClock: function (side, ms) { if (A.clock[side]) { A.clock[side].ms = ms; } },
+    setClock: function (side, ms) { if (A.clock[side]) { A.clock[side].ms = ms; A.clock[side].inByo = false; } },
+    setByo: function (side, n, bo) { if (A.clock[side]) { A.clock[side].inByo = true; A.clock[side].byo = n; A.clock[side].bo = bo; A.clock[side].ms = 0; } },
     invite: function (code) { A.mode = 'online'; A.code = code; A.role = 'host'; A.mySide = CHO; }
   };
 

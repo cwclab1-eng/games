@@ -378,11 +378,26 @@ def main():
         pg.wait_for_timeout(800)
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
         mark('다시 두기 — 새 대국', app['mv'] <= 1 and app['resultOpen'] is False, app)
-        # 나가기
-        pg.click('#btnExitGame')
-        pg.wait_for_timeout(200)
-        pg.click('#cfYes')
-        pg.wait_for_timeout(300)
+        # 초읽기 전환 + 시간 초과
+        run_js(pg, '() => window.JANGGI_TEST.setClock(1, 600)')
+        pg.wait_for_timeout(1500)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('제한시간 소진 → 초읽기로 전환', app['clock']['1']['inByo'] is True and app['clock']['1']['byo'] == 3,
+             app['clock']['1'])
+        run_js(pg, '() => window.JANGGI_TEST.setByo(1, 0, 400)')
+        pg.wait_for_timeout(1800)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('초읽기 3회 소진 → 시간 초과 패배', app['over'] and app['over']['reason'] == 'time' and app['over']['winner'] == 2,
+             app)
+
+        # 나가기 (결과창을 닫고)
+        if pg.is_visible('#mResult'):
+            pg.click('#btnHome2')
+        else:
+            pg.click('#btnExitGame')
+            pg.wait_for_timeout(200)
+            pg.click('#cfYes')
+        pg.wait_for_timeout(500)
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
         mark('나가기 → 홈', app['screen'] == 'scr-home', app['screen'])
 
@@ -406,10 +421,20 @@ def main():
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
         mark('한 폰 — 한 진영도 둘 수 있다', ok_han is True and app['turn'] == 1, app)
         pg.screenshot(path=SHOT + '/10-한폰-대국.png')
-        pg.click('#btnExitGame')
-        pg.wait_for_timeout(200)
-        pg.click('#cfYes')
-        pg.wait_for_timeout(300)
+        # 한수 쉼 3회 → 무승부로 끝나는지(엔진이 st.over 를 채우는 경로)
+        for i in range(3):
+            run_js(pg, '() => window.JANGGI_TEST.pass()')
+            pg.wait_for_timeout(260)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('연속 한수 쉼 → 무승부 종료', app['over'] and app['over']['winner'] == 0 and app['resultOpen'] is True, app['over'])
+        if pg.is_visible('#mResult'):
+            pg.click('#btnHome2')
+        pg.wait_for_timeout(500)
+        if pg.is_visible('#scr-home') is False:
+            pg.click('#btnExitGame')
+            pg.wait_for_timeout(200)
+            pg.click('#cfYes')
+            pg.wait_for_timeout(300)
 
         print('== E2E — 온라인 1:1 (BroadcastChannel) ==', flush=True)
         pa = ctx.new_page()
