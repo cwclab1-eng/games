@@ -16,7 +16,8 @@
      · 포     : 직선(궁성 대각선 포함)으로, 기물 하나를 넘어서만 이동·잡기.
                 넘는 기물이 포이거나, 잡으려는 기물이 포이면 안 된다.
      · 마     : 한 칸 직선 + 한 칸 대각선. 첫 직선 칸(멱)이 비어야 한다.
-     · 상     : 한 칸 직선 + 두 칸 대각선. 멱 두 칸이 비어야 하고, 강을 넘지 못한다.
+     · 상     : 한 칸 직선 + 두 칸 대각선. 멱 두 칸이 비어야 한다.
+                한국 장기는 중국 장기와 달리 강이 없어 강을 자유로이 넘나든다.
      · 졸·병  : 앞으로 한 칸 또는 옆으로 한 칸. 상대 궁성 안에서는 대각선 앞으로도 한 칸.
    금지
      · 자충수 : 자기 궁이 잡히는 수
@@ -279,7 +280,7 @@
   }
 
   function genElephant(b, i, out) {
-    var x = xOf(i), y = yOf(i), s = sideOf(b[i]);
+    var x = xOf(i), y = yOf(i);
     var eo = [[2, 3], [2, -3], [-2, 3], [-2, -3], [3, 2], [3, -2], [-3, 2], [-3, -2]];
     for (var d = 0; d < 8; d++) {
       var ex = eo[d][0], ey = eo[d][1];
@@ -290,8 +291,7 @@
       var tx = x + ex, ty = y + ey;
       if (!onBoard(tx, ty) || !onBoard(g1x, g1y) || !onBoard(g2x, g2y)) continue;
       if (b[idx(g1x, g1y)] || b[idx(g2x, g2y)]) continue;      /* 멱 두 칸 */
-      if (s === CHO && ty > 4) continue;                        /* 상은 강을 넘지 않는다 */
-      if (s === HAN && ty < 5) continue;
+      /* 한국 장기는 중국 장기와 달리 강이 없어 멱만 비면 강을 넘어도 된다 */
       push(b, i, idx(tx, ty), out);
     }
   }
@@ -303,7 +303,9 @@
     var enemyPal = s === CHO ? [3, 7] : [3, 0];
     var mine = palaceOrigin(x, y);
     if (mine && onDiag(mine[0], mine[1], x, y) && inPalaceOf(enemyPal, x, y)) {
-      tg.push([x - 1, y + fwd], [x + 1, y + fwd]);
+      /* 상대 궁성 안에서는 궁성 대각선 앞으로만 한 칸 (궁성 밖으로는 못 나간다) */
+      if (inPalaceOf(enemyPal, x - 1, y + fwd)) tg.push([x - 1, y + fwd]);
+      if (inPalaceOf(enemyPal, x + 1, y + fwd)) tg.push([x + 1, y + fwd]);
     }
     for (var t = 0; t < tg.length; t++) {
       if (!onBoard(tg[t][0], tg[t][1])) continue;
@@ -379,14 +381,12 @@
       e = L[i]; q = b[e.p];
       if (q && sideOf(q) === enemy && typeOf(q) === M && !b[e.g1]) return true;
     }
-    /* 상 — 상은 자기 진영 쪽에 있어야 한다 */
+    /* 상 — 멱 두 칸만 비어 있으면 강 건너에서도 궁을 노린다 */
     L = EATK[k];
     for (i = 0; i < L.length; i++) {
       e = L[i]; q = b[e.p];
       if (!q || sideOf(q) !== enemy || typeOf(q) !== E) continue;
       if (b[e.g1] || b[e.g2]) continue;
-      if (enemy === CHO && e.p / W > 4) continue;
-      if (enemy === HAN && e.p / W < 5) continue;
       return true;
     }
     /* 졸·병 */
@@ -394,6 +394,23 @@
     for (i = 0; i < L.length; i++) {
       e = L[i]; q = b[e.p];
       if (q && sideOf(q) === enemy && typeOf(q) === P && e.s === enemy) return true;
+    }
+    /* 궁·사 — 궁성 안에서 한 칸 붙으면 궁을 잡을 수 있다 */
+    var pal = palaceOrigin(x0, y0);
+    if (pal) {
+      for (i = 0; i < 4; i++) {
+        var ax = x0 + ORTHO[i][0], ay = y0 + ORTHO[i][1];
+        if (!inPalaceOf(pal, ax, ay)) continue;
+        q = b[idx(ax, ay)];
+        if (q && sideOf(q) === enemy && (typeOf(q) === A || typeOf(q) === K)) return true;
+      }
+      var dg = diagDirs(x0, y0);
+      for (i = 0; i < dg.length; i++) {
+        var bx = x0 + dg[i][0], by = y0 + dg[i][1];
+        if (!inPalaceOf(pal, bx, by)) continue;
+        q = b[idx(bx, by)];
+        if (q && sideOf(q) === enemy && (typeOf(q) === A || typeOf(q) === K)) return true;
+      }
     }
     return false;
   }

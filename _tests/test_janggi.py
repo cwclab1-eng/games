@@ -7,7 +7,8 @@
 검사 항목
   [단위] 초기 배치·점수(72.0 / 73.5)·선공(초)·궁 위치
   [단위] 상차림 4종(마상마상·상마상마·마상상마·상마마상) 마/상 위치
-  [단위] 행마 — 차(직선·궁성 대각선) · 궁/사(궁성 8방향) · 마(멱 1칸) · 상(멱 2칸·강 넘기 금지)
+  [단위] 행마 — 차(직선·궁성 대각선) · 궁/사(궁성 8방향·사 인접 장군) · 마(멱 1칸) ·
+          상(멱 2칸·강 넘어 이동·강 건너 장군) · 졸/병(궁성 대각선은 궁성 안에서만)
   [단위] 포 — 스크린 없으면 불가 · 기물 하나 넘어 이동/잡기 · 포끼리 넘기·잡기 금지
   [단위] 졸/병 — 전진·좌우·후진 금지·상대 궁성 대각선
   [단위] 자충수 금지 · 빅장 금지 · 외통수(체크메이트) 판정
@@ -129,14 +130,23 @@ UNITS = r"""
   t = targets(st, 2, 3);
   ok('마 — 멱(3,3) 막히면 그 방향 불가', !has(t,4,4) && !has(t,4,2) && t.length === 6, JSON.stringify(t));
 
-  /* 6. 상 */
+  /* 6. 상 — 한국 장기는 강이 없어 강을 자유로이 넘는다(멱 두 칸만 비면 된다) */
   st = mkBoard([[2,3,1,6]], 1);
   t = targets(st, 2, 3);
   ok('상 — 멱 2칸 비면 이동', has(t,0,0) && has(t,4,0), JSON.stringify(t));
   st = mkBoard([[2,3,1,6],[1,1,1,7]], 1);
   t = targets(st, 2, 3);
   ok('상 — 멱 둘째 칸 막히면 불가', !has(t,0,0), JSON.stringify(t));
-  ok('상 — 강을 넘지 못한다', !has(t,0,6), JSON.stringify(t));
+  ok('상 — 강을 넘어 상대 진영으로 이동', has(t,0,6) && has(t,4,6), JSON.stringify(t));
+  st = mkBoard([[2,3,1,6],[4,6,2,7]], 1);
+  t = targets(st, 2, 3);
+  ok('상 — 강 건너 상대 기물 잡기', has(t,4,6), JSON.stringify(t));
+  st = mkBoard([[2,5,1,6]], 1);
+  t = targets(st, 2, 5);
+  ok('상 — 강 건너 상대 궁 장군', has(t,4,8) && E.atk(st.b, 2, idx(4,8)), JSON.stringify(t));
+  st = mkBoard([[2,6,2,6]], 2);
+  t = targets(st, 2, 6);
+  ok('병진 상 — 북쪽으로도 강을 넘어 이동', has(t,0,3) && has(t,4,3), JSON.stringify(t));
 
   /* 7. 포 */
   st = E.create({1:'마상마상',2:'마상마상'});
@@ -162,6 +172,12 @@ UNITS = r"""
   st = mkBoard([[4,1,2,7]], 2, idx(3,2), idx(4,8), true);
   t = targets(st, 4, 1);
   ok('병 — 상대 궁성 대각선 전진', has(t,3,0) && has(t,5,0) && has(t,4,0), JSON.stringify(t));
+  st = mkBoard([[3,2,2,7]], 2, idx(3,0), idx(4,8));
+  t = targets(st, 3, 2);
+  ok('병 — 궁성 대각선은 궁성 안으로만(밖으로 새지 않는다)', has(t,4,1) && !has(t,2,1) && has(t,3,1), JSON.stringify(t));
+  st = mkBoard([[3,7,1,7]], 1, idx(4,1), idx(5,9));
+  t = targets(st, 3, 7);
+  ok('졸 — 궁성 대각선은 궁성 안으로만(밖으로 새지 않는다)', has(t,4,8) && !has(t,2,8), JSON.stringify(t));
 
   /* 9. 자충수 */
   st = mkBoard([[0,8,1,3],[3,8,2,2]], 2, idx(3,1), idx(4,8), true);
@@ -171,6 +187,39 @@ UNITS = r"""
   st = mkBoard([[4,3,1,1],[4,7,2,1],[4,5,1,7]], 1, idx(4,3), idx(4,7), true);
   t = targets(st, 4, 5);
   ok('빅장 — 두 궁이 마주 보게 되는 수 금지', has(t,4,6) && !has(t,3,5) && !has(t,5,5), JSON.stringify(t));
+
+  /* 10-2. 궁·사 인접 공격 — 궁 옆에 붙은 적 사는 장군이다 */
+  st = mkBoard([[4,2,2,2]], 1);
+  ok('사 — 궁 옆(직선)에 붙으면 장군', E.atk(st.b, 1, idx(4,1)) === true);
+  st = mkBoard([[5,2,2,2]], 1);
+  ok('사 — 궁성 대각선으로 붙어도 장군', E.atk(st.b, 1, idx(4,1)) === true);
+  st = mkBoard([[5,2,2,2]], 1, idx(3,1), idx(4,8));
+  t = targets(st, 3, 1);
+  ok('자충수 — 적 사가 지키는 칸으로 궁이 걸어가기 금지', !has(t,4,1) && has(t,3,2), JSON.stringify(t));
+
+  /* 10-3. 행마 ↔ 장군 판정 일치 — 모든 칸·모든 기물을 빈 판에 하나씩 놓고 대조 */
+  let mism = [], mismN = 0;
+  for (let sq = 0; sq < 90; sq++) {
+    for (const S of [1,2]) {
+      for (const tp of [1,2,3,4,5,6,7]) {
+        const sb = new Int8Array(90);
+        sb[idx(0,0)] = E.mk(1,1); sb[idx(8,9)] = E.mk(2,1);
+        sb[sq] = E.mk(S, tp);
+        const raw = [], seen = new Set();
+        E.pseudoMoves(sb, S).forEach(mv => { if (mv.f === sq && !seen.has(mv.t)) { seen.add(mv.t); raw.push(mv.t); } });
+        for (const j of raw) {
+          const b2 = sb.slice();
+          b2[j] = E.mk(S === 1 ? 2 : 1, 1);
+          if (!E.atk(b2, S === 1 ? 2 : 1, j)) {
+            mismN++;
+            if (mism.length < 4) mism.push(tp + ':' + E.xOf(sq) + ',' + E.yOf(sq) + '→' + E.xOf(j) + ',' + E.yOf(j));
+          }
+        }
+      }
+    }
+  }
+  ok('행마와 장군 판정이 모든 칸에서 일치', mismN === 0, mismN + '건 ' + mism.join(' | '));
+
 
   /* 11. 외통수 */
   const mate = mkBoard([[4,0,2,1],[4,3,1,3],[2,2,1,5],[6,2,1,5]], 2, idx(4,8), idx(4,0), true);
@@ -350,23 +399,26 @@ MEASURE = r"""
   }
   const fmt = k => k + ' ' + w[k] + 'px';
   const kstr = () => Object.keys(at).map(k => k + kk[k].toFixed(3)).join(' ');
-  ok('기물 지름 설정 — 궁 0.94 (셀 폭의 92~95%)', S['1'] >= 0.92 && S['1'] <= 0.95, S['1']);
-  ok('기물 지름 설정 — 차·포 0.80~0.815 (80~82%)', S['3'] >= 0.80 && S['3'] <= 0.82 && S['4'] >= 0.80 && S['4'] <= 0.82, S['3'] + '/' + S['4']);
-  ok('기물 지름 설정 — 마·상·졸 0.67~0.695 (67~70%)', [S['5'], S['6'], S['7']].every(v => v >= 0.67 && v <= 0.70), S['5'] + '/' + S['6'] + '/' + S['7']);
-  ok('기물 지름 설정 — 사 0.57 (56~58% · 가장 작음)', S['2'] >= 0.56 && S['2'] <= 0.58, S['2']);
-  ok('화면에 그려진 크기가 설정대로(모든 기물 같은 비율 0.82~0.92)',
-     Object.keys(at).every(k => kk[k] >= 0.82 && kk[k] <= 0.92), kstr());
+  ok('기물 지름 설정 — 궁 0.95 (셀 폭의 93~97% · 가장 큼)', S['1'] >= 0.93 && S['1'] <= 0.97, S['1']);
+  ok('기물 지름 설정 — 차 0.84 · 포 0.82 (81~86%)', S['3'] >= 0.81 && S['3'] <= 0.86 && S['4'] >= 0.80 && S['4'] <= 0.85, S['3'] + '/' + S['4']);
+  ok('기물 지름 설정 — 마·상 0.73 (71~75%)', [S['5'], S['6']].every(v => v >= 0.71 && v <= 0.75), S['5'] + '/' + S['6']);
+  ok('기물 지름 설정 — 졸·병 0.62 (60~64%)', S['7'] >= 0.60 && S['7'] <= 0.64, S['7']);
+  ok('기물 지름 설정 — 사 0.56 (55~58% · 가장 작음)', S['2'] >= 0.55 && S['2'] <= 0.58, S['2']);
+  ok('화면에 그려진 크기가 설정대로(모든 기물 같은 비율 0.80~1.02)',
+     Object.keys(at).every(k => kk[k] >= 0.80 && kk[k] <= 1.02), kstr());
   ok('궁 > 차·포 — 한 단계씩 확실히 크다(10% 이상)',
      w['궁'] > w['차'] * 1.10 && w['궁'] > w['포'] * 1.10, fmt('궁') + ' > ' + fmt('차') + ' / ' + fmt('포'));
-  ok('차·포 > 마·상·졸 — 확실히 크다(12% 이상)',
-     w['차'] > w['마'] * 1.12 && w['포'] > Math.max(w['마'], w['상'], w['졸']) * 1.12,
-     fmt('차') + ' / ' + fmt('포') + ' > ' + fmt('마') + ' / ' + fmt('상') + ' / ' + fmt('졸'));
-  ok('마·상·졸 > 사 — 가장 작은 사와 분명히 다르다(15% 이상)',
-     Math.min(w['마'], w['상'], w['졸']) > w['사'] * 1.15, fmt('마') + ' / ' + fmt('사'));
-  ok('같은 단계끼리는 거의 같다(차≈포, 마≈상≈졸 — 6% 이내)',
-     Math.abs(w['차'] - w['포']) / w['차'] <= 0.06 &&
-     (Math.max(w['마'], w['상'], w['졸']) - Math.min(w['마'], w['상'], w['졸'])) / w['마'] <= 0.06,
-     fmt('차') + '/' + fmt('포') + ' · ' + fmt('마') + '/' + fmt('상') + '/' + fmt('졸'));
+  ok('차·포 > 마·상 — 확실히 크다(10% 이상)',
+     w['차'] > w['마'] * 1.10 && w['포'] > Math.max(w['마'], w['상']) * 1.08,
+     fmt('차') + ' / ' + fmt('포') + ' > ' + fmt('마') + ' / ' + fmt('상'));
+  ok('마·상 > 졸·병 — 실제 장기알처럼 한 단계 크다(14% 이상)',
+     Math.min(w['마'], w['상']) > w['졸'] * 1.14, fmt('마') + ' / ' + fmt('상') + ' > ' + fmt('졸'));
+  ok('졸·병 > 사 — 가장 작은 사와 분명히 다르다(8% 이상)',
+     w['졸'] > w['사'] * 1.08, fmt('졸') + ' / ' + fmt('사'));
+  ok('같은 단계끼리는 거의 같다(차≈포 4% 이내, 마≈상 3% 이내)',
+     Math.abs(w['차'] - w['포']) / w['차'] <= 0.04 &&
+     Math.abs(w['마'] - w['상']) / w['마'] <= 0.03,
+     fmt('차') + '/' + fmt('포') + ' · ' + fmt('마') + '/' + fmt('상'));
   return R;
 }
 """
@@ -378,7 +430,9 @@ def run_js(pg, js):
 def main():
     serve()
     with sync_playwright() as p:
-        br = p.chromium.launch(args=['--no-sandbox'])
+        # 제한된 시험 환경(스레드·프로세스 한도)에선 JANGGI_BROWSER_ARGS="--single-process" 로 돌린다
+        br = p.chromium.launch(args=['--no-sandbox', '--disable-dev-shm-usage'] +
+                                os.environ.get('JANGGI_BROWSER_ARGS', '').split())
         ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
         ctx.add_init_script(
             "try{localStorage.setItem('gamezone.profile.v1',JSON.stringify({uid:'uJANGGI01',nick:'석호',since:Date.now()}))}catch(e){}")

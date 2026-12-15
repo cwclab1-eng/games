@@ -607,11 +607,15 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   var CV = null, CX = null;
   var G = { cell: 40, pad: 24, w: 0, h: 0, dpr: 1, ox: 0, oy: 0 };
   var WOOD = null;
-  /* 기물 지름 — 셀 한 칸 폭에 대한 비율. 실제 장기알처럼 4단계로 확실히 벌린다.
-     궁(0.94) > 차·포(0.80~0.82) > 마·상·졸·병(0.67~0.70) > 사(0.57) */
-  var DIAM = { 1: 0.94, 2: 0.57, 3: 0.815, 4: 0.80, 5: 0.695, 6: 0.685, 7: 0.675 };
-  /* 반지름 대비 글자 크기 — 작은 기물도 한자가 또렷하게 보이도록 조금씩 키운다 */
-  var FONT_R = { 1: 1.14, 2: 1.34, 3: 1.22, 4: 1.24, 5: 1.28, 6: 1.26, 7: 1.28 };
+  /* 기물 지름 — 셀 한 칸 폭에 대한 비율. 실제 나무 장기알처럼 네 단계로 확실히 벌린다.
+     궁(0.95) > 차(0.84)·포(0.82) > 마(0.73)·상(0.73) > 졸·병(0.62) > 사(0.56) */
+  var DIAM = { 1: 0.95, 2: 0.56, 3: 0.84, 4: 0.82, 5: 0.73, 6: 0.73, 7: 0.62 };
+  /* 반지름 대비 글자 크기 — 안쪽 음각 링 안에 들어오도록 잡는다 */
+  var FONT_R = { 1: 1.02, 2: 1.24, 3: 1.10, 4: 1.12, 5: 1.16, 6: 1.16, 7: 1.22 };
+  /* 한자 서체 — 초(楚·파랑)는 흘림·붓글씨, 한(漢·빨강)은 정자·명조.
+     폰이 없는 기기에서도 깨지지 않도록 끝에 늘 serif 를 둔다(안드로이드 기본 한자 폰트). */
+  var FONT_CHO = '"Nanum Brush Script","East Sea Dokdo","GungsuhChe","Gungsuh","궁서","Batang","바탕",serif';
+  var FONT_HAN = '"Batang","바탕","GungsuhChe","Gungsuh","궁서","Nanum Myeongjo","Noto Serif KR",serif';
 
   function layoutBoard() {
     if (!CV) { CV = $('board'); CX = CV && CV.getContext('2d'); }
@@ -693,12 +697,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     var s = E.sideOf(p), t = E.typeOf(p);
     var cx = px(vx(E.xOf(i))), cy = py(vy(E.yOf(i)));
     var r = G.cell * 0.5 * (DIAM[t] || 0.68);
+    /* 옆면 두께(베벨) 5~7px — 작은 폰에서도 도톰한 장기알로 보이게 */
+    var bev = Math.max(4, Math.min(7, G.cell * 0.135));
 
-    /* 바닥 그림자 */
+    /* ① 바닥 그림자 — 두꺼운 알이 판에 놓인 느낌 */
     g.save();
-    g.globalAlpha = 0.22;
-    g.fillStyle = '#3a2410';
-    g.beginPath(); g.ellipse(cx + r * 0.09, cy + r * 0.20, r * 0.94, r * 0.62, 0, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 0.30;
+    g.fillStyle = '#2c1a06';
+    g.beginPath(); g.ellipse(cx + r * 0.08, cy + bev + r * 0.20, r * 0.92, r * 0.55, 0, 0, Math.PI * 2); g.fill();
     g.restore();
 
     /* 빛나는 표시 */
@@ -722,34 +728,79 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       g.restore();
     }
 
-    /* 기물 몸통 */
-    var grd = g.createLinearGradient(cx, cy - r, cx, cy + r);
-    grd.addColorStop(0, '#fffdf6');
-    grd.addColorStop(0.42, '#f6efdd');
-    grd.addColorStop(0.82, '#e4d8bd');
-    grd.addColorStop(1, '#cdbc99');
-    octPath(g, cx, cy, r);
-    g.fillStyle = grd; g.fill();
-    g.lineWidth = Math.max(1.2, r * 0.1);
-    g.strokeStyle = 'rgba(112,84,44,.72)';
-    g.stroke();
-    /* 안쪽 테두리 */
-    octPath(g, cx, cy, r * 0.82);
-    g.lineWidth = Math.max(1, r * 0.058);
-    g.strokeStyle = s === CHO ? 'rgba(47,91,196,.40)' : 'rgba(198,45,45,.38)';
+    /* ② 두툼한 옆면(아래로 뻗은 벽) — 어두운 나무·돌 그라데이션 */
+    var wall = g.createLinearGradient(0, cy - r * 0.2, 0, cy + bev + r);
+    wall.addColorStop(0, '#b08a56');
+    wall.addColorStop(0.42, '#8a6537');
+    wall.addColorStop(0.78, '#5f4623');
+    wall.addColorStop(1, '#402d13');
+    octPath(g, cx, cy + bev, r);
+    g.fillStyle = wall; g.fill();
+    /* 옆면 바닥 테두리 — 빛이 닿는 얇은 선 */
+    octPath(g, cx, cy + bev - 0.4, r - 0.2);
+    g.lineWidth = Math.max(0.7, r * 0.035);
+    g.strokeStyle = 'rgba(255,236,198,.30)';
     g.stroke();
 
-    /* 한자 — 굵게·진하게·흰 테두리를 두껍게 해서 크기와 종류가 한눈에 보이게 */
-    var gl = E.GLYPH[t][s];
+    /* ③ 윗면 — 은은한 아이보리(미색)에 왼쪽 위에서 빛이 드는 곡면 */
+    var top = g.createRadialGradient(cx - r * 0.30, cy - r * 0.36, r * 0.10, cx, cy, r * 1.04);
+    top.addColorStop(0, '#fffefa');
+    top.addColorStop(0.42, '#faf4e6');
+    top.addColorStop(0.80, '#f0e4cb');
+    top.addColorStop(1, '#e2d0aa');
+    octPath(g, cx, cy, r);
+    g.fillStyle = top; g.fill();
+    g.lineWidth = Math.max(1, r * 0.052);
+    g.strokeStyle = 'rgba(104,74,34,.55)';
+    g.stroke();
+
+    /* ④ 안쪽 오목 테두리(음각 링) — 어두운 홈 + 그 아래 빛 */
+    octPath(g, cx, cy, r * 0.80);
+    g.lineWidth = Math.max(1.2, r * 0.070);
+    g.strokeStyle = 'rgba(122,90,46,.50)';
+    g.stroke();
+    octPath(g, cx, cy + Math.max(0.8, r * 0.022), r * 0.80);
+    g.lineWidth = Math.max(0.9, r * 0.032);
+    g.strokeStyle = 'rgba(255,255,255,.78)';
+    g.stroke();
+    /* 윗면 왼쪽 위 광택 — 도톰한 알의 곡면 */
     g.save();
-    g.font = '900 ' + (r * (FONT_R[t] || 1.26)) + 'px "Batang","바탕","Nanum Myeongjo","Noto Serif KR",serif';
+    octPath(g, cx, cy, r * 0.96);
+    g.clip();
+    var gloss = g.createLinearGradient(cx - r * 0.5, cy - r, cx + r * 0.3, cy + r * 0.2);
+    gloss.addColorStop(0, 'rgba(255,255,255,.55)');
+    gloss.addColorStop(0.5, 'rgba(255,255,255,.10)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gloss;
+    g.fillRect(cx - r, cy - r, r * 2, r * 2);
+    g.restore();
+
+    /* ⑤ 한자 — 음각(파인) 글씨. 초는 흘림·붓글씨, 한은 정자·명조. */
+    var gl = E.GLYPH[t][s];
+    var fs = r * (FONT_R[t] || 1.20);
+    g.save();
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    var ty = cy + r * 0.04;
-    g.lineWidth = Math.max(1.4, r * 0.17);
-    g.strokeStyle = 'rgba(255,255,255,.94)';
-    g.strokeText(gl, cx, ty);
-    g.fillStyle = s === CHO ? '#143a9e' : '#a81f22';
-    g.fillText(gl, cx, ty);
+    g.translate(cx, cy + r * 0.02);
+    if (s === CHO) { g.transform(1, 0, -0.18, 1, 0, 0); g.rotate(-0.06); }   /* 흘림 느낌의 기울임 */
+    g.font = (s === CHO ? '700 ' : '900 ') + fs.toFixed(1) + 'px ' + (s === CHO ? FONT_CHO : FONT_HAN);
+    /* 파인 글씨의 빛 — 글자 아래쪽 얇은 하이라이트 */
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    g.fillText(gl, 0, fs * 0.05);
+    /* 글자 본디 — 진한 남색(초) / 진한 적색(한) */
+    g.fillStyle = s === CHO ? '#16307f' : '#9e1b1e';
+    g.fillText(gl, 0, 0);
+    if (s === HAN) {
+      /* 정자는 획을 한 번 더 눌러 힘 있는 해서 느낌 */
+      g.globalAlpha = 0.55; g.fillText(gl, 0, fs * 0.014);
+      g.globalAlpha = 1;
+    } else {
+      /* 흘림은 획 굵기의 강약을 살짝 준다 — 얇은 획을 겹쳐 붓 끝 느낌 */
+      g.globalAlpha = 0.30;
+      g.fillText(gl, fs * 0.014, fs * 0.022);
+      g.globalAlpha = 0.22;
+      g.fillText(gl, -fs * 0.010, -fs * 0.016);
+      g.globalAlpha = 1;
+    }
     g.restore();
 
     if (opts.sel === i) {
