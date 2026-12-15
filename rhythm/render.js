@@ -465,10 +465,10 @@
       var h = b.h, laneW = b.w / LANES;
       var pulse = 0.5 + 0.5 * Math.sin(now * 3.4);
       var skc = sk ? sk.s.color : null;
-      var hot = skc ? mixHex(BAR.hot, skc, 0.38) : BAR.hot;
-      var core = skc ? mixHex(BAR.core, skc, 0.24) : BAR.core;
-      var edge = skc ? mixHex(BAR.edge, skc, 0.40) : BAR.edge;
-      var deep = skc ? mixHex(BAR.deep, skc, 0.22) : BAR.deep;
+      /* 띠 자체는 언제나 네온 핑크 — 스킬 색은 번짐·빛·칸 테두리에만 섞어 정체를 지킨다 */
+      var hot = BAR.hot, core = BAR.core, deep = BAR.deep;
+      var edge = skc ? mixHex(BAR.edge, skc, 0.45) : BAR.edge;
+      var gcol = skc ? mixHex(hot, skc, 0.55) : hot;
       var fever = R.fever ? 1 : 0;
       var glow = 0.30 + pulse * 0.10 + (sk ? 0.16 : 0) + fever * 0.05;
 
@@ -479,9 +479,9 @@
       ctx2.translate(cx, L.yN);
       ctx2.scale(1, ry / rx);
       var bloom = ctx2.createRadialGradient(0, 0, Math.max(2, h * 0.25), 0, 0, rx);
-      bloom.addColorStop(0, fade(hot, glow * 0.95));
-      bloom.addColorStop(0.45, fade(hot, glow * 0.30));
-      bloom.addColorStop(1, fade(hot, 0));
+      bloom.addColorStop(0, fade(gcol, glow * 0.95));
+      bloom.addColorStop(0.45, fade(gcol, glow * 0.30));
+      bloom.addColorStop(1, fade(gcol, 0));
       ctx2.fillStyle = bloom;
       ctx2.fillRect(-rx, -rx, rx * 2, rx * 2);
       ctx2.restore();
@@ -493,9 +493,9 @@
       ctx2.translate(cx, L.yN - h * 0.45);
       ctx2.scale(1, uy / ux);
       var upg = ctx2.createRadialGradient(0, 0, 0, 0, 0, ux);
-      upg.addColorStop(0, fade(hot, 0.15 + (sk ? 0.06 : 0)));
-      upg.addColorStop(0.55, fade(hot, 0.045));
-      upg.addColorStop(1, fade(hot, 0));
+      upg.addColorStop(0, fade(gcol, 0.15 + (sk ? 0.06 : 0)));
+      upg.addColorStop(0.55, fade(gcol, 0.045));
+      upg.addColorStop(1, fade(gcol, 0));
       ctx2.fillStyle = upg;
       ctx2.fillRect(-ux, -ux, ux * 2, ux * 2);
       ctx2.restore();
@@ -506,8 +506,8 @@
       ctx2.beginPath();
       ctx2.ellipse(cx, L.yN + h * 0.45, b.w * 0.5, h * 1.7, 0, 0, 6.2832);
       var dng = ctx2.createLinearGradient(0, L.yN, 0, L.yN + h * 2.2);
-      dng.addColorStop(0, fade(hot, 0.20));
-      dng.addColorStop(1, fade(hot, 0));
+      dng.addColorStop(0, fade(gcol, 0.20));
+      dng.addColorStop(1, fade(gcol, 0));
       ctx2.fillStyle = dng;
       ctx2.fill();
       ctx2.restore();
@@ -517,7 +517,7 @@
       var body = ctx2.createLinearGradient(0, b.y, 0, b.y + h);
       body.addColorStop(0, fade(core, 0.96));
       body.addColorStop(0.12, fade(hot, 0.98));
-      body.addColorStop(0.46, fade(mixHex(skc || BAR.hot, '#4a0838', 0.42), 0.92));
+      body.addColorStop(0.46, fade(mixHex(BAR.hot, '#4a0838', 0.42), 0.92));
       body.addColorStop(0.84, fade(deep, 0.94));
       body.addColorStop(1, fade(deep, 0.62));
       ctx2.shadowColor = fade(hot, 0.95);
