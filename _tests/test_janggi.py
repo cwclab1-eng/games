@@ -18,7 +18,11 @@
           놓아보기(기보 되짚기) → 전체화면 토글 → 기권 → 결과 → 다시 두기
   [E2E ] 한 폰 2인 — 두 진영 상차림 선택 · 번갈아 두기
   [E2E ] 온라인 1:1(BroadcastChannel) — 방 만들기 · 코드 입장 · 양쪽 대국 · 수 주고받기
-  [화면] 스크린샷 documents/한판장기-확인/ (홈·상차림·대국·선택·기보·결과·한폰·온라인)
+  [E2E ] [뷰] 내 진영 아래 고정 — AI 대전에서 초/한 선택별 시각적 하단 진영·180° 뒤집기·
+          하단 바 좌우(나/상대)·캔버스 픽셀(아래 초 파랑 / 위 한 빨강)·뒤집힌 화면 터치 착수·
+          선택 링 자리, 한 폰 판 뒤집기 버튼, 온라인 방장(초)/손님(한) 각자 아래
+  [E2E ] [크기] 기물 크기 4단계(궁 > 차·포 > 마·상·졸 > 사) — 설정값과 캔버스 픽셀 지름 대조
+  [화면] 스크린샷 documents/한판장기-확인/ (홈·상차림·대국·선택·기보·결과·한폰·온라인·내진영)
 """
 import os, sys, json, time, threading, http.server, socketserver, functools
 
@@ -249,9 +253,127 @@ FUZZ = r"""
 """
 
 
+# ══════════════════════════════════════════════════════════════
+# [뷰] 내 진영 아래 고정 — 판 좌표 ↔ 화면 좌표 · 하단 정보 바
+# ══════════════════════════════════════════════════════════════
+VIEW = r"""
+() => {
+  const T = window.JANGGI_TEST;
+  const R = [];
+  const ok = (n, c, i) => R.push([n, !!c, i === undefined ? '' : JSON.stringify(i)]);
+  const $ = id => document.getElementById(id);
+  const f = T.flip();
+  ok('AI — 초(선공)를 골랐을 때 내 진영(초)이 아래로 보인다(뒤집기 켜짐)', f.flip === true && f.mySide === 1, f);
+  const kCho = T.viewCell(4, 1), kHan = T.viewCell(4, 8);
+  ok('초 궁(楚)이 시각적 하단 row 8', kCho[0] === 4 && kCho[1] === 8, kCho);
+  ok('한 궁(漢)이 시각적 상단 row 1', kHan[0] === 4 && kHan[1] === 1, kHan);
+  ok('판이 180° 돌아간다(초 차 (0,0) → 화면 (8,9))', T.viewCell(0, 0).join(',') === '8,9', T.viewCell(0, 0));
+  ok('하단 바 왼쪽 = 내 진영(楚 · 나)', $('nmL').textContent === '나' && $('avL').textContent === '楚' && $('avL').className.indexOf('cho') >= 0,
+     $('nmL').textContent + '/' + $('avL').textContent + '/' + $('avL').className);
+  ok('하단 바 오른쪽 = 상대(AI · 漢)', $('nmR').textContent === 'AI' && $('avR').textContent === '漢' && $('avR').className.indexOf('han') >= 0,
+     $('nmR').textContent + '/' + $('avR').textContent);
+  ok('하단 바 점수도 좌우가 진영과 맞는다(초 72.0 / 한 73.5)', $('scL').textContent === '72.0' && $('scR').textContent === '73.5',
+     $('scL').textContent + ' / ' + $('scR').textContent);
+  ok('판 뒤집기 버튼은 한 폰 모드에서만 보인다(AI 대전에선 숨김)', $('btnFlip').classList.contains('hidden') === true);
+  /* 캔버스 픽셀 — 아래 줄은 파란 글자(초), 위 줄은 빨간 글자(한) */
+  const cv = $('board'), g = cv.getContext('2d');
+  T.redraw();
+  const p0 = T.pix(4, 0);
+  const cell = p0.cell, dpr = p0.dpr;
+  const band = Math.max(2, Math.round(cell * dpr * 0.16));
+  const rowY = r => Math.round(T.pix(4, f.flip ? 9 - r : r).y);
+  function count(row) {
+    const y = rowY(row);
+    const img = g.getImageData(0, Math.max(0, y - band), cv.width, band * 2 + 1).data;
+    let blue = 0, red = 0;
+    for (let k = 0; k < img.length; k += 4) {
+      const r = img[k], gg = img[k + 1], bb = img[k + 2];
+      /* 격자·테두리(어두운 갈색, g 100~130)와 나무색·아이보리는 빼고 글자색만 */
+      if (bb > 120 && bb - r > 60 && r < 80 && gg < 110) blue++;
+      else if (r > 140 && r - bb > 60 && gg < 90) red++;
+    }
+    return [blue, red];
+  }
+  const bottom = count(9), top = count(0);
+  ok('화면 맨 아랫줄 = 초(파랑) 기물', bottom[0] > 60 && bottom[1] < 10, bottom);
+  ok('화면 맨 윗줄 = 한(빨강) 기물', top[1] > 60 && top[0] < 10, top);
+  /* 선택 표시(주황 링)도 뒤집힌 자리에 그려진다 */
+  T.tap(2, 3);
+  T.redraw();
+  function orangeAt(bx, by) {
+    const p = T.pix(bx, by);
+    const half = Math.round(cell * 0.5 * dpr);
+    const img = g.getImageData(Math.round(p.x) - half, Math.round(p.y) - half, half * 2, half * 2).data;
+    let n = 0;
+    for (let k = 0; k < img.length; k += 4) {
+      if (img[k] > 200 && img[k + 1] > 90 && img[k + 1] < 180 && img[k + 2] < 90) n++;
+    }
+    return n;
+  }
+  const selIdx = T.app().sel;
+  ok('선택한 기물은 판 좌표 그대로(내 차례 초 졸 (2,3))', selIdx === 2 + 3 * 9, selIdx);
+  ok('선택 주황 링이 뒤집힌 화면 자리에 그려짐', orangeAt(2, 3) > 20, orangeAt(2, 3));
+  ok('뒤집히기 전 자리((2,6))에는 링이 없다', orangeAt(2, 6) === 0, orangeAt(2, 6));
+  T.tap(4, 5);   /* 선택 해제(빈 칸) */
+  return R;
+}
+"""
+
+MEASURE = r"""
+() => {
+  const T = window.JANGGI_TEST;
+  const R = [];
+  const ok = (n, c, i) => R.push([n, !!c, i === undefined ? '' : String(i)]);
+  const cv = document.getElementById('board'), g = cv.getContext('2d');
+  T.redraw();
+  const p0 = T.pix(4, 1);
+  const cell = p0.cell, dpr = p0.dpr;
+  /* 기물 하나의 중심 줄에서 아이보리 몸통 폭(장치 픽셀)을 잰다 */
+  function width(x, y) {
+    const p = T.pix(x, y);
+    const half = Math.round(cell * 0.5 * dpr);
+    const img = g.getImageData(Math.round(p.x) - half, Math.round(p.y), half * 2, 1).data;
+    let a = -1, b = -1;
+    for (let k = 0; k < half * 2; k++) {
+      const r = img[k * 4], gg = img[k * 4 + 1], bb = img[k * 4 + 2];
+      if (r >= 200 && gg >= 180 && bb >= 170) { if (a < 0) a = k; b = k; }
+    }
+    return (a < 0) ? 0 : (b - a + 1);
+  }
+  const at = { '궁': [4, 1, '1'], '사': [3, 0, '2'], '차': [0, 0, '3'], '포': [1, 2, '4'], '마': [2, 0, '5'], '상': [1, 0, '6'], '졸': [0, 3, '7'] };
+  const w = {}, kk = {};
+  const S = T.sizes().DIAM;
+  /* 잰 값은 테두리 안쪽 아이보리 몸통 폭 → 지름의 약 0.87. 기물끼리 비교에는 그대로 쓴다. */
+  for (const k in at) {
+    w[k] = width(at[k][0], at[k][1]);
+    kk[k] = w[k] / (S[at[k][2]] * cell * dpr);
+  }
+  const fmt = k => k + ' ' + w[k] + 'px';
+  const kstr = () => Object.keys(at).map(k => k + kk[k].toFixed(3)).join(' ');
+  ok('기물 지름 설정 — 궁 0.94 (셀 폭의 92~95%)', S['1'] >= 0.92 && S['1'] <= 0.95, S['1']);
+  ok('기물 지름 설정 — 차·포 0.80~0.815 (80~82%)', S['3'] >= 0.80 && S['3'] <= 0.82 && S['4'] >= 0.80 && S['4'] <= 0.82, S['3'] + '/' + S['4']);
+  ok('기물 지름 설정 — 마·상·졸 0.67~0.695 (67~70%)', [S['5'], S['6'], S['7']].every(v => v >= 0.67 && v <= 0.70), S['5'] + '/' + S['6'] + '/' + S['7']);
+  ok('기물 지름 설정 — 사 0.57 (56~58% · 가장 작음)', S['2'] >= 0.56 && S['2'] <= 0.58, S['2']);
+  ok('화면에 그려진 크기가 설정대로(모든 기물 같은 비율 0.82~0.92)',
+     Object.keys(at).every(k => kk[k] >= 0.82 && kk[k] <= 0.92), kstr());
+  ok('궁 > 차·포 — 한 단계씩 확실히 크다(10% 이상)',
+     w['궁'] > w['차'] * 1.10 && w['궁'] > w['포'] * 1.10, fmt('궁') + ' > ' + fmt('차') + ' / ' + fmt('포'));
+  ok('차·포 > 마·상·졸 — 확실히 크다(12% 이상)',
+     w['차'] > w['마'] * 1.12 && w['포'] > Math.max(w['마'], w['상'], w['졸']) * 1.12,
+     fmt('차') + ' / ' + fmt('포') + ' > ' + fmt('마') + ' / ' + fmt('상') + ' / ' + fmt('졸'));
+  ok('마·상·졸 > 사 — 가장 작은 사와 분명히 다르다(15% 이상)',
+     Math.min(w['마'], w['상'], w['졸']) > w['사'] * 1.15, fmt('마') + ' / ' + fmt('사'));
+  ok('같은 단계끼리는 거의 같다(차≈포, 마≈상≈졸 — 6% 이내)',
+     Math.abs(w['차'] - w['포']) / w['차'] <= 0.06 &&
+     (Math.max(w['마'], w['상'], w['졸']) - Math.min(w['마'], w['상'], w['졸'])) / w['마'] <= 0.06,
+     fmt('차') + '/' + fmt('포') + ' · ' + fmt('마') + '/' + fmt('상') + '/' + fmt('졸'));
+  return R;
+}
+"""
+
+
 def run_js(pg, js):
     return pg.evaluate(js)
-
 
 def main():
     serve()
@@ -311,6 +433,27 @@ def main():
         pg.screenshot(path=SHOT + '/03-대국화면.png')
         geo = run_js(pg, '() => window.JANGGI_TEST.geo()')
         mark('판 크기(폭 380 이상)', geo['w'] > 370, geo)
+
+        print('== [뷰] 내 진영(초) 아래 고정 + 기물 크기 ==', flush=True)
+        for name, passed, info in run_js(pg, VIEW):
+            mark('[뷰] ' + name, passed, info)
+        for name, passed, info in run_js(pg, MEASURE):
+            mark('[크기] ' + name, passed, info)
+        pg.screenshot(path=SHOT + '/31-내진영-아래-고정.png')
+
+        # 실제 터치 — 뒤집힌 화면 좌표를 눌러도 판 좌표로 정확히 풀린다
+        c_from = run_js(pg, '() => window.JANGGI_TEST.cellXY(2,3)')
+        pg.mouse.click(c_from['x'], c_from['y'])
+        pg.wait_for_timeout(150)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('[뷰] 뒤집힌 화면 터치 → 판 좌표 (2,3) 초 졸이 잡힘', app['sel'] == 2 + 3 * 9, app['sel'])
+        mark('[뷰] 이동 가능 위치도 2곳 이상', len(app['targets']) >= 2, app['targets'])
+        c_to = run_js(pg, '() => window.JANGGI_TEST.cellXY(2,4)')
+        pg.mouse.click(c_to['x'], c_to['y'])
+        pg.wait_for_timeout(1600)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('[뷰] 뒤집힌 화면 터치로 착수 + AI 응수', app['mv'] >= 2, app['mv'])
+        pg.screenshot(path=SHOT + '/32-내진영-아래-착수.png')
 
         # 착수 — 초 졸 (4,3) → (4,4)
         sel = run_js(pg, '() => window.JANGGI_TEST.tap(4,3)')
@@ -401,6 +544,40 @@ def main():
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
         mark('나가기 → 홈', app['screen'] == 'scr-home', app['screen'])
 
+        print('== [뷰] AI 대전 — 한(漢) 선택 ==', flush=True)
+        pg.click('#segSide button[data-v="2"]')
+        pg.wait_for_timeout(120)
+        pg.click('#btnAI')
+        pg.wait_for_timeout(320)
+        pg.click('#btnScOk')
+        pg.wait_for_timeout(500)
+        v = run_js(pg, '''() => { const T = window.JANGGI_TEST, $ = id => document.getElementById(id);
+          return { f: T.flip(), kHan: T.viewCell(4,8), kCho: T.viewCell(4,1),
+                   nmL: $('nmL').textContent, avL: $('avL').textContent, scL: $('scL').textContent,
+                   nmR: $('nmR').textContent, avR: $('avR').textContent }; }''')
+        mark('[뷰] AI — 한(漢)을 고르면 뒤집지 않고 한이 아래', v['f']['flip'] is False and v['f']['mySide'] == 2, v['f'])
+        mark('[뷰] 한 궁(漢)이 시각적 하단 row 8', v['kHan'] == [4, 8], v['kHan'])
+        mark('[뷰] 초 궁(楚)이 시각적 상단 row 1', v['kCho'] == [4, 1], v['kCho'])
+        mark('[뷰] 하단 바 왼쪽 = 나(漢) · 오른쪽 = AI(楚)',
+             v['nmL'] == '나' and v['avL'] == '漢' and v['nmR'] == 'AI' and v['avR'] == '楚', v)
+        mark('[뷰] 왼쪽 점수가 한 73.5 로 맞는다', v['scL'] == '73.5', v['scL'])
+        pg.wait_for_timeout(1200)
+        c1 = run_js(pg, '() => window.JANGGI_TEST.cellXY(4,6)')
+        pg.mouse.click(c1['x'], c1['y'])
+        pg.wait_for_timeout(200)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('[뷰] 한 진영(아래) 병을 터치로 집는다', app['sel'] == 4 + 6 * 9, app['sel'])
+        c2 = run_js(pg, '() => window.JANGGI_TEST.cellXY(4,5)')
+        pg.mouse.click(c2['x'], c2['y'])
+        pg.wait_for_timeout(400)
+        app = run_js(pg, '() => window.JANGGI_TEST.app()')
+        mark('[뷰] 아래쪽에서 둔 수가 그대로 적용', app['mv'] >= 2, app['mv'])
+        pg.screenshot(path=SHOT + '/34-한진영-아래-고정.png')
+        pg.click('#btnExitGame')
+        pg.wait_for_timeout(250)
+        pg.click('#cfYes')
+        pg.wait_for_timeout(500)
+
         print('== E2E — 한 폰 2인 ==', flush=True)
         pg.click('#btnLocal')
         pg.wait_for_timeout(350)
@@ -412,6 +589,20 @@ def main():
         pg.wait_for_timeout(600)
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
         mark('한 폰 — 대국 시작(초 차례)', app['screen'] == 'scr-game' and app['turn'] == 1, app['turn'])
+        lf = run_js(pg, '''() => { const T = window.JANGGI_TEST, $ = id => document.getElementById(id);
+          return { f: T.flip(), vis: T.viewCell(0,0), btn: !$('btnFlip').classList.contains('hidden'),
+                   nmL: $('nmL').textContent, avL: $('avL').textContent }; }''')
+        mark('[뷰] 한 폰 — 기본은 초가 아래(뒤집기 켜짐)', lf['f']['flip'] is True and lf['vis'] == [8, 9], lf)
+        mark('[뷰] 한 폰 — 판 뒤집기 버튼이 보인다', lf['btn'] is True)
+        pg.click('#btnFlip')
+        pg.wait_for_timeout(320)
+        lf2 = run_js(pg, '''() => { const T = window.JANGGI_TEST, $ = id => document.getElementById(id);
+          return { f: T.flip(), vis: T.viewCell(0,0), nmL: $('nmL').textContent, avL: $('avL').textContent }; }''')
+        mark('[뷰] 판 뒤집기 버튼 → 한 진영이 아래로 오고 하단 바도 좌우가 바뀍다',
+             lf2['f']['flip'] is False and lf2['vis'] == [0, 0] and lf2['avL'] == '漢' and lf2['nmL'] == '한', lf2)
+        pg.screenshot(path=SHOT + '/33-한폰-판뒤집기.png')
+        pg.click('#btnFlip')
+        pg.wait_for_timeout(260)
         run_js(pg, '() => window.JANGGI_TEST.move(4,3,4,4)')
         pg.wait_for_timeout(250)
         app = run_js(pg, '() => window.JANGGI_TEST.app()')
@@ -469,14 +660,25 @@ def main():
         mark('온라인 — 참가자 대국 시작', b['screen'] == 'scr-game' and b['role'] == 'guest', b)
         mark('온라인 — 초/한 배정', a['mySide'] == 1 and b['mySide'] == 2, (a['mySide'], b['mySide']))
         pa.screenshot(path=SHOT + '/12-온라인-대국.png')
+        hf = pa.evaluate('() => window.JANGGI_TEST.flip()')
+        gf = pb.evaluate('() => window.JANGGI_TEST.flip()')
+        mark('[뷰] 온라인 — 방장(초) 화면은 초가 아래로(뒤집힌다)', hf['flip'] is True and hf['left'] == 1, hf)
+        mark('[뷰] 온라인 — 손님(한) 화면은 한이 아래(그대로)', gf['flip'] is False and gf['left'] == 2, gf)
 
         # 방장이 둔다 → 참가자에게 반영
         pa.evaluate('() => window.JANGGI_TEST.move(4,3,4,4)')
         pb.wait_for_timeout(1400)
         b = pb.evaluate('() => window.JANGGI_TEST.app()')
         mark('온라인 — 방장의 수가 참가자에게 전달', b['mv'] >= 1 and b['turn'] == 2, b)
-        # 참가자가 둔다 → 방장에게 반영
-        okb = pb.evaluate('() => window.JANGGI_TEST.move(4,6,4,5)')
+        # 참가자가 둔다 → 방장에게 반영 (자기 화면 아래쪽 병을 실제 터치로)
+        gc = pb.evaluate('() => window.JANGGI_TEST.cellXY(4,6)')
+        pb.mouse.click(gc['x'], gc['y'])
+        pb.wait_for_timeout(200)
+        gsel = pb.evaluate('() => window.JANGGI_TEST.app().sel')
+        mark('[뷰] 온라인 — 손님 화면 아래쪽 병 터치가 정확히 잡힘', gsel == 4 + 6 * 9, gsel)
+        gt = pb.evaluate('() => window.JANGGI_TEST.cellXY(4,5)')
+        pb.mouse.click(gt['x'], gt['y'])
+        okb = True
         pa.wait_for_timeout(1400)
         a = pa.evaluate('() => window.JANGGI_TEST.app()')
         mark('온라인 — 참가자의 수가 방장에게 전달', okb is True and a['mv'] >= 2, a)

@@ -151,8 +151,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .clkrow{display:flex;align-items:center;justify-content:center;gap:6px;padding:5px 8px 1px}
 .av{width:42px;height:42px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;font:800 17px/1 "Batang","바탕",serif;
   background:radial-gradient(circle at 50% 35%,#2b3140,#1a1e26);border:2px solid #3a4150}
-.pl .av{border-color:rgba(91,135,232,.65);color:#9dbcff}
-.pr .av{border-color:rgba(239,107,91,.6);color:#ff9d8f}
+.av.cho{border-color:rgba(91,135,232,.65);color:#9dbcff}
+.av.han{border-color:rgba(239,107,91,.6);color:#ff9d8f}
 .pm{min-width:0;display:flex;flex-direction:column;gap:1px;overflow:hidden}
 .pm.right{align-items:flex-end;text-align:right}
 .pn{font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
@@ -327,7 +327,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
         <span class="ar">›</span>
       </button>
 
-      <p class="hint">초읽기 30초 3회 · 한수 쉼 · 무르기 · 기보(놓아보기)<br>기물 점수 차13 포7 마5 상3 사3 졸·병2 (한 덤 1.5점)</p>
+      <p class="hint">내 진영은 늘 아래쪽 · 초읽기 30초 3회 · 한수 쉼 · 무르기 · 기보(놓아보기)<br>기물 점수 차13 포7 마5 상3 사3 졸·병2 (한 덤 1.5점)</p>
     </div>
   </section>
 
@@ -372,6 +372,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     <header class="gbar">
       <button class="iconbtn" id="btnExitGame" aria-label="나가기">‹</button>
       <div class="gtitle"><b>한판 장기</b> <small id="gSub">· 1수</small></div>
+      <button class="iconbtn hidden" id="btnFlip" aria-label="판 뒤집기" title="판 뒤집기">⇅</button>
       <button class="iconbtn" id="btnFullGame" data-pfs-own aria-label="전체화면">⤡</button>
     </header>
     <div class="bwrap" id="bwrap">
@@ -385,26 +386,26 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     <div class="pbar">
       <div class="prog"><i id="progBar"></i></div>
       <div class="clkrow">
-        <span class="ct" id="tmCho">05:00</span>
-        <span class="cb" id="byCho">3</span>
+        <span class="ct" id="tmL">05:00</span>
+        <span class="cb" id="byL">3</span>
         <span class="csep"></span>
-        <span class="cb" id="byHan">3</span>
-        <span class="ct" id="tmHan">05:00</span>
+        <span class="cb" id="byR">3</span>
+        <span class="ct" id="tmR">05:00</span>
       </div>
       <div class="prow">
         <div class="pl">
-          <div class="av">楚</div>
+          <div class="av cho" id="avL">楚</div>
           <div class="pm">
-            <div class="pn"><i class="dot c"></i><span id="nmCho">나</span></div>
-            <div class="ps"><b id="scCho">72.0</b>점 · <span id="cntCho">16</span>기물</div>
+            <div class="pn"><i class="dot c" id="dotL"></i><span id="nmL">나</span></div>
+            <div class="ps"><b id="scL">72.0</b>점 · <span id="cntL">16</span>기물</div>
           </div>
         </div>
         <div class="pr">
           <div class="pm right">
-            <div class="pn"><span id="nmHan">상대</span><i class="dot h"></i></div>
-            <div class="ps"><span id="cntHan">16</span>기물 · <b id="scHan">73.5</b>점</div>
+            <div class="pn"><span id="nmR">상대</span><i class="dot h" id="dotR"></i></div>
+            <div class="ps"><span id="cntR">16</span>기물 · <b id="scR">73.5</b>점</div>
           </div>
-          <div class="av">漢</div>
+          <div class="av han" id="avR">漢</div>
         </div>
       </div>
     </div>
@@ -519,7 +520,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     myName: '나', opName: '상대', peerAt: 0,
     lastQ: 0, bseq: 0, hiTimer: 0, stateTimer: 0,
     scPick: { 1: '마상마상', 2: '마상마상' }, scFor: CHO, scCount: 15, scTimer: 0, scMode: 'pick',
-    busy: false, lastMoveAt: 0, warnTimer: 0
+    busy: false, lastMoveAt: 0, warnTimer: 0,
+    /* 뷰 뒤집기 — 내 진영이 늘 아래. flipLocal 은 한 폰 2인용 뒤집기 버튼(기본 초 아래) */
+    flip: false, flipLocal: true, names: { 1: '', 2: '' }, hudL: CHO, hudR: HAN
   };
 
   /* ══════════════════════════════════════════════════════════
@@ -604,7 +607,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   var CV = null, CX = null;
   var G = { cell: 40, pad: 24, w: 0, h: 0, dpr: 1, ox: 0, oy: 0 };
   var WOOD = null;
-  var SIZE = { 1: 1.04, 2: 0.87, 3: 0.99, 4: 0.96, 5: 0.93, 6: 0.93, 7: 0.90 };
+  /* 기물 지름 — 셀 한 칸 폭에 대한 비율. 실제 장기알처럼 4단계로 확실히 벌린다.
+     궁(0.94) > 차·포(0.80~0.82) > 마·상·졸·병(0.67~0.70) > 사(0.57) */
+  var DIAM = { 1: 0.94, 2: 0.57, 3: 0.815, 4: 0.80, 5: 0.695, 6: 0.685, 7: 0.675 };
+  /* 반지름 대비 글자 크기 — 작은 기물도 한자가 또렷하게 보이도록 조금씩 키운다 */
+  var FONT_R = { 1: 1.14, 2: 1.34, 3: 1.22, 4: 1.24, 5: 1.28, 6: 1.26, 7: 1.28 };
 
   function layoutBoard() {
     if (!CV) { CV = $('board'); CX = CV && CV.getContext('2d'); }
@@ -627,6 +634,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   }
   function px(x) { return G.pad + x * G.cell; }
   function py(y) { return G.pad + y * G.cell; }
+  /* ── 뷰 좌표(내 진영이 늘 아래) ─────────────────────────────
+     엔진 좌표는 그대로 두고 화면에서만 180° 돌린다. vx·vy 는 두 번 쓰면
+     제자리로 돌아오는 대합수라 화면→판 좌표(터치)에도 그대로 쓴다. */
+  function vx(x) { return A.flip ? 8 - x : x; }
+  function vy(y) { return A.flip ? 9 - y : y; }
+  function cellPt(x, y) { return [px(vx(x)), py(vy(y))]; }
 
   function buildWood() {
     var c = document.createElement('canvas');
@@ -678,9 +691,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     var st = opts.st, p = st.b[i];
     if (!p) return;
     var s = E.sideOf(p), t = E.typeOf(p);
-    var x = E.xOf(i), y = E.yOf(i);
-    var cx = px(x), cy = py(y);
-    var r = G.cell * 0.455 * (SIZE[t] || 0.92);
+    var cx = px(vx(E.xOf(i))), cy = py(vy(E.yOf(i)));
+    var r = G.cell * 0.5 * (DIAM[t] || 0.68);
 
     /* 바닥 그림자 */
     g.save();
@@ -718,34 +730,35 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     grd.addColorStop(1, '#cdbc99');
     octPath(g, cx, cy, r);
     g.fillStyle = grd; g.fill();
-    g.lineWidth = Math.max(1, r * 0.085);
-    g.strokeStyle = 'rgba(120,94,52,.62)';
+    g.lineWidth = Math.max(1.2, r * 0.1);
+    g.strokeStyle = 'rgba(112,84,44,.72)';
     g.stroke();
     /* 안쪽 테두리 */
-    octPath(g, cx, cy, r * 0.83);
-    g.lineWidth = Math.max(0.7, r * 0.05);
-    g.strokeStyle = s === CHO ? 'rgba(47,91,196,.34)' : 'rgba(198,45,45,.32)';
+    octPath(g, cx, cy, r * 0.82);
+    g.lineWidth = Math.max(1, r * 0.058);
+    g.strokeStyle = s === CHO ? 'rgba(47,91,196,.40)' : 'rgba(198,45,45,.38)';
     g.stroke();
 
-    /* 한자 */
+    /* 한자 — 굵게·진하게·흰 테두리를 두껍게 해서 크기와 종류가 한눈에 보이게 */
     var gl = E.GLYPH[t][s];
     g.save();
-    g.font = '700 ' + (r * (t === 1 ? 1.06 : 1.02)) + 'px "Batang","바탕","Nanum Myeongjo","Noto Serif KR",serif';
+    g.font = '900 ' + (r * (FONT_R[t] || 1.26)) + 'px "Batang","바탕","Nanum Myeongjo","Noto Serif KR",serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     var ty = cy + r * 0.04;
-    g.lineWidth = Math.max(1, r * 0.13);
-    g.strokeStyle = 'rgba(255,255,255,.85)';
+    g.lineWidth = Math.max(1.4, r * 0.17);
+    g.strokeStyle = 'rgba(255,255,255,.94)';
     g.strokeText(gl, cx, ty);
-    g.fillStyle = s === CHO ? '#1f47a8' : '#c22b2b';
+    g.fillStyle = s === CHO ? '#143a9e' : '#a81f22';
     g.fillText(gl, cx, ty);
     g.restore();
 
     if (opts.sel === i) {
-      octPath(g, cx, cy, r * 1.09);
-      g.lineWidth = Math.max(1.6, r * 0.13);
+      var sr = Math.max(r * 1.12, G.cell * 0.44);
+      octPath(g, cx, cy, sr);
+      g.lineWidth = Math.max(1.8, sr * 0.12);
       g.strokeStyle = '#f2821f';
       g.save();
-      g.shadowColor = 'rgba(242,130,31,.9)'; g.shadowBlur = r * 0.7;
+      g.shadowColor = 'rgba(242,130,31,.9)'; g.shadowBlur = sr * 0.7;
       g.stroke();
       g.restore();
     }
@@ -795,7 +808,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     /* 이동 가능 표시 */
     if (A.sel >= 0 && A.targets.length) {
       for (var k = 0; k < A.targets.length; k++) {
-        var ti = A.targets[k], tx = px(E.xOf(ti)), tyy = py(E.yOf(ti));
+        var ti = A.targets[k], tp = cellPt(E.xOf(ti), E.yOf(ti)), tx = tp[0], tyy = tp[1];
         if (st.b[ti]) {
           octPath(g, tx, tyy, G.cell * 0.5);
           g.fillStyle = 'rgba(242,130,31,.20)';
@@ -834,7 +847,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     if (bx < 0 || bx > 8 || by < 0 || by > 9) return -1;
     var dx = mx - px(bx), dy = my - py(by);
     if (Math.sqrt(dx * dx + dy * dy) > G.cell * 0.62) return -1;
-    return E.idx(bx, by);
+    return E.idx(vx(bx), vy(by));          /* 화면 좌표 → 판 좌표(뒤집기 반영) */
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -856,6 +869,21 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       A.captured[m.side].push(m.cap);
     }
     renderCaptured();
+  }
+  /* 하단 정보 바 — 왼쪽은 아래쪽(내) 진영, 오른쪽은 위쪽(상대) 진영.
+     판을 뒤집으면 좌우도 함께 바꿔 '내가 늘 왼쪽 아래'로 보이게 한다. */
+  function paintSides() {
+    /* 엔진 기본 자리는 초가 위·한이 아래 → 뒤집으면 초가 아래. 왼쪽은 늘 아래쪽 진영 */
+    var L = A.flip ? CHO : HAN, R = 3 - L;
+    A.hudL = L; A.hudR = R;
+    function fill(ids, side) {
+      var av = $(ids[0]), dot = $(ids[1]), nm = $(ids[2]);
+      if (av) { av.textContent = E.GLYPH[1][side]; av.className = 'av ' + (side === CHO ? 'cho' : 'han'); }
+      if (dot) dot.className = 'dot ' + (side === CHO ? 'c' : 'h');
+      if (nm) nm.textContent = A.names[side] || (side === CHO ? '초' : '한');
+    }
+    fill(['avL', 'dotL', 'nmL'], L);
+    fill(['avR', 'dotR', 'nmR'], R);
   }
   function renderCaptured() {
     var box1 = $('capByCho'), box2 = $('capByHan');
@@ -886,8 +914,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       choN = A.mySide === CHO ? '나' : 'AI';
       hanN = A.mySide === HAN ? '나' : 'AI';
     } else { choN = '초'; hanN = '한'; }
-    $('nmCho').textContent = choN || '초';
-    $('nmHan').textContent = hanN || '한';
+    A.names[CHO] = choN || '초';
+    A.names[HAN] = hanN || '한';
+    /* 내 진영이 늘 아래쪽 — AI·온라인은 내 진영 기준, 한 폰은 뒤집기 버튼 값 */
+    A.flip = (A.mode === 'local') ? !!A.flipLocal : (A.mySide === CHO);
+    $('btnFlip').classList.toggle('hidden', A.mode !== 'local');
+    paintSides();
     A.captured = { 1: [], 2: [] };
     renderCaptured();
     go('scr-game');
@@ -1059,27 +1091,29 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 
   function updateHud(force) {
     if (!A.st) return;
+    if (!A.hudL) paintSides();
     var sc = E.scoreText(A.st);
-    $('scCho').textContent = sc.cho;
-    $('scHan').textContent = sc.han;
+    var L = A.hudL || CHO, R = A.hudR || HAN;
+    $('scL').textContent = L === CHO ? sc.cho : sc.han;
+    $('scR').textContent = R === CHO ? sc.cho : sc.han;
     $('gSub').textContent = '· ' + Math.max(1, A.st.mv + (A.st.over ? 0 : 1)) + '수';
     var n1 = 0, n2 = 0;
     for (var i = 0; i < 90; i++) { var p = A.st.b[i]; if (!p) continue; if (E.sideOf(p) === CHO) n1++; else n2++; }
-    $('cntCho').textContent = n1;
-    $('cntHan').textContent = n2;
+    $('cntL').textContent = L === CHO ? n1 : n2;
+    $('cntR').textContent = R === CHO ? n1 : n2;
 
-    var c1 = A.clock[1], c2 = A.clock[2];
-    if (c1) {
-      $('tmCho').textContent = fmt(c1.inByo ? c1.bo : c1.ms);
-      $('tmCho').classList.toggle('act', A.st.turn === CHO && !A.st.over);
-      $('byCho').textContent = c1.byo;
-      $('byCho').classList.toggle('act', c1.inByo && A.st.turn === CHO && !A.st.over);
+    var cL = A.clock[L], cR = A.clock[R];
+    if (cL) {
+      $('tmL').textContent = fmt(cL.inByo ? cL.bo : cL.ms);
+      $('tmL').classList.toggle('act', A.st.turn === L && !A.st.over);
+      $('byL').textContent = cL.byo;
+      $('byL').classList.toggle('act', cL.inByo && A.st.turn === L && !A.st.over);
     }
-    if (c2) {
-      $('tmHan').textContent = fmt(c2.inByo ? c2.bo : c2.ms);
-      $('tmHan').classList.toggle('act', A.st.turn === HAN && !A.st.over);
-      $('byHan').textContent = c2.byo;
-      $('byHan').classList.toggle('act', c2.inByo && A.st.turn === HAN && !A.st.over);
+    if (cR) {
+      $('tmR').textContent = fmt(cR.inByo ? cR.bo : cR.ms);
+      $('tmR').classList.toggle('act', A.st.turn === R && !A.st.over);
+      $('byR').textContent = cR.byo;
+      $('byR').classList.toggle('act', cR.inByo && A.st.turn === R && !A.st.over);
     }
     /* 진행 바 — 지금 두는 사람의 남은 시간 비율 */
     var cur = A.clock[A.st.turn];
@@ -1575,6 +1609,13 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     $('btnResign').addEventListener('click', actResign);
     $('btnUndo').addEventListener('click', actUndo);
     $('btnRecord').addEventListener('click', openRecord);
+    $('btnFlip').addEventListener('click', function () {
+      if (A.mode !== 'local') return;
+      A.flipLocal = !A.flipLocal;
+      A.flip = !!A.flipLocal;
+      paintSides(); requestDraw(); updateHud();
+      toast((A.flip ? '초(楚)' : '한(漢)') + ' 진영이 아래로 왔습니다');
+    });
 
     /* 모달 */
     $('cfNo').addEventListener('click', hideConfirm);
@@ -1773,15 +1814,31 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     },
     state: function () { return A.st ? E.pack(A.st) : null; },
     full: function () { return A.st; },
+    /* 판 좌표 → 화면 좌표(뒤집기 반영) */
+    viewCell: function (x, y) { return [vx(x), vy(y)]; },
+    flip: function () {
+      return { flip: !!A.flip, flipLocal: !!A.flipLocal, mySide: A.mySide, mode: A.mode, left: A.hudL, right: A.hudR };
+    },
+    sizes: function () { return { DIAM: DIAM, font: FONT_R }; },
+    redraw: function () { paint(); },
+    /* 기물 하나의 화면상 중심·지름(장치 픽셀) — 캔버스 픽셀 측정용 */
+    pix: function (x, y) {
+      var p = cellPt(x, y);
+      var t = (A.st && A.st.b[E.idx(x, y)]) ? E.typeOf(A.st.b[E.idx(x, y)]) : 0;
+      return { x: p[0] * G.dpr, y: p[1] * G.dpr, dpr: G.dpr, cell: G.cell, type: t, diam: (DIAM[t] || 0) * G.cell };
+    },
+    tapXY: function (cx, cy) { return cellAt({ clientX: cx, clientY: cy }); },
     tap: function (x, y) {
       var r = CV.getBoundingClientRect();
-      var ev = { clientX: r.left + px(x), clientY: r.top + py(y) };
+      var p = cellPt(x, y);
+      var ev = { clientX: r.left + p[0], clientY: r.top + p[1] };
       onTap(ev);
       return A.sel;
     },
     cellXY: function (x, y) {
       var r = CV.getBoundingClientRect();
-      return { x: r.left + px(x), y: r.top + py(y) };
+      var p = cellPt(x, y);
+      return { x: r.left + p[0], y: r.top + p[1] };
     },
     move: function (fx, fy, tx, ty) { return doMove(E.idx(fx, fy), E.idx(tx, ty)); },
     startAI: function (side, lv) { if (side) SET.side = side; if (lv) SET.level = lv; startAI(); },
