@@ -323,6 +323,22 @@ def main():
         mark('오목 온라인 — 거절하면 판이 그대로다', pb.evaluate('() => window.OMOK_TEST.app().mv') == mv4, mv4)
         mark('오목 온라인 — 거절 안내 😈', '거절' in pb.inner_text('#toast'), pb.inner_text('#toast'))
         mark('오목 온라인 — 거절은 횟수를 쓰지 않는다', mb['left']['2'] == 2, mb['left'])
+        # 방장이 청하고 손님이 승낙하는 경우(반대 방향)
+        mv_before = pa.evaluate('() => window.OMOK_TEST.app().mv')
+        tgt = pa.evaluate('() => window.OMOK_TEST.undo().target')
+        pa.click('#btnUndo')
+        pb.wait_for_timeout(700)
+        gm = pb.evaluate('() => window.OMOK_TEST.undo()')
+        mark('오목 온라인 — 방장의 청원이 손님 화면에 뜬다', gm['modal'] is True, gm)
+        mark('청원 제목에 이름이 한 번만 붙는다', '형님 님' not in pb.inner_text('#undoTitle'), pb.inner_text('#undoTitle'))
+        pb.click('#btnUndoYes')
+        pa.wait_for_timeout(1300)
+        a3 = pa.evaluate('() => window.OMOK_TEST.app()')
+        b3 = pb.evaluate('() => window.OMOK_TEST.app()')
+        mark('오목 온라인 — 방장 청원도 양쪽 판이 같게 되돌아간다',
+             a3['mv'] == b3['mv'] and a3['mv'] < mv_before and a3['mv'] == tgt, (mv_before, tgt, a3['mv'], b3['mv']))
+        mark('오목 온라인 — 방장 횟수도 차감', pa.evaluate('() => window.OMOK_TEST.undo().left')['1'] == 2
+             and pb.evaluate('() => window.OMOK_TEST.undo().left')['1'] == 2)
         pa.close()
         pb.close()
 

@@ -1367,6 +1367,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     return true;
   }
 
+  /* 이름 뒤에 '님'을 붙이되 이미 님이면 두 번 붙이지 않는다 */
+  function honorName(n) {
+    var s = String(n == null ? '' : n).slice(0, 10).trim() || '상대';
+    return /(님|씨)$/.test(s) ? s : (s + ' 님');
+  }
+
   function undoBegLine() {
     if (!UB) return '아이고 형님~ 제발 딱 한 번만 물러주십쇼! 손이 미끄러졌어요~!';
     var r = UB.beg({ muted: !SET.sound });
@@ -1727,7 +1733,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
         /* 상대가 무르기를 청해 왔다 — 같은 빌림 문구와 함께 [승낙]/[거절] */
         if (!A.st || A.st.over || A.over) { netSend({ t: 'undo-no' }); return; }
         A.undoAskPeer = d.c | 0;
-        $('undoTitle').textContent = '🙏 ' + (String(d.n || '상대').slice(0, 10) || '상대') + ' 님의 무르기 청원';
+        $('undoTitle').textContent = '🙏 ' + honorName(d.n) + '의 무르기 청원';
         $('undoText').textContent = (d.ln ? ('"' + String(d.ln).slice(0, 120) + '"\n\n') : '') + '딱 한 번만 물러 달라고 빕니다. 들어줄까요?';
         $('btnUndoYes').textContent = '승낙';
         $('btnUndoNo').textContent = '거절';
