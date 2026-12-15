@@ -2813,6 +2813,179 @@ def run_thumb(br):
     pg2.context.close()
 
 
+def run_touchline(br):
+    """판정선(터치선) 크기·네온 바 + 스킬 연출 (2026-12-15).
+    · 판정 바 — 가운데(yN)가 판정 기준 그대로(가로 82%·세로 80%), 두께만 대폭 두껍게
+    · 핑크/마젠타 네온 띠 + 레인 칸 격자 — 실제 캔버스 픽셀 색으로 확인
+    · 누른 칸·막 친 칸이 환하게 빛난다(픽셀 밝기 비교)
+    · 타격 불꽃 — 판정선 위에서 크게 터진다(밝은 픽셀 수 비교)
+    · 스킬 — 콤보 구간에서 컷인·오로라가 뜨고, 배너는 노트 통로(yF 위)를 가리지 않는다
+    · 스킬은 점수·판정 규칙을 바꾸지 않는다(scoreSum 그대로)
+    """
+    print('\n[화면] 판정 바(터치선) 크기·네온 격자 + 스킬 연출', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.3)
+    pg.evaluate("() => RHYTHM_APP.api.start('ep1', 'SONG', {autoplay: true})")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 2.4, 20, 0.2)
+    ck('판정 바 검사 — 플레이 시작', ok, pg.evaluate('RHYTHM_APP.api.state()'))
+
+    PX = r"""() => {
+      const R = RHYTHM_APP.renderer, cv = document.getElementById('playCv');
+      const c2 = cv.getContext('2d'), d = R.dpr;
+      const g = R.geom(), b = R.bar();
+      const px = (x, y) => { const im = c2.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data;
+        return { r: im[0], g: im[1], b: im[2], a: im[3] }; };
+      const lum = p => 0.2126 * p.r + 0.7152 * p.g + 0.0722 * p.b;
+      const midY = b.cy;
+      const cell = (i) => px(b.x + (i + 0.5) * b.laneW, midY);
+      const div = (i) => px(b.x + i * b.laneW, midY);
+      const cells = [], divs = [];
+      for (let i = 0; i < 12; i++) cells.push(lum(cell(i)));
+      for (let i = 1; i < 12; i++) divs.push(lum(div(i)));
+      return { g: { barH: g.barH, barTop: g.barTop, barBottom: g.barBottom, yN: g.yN, hitRatio: g.hitRatio,
+                    barW: g.barW, W: g.W, H: g.H, yF: g.yF, cutIn: g.cutIn },
+               bar: b, dpr: d,
+               cellColor: cell(6), cellLum: cells, divLum: divs,
+               bg: px(b.x - 40, midY) };
+    }"""
+    m = pg.evaluate(PX)
+    g = m['g']
+    ck('판정 바 두께 — 화면 높이의 7% 이상(얇은 선 아님)',
+       g['barH'] >= g['H'] * 0.07, {'barH': round(g['barH'], 1), 'H': g['H']})
+    ck('판정 바 가운데 = 판정선(위 82%) — 판정 시각 그대로',
+       abs((g['barTop'] + g['barBottom']) / 2 - g['yN']) < 0.6 and 0.80 <= g['hitRatio'] <= 0.84,
+       {'mid': round((g['barTop'] + g['barBottom']) / 2, 2), 'yN': round(g['yN'], 2), 'ratio': g['hitRatio']})
+    ck('판정 바 폭 = 트랙 폭(화면의 70% 이상)', g['barW'] >= g['W'] * 0.70,
+       {'barW': round(g['barW'], 1), 'W': g['W']})
+    cc = m['cellColor']
+    ck('판정 바 색 — 핑크/마젠타 네온(R·B 높고 G 낮음)',
+       cc['r'] > 150 and cc['b'] > 90 and cc['g'] < cc['r'] * 0.82,
+       {'cell': cc})
+    ck('레인 칸 구분선 — 칸보다 밝은 세로 격자 12칸',
+       all(x > 40 for x in m['divLum']) and sum(1 for x in m['divLum'] if x > 90) >= 8,
+       {'div': [round(x) for x in m['divLum']]})
+    ck('판정 바 바깥은 어둡다(띠가 도드라짐)', m['bg']['r'] < 160, {'bg': m['bg']})
+
+    # ── 누른 칸 피드백 ──
+    PRE = r"""() => {
+      const R = RHYTHM_APP.renderer, b = R.bar();
+      const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = R.dpr;
+      const px = (x, y) => { const im = c2.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data;
+        return 0.2126 * im[0] + 0.7152 * im[1] + 0.0722 * im[2]; };
+      return [px(b.x + 2.5 * b.laneW, b.cy), px(b.x + 8.5 * b.laneW, b.cy)];
+    }"""
+    before = pg.evaluate(PRE)
+    pg.evaluate("() => { RHYTHM_APP.P.pressed[777] = { lane: 2 }; }")
+    time.sleep(0.35)
+    after = pg.evaluate(PRE)
+    pg.screenshot(path=os.path.join(SHOTS, '90-판정바-누른칸.png'))
+    ck('누른 레인 칸이 환하게 빛난다', after[0] > before[0] + 12,
+       {'before': round(before[0]), 'after': round(after[0])})
+    ck('누르지 않은 칸은 그대로', abs(after[1] - before[1]) < 25,
+       {'before': round(before[1]), 'after': round(after[1])})
+    pg.evaluate("() => { delete RHYTHM_APP.P.pressed[777]; }")
+
+    # ── 타격 불꽃 ──
+    HIT = r"""() => {
+      const R = RHYTHM_APP.renderer, b = R.bar();
+      const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = R.dpr;
+      const x0 = Math.round((b.x + 4 * b.laneW) * d), y0 = Math.round((b.y - b.h * 2) * d);
+      const w = Math.round(b.laneW * d), h = Math.round(b.h * 3.2 * d);
+      const im = c2.getImageData(x0, y0, w, h).data;
+      let n = 0;
+      for (let i = 0; i < im.length; i += 4) if (im[i] + im[i + 1] + im[i + 2] > 660) n++;
+      return n;
+    }"""
+    base_bright = pg.evaluate(HIT)
+    pg.evaluate("() => { RHYTHM_APP.renderer.addHit(4, 1, 'perfect'); }")
+    time.sleep(0.08)
+    fx_bright = pg.evaluate(HIT)
+    pg.screenshot(path=os.path.join(SHOTS, '91-판정바-타격불꽃.png'))
+    ck('타격 불꽃 — 판정선 위에 크게 터진다(밝은 픽셀 급증)',
+       fx_bright > base_bright + 200, {'before': base_bright, 'after': fx_bright})
+
+    # ── 스킬 ──
+    SK = r"""() => {
+      const R = RHYTHM_APP.renderer, g = R.geom(), c = g.cutIn;
+      const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = R.dpr;
+      const im = c2.getImageData(Math.round((c.x + 4) * d), Math.round((c.y + 4) * d),
+                                 Math.round((c.w - 8) * d), Math.round((c.h - 8) * d)).data;
+      let n = 0, white = 0;
+      for (let i = 0; i < im.length; i += 4) {
+        if (im[i] + im[i + 1] + im[i + 2] > 420) n++;
+        if (im[i] > 200 && im[i + 1] > 200 && im[i + 2] > 200) white++;
+      }
+      return { bright: n, white: white, total: im.length / 4, cutIn: c, yF: g.yF };
+    }"""
+    sk0 = pg.evaluate(SK)
+    pg.evaluate("() => RHYTHM_APP.api.fireSkill({id:'highlight', label:'하이라이트!', sub:'터치선 네온 강화', color:'#ff3ea5', icon:'✨', at:30, dur:2.8})")
+    time.sleep(0.55)
+    sk1 = pg.evaluate(SK)
+    ck('스킬 컷인 — 배너가 실제로 그려진다(밝은 픽셀·흰 글자)',
+       sk1['bright'] > sk0['bright'] + 1500 and sk1['white'] > 200, {'before': sk0['bright'], 'after': sk1['bright']})
+    ck('스킬 컷인 — 노트 통로(트랙 꼭대기 yF) 위에만 있다',
+       sk1['cutIn']['y'] + sk1['cutIn']['h'] <= sk1['yF'] + 1,
+       {'cutInBottom': round(sk1['cutIn']['y'] + sk1['cutIn']['h'], 1), 'yF': round(sk1['yF'], 1)})
+    ck('스킬 컷인 — SCORE(HUD) 를 가리지 않는다', sk1['cutIn']['y'] >= 36,
+       {'y': round(sk1['cutIn']['y'], 1)})
+    st_skill = pg.evaluate('RHYTHM_APP.api.skill()')
+    ck('스킬 상태 — 이름·색·지속 시간', bool(st_skill) and st_skill['label'] == '하이라이트!'
+       and st_skill['color'] == '#ff3ea5' and 2 <= st_skill['dur'] <= 4, st_skill)
+    pg.screenshot(path=os.path.join(SHOTS, '92-스킬-컷인.png'))
+    time.sleep(2.6)
+    ck('스킬 컷인 — 지속 시간이 지나면 스스로 사라진다',
+       pg.evaluate('RHYTHM_APP.api.skill()') is None, pg.evaluate('RHYTHM_APP.api.skill()'))
+
+    # ── 콤보 구간에서 저절로 터진다 ──
+    trg = pg.evaluate("""() => {
+      const P = RHYTHM_APP.P, R = RHYTHM_APP.renderer;
+      R.clearSkill(); P.skillFired = {}; P.run.combo = 30;
+      return true;
+    }""")
+    time.sleep(0.5)
+    st2 = pg.evaluate('RHYTHM_APP.api.skill()')
+    ck('콤보 30 — 스킬이 저절로 발동한다', bool(st2) and st2['at'] == 30, st2)
+    pg.screenshot(path=os.path.join(SHOTS, '93-스킬-30콤보-자동발동.png'))
+
+    # ── 스킬이 점수 규칙을 바꾸지 않는다 ──
+    pg.evaluate('() => RHYTHM_APP.api.pause()')
+    time.sleep(0.3)
+    s0 = pg.evaluate('() => RHYTHM_APP.P.run.scoreSum')
+    pg.evaluate("() => RHYTHM_APP.api.fireSkill({id:'x', label:'테스트', color:'#57e6ff', dur:1.0})")
+    time.sleep(0.7)
+    s1 = pg.evaluate('() => RHYTHM_APP.P.run.scoreSum')
+    ck('스킬은 점수(sum)를 건드리지 않는다 — 기록·등급 그대로', abs((s1 or 0) - (s0 or 0)) < 1e-6,
+       {'before': s0, 'after': s1})
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+    errs_land = [e for e in errs if 'PAGEERROR' in e]
+    pg.context.close()          # 두 화면을 동시에 띄우지 않는다(검사 환경 자원)
+
+    # ── 엄지 세로모드에서도 굵은 판정 바 ──
+    pg2, errs2 = new_page(br, 393, 851, mobile=True)
+    pg2.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.1)
+    pg2.evaluate("() => RHYTHM_APP.api.setMode('thumb')")
+    time.sleep(0.5)
+    pg2.evaluate("() => RHYTHM_APP.api.start('ep1', 'SONG', {autoplay: true})")
+    wait_for(lambda: pg2.evaluate('RHYTHM_APP.api.state()')['time'] > 2.0, 20, 0.2)
+    gm = pg2.evaluate("""() => {
+      const g = RHYTHM_APP.renderer.geom(), b = RHYTHM_APP.renderer.bar();
+      const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = RHYTHM_APP.renderer.dpr;
+      const im = c2.getImageData(Math.round((b.x + 5.5 * b.laneW) * d), Math.round(b.cy * d), 1, 1).data;
+      return { barH: g.barH, H: g.H, ratio: g.hitRatio, pad: g.yB - (g.yN + g.barH / 2), c: { r: im[0], g: im[1], b: im[2] } };
+    }""")
+    ck('엄지 세로모드 — 판정 바가 화면 높이의 6% 이상', gm['barH'] >= gm['H'] * 0.06,
+       {'barH': round(gm['barH'], 1), 'H': gm['H']})
+    ck('엄지 세로모드 — 판정선 80%·아래 터치 패드 남음',
+       0.78 <= gm['ratio'] <= 0.82 and gm['pad'] >= 110, {'ratio': gm['ratio'], 'pad': round(gm['pad'], 1)})
+    ck('엄지 세로모드 — 판정 바도 핑크 네온', gm['c']['r'] > 150 and gm['c']['b'] > 90,
+       gm['c'])
+    pg2.screenshot(path=os.path.join(SHOTS, '94-판정바-세로모드.png'))
+    pg2.context.close()
+    ck('판정 바·스킬 검사 중 스크립트 오류 없음', len(errs_land) == 0, (errs_land or errs2)[:3])
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
 # RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
@@ -2826,6 +2999,7 @@ PARTS = {
     '5': [('public', '공개곡 검사')],
     '6': [('nick', '닉네임 검사')],
     '7': [('thumb', '엄지 세로모드 검사')],
+    '8': [('touchline', '판정 바·스킬 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -2834,6 +3008,7 @@ FN = {
     'public': run_public,
     'nick': run_nick,
     'thumb': run_thumb,
+    'touchline': run_touchline,
 }
 
 
@@ -2854,6 +3029,7 @@ def main():
                                               ('portal', '포털 카드 검사'),
                                               ('public', '공개곡 검사'),
                                               ('nick', '닉네임 검사'),
+                                              ('touchline', '판정 바·스킬 검사'),
                                               ('thumb', '엄지 세로모드 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',

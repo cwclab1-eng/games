@@ -21,6 +21,28 @@
     var n = parseInt(h, 16);
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
+  /* 색 섞기·투명도 — 스킬 색과 판정 바 색을 섞어 쓴다 */
+  function hex2rgb(h) {
+    h = String(h).replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function mixHex(a, b, t) {
+    var A = hex2rgb(a), B = hex2rgb(b);
+    return 'rgb(' + Math.round(lerp(A[0], B[0], t)) + ',' +
+      Math.round(lerp(A[1], B[1], t)) + ',' + Math.round(lerp(A[2], B[2], t)) + ')';
+  }
+  /* '#ff3ea5' 도 'rgb(1,2,3)' 도 같은 함수로 투명도를 준다 */
+  function fade(col, a) {
+    a = Math.round(Math.max(0, Math.min(1, a)) * 1000) / 1000;
+    if (col.charAt(0) === '#') return rgba(col, a);
+    var m = /^rgba?\(([^)]+)\)$/.exec(col);
+    if (!m) return col;
+    var p = m[1].split(',');
+    return 'rgba(' + p[0] + ',' + p[1] + ',' + p[2] + ',' + a + ')';
+  }
+
   function rr(ctx, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -97,12 +119,16 @@
                   : Math.max(topPad + 36, H * 0.325);
         fill = BOTTOM_FILL;
       }
-      var yN = Math.min(H - padMin, H * (portrait ? 0.80 : HIT_Y));   /* 판정선 */
+      var yN = Math.min(H - padMin, H * (portrait ? 0.80 : HIT_Y));   /* 판정선(판정 바 가운데) */
       var yB = H;                                       /* 레일·터치 영역 끝 */
+      /* 판정 바 두께 — 얇은 선이 아니라 손가락이 닿는 굵은 네온 띠.
+         가운데(yN)가 판정 기준이라 두께가 판정 시각을 바꾸지 않는다. */
+      var barH = clamp(H * (portrait ? 0.078 : 0.092), 30, portrait ? 84 : 72);
       /* 바닥 폭을 화면의 94~96%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
       var sf = 1 + (yB - yN) * (1 - 1 / D) / Math.max(1, yN - yF);
       var wN = Math.min(W * fill / 2 / sf, W * (portrait ? 0.46 : 0.42));
-      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, topPad: topPad, wide: wide, portrait: portrait };
+      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, barH: barH,
+               topPad: topPad, wide: wide, portrait: portrait };
     }
 
     function proj(L, q) {
@@ -167,6 +193,8 @@
       return {
         W: L.W, H: L.H, cx: L.cx, yF: L.yF, yN: L.yN, yB: L.yB, portrait: !!L.portrait,
         wN: L.wN, halfB: halfAt(L, L.yB), laneW: 2 * L.wN / LANES, hitRatio: L.yN / L.H,
+        barH: L.barH, barTop: L.yN - L.barH * 0.5, barBottom: L.yN + L.barH * 0.5,
+        barW: L.wN * 2, cutIn: skillBandRect(L),
         jacketTop: jr.y, jacketBottom: jr.y + jr.s, jacketSize: jr.s
       };
     };
@@ -420,38 +448,155 @@
       ctx2.fillRect(cx - padHalf - 2, L.yB - fadeH, padHalf * 2 + 4, fadeH);
     }
 
-    /* ── 판정선 ── */
-    function drawJudgeLine(L) {
-      var ctx2 = ctx, cx = L.cx, nearHalf = L.wN;
+    /* ── 판정 바(터치선) ───────────────────────────────────────────────────
+       프로세카처럼 얇은 실선 하나가 아니라, 레인 칸 경계가 또렷한 **굵은 네온 띠**로 그린다.
+       가운데(yN = 가로 82% · 세로 80%)가 판정 기준 그대로다 — q=0 이면 노트 중심이 yN. */
+    var BAR = { hot: '#ff3ea5', core: '#ffd9f0', deep: '#6e0a4e', edge: '#ff9ad8' };
+
+    function barGeom(L) {
+      var h = L.barH, w = L.wN * 2;
+      return { x: L.cx - L.wN, w: w, y: L.yN - h * 0.5, h: h, cy: L.yN };
+    }
+    R.bar = function () { var L = layout(), b = barGeom(L); return { x: b.x, y: b.y, w: b.w, h: b.h, cy: b.cy, laneW: b.w / LANES }; };
+
+    function drawJudgeLine(L, now, pressed, sk) {
+      var ctx2 = ctx, cx = L.cx;
+      var b = barGeom(L);
+      var h = b.h, laneW = b.w / LANES;
+      var pulse = 0.5 + 0.5 * Math.sin(now * 3.4);
+      var skc = sk ? sk.s.color : null;
+      var hot = skc ? mixHex(BAR.hot, skc, 0.38) : BAR.hot;
+      var core = skc ? mixHex(BAR.core, skc, 0.24) : BAR.core;
+      var edge = skc ? mixHex(BAR.edge, skc, 0.40) : BAR.edge;
+      var deep = skc ? mixHex(BAR.deep, skc, 0.22) : BAR.deep;
+      var fever = R.fever ? 1 : 0;
+      var glow = 0.30 + pulse * 0.10 + (sk ? 0.16 : 0) + fever * 0.05;
+
+      /* ① 띠에 붙은 번짐 — 타원 안에서만 빛나 화면 전체를 물들이지 않는다 */
       ctx2.save();
-      /* 손가락이 닿는 둔한 빛 띠 */
-      var bandH = Math.max(38, L.H * 0.05);
-      var band = ctx2.createLinearGradient(0, L.yN - bandH * 0.35, 0, L.yN + bandH * 0.65);
-      band.addColorStop(0, 'rgba(120,225,255,0)');
-      band.addColorStop(.42, 'rgba(120,225,255,.18)');
-      band.addColorStop(1, 'rgba(120,225,255,0)');
-      ctx2.fillStyle = band;
-      ctx2.fillRect(cx - nearHalf * 1.04, L.yN - bandH * 0.35, nearHalf * 2.08, bandH);
-      /* 본선 */
-      var g = ctx2.createLinearGradient(cx - nearHalf, 0, cx + nearHalf, 0);
-      g.addColorStop(0, 'rgba(90,209,255,.20)');
-      g.addColorStop(.5, 'rgba(210,250,255,.98)');
-      g.addColorStop(1, 'rgba(90,209,255,.20)');
-      ctx2.shadowColor = 'rgba(120,230,255,.9)';
-      ctx2.shadowBlur = 22;
-      ctx2.fillStyle = g;
-      ctx2.fillRect(cx - nearHalf, L.yN - 2.2, nearHalf * 2, 4.5);
-      /* 레인 눈금 */
+      ctx2.globalCompositeOperation = 'lighter';
+      var rx = b.w * 0.54, ry = h * 2.3;
+      ctx2.translate(cx, L.yN);
+      ctx2.scale(1, ry / rx);
+      var bloom = ctx2.createRadialGradient(0, 0, Math.max(2, h * 0.25), 0, 0, rx);
+      bloom.addColorStop(0, fade(hot, glow * 0.95));
+      bloom.addColorStop(0.45, fade(hot, glow * 0.30));
+      bloom.addColorStop(1, fade(hot, 0));
+      ctx2.fillStyle = bloom;
+      ctx2.fillRect(-rx, -rx, rx * 2, rx * 2);
+      ctx2.restore();
+
+      /* ② 띠 위로 솟는 빛(노트가 지나가는 쪽) — 가장자리로 부드럽게 사라지는 타원 */
+      ctx2.save();
+      ctx2.globalCompositeOperation = 'lighter';
+      var ux = L.wN * 1.02, uy = h * 2.8;
+      ctx2.translate(cx, L.yN - h * 0.45);
+      ctx2.scale(1, uy / ux);
+      var upg = ctx2.createRadialGradient(0, 0, 0, 0, 0, ux);
+      upg.addColorStop(0, fade(hot, 0.15 + (sk ? 0.06 : 0)));
+      upg.addColorStop(0.55, fade(hot, 0.045));
+      upg.addColorStop(1, fade(hot, 0));
+      ctx2.fillStyle = upg;
+      ctx2.fillRect(-ux, -ux, ux * 2, ux * 2);
+      ctx2.restore();
+
+      /* ③ 아래로 비치는 바닥 반사 */
+      ctx2.save();
+      ctx2.globalCompositeOperation = 'lighter';
+      ctx2.beginPath();
+      ctx2.ellipse(cx, L.yN + h * 0.45, b.w * 0.5, h * 1.7, 0, 0, 6.2832);
+      var dng = ctx2.createLinearGradient(0, L.yN, 0, L.yN + h * 2.2);
+      dng.addColorStop(0, fade(hot, 0.20));
+      dng.addColorStop(1, fade(hot, 0));
+      ctx2.fillStyle = dng;
+      ctx2.fill();
+      ctx2.restore();
+
+      /* ④ 띠 몸통 */
+      ctx2.save();
+      var body = ctx2.createLinearGradient(0, b.y, 0, b.y + h);
+      body.addColorStop(0, fade(core, 0.96));
+      body.addColorStop(0.12, fade(hot, 0.98));
+      body.addColorStop(0.46, fade(mixHex(skc || BAR.hot, '#4a0838', 0.42), 0.92));
+      body.addColorStop(0.84, fade(deep, 0.94));
+      body.addColorStop(1, fade(deep, 0.62));
+      ctx2.shadowColor = fade(hot, 0.95);
+      ctx2.shadowBlur = 24 + pulse * 8 + (sk ? 12 : 0);
+      rr(ctx2, b.x, b.y, b.w, h, Math.min(h * 0.42, 15));
+      ctx2.fillStyle = body;
+      ctx2.fill();
       ctx2.shadowBlur = 0;
-      ctx2.strokeStyle = 'rgba(200,245,255,.55)';
-      ctx2.lineWidth = 1.4;
-      for (var i = 1; i < LANES; i++) {
-        var x = cx + (-1 + (2 * i / LANES)) * nearHalf;
+      ctx2.restore();
+
+      /* ⑤ 레인 칸 — 누른 칸·막 친 칸이 환하게 빛난다 */
+      for (var i = 0; i < LANES; i++) {
+        var onLane = pressed && pressed.indexOf(i) >= 0;
+        var hitAge = now - (R.laneHit[i] == null ? -9 : R.laneHit[i]);
+        var hitK = hitAge >= 0 && hitAge < 0.46 ? 1 - hitAge / 0.46 : 0;
+        if (!onLane && hitK <= 0.01) continue;
+        var glowK = Math.max(onLane ? 1 : 0, hitK);
+        var x0 = b.x + i * laneW;
+        ctx2.save();
+        ctx2.globalCompositeOperation = 'lighter';
+        var cg = ctx2.createLinearGradient(0, b.y, 0, b.y + h);
+        cg.addColorStop(0, 'rgba(255,255,255,' + (0.18 + 0.62 * glowK).toFixed(3) + ')');
+        cg.addColorStop(0.5, fade(edge, 0.10 + 0.45 * glowK));
+        cg.addColorStop(1, fade(hot, 0.04 + 0.30 * glowK));
+        ctx2.fillStyle = cg;
+        rr(ctx2, x0 + 1.5, b.y + 1.5, laneW - 3, h - 3, Math.min(6, h * 0.22));
+        ctx2.fill();
+        ctx2.restore();
+      }
+
+      /* ⑥ 칸 구분선 — 띠를 가로지르는 또렷한 네온 격자 */
+      ctx2.save();
+      ctx2.strokeStyle = fade(core, 0.86);
+      ctx2.lineWidth = Math.max(1.2, h * 0.05);
+      ctx2.shadowColor = fade(hot, 0.9);
+      ctx2.shadowBlur = 9;
+      for (var g2 = 0; g2 <= LANES; g2++) {
+        var gx = b.x + g2 * laneW;
+        var outer = (g2 === 0 || g2 === LANES);
+        ctx2.globalAlpha = outer ? 1 : 0.66;
         ctx2.beginPath();
-        ctx2.moveTo(x, L.yN - 5);
-        ctx2.lineTo(x, L.yN + 5);
+        ctx2.moveTo(gx, b.y + (outer ? 0 : h * 0.10));
+        ctx2.lineTo(gx, b.y + h - (outer ? 0 : h * 0.10));
         ctx2.stroke();
       }
+      ctx2.globalAlpha = 1;
+      /* 칸 위쪽 작은 마디 — 계단 같은 반짝임 */
+      ctx2.fillStyle = 'rgba(255,255,255,.9)';
+      for (var d = 1; d < LANES; d++) {
+        ctx2.beginPath();
+        ctx2.arc(b.x + d * laneW, b.y + h * 0.075, Math.max(1.1, h * 0.055), 0, 6.2832);
+        ctx2.fill();
+      }
+      ctx2.restore();
+
+      /* ⑦ 위·아래 핫라인 — 띠 테두리의 하얀 심 */
+      ctx2.save();
+      ctx2.shadowColor = fade(hot, 1);
+      ctx2.shadowBlur = 16 + pulse * 10;
+      ctx2.fillStyle = fade(core, 0.98);
+      ctx2.fillRect(b.x - 1, b.y - Math.max(1.2, h * 0.05), b.w + 2, Math.max(2.2, h * 0.085));
+      ctx2.fillStyle = fade(edge, 0.92);
+      ctx2.fillRect(b.x - 1, b.y + h - Math.max(2.4, h * 0.10), b.w + 2, Math.max(2.4, h * 0.10));
+      ctx2.restore();
+
+      /* ⑧ 흐르는 광택 */
+      ctx2.save();
+      ctx2.beginPath();
+      rr(ctx2, b.x, b.y, b.w, h, Math.min(h * 0.42, 15));
+      ctx2.clip();
+      ctx2.globalCompositeOperation = 'lighter';
+      var sw = b.w * 0.26;
+      var sx = b.x - sw + ((now * 0.42) % 1.3) * (b.w + sw);
+      var sh = ctx2.createLinearGradient(sx, 0, sx + sw, 0);
+      sh.addColorStop(0, 'rgba(255,255,255,0)');
+      sh.addColorStop(0.5, 'rgba(255,255,255,.20)');
+      sh.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx2.fillStyle = sh;
+      ctx2.fillRect(b.x, b.y, b.w, h);
       ctx2.restore();
     }
 
@@ -582,44 +727,385 @@
 
     /* ── 효과 ── */
     R.effects = [];
+    R.laneHit = {};                 /* 레인별 마지막 타격 시각 — 판정 바 칸 번짐 */
     R.addHit = function (lane, w, judge, xLane) {
-      R.effects.push({ kind: 'hit', lane: lane, w: w, judge: judge, t0: performance.now() / 1000 });
-      if (R.effects.length > 90) R.effects.splice(0, R.effects.length - 90);
+      var now = performance.now() / 1000;
+      var ww = Math.max(1, Math.round(w || 1));
+      var lane0 = Math.max(0, Math.round(lane == null ? 0 : lane));
+      R.effects.push({
+        kind: 'hit', lane: lane0, w: ww, judge: judge,
+        t0: now, seed: Math.random() * 6.2832
+      });
+      for (var i = 0; i < ww && lane0 + i < LANES; i++) R.laneHit[lane0 + i] = now;
+      if (R.effects.length > 120) R.effects.splice(0, R.effects.length - 120);
     };
     R.addMiss = function (lane, w) {
-      R.effects.push({ kind: 'miss', lane: lane, w: w, t0: performance.now() / 1000 });
+      R.effects.push({
+        kind: 'miss', lane: Math.max(0, Math.round(lane == null ? 0 : lane)),
+        w: Math.max(1, Math.round(w || 1)), t0: performance.now() / 1000, seed: Math.random() * 6.2832
+      });
     };
-    R.clearFx = function () { R.effects.length = 0; };
+    R.clearFx = function () { R.effects.length = 0; R.laneHit = {}; };
 
     function drawFx(L) {
       var ctx2 = ctx, now = performance.now() / 1000;
+      var b = barGeom(L), laneW = b.w / LANES;
       var keep = [];
+      var sk = activeSkill(now);
+      var skillCol = sk ? sk.s.color : null;
       for (var i = 0; i < R.effects.length; i++) {
         var e = R.effects[i];
+        var isMiss = e.kind === 'miss';
+        var life = isMiss ? 0.34 : 0.48;
         var age = now - e.t0;
-        if (age > 0.5) continue;
+        if (age > life) continue;
         keep.push(e);
-        var p = age / 0.5;
-        var laneW = 2 * L.wN / LANES;
-        var x = L.cx + (e.lane - LANES / 2) * laneW;
-        var w = e.w * laneW;
+        var p = age / life, inv = 1 - p;
+        var eW = laneW * (e.w || 1);
+        var x0 = L.cx + (e.lane - LANES / 2) * laneW;
+        var xc = x0 + eW / 2;
+        var perfect = e.judge === 'perfect';
+        var base = isMiss ? '#ff5a5a' : perfect ? '#ffd76a' : e.judge === 'great' ? '#7ce7ff' : '#9ff0c8';
+        var col = (skillCol && !isMiss) ? mixHex(base, skillCol, 0.42) : base;
+        var power = (perfect ? 1.4 : 1) + (sk ? 0.5 : 0) + (R.fever ? 0.08 : 0);
         ctx2.save();
-        ctx2.globalAlpha = (1 - p) * 0.85;
-        var col = e.kind === 'miss' ? 'rgba(255,110,110,' : (e.judge === 'perfect' ? 'rgba(255,224,122,' : e.judge === 'great' ? 'rgba(124,231,255,' : 'rgba(159,240,200,');
-        ctx2.strokeStyle = col + (1 - p) + ')';
-        ctx2.lineWidth = 2.5;
-        var grow = p * 16;
-        rr(ctx2, x + 1 - grow, L.yN - 7 - grow * 0.5, w - 2 + grow * 2, 14 + grow, 7 + grow * 0.5);
+        ctx2.globalCompositeOperation = 'lighter';
+
+        /* ① 판정 바 위로 솟는 빛 — 타원으로 부드럽게 */
+        if (!isMiss) {
+          var bh = Math.min(L.H * 0.20, b.h * 2.6 + laneW * 0.8) * power * (0.35 + inv * 0.85);
+          ctx2.save();
+          ctx2.translate(xc, b.y + b.h * 0.35);
+          ctx2.scale(1, bh / Math.max(8, eW * 0.62));
+          var bg2 = ctx2.createRadialGradient(0, 0, 0, 0, 0, Math.max(8, eW * 0.62));
+          bg2.addColorStop(0, fade(col, 0.55 * Math.pow(inv, 1.1)));
+          bg2.addColorStop(0.5, fade(col, 0.18 * inv));
+          bg2.addColorStop(1, fade(col, 0));
+          ctx2.fillStyle = bg2;
+          ctx2.fillRect(-eW * 1.2, -eW * 1.6, eW * 2.4, eW * 3.2);
+          ctx2.restore();
+        }
+
+        /* ② 터지는 고리 */
+        var grow = p * (eW * 0.55 + 18) * (perfect ? 1.15 : 1);
+        ctx2.globalAlpha = Math.pow(inv, 1.6) * 0.95;
+        ctx2.strokeStyle = fade(col, 0.95);
+        ctx2.lineWidth = Math.max(1.3, 3.4 * inv);
+        ctx2.beginPath();
+        ctx2.ellipse(xc, L.yN, eW * 0.42 + grow, b.h * 0.52 + grow * 0.44, 0, 0, 6.2832);
         ctx2.stroke();
-        if (e.judge === 'perfect' || e.kind === 'miss') {
-          ctx2.globalAlpha = (1 - p) * 0.5;
-          ctx2.fillStyle = col + '0.5)';
-          rr(ctx2, x, L.yN - 3, w, 6, 3);
-          ctx2.fill();
+
+        /* ③ 광선 불꽃 — 바에서 부채살처럼 짧게 터진다 */
+        if (!isMiss) {
+          var core = ctx2.createRadialGradient(xc, L.yN, 0, xc, L.yN, eW * 0.44 * power);
+          core.addColorStop(0, 'rgba(255,255,255,' + (0.85 * Math.pow(inv, 1.4)).toFixed(3) + ')');
+          core.addColorStop(0.42, fade(col, 0.55 * Math.pow(inv, 1.6)));
+          core.addColorStop(1, fade(col, 0));
+          ctx2.fillStyle = core;
+          ctx2.fillRect(xc - eW, L.yN - eW, eW * 2, eW * 2);
+        }
+        var rays = isMiss ? 4 : (perfect ? 12 : 9);
+        ctx2.save();
+        ctx2.translate(xc, L.yN);
+        for (var k = 0; k < rays; k++) {
+          var ang = -Math.PI / 2 + ((k / Math.max(1, rays - 1)) - 0.5) * 2.5 + Math.sin(e.seed + k) * 0.14;
+          var len = (b.h * 0.85 + laneW * 0.2) * power * (0.25 + p * 0.7);
+          var c0 = Math.cos(ang), s0 = Math.sin(ang);
+          var sx2 = c0 * eW * 0.34, sy2 = s0 * b.h * 0.5;
+          var ex2 = sx2 + c0 * len, ey2 = sy2 + s0 * len;
+          ctx2.globalAlpha = Math.pow(inv, 1.3);
+          ctx2.strokeStyle = fade(col, isMiss ? 0.3 : 0.35);
+          ctx2.lineWidth = Math.max(2, 6 * inv);
+          ctx2.beginPath(); ctx2.moveTo(sx2, sy2); ctx2.lineTo(ex2, ey2); ctx2.stroke();
+          ctx2.strokeStyle = (k % 2 === 0) ? 'rgba(255,255,255,.95)' : fade(col, 0.95);
+          ctx2.lineWidth = Math.max(1, 1.8 * inv);
+          ctx2.beginPath(); ctx2.moveTo(sx2, sy2); ctx2.lineTo(ex2, ey2); ctx2.stroke();
+        }
+        ctx2.restore();
+
+        /* ④ 튀는 불티 */
+        if (!isMiss) {
+          for (var d = 0; d < 7; d++) {
+            var da = e.seed * 1.7 + d * 0.9;
+            var dr = (0.35 + p * 2.4) * (b.h * 0.95 + laneW * 0.3);
+            ctx2.globalAlpha = Math.pow(inv, 2.2) * 0.9;
+            ctx2.fillStyle = (d % 3 === 0) ? 'rgba(255,255,255,.95)' : fade(col, 0.95);
+            ctx2.beginPath();
+            ctx2.arc(xc + Math.cos(da) * dr, L.yN + Math.sin(da) * dr * 0.55,
+              Math.max(0.8, 2.8 * inv), 0, 6.2832);
+            ctx2.fill();
+          }
+        } else {
+          ctx2.globalAlpha = Math.pow(inv, 1.5) * 0.5;
+          ctx2.strokeStyle = fade('#ff5a5a', 0.9);
+          ctx2.lineWidth = 2;
+          var ms = 6 + p * 10;
+          ctx2.beginPath();
+          ctx2.moveTo(xc - ms, L.yN - ms * 0.5); ctx2.lineTo(xc + ms, L.yN + ms * 0.5);
+          ctx2.moveTo(xc + ms, L.yN - ms * 0.5); ctx2.lineTo(xc - ms, L.yN + ms * 0.5);
+          ctx2.stroke();
         }
         ctx2.restore();
       }
       R.effects = keep;
+    }
+
+    /* ── 스킬 연출 ─────────────────────────────────────────────────────────
+       콤보 구간에 닿으면 컷인 배너·레일 오로라·판정 바 색이 바뀌고 불꽃이 커진다.
+       노트가 내려오는 트랙 가운데는 건드리지 않는다 — 배너는 트랙 꼭대기(yF) 위,
+       빛은 트랙 뒤·화면 가장자리·레일 안쪽에만 겹힌다(노트는 그 위에 그려진다). */
+    R.skill = null;
+    R.fever = false;
+    R.setFever = function (on) { R.fever = !!on; };
+    R.startSkill = function (o) {
+      o = o || {};
+      R.skill = {
+        id: o.id || 'skill', label: o.label || 'SKILL', sub: o.sub || '',
+        color: o.color || '#ff3ea5', icon: o.icon || '✨',
+        t0: performance.now() / 1000, dur: o.dur || 2.8,
+        at: o.at || 0, seed: Math.random() * 6.2832
+      };
+      return R.skill.id;
+    };
+    R.clearSkill = function () { R.skill = null; R.fever = false; };
+    R.skillState = function () {
+      var s = R.skill;
+      if (!s) return null;
+      return { id: s.id, label: s.label, color: s.color, at: s.at,
+               age: performance.now() / 1000 - s.t0, dur: s.dur };
+    };
+    function activeSkill(now) {
+      var s = R.skill;
+      if (!s) return null;
+      var p = (now - s.t0) / s.dur;
+      if (p < 0) return null;
+      if (p > 1) { R.skill = null; return null; }
+      return { s: s, p: p };
+    }
+
+    /* 컷인 배너 자리 — HUD 아래·트랙 꼭대기(yF) 위의 빈 띠.
+       가로모드에서는 SCORE·곡 제목·자켓을 비켜 왼쪽에만, 세로모드에서는 HUD 아래 왼쪽에 둔다. */
+    function skillBandRect(L) {
+      var x = Math.max(6, L.W * 0.012);
+      var top = Math.max(L.topPad * 0.55, L.H * 0.10);
+      var avail = Math.max(34, L.yF - top - L.H * 0.012);
+      var hh, w;
+      if (L.portrait) {
+        w = Math.min(L.W * 0.62, 300);
+        hh = Math.min(avail, clamp(L.H * 0.105, 44, 96));
+      } else {
+        w = Math.min(L.W * 0.30, 250);          /* 가운데 제목·자켟을 가리지 않게 */
+        hh = Math.min(avail, clamp(L.H * 0.16, 34, 74));
+      }
+      return { x: x, y: top, w: Math.max(104, w), h: Math.max(28, hh) };
+    }
+
+    function bandPath(ctx2, x, y, w, h, skew) {
+      ctx2.beginPath();
+      ctx2.moveTo(x + skew, y);
+      ctx2.lineTo(x + w, y);
+      ctx2.lineTo(x + w - skew, y + h);
+      ctx2.lineTo(x, y + h);
+      ctx2.closePath();
+    }
+
+    /* 트랙 뒤·가장자리 빛 — 노트보다 먼저 그려 늘 뒤에 깔린다 */
+    function drawSkillBack(L, now, sk) {
+      var fever = R.fever ? 1 : 0;
+      if (!sk && !fever) return;
+      var ctx2 = ctx, cx = L.cx;
+      var col = sk ? sk.s.color : '#ff3ea5';
+      var k = sk ? (sk.p < 0.14 ? sk.p / 0.14 : (sk.p > 0.84 ? (1 - sk.p) / 0.16 : 1)) : 1;
+      k = clamp(k, 0, 1);
+      var pulse = 0.5 + 0.5 * Math.sin(now * (sk ? 6.4 : 3.0));
+      ctx2.save();
+      ctx2.globalCompositeOperation = 'lighter';
+
+      /* 무대 뒤 조명 — 스킬 색으로 맥동 */
+      var bg = ctx2.createRadialGradient(cx, L.yN, L.H * 0.10, cx, L.yN, Math.max(L.W, L.H) * 0.9);
+      bg.addColorStop(0, fade(col, (0.14 + 0.05 * pulse) * k + fever * 0.04));
+      bg.addColorStop(0.55, fade(col, 0.05 * k));
+      bg.addColorStop(1, fade(col, 0));
+      ctx2.fillStyle = bg;
+      ctx2.fillRect(0, 0, L.W, L.H);
+
+      /* 화면 양옆 가장자리 네온 띠 */
+      for (var side = 0; side < 2; side++) {
+        var ex = side ? L.W : 0;
+        var eg = ctx2.createLinearGradient(ex, 0, ex + (side ? -1 : 1) * L.W * 0.16, 0);
+        eg.addColorStop(0, fade(col, (0.30 + 0.20 * pulse) * k + fever * 0.05));
+        eg.addColorStop(1, fade(col, 0));
+        ctx2.fillStyle = eg;
+        ctx2.fillRect(side ? L.W - L.W * 0.16 : 0, 0, L.W * 0.16, L.H);
+      }
+
+      /* 레일 안쪽 오로라 — 트랙 가장자리를 따라 흐른다 */
+      for (var s2 = 0; s2 < 2; s2++) {
+        var sgn = s2 ? 1 : -1;
+        var xA = cx + sgn * halfAt(L, L.yF);
+        var xC = cx + sgn * halfAt(L, L.yN);
+        var xD = cx + sgn * halfAt(L, L.yB);
+        var wA = halfAt(L, L.yF) * 0.42, wC = halfAt(L, L.yN) * 0.26, wD = halfAt(L, L.yB) * 0.16;
+        ctx2.beginPath();
+        ctx2.moveTo(xA, L.yF);
+        ctx2.lineTo(xA - sgn * wA, L.yF);
+        ctx2.lineTo(xC - sgn * wC, L.yN);
+        ctx2.lineTo(xD - sgn * wD, L.yB);
+        ctx2.lineTo(xD, L.yB);
+        ctx2.lineTo(xC, L.yN);
+        ctx2.closePath();
+        var ag = ctx2.createLinearGradient(0, L.yF, 0, L.yB);
+        ag.addColorStop(0, fade(col, 0));
+        ag.addColorStop(0.55, fade(col, 0.10 * k));
+        ag.addColorStop(0.84, fade(col, (0.34 + 0.22 * pulse) * k));
+        ag.addColorStop(1, fade(col, 0.10 * k));
+        ctx2.fillStyle = ag;
+        ctx2.fill();
+      }
+
+      /* 스킬 순간에만 — 위에서 내려오는 빛살 */
+      if (sk) {
+        var beams = 5;
+        for (var i = 0; i < beams; i++) {
+          var a0 = sk.s.seed + now * 0.6 + i * 6.2832 / beams;
+          var sp = 0.05 + 0.02 * pulse;
+          ctx2.beginPath();
+          ctx2.moveTo(cx, L.yF * 0.45);
+          ctx2.lineTo(cx + Math.cos(a0 - sp) * L.W * 1.2, L.H);
+          ctx2.lineTo(cx + Math.cos(a0 + sp) * L.W * 1.2, L.H);
+          ctx2.closePath();
+          ctx2.fillStyle = fade(col, 0.05 * k);
+          ctx2.fill();
+        }
+      }
+      ctx2.restore();
+    }
+
+    /* 컷인 배너 — 슬라이드 인·아웃, 레이·아이콘·글자 */
+    function drawSkillCutIn(L, now, sk) {
+      if (!sk) return;
+      var ctx2 = ctx, s = sk.s;
+      var t = sk.p * s.dur;
+      var inK = clamp(t / 0.32, 0, 1);
+      var outK = clamp((s.dur - t) / 0.45, 0, 1);
+      var vis = Math.min(inK, outK);
+      if (vis <= 0.004) return;
+      var ease = 1 - Math.pow(1 - inK, 3);
+      var band = skillBandRect(L);
+      var h = band.h, w = band.w;
+      var skew = h * 0.38;
+      var off = -(1 - ease) * (w * 0.5 + 56) - (1 - outK) * (w * 0.7 + 70);
+      var x = band.x + off, y = band.y;
+      var col = s.color;
+      var flash = Math.max(0, 1 - t / 0.24);
+
+      ctx2.save();
+      ctx2.globalAlpha = vis;
+
+      /* 레이 — 배너 뒤로 뻗는 빛살 */
+      ctx2.save();
+      ctx2.globalCompositeOperation = 'lighter';
+      var rayN = 10;
+      for (var i = 0; i < rayN; i++) {
+        var a0 = s.seed + now * 0.45 + i * 6.2832 / rayN;
+        ctx2.beginPath();
+        ctx2.moveTo(x + h * 0.65, y + h * 0.5);
+        ctx2.lineTo(x + h * 0.65 + Math.cos(a0) * w * 1.3, y + h * 0.5 + Math.sin(a0) * h * 2.4);
+        ctx2.lineWidth = 2 + (i % 3) * 1.6;
+        ctx2.strokeStyle = fade(col, 0.10 + 0.14 * flash);
+        ctx2.stroke();
+      }
+      ctx2.restore();
+
+      /* 배너 판 */
+      bandPath(ctx2, x, y, w, h, skew);
+      var pg = ctx2.createLinearGradient(x, y, x + w, y + h);
+      pg.addColorStop(0, fade(col, 0.94));
+      pg.addColorStop(0.5, fade(col, 0.62));
+      pg.addColorStop(1, fade(col, 0.08));
+      ctx2.fillStyle = pg;
+      ctx2.shadowColor = fade(col, 0.95);
+      ctx2.shadowBlur = 18 + 14 * flash;
+      ctx2.fill();
+      ctx2.shadowBlur = 0;
+      bandPath(ctx2, x, y, w, h, skew);
+      ctx2.strokeStyle = 'rgba(255,255,255,.86)';
+      ctx2.lineWidth = Math.max(1.1, h * 0.028);
+      ctx2.stroke();
+
+      /* 아이콘 — 노래 아이콘이 빛나는 원 안에 */
+      var ir = h * 0.33;
+      var ix = x + skew * 0.42 + h * 0.62, iy = y + h * 0.5;
+      ctx2.beginPath();
+      ctx2.arc(ix, iy, ir, 0, 6.2832);
+      var ig = ctx2.createRadialGradient(ix, iy, 1, ix, iy, ir);
+      ig.addColorStop(0, 'rgba(255,255,255,.96)');
+      ig.addColorStop(0.62, fade(col, 0.95));
+      ig.addColorStop(1, fade(col, 0.22));
+      ctx2.fillStyle = ig;
+      ctx2.shadowColor = fade(col, 1);
+      ctx2.shadowBlur = 16;
+      ctx2.fill();
+      ctx2.shadowBlur = 0;
+      ctx2.font = 'bold ' + Math.round(ir * 1.1) + 'px system-ui,sans-serif';
+      ctx2.textAlign = 'center';
+      ctx2.textBaseline = 'middle';
+      ctx2.fillStyle = '#2a0320';
+      ctx2.fillText(s.icon || '✨', ix, iy + 1);
+
+      /* 글자 — 배너 폭에 맞춰 줄인다 */
+      var tx = ix + ir + h * 0.26;
+      var maxW = (x + w - skew * 0.4) - tx - h * 0.14;
+      var fs = Math.max(12, h * 0.42);
+      ctx2.textAlign = 'left';
+      while (fs > 10) {
+        ctx2.font = 'italic 900 ' + Math.round(fs) + 'px system-ui,sans-serif';
+        if (ctx2.measureText(s.label).width <= maxW) break;
+        fs -= 1;
+      }
+      ctx2.save();
+      ctx2.shadowColor = 'rgba(40,0,26,.65)';
+      ctx2.shadowBlur = 8;
+      ctx2.fillStyle = '#ffffff';
+      ctx2.fillText(s.label, tx, y + h * (s.sub ? 0.40 : 0.50) + 1);
+      var textRight = tx + ctx2.measureText(s.label).width;
+      if (s.sub) {
+        var fs2 = Math.max(9, Math.min(h * 0.24, fs * 0.6));
+        ctx2.font = '800 ' + Math.round(fs2) + 'px system-ui,sans-serif';
+        ctx2.fillStyle = 'rgba(255,255,255,.9)';
+        ctx2.fillText(s.sub, tx, y + h * 0.755);
+        textRight = Math.max(textRight, tx + ctx2.measureText(s.sub).width);
+      }
+      ctx2.restore();
+
+      /* 오른쪽 아래 SKILL 표 — 글자와 겹칠 자리가 없으면 그리지 않는다 */
+      var tagRight = x + w - skew * 0.55;
+      if (tagRight - textRight > Math.max(26, h * 0.45)) {
+        ctx2.save();
+        ctx2.font = '900 ' + Math.round(Math.max(8, h * 0.15)) + 'px system-ui,sans-serif';
+        ctx2.fillStyle = 'rgba(255,255,255,.62)';
+        ctx2.textAlign = 'right';
+        ctx2.textBaseline = 'middle';
+        ctx2.fillText('S K I L L', tagRight, y + h * 0.86);
+        ctx2.restore();
+      }
+
+      /* 흐르는 광택 */
+      ctx2.save();
+      bandPath(ctx2, x, y, w, h, skew);
+      ctx2.clip();
+      ctx2.globalCompositeOperation = 'lighter';
+      var sw = w * 0.18;
+      var shx = x + ((t / 0.75) % 1.35 - 0.15) * w;
+      var sg = ctx2.createLinearGradient(shx, y, shx + sw, y + h);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.5, 'rgba(255,255,255,.28)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx2.fillStyle = sg;
+      ctx2.fillRect(x, y, w, h);
+      ctx2.restore();
+
+      ctx2.restore();
     }
 
     /* ── 프레임 ── */
@@ -627,9 +1113,12 @@
       if (!R.W || !R.H) R.resize();
       var L = layout();
       var now = o.now || 0;
+      var wall = performance.now() / 1000;
+      var sk = activeSkill(wall);
       drawBg(L, now);
+      drawSkillBack(L, wall, sk);
       drawTrack(L, { bpm: o.bpm, phase: o.phase, lookAhead: o.lookAhead }, now);
-      drawJudgeLine(L);
+      drawJudgeLine(L, wall, o.pressed, sk);
 
       var notes = o.notes || [];
       var look = o.lookAhead || 1.8;
@@ -651,14 +1140,13 @@
         if (state && state[i] === 2) continue;
         q = (n.t + sync - now) / look;
         if (q < -0.16 || q > 1.0) continue;
-        var fade = q < 0 ? 1 + q / 0.16 : 1;
-        drawNote(L, n, Math.max(q, 0), { fade: fade });
+        var nfade = q < 0 ? 1 + q / 0.16 : 1;
+        drawNote(L, n, Math.max(q, 0), { fade: nfade });
       }
       drawFx(L);
-
       /* 레인 눌림 표시 */
       if (o.pressed && o.pressed.length) {
-        ctx2Lanes(o.pressed);
+        ctx2Lanes(o.pressed, sk);
       }
       /* MISS 화면 가장자리 */
       if (o.damage && o.damage > 0) {
@@ -672,11 +1160,16 @@
         ctx2.fillRect(0, 0, L.W, L.H);
         ctx2.restore();
       }
+      /* 스킬 컷인 — 트랙 꼭대기 위 빈 띠에만 그린다(노트를 가리지 않는다) */
+      if (sk) drawSkillCutIn(L, wall, sk);
     };
 
-    function ctx2Lanes(pressed) {
+    /* 누른 레인 — 판정 바 아래 터치 패드 칸이 환하게 빛난다 */
+    function ctx2Lanes(pressed, sk) {
       var ctx2 = ctx, L = layout();
+      var col = sk ? sk.s.color : '#ff4fb4';
       var y0 = L.yN - Math.min(30, (L.yN - L.yF) * 0.16);
+      var pulse = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 9);
       ctx2.save();
       ctx2.globalCompositeOperation = 'lighter';
       for (var i = 0; i < pressed.length; i++) {
@@ -684,9 +1177,9 @@
         if (lane == null || lane < 0 || lane >= LANES) continue;
         var a = laneEdges(L, lane, y0), b = laneEdges(L, lane, L.yB);
         var g = ctx2.createLinearGradient(0, y0, 0, L.yB);
-        g.addColorStop(0, 'rgba(120,220,255,0)');
-        g.addColorStop(0.30, 'rgba(120,220,255,.16)');
-        g.addColorStop(1, 'rgba(120,220,255,.42)');
+        g.addColorStop(0, fade(col, 0.30 + 0.12 * pulse));
+        g.addColorStop(0.22, fade(col, 0.16));
+        g.addColorStop(1, fade(col, 0.40));
         ctx2.fillStyle = g;
         ctx2.beginPath();
         ctx2.moveTo(a.l + 1, y0);
@@ -694,6 +1187,17 @@
         ctx2.lineTo(b.r - 1, L.yB);
         ctx2.lineTo(b.l + 1, L.yB);
         ctx2.closePath(); ctx2.fill();
+        /* 누른 칸의 테두리도 밝게 */
+        ctx2.strokeStyle = fade('#ffffff', 0.35 + 0.2 * pulse);
+        ctx2.lineWidth = 1.4;
+        ctx2.stroke();
+        /* 판정 바 바로 아래를 덮는 밝은 띠 */
+        var hb = laneEdges(L, lane, L.yN + L.barH * 0.5);
+        var hg = ctx2.createLinearGradient(0, L.yN + L.barH * 0.5, 0, L.yN + L.barH * 0.5 + L.H * 0.07);
+        hg.addColorStop(0, fade('#ffffff', 0.34));
+        hg.addColorStop(1, fade(col, 0));
+        ctx2.fillStyle = hg;
+        ctx2.fillRect(hb.l + 1, L.yN + L.barH * 0.5, (hb.r - hb.l) - 2, L.H * 0.07);
       }
       ctx2.restore();
     }

@@ -929,7 +929,7 @@
       lookAhead: look, damage: 0, lastJudge: '', judgeT: 0,
       anchorT: 0, anchorP: 0, countdown: 0, pressed: {},
       clockSt: { init: false }, latency: 0,
-      pointers: {}, holdNote: null
+      pointers: {}, holdNote: null, skillFired: {}
     };
     P.chart = P.run.chart;
     P.chart.level = chart.level || 1;
@@ -941,6 +941,8 @@
     var R = App.renderer;
     R.setChart({ theme: song.theme, icon: song.icon, title: song.title, cover: song.cover || '' });
     R.clearFx();
+    if (R.clearSkill) R.clearSkill();
+    skillEdge(false);
     show('scr-play');
     App.screen = 'play';
     R.resize();
@@ -1123,6 +1125,7 @@
       $('hudJudge').classList.remove('on'); P.judgeT = 0;
     }
     updateHud(P);
+    updateSkill(P);
     var pressed = [];
     for (var k in P.pressed) if (P.pressed[k]) pressed.push(P.pressed[k].lane);
     App.renderer.draw({
@@ -1176,12 +1179,72 @@
     }
   }
 
-  function showJudge(j, tail) {    var el = $('hudJudge');
+  function showJudge(j, tail) {
+    var el = $('hudJudge');
     var label = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' }[j] || '';
     el.textContent = label + (tail ? ' ◆' : '');
     el.className = 'hud-judge on ' + j;
     clearTimeout(showJudge._t);
     showJudge._t = setTimeout(function () { el.classList.remove('on'); }, 220);
+  }
+
+  /* ── 스킬 연출 ─────────────────────────────────────────────────────────
+     콤보 구간(30·60·100·150·200)에 닿으면 화면이 화려해진다 — 컷인 배너, 레일 오로라,
+     판정 바 색·불꽃 강화. 점수·판정 규칙은 건드리지 않아 기록·등급은 그대로다. */
+  var SKILLS = [
+    { at: 30, id: 'highlight', icon: '✨', label: '하이라이트!', sub: '터치선 네온 강화', color: '#ff3ea5' },
+    { at: 60, id: 'boost', icon: '🔥', label: '퍼펙트 부스트!', sub: '판정 불꽃 강화', color: '#ffcf3d' },
+    { at: 100, id: 'fever', icon: '💎', label: '콤보 피버!', sub: '레일 오로라 점등', color: '#57e6ff' },
+    { at: 150, id: 'starlight', icon: '🌈', label: '스타라이트!', sub: '전 레인 섬광', color: '#b98bff' },
+    { at: 200, id: 'overdrive', icon: '⚡', label: '오버드라이브!', sub: '터치선 최대 발광', color: '#ff7a3d' }
+  ];
+  var SKILL_GAP = 7;          /* 같은 구간이 다시 터지기까지(초) */
+  var SKILL_DUR = 2.8;
+
+  function skillEdge(on, color) {
+    var el = $('skillEdge');
+    if (!el) return;
+    if (color) el.style.setProperty('--skill-c', color);
+    el.classList.toggle('on', !!on);
+  }
+  /* 스킬 발동 차임 — 타격음과 같은 합성기로 짧게 올라가는 아르페지오 */
+  function skillChime() {
+    var ctx = App.audioCtx;
+    if (!ctx || ctx.state !== 'running') return;
+    var vol = seVolume();
+    if (vol <= 0.001) return;
+    var t = ctx.currentTime + 0.01, out = seOut(ctx);
+    var steps = [0, 4, 7, 12];
+    for (var i = 0; i < steps.length; i++) {
+      seBeep(ctx, out, t + i * 0.05, 784 * Math.pow(2, steps[i] / 12), 0.40 - i * 0.05, 'triangle', 0.05 * vol);
+    }
+    seBeep(ctx, out, t, 392, 0.22, 'sine', 0.035 * vol);
+  }
+
+  function updateSkill(P) {
+    var R = App.renderer;
+    if (!R) return;
+    var combo = P.run.combo || 0;
+    var wall = performance.now() / 1000;
+    if (!P.skillFired) P.skillFired = {};
+    var busy = R.skillState && R.skillState();
+    if (!busy) {
+      for (var i = 0; i < SKILLS.length; i++) {
+        var s = SKILLS[i];
+        var last = P.skillFired[s.at] == null ? -99 : P.skillFired[s.at];
+        if (combo < s.at || wall - last < SKILL_GAP) continue;
+        P.skillFired[s.at] = wall;
+        if (R.startSkill) {
+          R.startSkill({ id: s.id, label: s.label, sub: s.sub, color: s.color, icon: s.icon, at: s.at, dur: SKILL_DUR });
+        }
+        skillEdge(true, s.color);
+        clearTimeout(App._skillEdgeT);
+        App._skillEdgeT = setTimeout(function () { skillEdge(false); }, SKILL_DUR * 1000);
+        skillChime();
+        break;
+      }
+    }
+    if (R.setFever) R.setFever(combo >= 100);
   }
 
   function updateHud(P) {
@@ -1465,6 +1528,8 @@
     if (P.url) { try { URL.revokeObjectURL(P.url); } catch (e) { } }
     App.P = null;
     root.RHYTHM_APP.P = null;
+    if (App.renderer && App.renderer.clearSkill) App.renderer.clearSkill();
+    skillEdge(false);
     if (!silent) { $('pause').classList.add('hidden'); }
   }
 
@@ -2567,6 +2632,12 @@
       return r;
     },
     chartDiff: function () { return CHART; },
+    /* 스킬·판정 바 (확인용) */
+    skill: function () { return (App.renderer && App.renderer.skillState) ? App.renderer.skillState() : null; },
+    fireSkill: function (o) { return (App.renderer && App.renderer.startSkill) ? App.renderer.startSkill(o || {}) : null; },
+    skillList: function () { return SKILLS.slice(); },
+    bar: function () { return (App.renderer && App.renderer.bar) ? App.renderer.bar() : null; },
+    geom: function () { return (App.renderer && App.renderer.geom) ? App.renderer.geom() : null; },
     landscape: function () {
       return root.RHYTHM_LAND ? root.RHYTHM_LAND.state() : { mode: 'land', rotated: false, W: innerWidth, H: innerHeight };
     },
