@@ -24,11 +24,11 @@
   var LOC = GAME_ID || 'portal';
 
   var GAMES = {
-    matgo: { name: '한판 맞고', icon: '🎴', host: true },
-    poker7: { name: '한판 7포커', icon: '🃏', host: true },
+    matgo: { name: '한판 맞고', icon: '🎴', host: true, watch: true },
+    poker7: { name: '한판 7포커', icon: '🃏', host: true, watch: true },
     jigsaw: { name: '한판 직소', icon: '🧩', host: true },
-    omok: { name: '한판 오목', icon: '⚫', host: true },
-    janggi: { name: '한판 장기', icon: '♟️', host: true },
+    omok: { name: '한판 오목', icon: '⚫', host: true, watch: true },
+    janggi: { name: '한판 장기', icon: '♟️', host: true, watch: true },
     ladder: { name: '한판 사다리', icon: '🪜', host: true },
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },
@@ -386,6 +386,8 @@
   var ME = jget(LS_KEY);
   if (ME && (!ME.uid || !ME.nick)) ME = null;
   var STATUS = 'online';
+  /* 지금 내가 들어가 있는 방 코드 — 대전 중일 때 하트비트에 실어 보낸다(포털 [👀 관전]) */
+  var ROOM = '';
   var PEERS = {};       /* uid -> { uid, nick, loc, st, ts, seen } */
   var STATUS_LOCK = 0;  /* setStatus() 로 직접 지정한 시각 */
 
@@ -538,6 +540,8 @@
       p.st = m.st === 'playing' ? 'playing' : 'online';
       p.ts = m.ts || Date.now();
       p.seen = Date.now();
+      /* 관전할 방 코드 — 4자리만 받는다 */
+      p.code = (p.st === 'playing' && /^[A-Za-z0-9]{4}$/.test(String(m.c || ''))) ? String(m.c).toUpperCase() : '';
       PEERS[m.uid] = p;
       paint();
       return;
@@ -589,7 +593,10 @@
   }
   function sendBeat() {
     if (!ME) return;
-    publish({ t: 'beat', uid: ME.uid, nick: ME.nick, loc: LOC, st: STATUS, ts: Date.now() });
+    var m = { t: 'beat', uid: ME.uid, nick: ME.nick, loc: LOC, st: STATUS, ts: Date.now() };
+    /* 대전 중이면 방 코드를 같이 보낸다 — 포털의 [👀 관전] 버튼이 이 코드로 바로 들어간다 */
+    if (STATUS === 'playing' && ROOM) m.c = ROOM;
+    publish(m);
   }
 
   /* ── 상태 감지(게임 페이지) ─────────────────────────────── */
@@ -607,8 +614,8 @@
 
   var RULES = {
     matgo: function () {
-      /* 온라인 판이 시작되면 oppBal 이 '온라인 대전'으로 바뀐다 */
-      return /온라인/.test(txt($('#oppBal')));
+      /* 온라인 판이 시작되면 oppBal 이 '온라인 대전'으로 바뀐다 (관전자는 대전 중으로 치지 않는다) */
+      return /온라인/.test(txt($('#oppBal'))) && !document.body.classList.contains('watch');
     },
     jigsaw: function () {
       var h = $('#olRoomHint');
@@ -620,7 +627,9 @@
       return visible($('#scr-play'));
     },
     /* 한판 오목은 대국 화면에서 body.in-game 을 켠다 */
-    omok: function () { return document.body.classList.contains('in-game'); },
+    omok: function () { return document.body.classList.contains('in-game') && !document.body.classList.contains('watch'); },
+    /* 한판 장기 — 대국 화면(body.in-game). 관전자(body.watch)는 대전 중으로 치지 않는다 */
+    janggi: function () { return document.body.classList.contains('in-game') && !document.body.classList.contains('watch'); },
     'block-duel': function () {
       var g = $('#gameScreen');
       return !!g && visible(g) && g.classList.contains('onlineMode');
@@ -628,7 +637,7 @@
     match3: function () { return onlineConnected(); },
     'match3-swap': function () { return onlineConnected(); },
     /* 7포커는 판이 시작되면 게임이 body.inMatch 를 켜고 끈다 */
-    poker7: function () { return document.body.classList.contains('inMatch'); },
+    poker7: function () { return document.body.classList.contains('inMatch') && !document.body.classList.contains('watch'); },
     /* 한판 1945 는 전투 화면에서 body.in-game 을 켠다 */
     strike1945: function () { return document.body.classList.contains('in-game'); }
   };
@@ -699,7 +708,7 @@
     return a;
   }
 
-  function chip(p, inviteGame) {
+  function chip(p, inviteGame, seenCodes) {
     var g = GAMES[p.loc];
     var play = p.st === 'playing';
     var tag = play ? '⚔️ 대전 중' : '🟢 접속 중';
@@ -709,6 +718,17 @@
     var label = '<b>' + esc(nick2(p)) + '</b><span>' + tag + where + '</span>';
     if (act) {
       return '<button type="button" class="' + cls + '" data-gz-invite="' + esc(p.uid) + '" data-gz-game="' + esc(inviteGame) + '" title="' + esc(p.nick) + ' 님에게 대전 신청">' + label + '</button>';
+    }
+    /* 👀 관전 — 관전을 받는 게임에서 대전 중이고 방 코드를 알 때만.
+       같은 방에 둘이 있어도 버튼은 방마다 하나만 보인다. */
+    var canWatch = play && g && g.watch && p.code && p.loc;
+    if (canWatch && seenCodes) {
+      if (seenCodes[p.loc + ':' + p.code]) canWatch = false;
+      else seenCodes[p.loc + ':' + p.code] = 1;
+    }
+    if (canWatch) {
+      return '<span class="' + cls + '">' + label
+        + '<button type="button" class="gzwatch" data-gz-watch="' + esc(p.loc) + '" data-gz-code="' + esc(p.code) + '" title="' + esc(p.nick) + ' 님의 대국을 관전">👀 관전</button></span>';
     }
     return '<span class="' + cls + '">' + label + '</span>';
   }
@@ -736,7 +756,8 @@
       }
       var html = '';
       if (loc === 'all') html += '<span class="gzcount">' + countLine(list) + '</span>';
-      html += list.map(function (p) { return chip(p, loc === 'all' ? '' : (p.loc === loc ? loc : null)); }).join('');
+      var seen = {};
+      html += list.map(function (p) { return chip(p, loc === 'all' ? '' : (p.loc === loc ? loc : null), seen); }).join('');
       if (LAST_HTML[loc] !== html) { box.innerHTML = html; LAST_HTML[loc] = html; }
       box.hidden = false;
     });
@@ -763,6 +784,9 @@
     + '.gzchip.playing{background:rgba(255,138,92,.16);border-color:rgba(255,138,92,.45)}'
     + '.gzchip.playing span{color:#ffbfa0}'
     + '.gzchip.act{cursor:pointer}'
+    + '.gzwatch{font:inherit;font-size:10.5px;font-weight:900;color:#0d1116;background:linear-gradient(180deg,#ffe1a0,#ffcb4d);'
+    + 'border:0;border-radius:999px;padding:4px 8px;margin-left:2px;line-height:1;cursor:pointer;white-space:nowrap}'
+    + '.gzwatch:active{transform:scale(.96)}'
     + '.gzchip.act:hover{background:rgba(255,203,77,.18);border-color:rgba(255,203,77,.5)}'
     + '.gzwho{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'
     + '.card>.gzwho{position:relative;z-index:4;margin-top:2px}'
@@ -1311,6 +1335,15 @@
     if (!ME) { renameModal(true); }
     else { paint(); }
     document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-gz-watch]') : null;
+      if (!t) return;
+      e.preventDefault(); e.stopPropagation();
+      var game = t.getAttribute('data-gz-watch');
+      var code = t.getAttribute('data-gz-code');
+      if (!game || !code) return;
+      go(gameUrl(game, '?watch=' + encodeURIComponent(code)));
+    });
+    document.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target.closest('[data-gz-invite]') : null;
       if (!t) return;
       e.preventDefault(); e.stopPropagation();
@@ -1379,6 +1412,16 @@
       STATUS_LOCK = Date.now();
       sendBeat();
       paint();
+    },
+    /* 게임 페이지가 방을 열거나 닫을 때 알린다 — 대전 중이면 이 코드로 관전할 수 있다 */
+    setRoom: function (code) {
+      ROOM = /^[A-Za-z0-9]{4}$/.test(String(code || '')) ? String(code).toUpperCase() : '';
+      sendBeat();
+      return ROOM;
+    },
+    room: function () { return ROOM; },
+    watchUrl: function (game, code) {
+      return gameUrl(game || GAME_ID, '?watch=' + encodeURIComponent(String(code || '').toUpperCase()));
     },
     status: function () { return STATUS; },
     refresh: sendBeat,

@@ -179,6 +179,20 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #undoText{white-space:pre-line}
 .undowaitline{display:flex;align-items:center;justify-content:center;gap:9px;margin:4px 0 2px;color:#ffd9a8;font-weight:800}
 
+/* 👀 관전 — 조작 버튼을 모두 감추고 읽기 전용 배지와 [나가기]만 남긴다 */
+.watchbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(255,203,77,.13);
+  border-top:1px solid rgba(255,203,77,.30);color:#ffe1a0;font-size:12px;font-weight:800}
+.watchbar b{color:#ffd76a;font-weight:900}
+.watchbar .wn{color:#ffe9b8;font-variant-numeric:tabular-nums}
+.watchbar button{margin-left:auto;font:inherit;font-size:12px;font-weight:900;color:#0d1116;
+  background:linear-gradient(180deg,#ffe1a0,#ffcb4d);border-radius:99px;padding:6px 13px;border:0}
+.watchbar[hidden]{display:none}
+body.watch .ctrl{display:none}
+body.watch #btnFlip{display:none}
+body.watch #mResult .btn{display:none}
+.watchbox{margin-top:8px}
+.watchbox .btn{flex:0 0 auto;padding:0 12px;font-size:13px;white-space:nowrap}
+
 /* ══════════ 모달 ══════════ */
 .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;
   background:rgba(6,8,11,.74);backdrop-filter:blur(3px);animation:fade .16s ease}
@@ -357,6 +371,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
         <input id="inCode" maxlength="4" inputmode="latin" autocomplete="off" placeholder="방 코드 4자">
         <button class="btn primary" id="btnJoin">입장</button>
       </div>
+      <div class="joinbox watchbox" id="watchBox">
+        <input id="inWatch" maxlength="4" inputmode="latin" autocomplete="off" placeholder="관전할 방 코드 4자">
+        <button class="btn" id="btnWatch">👀 방 코드로 관전</button>
+      </div>
       <button class="btn wide primary" id="btnMake" style="min-height:50px">방 만들기 (초 선공)</button>
       <div class="waitline hidden" id="lobbyWait"><span class="spinner"></span><span id="lobbyWaitText">상대 입장을 기다리는 중…</span></div>
       <div class="vsbox">
@@ -412,6 +430,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
           <div class="av han" id="avR">漢</div>
         </div>
       </div>
+    </div>
+    <div class="watchbar hidden" id="watchBar">
+      <b>👀 관전 중</b><span class="wn" id="watchN">관전자 1명</span>
+      <button type="button" id="btnWatchExit">나가기</button>
     </div>
     <div class="ctrl">
       <button class="btn" id="btnPass">한수 쉼</button>
@@ -536,6 +558,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     aiTimer: 0, tickTimer: 0, lastTick: 0,
     role: '', code: '', bus: null, connected: false, started: false,
     myName: '나', opName: '상대', peerAt: 0,
+    /* 👀 관전 — 관전자는 아무것도 보내지 않고 방장이 뿌리는 상태만 읽는다 */
+    watch: false, watchSeen: {}, watchTimer: 0, watchN: 0,
     lastQ: 0, bseq: 0, hiTimer: 0, stateTimer: 0,
     scPick: { 1: '마상마상', 2: '마상마상' }, scFor: CHO, scCount: 15, scTimer: 0, scMode: 'pick',
     busy: false, lastMoveAt: 0, warnTimer: 0,
@@ -994,6 +1018,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     paintSides();
     A.captured = { 1: [], 2: [] };
     renderCaptured();
+    root.document.body.classList.add('in-game');
     go('scr-game');
     layoutBoard();
     requestDraw();
@@ -1004,6 +1029,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   }
 
   function canMoveNow() {
+    if (A.watch) return false;
     if (!A.st || A.st.over) return false;
     if (A.replay >= 0) return false;
     if (A.mode === 'online') return A.connected && A.st.turn === A.mySide;
@@ -1012,6 +1038,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   }
 
   function onTap(ev) {
+    if (A.watch) return;
     if (!canMoveNow()) {
       if (A.replay >= 0) toast('기보를 보는 중입니다 — [현재 국면으로]를 누르세요');
       else if (A.mode === 'online' && !A.connected) toast('상대와 연결을 기다리는 중입니다');
@@ -1132,7 +1159,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     var side = A.st.turn;
     var c = A.clock[side];
     if (!c) return;
-    var isGuest = (A.mode === 'online' && A.role === 'guest');
+    var isGuest = (A.mode === 'online' && (A.role === 'guest' || A.role === 'watch'));
     if (c.inByo) {
       c.bo -= dt;
       if (c.bo <= 0) {
@@ -1208,7 +1235,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       try { isChk = E.inCheckSide(A.st, A.st.turn); } catch (e) { }
       chip.className = 'turnchip ' + (A.st.turn === CHO ? 'cho' : 'han') + (isChk ? ' check' : '');
       var who = A.st.turn === CHO ? '초' : '한';
-      var myTurn = (A.mode !== 'local') && A.st.turn === A.mySide;
+      var myTurn = (A.mode !== 'local') && !A.watch && A.st.turn === A.mySide;
       chip.textContent = A.replay >= 0 ? ('기보 · ' + A.replay + '수 국면')
         : (isChk ? (who + ' 장군!') : (myTurn ? '내 차례 · ' + who : who + ' 차례'));
       if (A.mode === 'local') chip.textContent = (isChk ? '장군! · ' : '') + who + ' 차례';
@@ -1422,6 +1449,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     if (A.mode === 'ai') { aiUndoAsk(c); return; }
     if (A.mode === 'local') { localUndoAsk(c, line); return; }
     A.undoAsk = { c: c, mine: 1 };
+    A.lastBeg = { line: line, at: nowMs() };
     netSend({ t: 'undo-req', c: c, n: A.myName, ln: line });
     showUndoWait('🙏 상대방의 처분을 기다리는 중...');
     syncUndoBtn();
@@ -1554,6 +1582,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     if (!A.bus) return false;
     try { return A.bus.send(obj); } catch (e) { return false; }
   }
+  /* 포털 접속 표시에 이 방 코드를 알린다 — 대전 중이면 포털 카드에 [👀 관전]이 뜬다 */
+  function gzRoom(code) {
+    try { if (root.PortalPresence && root.PortalPresence.setRoom) root.PortalPresence.setRoom(code || ''); } catch (e) { }
+  }
   function setPill(kind, text) {
     var p = $('lobbyPill'); if (!p) return;
     p.className = 'pill' + (kind ? ' ' + kind : '');
@@ -1578,12 +1610,20 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     $('lobbyOpName').textContent = '???';
     $('btnSms').setAttribute('href', smsHref(code));
     $('joinBox').classList.add('hidden');
+    $('watchBox').classList.add('hidden');
     $('btnMake').classList.add('hidden');
     $('shareWrap').classList.remove('hidden');
     $('lobbyWait').classList.remove('hidden');
     $('lobbyWaitText').textContent = role === 'host' ? '상대 입장을 기다리는 중…' : '방에 들어가는 중…';
     setPill('', '연결 중…');
     go('scr-lobby');
+    openBus(role, code);
+  }
+
+  /* 방 연결 — 방장·손님·관전자(role='watch')가 같은 통로를 쓴다.
+     관전자는 방장이 뿌리는 상태만 읽으므로 주기 발행(stateTimer)은 방장만 한다. */
+  function openBus(role, code) {
+    gzRoom(role === 'watch' ? '' : code);
     if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
     var bus = root.OK.net.Bus({
       code: code, role: role, name: A.myName, forceBc: A.forceBc,
@@ -1591,22 +1631,114 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       onPresence: onPeer,
       onUp: function (info) {
         A.connected = true;
+        if (A.watch) { setWatchText('연결됨'); return; }
         setPill('ok', (info && info.mode === 'bc') ? '같은 기기 연결' : '연결됨');
         if (role === 'guest') startHi();
       },
       onDown: function () {
         A.connected = false;
+        if (A.watch) { setWatchText('연결 끊김 · 다시 연결 중'); return; }
         setPill('warn', '연결 끊김 · 다시 연결 중');
         if (A.started) toast('연결이 끊겼습니다 — 다시 연결 중', 2600);
       }
     });
     A.bus = bus;
-    bus.open().then(function (ok) { if (!ok) setPill('warn', '연결하지 못했습니다'); },
-      function () { setPill('warn', '연결하지 못했습니다'); });
+    bus.open().then(function (ok) {
+      if (ok) return;
+      if (A.watch) setWatchText('연결하지 못했습니다'); else setPill('warn', '연결하지 못했습니다');
+    }, function () {
+      if (A.watch) setWatchText('연결하지 못했습니다'); else setPill('warn', '연결하지 못했습니다');
+    });
     clearInterval(A.stateTimer);
     A.stateTimer = setInterval(function () {
       if (A.role === 'host' && A.started && A.st && !A.st.over) broadcastState();
     }, 1500);
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     👀 관전 모드 — 읽기 전용
+     · ?watch=방코드(또는 ?spectate=방코드)로 바로 들어온다.
+     · 방장이 1.5초마다·매 수마다 뿌리는 상태(st)만 그린다. 착수·무르기·기권 버튼은 감춘다.
+     · 관전자는 존재 신호(k='w')만 보낸다 — 방장은 관전자 수와 관계없이 한 번만 발행한다.
+     ══════════════════════════════════════════════════════════ */
+  function watchCode() {
+    var m = /[?&](?:watch|spectate)=([A-Za-z0-9]{4})/.exec(location.search);
+    if (!m) return '';
+    try { return root.OK.net.normalize(m[1]); } catch (e) { return String(m[1]).toUpperCase(); }
+  }
+
+  function setWatchText(text) {
+    var e = $('watchN');
+    if (!e) return;
+    var n = watchCount();
+    e.textContent = (n > 1 ? ('관전자 ' + n + '명') : '관전자 1명') + (text ? (' · ' + text) : '');
+  }
+
+  function watchCount() {
+    A.watchN = A.watch ? 1 : 0;
+    var now = nowMs(), n = A.watch ? 1 : 0, dead = [];
+    for (var k in A.watchSeen) {
+      if (now - A.watchSeen[k] > 7000) { dead.push(k); continue; }
+      n++;
+    }
+    for (var i = 0; i < dead.length; i++) delete A.watchSeen[dead[i]];
+    A.watchN = n;
+    return n;
+  }
+
+  function updateWatchBar() {
+    var wb = $('watchBar');
+    if (!wb) return;
+    var n = watchCount();
+    if (A.watch) {
+      wb.classList.remove('hidden');
+      var ex = $('btnWatchExit'); if (ex) ex.classList.remove('hidden');
+      setWatchText('');
+      return;
+    }
+    if (!n) { wb.classList.add('hidden'); return; }
+    wb.classList.remove('hidden');
+    var bx = $('btnWatchExit'); if (bx) bx.classList.add('hidden');
+    var t = $('watchN'); if (t) t.textContent = '관전자 ' + n + '명';
+  }
+
+  function enterWatch(code) {
+    var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (c.length < 4) { toast('관전할 방 코드 4자를 넣어 주세요'); return false; }
+    A.watch = true; A.mode = 'online'; A.role = 'watch'; A.code = c;
+    A.mySide = HAN; A.myName = getName() || '관전자';
+    A.started = false; A.st = null; A.over = false; A.replay = -1; A.sel = -1; A.targets = [];
+    A.log = []; A.hist = []; A.lastQ = 0; A.bseq = 0; A.captured = { 1: [], 2: [] };
+    A.timeMs = (SET.time || 5) * 60000; A.byoN = 3; A.byoMs = 30000;
+    A.clock = { 1: null, 2: null };
+    A.names = { 1: '초', 2: '한' };
+    A.flip = false;
+    document.body.classList.add('watch');
+    $('btnFlip').classList.add('hidden');
+    clearInterval(A.tickTimer);
+    A.tickTimer = setInterval(tickClock, 200);
+    var chip = $('turnChip'); if (chip) { chip.className = 'turnchip'; chip.textContent = '관전 연결 중…'; }
+    updateWatchBar();
+    updateHud();
+    go('scr-game');
+    layoutBoard();
+    requestDraw();
+    clearInterval(A.watchTimer);
+    A.watchTimer = setInterval(function () { if (A.watch || A.watchN) updateWatchBar(); }, 2000);
+    openBus('watch', c);
+    return true;
+  }
+
+  function leaveWatch() {
+    if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
+    clearInterval(A.stateTimer); clearInterval(A.watchTimer); clearInterval(A.tickTimer);
+    A.watch = false; A.role = ''; A.code = ''; A.started = false; A.connected = false;
+    A.st = null; A.watchSeen = {}; A.watchN = 0;
+    gzRoom('');
+    root.document.body.classList.remove('in-game');
+    document.body.classList.remove('watch');
+    var wb = $('watchBar'); if (wb) wb.classList.add('hidden');
+    go('scr-home');
   }
 
   function startHi() {
@@ -1619,6 +1751,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   function onPeer(p) {
     if (!p) return;
     A.peerAt = nowMs();
+    if (p.kind === 'w') {                 /* 관전자 — 상대(참가자)로 치지 않는다 */
+      if (p.sid) A.watchSeen[p.sid] = nowMs();
+      updateWatchBar();
+      return;
+    }
     if (p.kind === 'p') {
       if (p.name) { A.opName = p.name; $('lobbyOpName').textContent = p.name; }
       if (A.role === 'host' && !A.started) {
@@ -1637,7 +1774,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       t: 'st', q: A.bseq, st: E.pack(A.st),
       clk: { 1: A.clock[1], 2: A.clock[2] },
       tm: A.timeMs, bn: A.byoN, sc: A.sc, hn: nowMs(), lg: A.log.slice(-40),
-      ud: A.undoLeft, um: A.undoMax
+      ud: A.undoLeft, um: A.undoMax,
+      bg: (A.lastBeg && nowMs() - A.lastBeg.at < 6000) ? String(A.lastBeg.line || '') : '',
+      nm: { 1: A.names[1] || '초', 2: A.names[2] || '한' }        /* 관전자 화면에 보일 이름 */
     });
   }
 
@@ -1686,13 +1825,25 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
         toast('대국 시작! 초(楚) 선공');
         break;
       case 'st':
-        if (A.role !== 'guest') return;
+        if (A.role !== 'guest' && A.role !== 'watch') return;
         if (d.q != null && d.q <= A.lastQ) return;
         if (d.q != null) A.lastQ = d.q;
         if (d.tm) A.timeMs = d.tm;
         var st = E.unpack(d.st);
         if (!st) return;
+        if (d.nm && A.watch) {              /* 관전 화면 — 실제 두 사람 이름 */
+          var n1 = String(d.nm[1] || '초').slice(0, 10), n2 = String(d.nm[2] || '한').slice(0, 10);
+          if (A.names[1] !== n1 || A.names[2] !== n2) {
+            A.names[1] = n1; A.names[2] = n2;
+            paintSides();
+          }
+        }
         if (d.clk) A.clock = { 1: d.clk[1], 2: d.clk[2] };
+        /* 관전자 — 방장이 실어 보낸 무르기 빌림 말풍선을 한 번만 보여 준다 */
+        if (A.watch && d.bg && d.bg !== A.bgShown) {
+          A.bgShown = d.bg;
+          if (UB) UB.bubble(String(d.bg).slice(0, 90), 2800);
+        }
         if (Array.isArray(d.lg)) A.log = d.lg.slice();
         if (d.ud) A.undoLeft = { 1: d.ud[1] | 0, 2: d.ud[2] | 0 };
         if (d.um != null) A.undoMax = (d.um < 0) ? -1 : (d.um | 0);
@@ -1732,6 +1883,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       case 'undo-req':
         /* 상대가 무르기를 청해 왔다 — 같은 빌림 문구와 함께 [승낙]/[거절] */
         if (!A.st || A.st.over || A.over) { netSend({ t: 'undo-no' }); return; }
+        A.lastBeg = { line: String(d.ln || ''), at: nowMs() };   /* 관전자도 같은 말풍선을 본다 */
         A.undoAskPeer = d.c | 0;
         $('undoTitle').textContent = '🙏 ' + honorName(d.n) + '의 무르기 청원';
         $('undoText').textContent = (d.ln ? ('"' + String(d.ln).slice(0, 120) + '"\n\n') : '') + '딱 한 번만 물러 달라고 빕니다. 들어줄까요?';
@@ -1771,6 +1923,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
         undoRejected();
         break;
       case 'bye':
+        if (A.watch) return;               /* 관전자는 방장이 알려 주는 종료만 따른다 */
         if (A.started && A.st && !A.st.over) {
           E.finish(A.st, A.mySide, 'leave');
           onGameOver(A.st.over);
@@ -1823,6 +1976,13 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     });
     $('inCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinByCode(); });
+    /* 👀 방 코드로 관전 */
+    $('inWatch').addEventListener('input', function () {
+      this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    });
+    $('inWatch').addEventListener('keydown', function (e) { if (e.key === 'Enter') enterWatch($('inWatch').value); });
+    $('btnWatch').addEventListener('click', function () { enterWatch($('inWatch').value); });
+    $('btnWatchExit').addEventListener('click', leaveWatch);
     $('btnCopyLink').addEventListener('click', copyLink);
     $('btnShare').addEventListener('click', shareLink);
 
@@ -1831,6 +1991,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     CX = CV.getContext('2d');
     CV.addEventListener('pointerdown', function (e) { e.preventDefault(); onTap(e); });
     $('btnExitGame').addEventListener('click', function () {
+      if (A.watch) { leaveWatch(); return; }
       confirmBox('대국을 나가시겠습니까?', A.mode === 'online' ? '나가면 상대의 대국이 끝납니다.' : '지금 대국은 사라집니다.', '나가기', function () {
         hideConfirm(); leaveGame();
       });
@@ -1909,7 +2070,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     });
     $('btnHome2').addEventListener('click', function () {
       closeModal('mResult');
+      if (A.watch) { leaveWatch(); return; }
       leaveGame();
+    });
+    /* 관전자는 결과창에서 아무것도 누를 것이 없으니 바탕을 누르면 닫는다 */
+    $('mResult').addEventListener('click', function (e) {
+      if (A.watch && e.target && e.target.id === 'mResult') closeModal('mResult');
     });
 
     root.addEventListener('resize', function () { if (isGame()) layoutBoard(); });
@@ -1963,6 +2129,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   }
   function showLobbyPick() {
     $('joinBox').classList.remove('hidden');
+    if ($('watchBox')) $('watchBox').classList.remove('hidden');
     $('btnMake').classList.remove('hidden');
     $('shareWrap').classList.add('hidden');
     $('lobbyWait').classList.add('hidden');
@@ -1982,6 +2149,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
     clearInterval(A.hiTimer); clearInterval(A.stateTimer);
     A.started = false; A.connected = false;
+    gzRoom('');
+    root.document.body.classList.remove('in-game');
     go('scr-home');
   }
   function joinByCode() {
@@ -2030,6 +2199,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
       if (A.bus) netSend({ t: 'bye' });
       leaveOnline();
     }
+    root.document.body.classList.remove('in-game');
     go('scr-home');
     A.started = false;
   }
@@ -2058,8 +2228,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     /* 주소 파라미터 — 초대 링크 (시험용 ?test=bc 는 같은 브라우저 탭끼리 연결) */
     A.forceBc = /[?&]test=bc/.test(location.search);
     var m = /[?&]r=([A-Za-z0-9]{4})/.exec(location.search);
+    var wc = watchCode();
     go('scr-home');
-    if (m) {
+    if (wc) {
+      enterWatch(wc);
+    } else if (m) {
       var code = String(m[1]).toUpperCase();
       var asHost = /[?&]host=1/.test(location.search);
       A.mode = 'online';
@@ -2160,7 +2333,19 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
     geo: function () { return { w: G.w, h: G.h, cell: G.cell }; },
     setClock: function (side, ms) { if (A.clock[side]) { A.clock[side].ms = ms; A.clock[side].inByo = false; } },
     setByo: function (side, n, bo) { if (A.clock[side]) { A.clock[side].inByo = true; A.clock[side].byo = n; A.clock[side].bo = bo; A.clock[side].ms = 0; } },
-    invite: function (code) { A.mode = 'online'; A.code = code; A.role = 'host'; A.mySide = CHO; }
+    invite: function (code) { A.mode = 'online'; A.code = code; A.role = 'host'; A.mySide = CHO; },
+    /* 👀 관전 시험용 */
+    watch: function () {
+      var c = $('scr-game').querySelector('.ctrl');
+      return {
+        on: A.watch, role: A.role, code: A.code, n: A.watchN, connected: A.connected,
+        bar: !$('watchBar').classList.contains('hidden'), barText: $('watchN').textContent,
+        ctrl: c ? getComputedStyle(c).display : '',
+        names: { 1: A.names[1], 2: A.names[2] }, chip: $('turnChip').textContent,
+        canMove: canMoveNow()
+      };
+    },
+    enterWatch: function (code) { return enterWatch(code); }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

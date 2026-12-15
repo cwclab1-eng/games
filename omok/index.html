@@ -329,6 +329,23 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 .bottb{
   display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:7px;padding:8px 10px calc(9px + env(safe-area-inset-bottom));
 }
+/* 👀 관전 — 조작 바를 감추고 읽기 전용 배지·[나가기]만 남긴다 */
+.watchbar{display:flex;align-items:center;gap:8px;padding:9px 12px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg,rgba(255,203,77,.14),rgba(255,203,77,.05));border-top:1px solid rgba(255,203,77,.30);
+  color:#ffe1a0;font-size:12.5px;font-weight:800;flex:0 0 auto}
+.watchbar b{color:#ffd76a;font-weight:900}
+.watchbar .wn{color:#ffe9b8;font-variant-numeric:tabular-nums}
+.watchbar button{margin-left:auto;font:inherit;font-size:12px;font-weight:900;color:#0d1116;
+  background:linear-gradient(180deg,#ffe1a0,#ffcb4d);border-radius:99px;padding:7px 14px;border:0}
+.watchbar[hidden]{display:none}
+body.watch .bottb{display:none}
+body.watch .focusbar{display:none}
+body.watch #btnNextRound{display:none}
+body.watch .wacts{display:none}
+.watchbox{display:flex;gap:7px;margin-top:8px}
+.watchbox input{flex:1 1 auto;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  border-radius:12px;padding:12px;color:#eaf0ff;font:inherit;font-size:14px;font-weight:800;letter-spacing:2px;text-align:center}
+.watchbox .btn{flex:0 0 auto;font-size:13px;white-space:nowrap}
 /* ── 판(국) 결과 바 — 판은 그대로 보이게 두고 아래 HUD 자리를 덮는다 (2026-12-12) ── */
 .roundbar{
   position:absolute;left:0;right:0;bottom:0;z-index:7;
@@ -689,6 +706,10 @@ body.focusing .bottb{visibility:hidden}
         <span class="st white sm" id="lobbyOpStone"></span>
       </div>
       <p class="hint">상대가 들어오면 바로 시작합니다.<br>22×22 · 3판 2선승 · 먼저 5목이면 1승 · 30/45/60초</p>
+      <div class="watchbox">
+        <input id="inWatch" maxlength="4" inputmode="latin" autocomplete="off" placeholder="관전 방 코드">
+        <button class="btn gold" id="btnWatch" type="button">👀 방 코드로 관전</button>
+      </div>
     </div>
     <div class="setup-foot">
       <button class="btn slate wide" id="btnLobbyCancel">나가기</button>
@@ -755,6 +776,10 @@ body.focusing .bottb{visibility:hidden}
     </div>
     </div>
 
+    <div class="watchbar hidden" id="watchBar">
+      <b>👀 관전 중</b><span class="wn" id="watchN">관전자 1명</span>
+      <button type="button" id="btnWatchExit">나가기</button>
+    </div>
     <div class="bottb">
       <button id="btnUndo"><span>🙏</span>무르기 <i id="undoLeft">3회</i></button>
       <button id="btnMenu"><span>☰</span>메뉴</button>
@@ -1251,8 +1276,11 @@ body.focusing .bottb{visibility:hidden}
             끊겨도 다른 곳으로 계속 간다. 443 포트만 쓴다.
    · 2순위: BroadcastChannel — 같은 브라우저 탭끼리(테스트·폴백). ?test=bc
 
-   방 안에는 방장(h) 한 명과 참가자(p) 여럿. 모두가 서로의 존재(presence)를 보고,
-   실제 게임 상태는 방장만 보낸다(권위 서버 없는 구조에서 상태를 한 곳으로 모은다).
+   방 안에는 방장(h) 한 명과 참가자(p) 여럿, 그리고 관전자(w) 여럿.
+   모두가 서로의 존재(presence)를 보고, 실제 게임 상태는 방장만 보낸다
+   (권위 서버 없는 구조에서 상태를 한 곳으로 모은다).
+   관전자(w)는 아무것도 보내지 않고 방장이 뿌리는 상태만 읽는다 — 방장은 관전자 수만큼
+   따로 계산하거나 루프를 돌리지 않는다(관전자가 몇 명이든 발행은 한 번).
    외부 라이브러리 없이 필요한 MQTT 패킷만 직접 만든다. */
 (function (root) {
   'use strict';
@@ -1577,7 +1605,7 @@ body.focusing .bottb{visibility:hidden}
     opt = opt || {};
     this.code = opt.code;
     this.sid = opt.sid || ('m' + netUid());
-    this.role = opt.role === 'guest' ? 'guest' : 'host';
+    this.role = opt.role === 'guest' ? 'guest' : (opt.role === 'watch' ? 'watch' : 'host');
     this.name = String(opt.name || '').slice(0, 10);
     this.forceBc = !!opt.forceBc;
     this.topic = NET.topicBase + this.code;
@@ -1690,7 +1718,7 @@ body.focusing .bottb{visibility:hidden}
     try { m = JSON.parse(text); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
     if (m.s === this.sid) return;                    // 내가 보낸 것
-    if (m.k === 'h' || m.k === 'p') {                // 존재 신호
+    if (m.k === 'h' || m.k === 'p' || m.k === 'w') {  // 존재 신호(방장·참가자·관전자)
       var now = Date.now();
       var was = !!this.peerSeen[m.s];
       this.peerSeen[m.s] = now;
@@ -1713,7 +1741,8 @@ body.focusing .bottb{visibility:hidden}
   };
 
   Bus.prototype._presence = function () {
-    return JSON.stringify({ s: this.sid, k: this.role === 'host' ? 'h' : 'p', n: this.name });
+    var k = this.role === 'host' ? 'h' : (this.role === 'watch' ? 'w' : 'p');
+    return JSON.stringify({ s: this.sid, k: k, n: this.name });
   };
 
   Bus.prototype._beatOne = function (i) {
@@ -1881,6 +1910,8 @@ body.focusing .bottb{visibility:hidden}
     leftColor: B, myColor: B, hostColor: B,
     myName: '나', opName: '상대', focus: false,
     deadline: 0, offset: 0,
+    /* 👀 관전 — 관전자는 아무것도 보내지 않고 방장이 뿌리는 상태만 읽는다 */
+    watch: false, watchSeen: {}, watchN: 0, watchTimer: 0,
     role: '', bus: null, forceBc: false, connected: false,
     peerAt: 0, peerName: '', started: false, hiTimer: 0, stateTimer: 0,
     aiTimer: 0, autoAt: 0, roundAt: 0, log: [], lastQ: null, bseq: 0,
@@ -2490,6 +2521,7 @@ body.focusing .bottb{visibility:hidden}
     return true;
   }
   function canWrite() {
+    if (A.watch) return false;
     if (!A.st || A.st.over) return false;
     if (A.mode === 'online') return A.connected && A.st.turn === A.myColor;
     if (A.mode === 'ai') return A.st.turn === A.stone;
@@ -2497,6 +2529,7 @@ body.focusing .bottb{visibility:hidden}
   }
 
   function tapCell(i) {
+    if (A.watch) return;
     if (!A.st) return;
     /* ⓪ 판이 끝났으면 — 다음 판으로 안내 */
     if (A.st.over) { toast('판이 끝났습니다 — [다음 판 시작]을 눌러 주세요', 2200); return; }
@@ -2695,6 +2728,7 @@ body.focusing .bottb{visibility:hidden}
 
   /* ── 착수 실행 ─────────────────────────────────────────── */
   function requestPlay(r, c) {
+    if (A.watch) return;
     if (A.mode === 'online' && A.role !== 'host') {
       if (!A.connected) { toast('연결을 기다리는 중입니다'); return; }
       netSend({ t: 'mv', r: r, c: c });
@@ -2821,8 +2855,8 @@ body.focusing .bottb{visibility:hidden}
     $('chipMe').classList.toggle('on', st.turn === L && !st.over);
     $('chipOp').classList.toggle('on', st.turn === R && !st.over);
 
-    $('cntMeLabel').textContent = (A.mode === 'local' ? colorName(L) : '내') + ' 승수';
-    $('cntOpLabel').textContent = (A.mode === 'local' ? colorName(R) : '상대') + ' 승수';
+    $('cntMeLabel').textContent = (A.mode === 'local' || A.watch ? colorName(L) : '내') + ' 승수';
+    $('cntOpLabel').textContent = (A.mode === 'local' || A.watch ? colorName(R) : '상대') + ' 승수';
     var wl = matchWins(L), wr = matchWins(R);
     $('meCnt').textContent = wl + '/' + MATCH_WINS;
     $('opCnt').textContent = wr + '/' + MATCH_WINS;
@@ -2888,7 +2922,7 @@ body.focusing .bottb{visibility:hidden}
       banner = 'gold';
       status = turnName + ' 차례입니다';
     } else {
-      status = (A.mode === 'local') ? (turnName + ' 차례입니다') : (mine ? '당신의 차례입니다.' : '상대의 차례입니다.');
+      status = (A.mode === 'local' || A.watch) ? (turnName + ' 차례입니다') : (mine ? '당신의 차례입니다.' : '상대의 차례입니다.');
     }
     if (A._status !== status) { A._status = status; $('statusLine').textContent = status; }
     var bn = $('banner');
@@ -3361,6 +3395,7 @@ body.focusing .bottb{visibility:hidden}
     if (A.mode === 'local') { localUndoAsk(c, line); return; }
     /* 온라인 — 상대 화면에 같은 빌림 문구와 [승락]/[거절]이 뜬다 */
     A.undoAsk = { c: c, mine: 1 };
+    A.lastBeg = { line: line, at: nowMs() };
     netSend({ t: 'undo-req', c: c, n: A.myName, ln: line });
     showUndoWait('🙏 상대방의 처분을 기다리는 중...');
     syncUndoBtn();
@@ -3398,11 +3433,17 @@ body.focusing .bottb{visibility:hidden}
     if (!A.bus) return false;
     try { return A.bus.send(obj); } catch (e) { return false; }
   }
+  /* 포털 접속 표시에 이 방 코드를 알린다 — 대전 중이면 포털 카드에 [👀 관전]이 뜬다 */
+  function gzRoom(code) {
+    try { if (root.PortalPresence && root.PortalPresence.setRoom) root.PortalPresence.setRoom(code || ''); } catch (e) { }
+  }
 
   function broadcastState() {
     if (!A.bus || !A.st || A.role !== 'host') return;
     A.bseq = (A.bseq || 0) + 1;
-    netSend({ t: 'st', q: A.bseq, st: E.pack(A.st), dn: A.deadline, tm: A.time, hc: A.hostColor, hn: nowMs(), lg: A.log.slice(-14), mt: matchPack(), ud: A.undoLeft, um: A.undoMax });
+    netSend({ t: 'st', q: A.bseq, st: E.pack(A.st), dn: A.deadline, tm: A.time, hc: A.hostColor, hn: nowMs(), lg: A.log.slice(-14), mt: matchPack(), ud: A.undoLeft, um: A.undoMax,
+      nm: { 1: A.myName || '나', 2: A.opName || '상대' },     /* 관전자 화면에 보일 두 사람 이름 */
+      bg: (A.lastBeg && nowMs() - A.lastBeg.at < 6000) ? String(A.lastBeg.line || '') : '' });
   }
 
   function matchPack() {
@@ -3446,10 +3487,16 @@ body.focusing .bottb{visibility:hidden}
     setPill('', '연결 중…');
     $('lobbyWaitText').textContent = role === 'host' ? '상대 입장을 기다리는 중…' : '방에 들어가는 중…';
     go('scr-lobby');
+    openBus(role, c);
+  }
 
+  /* 방 연결 — 방장·손님·관전자(role='watch')가 같은 통로를 쓴다.
+     관전자는 방장이 뿌리는 상태만 읽으므로 주기 발행(stateTimer)은 방장만 한다. */
+  function openBus(role, code) {
+    gzRoom(role === 'watch' ? '' : code);
     if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
     var bus = root.OK.net.Bus({
-      code: c,
+      code: code,
       role: role,
       name: A.myName,
       forceBc: A.forceBc,
@@ -3457,23 +3504,103 @@ body.focusing .bottb{visibility:hidden}
       onPresence: onPeer,
       onUp: function (info) {
         A.connected = true;
+        if (A.watch) { setWatchText('연결됨'); return; }
         setPill('ok', info && info.mode === 'bc' ? '같은 기기 연결' : '연결됨');
         if (role === 'guest') startHiLoop();
       },
       onDown: function () {
         A.connected = false;
+        if (A.watch) { setWatchText('연결 끊김 · 다시 연결 중'); return; }
         setPill('warn', '연결 끊김 · 다시 연결 중');
         if (A.started) toast('연결이 끊겼어요 — 다시 연결하는 중', 2600);
       }
     });
     A.bus = bus;
     bus.open().then(function (ok) {
-      if (!ok) setPill('warn', '연결하지 못했어요');
-    }, function () { setPill('warn', '연결하지 못했어요'); });
+      if (ok) return;
+      if (A.watch) setWatchText('연결하지 못했어요'); else setPill('warn', '연결하지 못했어요');
+    }, function () {
+      if (A.watch) setWatchText('연결하지 못했어요'); else setPill('warn', '연결하지 못했어요');
+    });
     clearInterval(A.stateTimer);
     A.stateTimer = setInterval(function () {
       if (A.role === 'host' && A.started && A.st) broadcastState();
     }, 1400);
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     👀 관전 모드 — 읽기 전용
+     · ?watch=방코드(또는 ?spectate=방코드)로 바로 들어온다.
+     · 방장이 1.4초마다·매 수마다 뿌리는 상태(st)만 그린다. 착수·무르기·기권 버튼은 감춘다.
+     · 관전자는 존재 신호(k='w')만 보낸다 — 방장은 관전자 수와 관계없이 한 번만 발행한다.
+     ══════════════════════════════════════════════════════════ */
+  function watchCode() {
+    var m = /[?&](?:watch|spectate)=([A-Za-z0-9]{4})/.exec(location.search);
+    if (!m) return '';
+    try { return root.OK.net.normalize(m[1]); } catch (e) { return String(m[1]).toUpperCase(); }
+  }
+  function setWatchText(text) {
+    var e = $('watchN');
+    if (!e) return;
+    var n = watchCount();
+    e.textContent = (n > 1 ? ('관전자 ' + n + '명') : '관전자 1명') + (text ? (' · ' + text) : '');
+  }
+  function watchCount() {
+    var now = nowMs(), n = A.watch ? 1 : 0, dead = [];
+    for (var k in A.watchSeen) {
+      if (now - A.watchSeen[k] > 7000) { dead.push(k); continue; }
+      n++;
+    }
+    for (var i = 0; i < dead.length; i++) delete A.watchSeen[dead[i]];
+    A.watchN = n;
+    return n;
+  }
+  function updateWatchBar() {
+    var wb = $('watchBar');
+    if (!wb) return;
+    var n = watchCount();
+    var ex = $('btnWatchExit');
+    if (A.watch) {
+      wb.classList.remove('hidden');
+      if (ex) ex.classList.remove('hidden');
+      setWatchText('');
+      return;
+    }
+    if (!n) { wb.classList.add('hidden'); return; }
+    wb.classList.remove('hidden');
+    if (ex) ex.classList.add('hidden');
+    var t = $('watchN'); if (t) t.textContent = '관전자 ' + n + '명';
+  }
+  function enterWatch(code) {
+    var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (c.length < 4) { toast('관전할 방 코드 4자를 넣어 주세요'); return false; }
+    A.watch = true; A.mode = 'online'; A.role = 'watch'; A.code = c;
+    A.myName = getName() || '관전자'; A.opName = '상대';
+    A.started = false; A.st = null; A.over = false; A.match = null; A.log = []; A.hist = [];
+    A.lastQ = null; A.bseq = 0; A.preview = -1; A.focus = false; A.dirty = true;
+    A.myColor = B; A.hostColor = B; A.leftColor = B;
+    document.body.classList.add('watch');
+    clearInterval(A.watchTimer);
+    A.watchTimer = setInterval(function () { if (A.watch || A.watchN) updateWatchBar(); }, 2000);
+    gzRoom('');
+    updateWatchBar();
+    go('scr-game');
+    renderHud();
+    openBus('watch', c);
+    return true;
+  }
+  function leaveWatch() {
+    if (A.bus) { try { A.bus.close(); } catch (e) { } A.bus = null; }
+    clearInterval(A.stateTimer); clearInterval(A.watchTimer);
+    A.watch = false; A.role = ''; A.code = ''; A.started = false; A.connected = false;
+    A.st = null; A.watchSeen = {}; A.watchN = 0;
+    gzRoom('');
+    document.body.classList.remove('watch');
+    document.body.classList.remove('in-game');
+    var wb = $('watchBar'); if (wb) wb.classList.add('hidden');
+    closeModal('mResult'); closeModal('mUndo'); closeModal('mMenu');
+    if (UB) UB.hide();
+    go('scr-home');
   }
 
   function startHiLoop() {
@@ -3486,6 +3613,11 @@ body.focusing .bottb{visibility:hidden}
   function onPeer(p) {
     if (!p) return;
     A.peerAt = nowMs();
+    if (p.kind === 'w') {                 /* 관전자 — 상대(참가자)로 치지 않는다 */
+      if (p.sid) A.watchSeen[p.sid] = nowMs();
+      updateWatchBar();
+      return;
+    }
     if (p.kind === 'p') {
       if (p.name && p.name !== A.peerName) A.peerName = p.name;
       if (A.role === 'host') {
@@ -3539,24 +3671,32 @@ body.focusing .bottb{visibility:hidden}
         }
         break;
       case 'cfg':
-        if (A.role !== 'guest') return;
+        if (A.role !== 'guest' && A.role !== 'watch') return;
         A.time = d.tm || A.time;
         A.hostColor = d.hc === W ? W : B;
-        A.myColor = 3 - A.hostColor;
+        A.myColor = A.watch ? A.hostColor : 3 - A.hostColor;
         A.started = true;
         clearInterval(A.hiTimer);
         if (d.mt) applyMatch(d.mt);
-        if (!A.st) { A.match = null; newMatch(); }
+        if (!A.st && !A.watch) { A.match = null; newMatch(); }
         root.document.body.classList.add('in-game');
         go('scr-game');
         renderHud();
         toast('대국 시작! 1국 ' + colorName(firstColorOf(1)) + ' 선공');
         break;
       case 'st':
-        if (A.role !== 'guest') return;
+        if (A.role !== 'guest' && A.role !== 'watch') return;
         if (d.hn) A.offset = d.hn - nowMs();
         if (d.tm) A.time = d.tm;
-        if (d.hc) { A.hostColor = d.hc === W ? W : B; A.myColor = 3 - A.hostColor; }
+        if (d.hc) { A.hostColor = d.hc === W ? W : B; A.myColor = A.watch ? A.hostColor : 3 - A.hostColor; }
+        if (A.watch && d.nm) {                 /* 관전 — 실제 두 사람 이름(방장 = 왼쪽) */
+          var wn1 = String(d.nm[1] || '나').slice(0, 8), wn2 = String(d.nm[2] || '상대').slice(0, 8);
+          A.myName = wn1; A.opName = wn2;
+        }
+        if (A.watch && d.bg && d.bg !== A.bgShown) {
+          A.bgShown = d.bg;
+          if (UB) UB.bubble(String(d.bg).slice(0, 90), 2800);
+        }
         if (!d.st) return;
         if (d.q != null && A.lastQ != null && d.q <= A.lastQ && !(A.st && d.st.m === A.st.mv)) return;
         if (d.q != null) A.lastQ = d.q;
@@ -3593,7 +3733,12 @@ body.focusing .bottb{visibility:hidden}
         break;
       case 'undo-req':
         /* 상대가 무르기를 청해 왔다 — 같은 빌림 문구와 함께 [승낙]/[거절] */
+        if (A.watch) {                          /* 관전자는 말풍선만 구경한다 */
+          if (UB) UB.bubble(String(d.ln || '한 번만 물러주십쇼~!').slice(0, 90), 2600);
+          return;
+        }
         if (!A.st || A.st.over || (A.match && A.match.roundWinner)) { netSend({ t: 'undo-no' }); return; }
+        A.lastBeg = { line: String(d.ln || ''), at: nowMs() };
         A.undoAskPeer = d.c | 0;
         $('undoTitle').textContent = '🙏 ' + honorName(d.n) + '의 무르기 청원';
         $('undoText').textContent = (d.ln ? ('"' + String(d.ln).slice(0, 120) + '"\n\n') : '') + '딱 한 번만 물러 달라고 빕니다. 들어줄까요?';
@@ -3620,12 +3765,14 @@ body.focusing .bottb{visibility:hidden}
         break;
       case 'undo-done':
         /* 방장이 되돌렸다 — 손님도 기보를 맞추고 횟수를 받아 적는다 */
+        if (A.watch) return;
         closeModal('mUndo');
         var mine2 = !!A.undoAsk;
         if (d.ud) A.undoLeft = { 1: d.ud[1] | 0, 2: d.ud[2] | 0 };
         undoAccepted(mine2);
         break;
       case 'undo-no':
+        if (A.watch) return;
         closeModal('mUndo');
         A.undoAskPeer = 0;
         undoRejected();
@@ -3645,6 +3792,7 @@ body.focusing .bottb{visibility:hidden}
         if (A.role === 'host') hostRematch();
         break;
       case 'bye':
+        if (A.watch) return;               /* 관전자는 방장이 알려 주는 종료만 따른다 */
         A.peerName = '';
         if (A.started) toast('상대가 나갔습니다', 3000);
         else setPill('warn', '상대가 나갔습니다');
@@ -3858,6 +4006,16 @@ body.focusing .bottb{visibility:hidden}
     };
     $('btnInviteX').onclick = function () { $('inviteBar').classList.add('hidden'); };
 
+    /* 👀 방 코드로 관전 */
+    if ($('inWatch')) {
+      $('inWatch').addEventListener('input', function () {
+        this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+      });
+      $('inWatch').addEventListener('keydown', function (e) { if (e.key === 'Enter') enterWatch($('inWatch').value); });
+    }
+    if ($('btnWatch')) $('btnWatch').onclick = function () { enterWatch($('inWatch') ? $('inWatch').value : ''); };
+    if ($('btnWatchExit')) $('btnWatchExit').onclick = function () { leaveWatch(); };
+
     /* 게임 화면 */
     $('btnUndo').onclick = undoPress;
     $('btnMenu').onclick = function () { $('menuSub').textContent = (A.time + '초 모드 · ' + (A.mode === 'ai' ? 'AI 대전' : A.mode === 'online' ? '온라인 1:1' : '한 폰 2인') + ' · ' + roundNo() + '국 · 3판 2선승'); openModal('mMenu'); };
@@ -3876,10 +4034,12 @@ body.focusing .bottb{visibility:hidden}
     $('btnMenuSet').onclick = function () { closeModal('mMenu'); applySettingsUI(); openModal('mSet'); };
     $('btnMenuResign').onclick = function () {
       closeModal('mMenu');
+      if (A.watch) return;
       confirmBox('기권', '정말 기권할까요? 기권하면 매치가 바로 끝나고 상대가 최종 승리합니다.', '기권', function () { resign(); });
     };
     $('btnMenuLeave').onclick = function () {
       closeModal('mMenu');
+      if (A.watch) { leaveWatch(); return; }
       confirmBox('나가기', '대국을 나갈까요? 지금까지 둔 판은 사라집니다.', '나가기', function () { homeFromGame(); });
     };
 
@@ -4065,7 +4225,11 @@ body.focusing .bottb{visibility:hidden}
     if (named) { A.myName = named; if ($('inName')) $('inName').value = named; }
 
     var entered = false;
-    if (m) {
+    var wcode = watchCode();
+    if (wcode) {
+      enterWatch(wcode);
+      entered = true;
+    } else if (m) {
       viewCode = String(m[1]).toUpperCase();
       A.mode = 'online';
       setModeUI();
@@ -4102,6 +4266,18 @@ body.focusing .bottb{visibility:hidden}
   root.OMOK_TEST = {
     state: function () { return A.st ? E.pack(A.st) : null; },
     full: function () { return A.st; },
+    /* 👀 관전 시험용 */
+    watch: function () {
+      var b = $('scr-game').querySelector('.bottb');
+      return {
+        on: A.watch, role: A.role, code: A.code, n: A.watchN, connected: A.connected,
+        bar: !$('watchBar').classList.contains('hidden'), barText: $('watchN').textContent,
+        bottb: b ? getComputedStyle(b).display : '', names: { me: A.myName, op: A.opName },
+        canWrite: canWrite(), status: $('statusLine').textContent,
+        moveList: A.log.length, timer: $('timerPill').textContent
+      };
+    },
+    enterWatch: function (code) { return enterWatch(code); },
     app: function () { return { mode: A.mode, time: A.time, stone: A.stone, over: A.over, role: A.role, myColor: A.myColor, started: A.started, mv: A.st ? A.st.mv : 0, screen: (qa('.screen').filter(function (s) { return !s.classList.contains('hidden'); })[0] || {}).id, deadline: A.deadline, conn: A.connected, bus: A.bus ? A.bus.mode : '', peer: A.peerAt, focus: A.focus, zoomtap: SET.zoomtap, confirm: SET.zoomtap, match: A.match, round: roundNo(), roundOpen: A.roundOpen, nextWait: A.nextWait, warn: !!($('mWarn') && !$('mWarn').classList.contains('hidden')), rsOpen: A.rsOpen, setjson: JSON.stringify(SET), lsjson: (function(){try{return localStorage.getItem(SET_KEY)||'';}catch(e){return 'x';}})() }; },
     play: function (r, c) { return requestPlay(r, c); },
     tap: function (i) { tapCell(i); },

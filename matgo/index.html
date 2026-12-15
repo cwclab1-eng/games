@@ -341,6 +341,24 @@ h3{margin:18px 0 8px;font-size:15px}
   text-shadow:0 1px 8px rgba(0,0,0,.8);min-height:24px}
 .statusbar b{color:#F2D489}
 
+/* ================= 👀 관전 (읽기 전용) =================
+   관전자는 조작 줄(내 손패·버튼)을 감추고, 화면 맨 아래 고정 띠에 배지·[나가기]만 남긴다.
+   양쪽 손패는 뒷면(장수)으로만 보이고 바닥·먹은 패·점수·턴은 그대로 구경한다. */
+.watchbar{position:fixed;left:0;right:0;bottom:0;z-index:22;display:flex;align-items:center;gap:8px;
+  padding:9px 12px calc(10px + env(safe-area-inset-bottom));
+  background:linear-gradient(0deg,rgba(24,18,6,.97),rgba(28,22,8,.92));border-top:1px solid rgba(235,198,106,.35);
+  color:#FFE7B0;font-size:12px;font-weight:800;box-shadow:0 -8px 24px rgba(0,0,0,.45)}
+.watchbar b{color:#F2D489;font-weight:900}
+.watchbar .wn{color:#FFEFC8;font-variant-numeric:tabular-nums}
+.watchbar .wsub{color:rgba(255,231,176,.7);font-size:10.5px;font-weight:700}
+.watchbar button{margin-left:auto;font:inherit;font-size:12px;font-weight:900;color:#2a1d07;
+  background:linear-gradient(180deg,#F5D98F,#C9962F);border-radius:99px;padding:7px 14px;border:0}
+.watchbar[hidden]{display:none}
+body.watch #table .handWrap,body.watch #table #actRow{display:none}
+body.watch #table #myWallet{display:none}
+body.watch #table.active{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 56px)}
+.watchboxOnly{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(251,244,228,.2)}
+
 /* 카드 */
 .card{position:absolute;border-radius:6px;overflow:hidden;background:var(--card);
   box-shadow:0 3px 9px rgba(10,7,4,.45),0 0 0 .5px rgba(0,0,0,.25);
@@ -1049,6 +1067,11 @@ body.embed .lobbyNote{display:none}
       <span id="statusText">내 차례</span>
       <span id="turnTimer"></span>
     </div>
+    <div class="watchbar hidden" id="watchBar">
+      <b>👀 관전 중</b><span class="wn" id="watchN">관전자 1명</span>
+      <span class="wsub">양쪽 손패는 가려집니다</span>
+      <button type="button" id="btnWatchExit">나가기</button>
+    </div>
   </section>
 
   
@@ -1083,6 +1106,12 @@ body.embed .lobbyNote{display:none}
           <input id="codeInput" class="codeInput" maxlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="방 코드 4자리">
           <button class="bigbtn primary" id="btnJoinRoom">참가하기</button>
           <div class="waitLine" id="joinWait"></div>
+          <div class="watchboxOnly">
+            <div class="roomCodeLbl">👀 관전할 방 코드</div>
+            <input id="watchInput" class="codeInput" maxlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="관전할 방 코드 4자리">
+            <button class="bigbtn ghost" id="btnWatchRoom">👀 방 코드로 관전하기</button>
+            <div class="waitLine" id="watchWait">관전은 읽기 전용 — 양쪽 손패는 가려집니다</div>
+          </div>
         </div>
       </div>
       <div class="lobbyNote">같은 와이파이가 아니어도 됩니다 · 5G·카톡 인앱 브라우저에서도 접속됩니다</div>
@@ -6414,8 +6443,11 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     var risks = riskOf(mine, opp, S.go[op] || 0);
     var tags = takenTags(cards, sc, mode, risks);
     box.classList.toggle('atRisk', risks.length > 0);
+    var who = S.watch
+      ? (pid === 'p1' ? (S.meName || '아래') : (S.foeName || '위'))
+      : (pid === 'p1' ? '나' : '상대');
     var html =
-      '<div class="tpLeft"><span class="tpWho">' + (pid === 'p1' ? '나' : '상대') + '</span>' +
+      '<div class="tpLeft"><span class="tpWho">' + who + '</span>' +
       (pid === 'p1'
         ? '<button class="scorePill' + (sc.total >= 7 ? ' hot' : '') + '" id="myScorePill" aria-label="내 점수 내역"><b id="myScore">' + sc.total + '</b><span>점</span></button>'
         : '<div class="scorePill' + (sc.total >= 7 ? ' hot' : '') + '"><b>' + sc.total + '</b><span>점</span></div>') +
@@ -6508,13 +6540,18 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     $('turnDot').classList.toggle('on', S.turn === 'p2' && !S.over);
     $('oppBal').textContent = on ? '온라인 대전' : '냥 ' + fmt(Math.max(0, APP.data.aiBal));
     setMyNyang(APP.data.nyang);
-    $('oppHandN').textContent = '손패 ' + HP.handSize(S, 'p2');
+    $('oppHandN').textContent = '손패 ' + HP.handSize(S, 'p2') + (S.watch && S.myHandN != null ? ' · 아래 손패 ' + S.myHandN : '');
     $('oppGo').textContent = (S.go.p2 ? S.go.p2 + '고' : '0고');
     var sp = $('starterPill');
     if (sp) {
-      sp.textContent = '선: ' + (S.starter === 'p2' ? (on ? '상대' : 'AI') : '나');
-      sp.classList.toggle('ai', S.starter === 'p2');
-      sp.setAttribute('aria-label', '이번 판 선 — ' + (S.starter === 'p2' ? (on ? '상대' : 'AI') : '나'));
+      if (S.watch) {
+        sp.textContent = '선: ' + (S.starter === 'p2' ? '위' : '아래');
+        sp.classList.toggle('ai', S.starter === 'p2');
+      } else {
+        sp.textContent = '선: ' + (S.starter === 'p2' ? (on ? '상대' : 'AI') : '나');
+        sp.classList.toggle('ai', S.starter === 'p2');
+        sp.setAttribute('aria-label', '이번 판 선 — ' + (S.starter === 'p2' ? (on ? '상대' : 'AI') : '나'));
+      }
     }
     $('btnSoundGame').textContent = APP.data.sound ? '🔊' : '🔇';
 
@@ -6581,11 +6618,22 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       else st.innerHTML = '내 차례 · 짝이 없습니다 — <b>버릴 패</b>를 고르세요' + (toks ? ' · <b>폭탄패</b> ' + toks + '장' : '');
     } else st.innerHTML = '상대 차례…';
     if (S.deck.length === 0) st.innerHTML += ' · <b>마지막 장</b>';
-    $('board').classList.toggle('myturn', S.turn === 'p1' && !S.over && !S.pending && !S.awaitDecision);
+    $('board').classList.toggle('myturn', !S.watch && S.turn === 'p1' && !S.over && !S.pending && !S.awaitDecision);
+
+    /* 👀 관전 — '내 차례/상대 차례' 대신 위·아래 누구 차례인지 보여 준다 */
+    if (S.watch) {
+      var wUp = S.foeName || '위', wDn = S.meName || '아래';
+      var wTurn = S.turn === 'p2' ? wUp : wDn;
+      if (S.over) st.innerHTML = '<b>판이 끝났습니다</b> — 관전을 마치려면 [나가기]';
+      else if (S.awaitDecision) st.innerHTML = (S.awaitDecision === 'p1' ? wDn : wUp) + ' 님이 <b>고 / 스톱</b>을 고르는 중';
+      else if (S.pending) st.innerHTML = (S.pending.pid === 'p1' ? wDn : wUp) + ' 님이 <b>먹을 패</b>를 고르는 중';
+      else st.innerHTML = '<b>' + wTurn + '</b> 님 차례';
+      if (S.deck.length === 0) st.innerHTML += ' · <b>마지막 장</b>';
+    }
 
     // 폭탄 · 흔들기 버튼 — 온라인(게스트)에서도 HP.ACT 를 거쳐 방장에게 보낸다
     var ar = $('actRow'); ar.innerHTML = '';
-    if (!S.over && S.turn === 'p1' && !S.pending && !S.awaitDecision) {
+    if (!S.watch && !S.over && S.turn === 'p1' && !S.pending && !S.awaitDecision) {
       if (!HP.hasNormalCard(S, 'p1')) {
         addAct(ar, S.deck.length ? '더미 뒤집기' : '차례 넘기기', 'gold', function () { HP.ACT.flip(); });
       }
@@ -7673,6 +7721,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       toast('보유 냥 ' + fmt(APP.data.nyang) + '냥 · 무료 충전 ' + refillsLeft() + '회 남음');
     });
     $('btnLeave').addEventListener('click', function () {
+      if (HP.online && HP.online.watchActive && HP.online.watchActive()) { HP.online.leaveWatch(); return; }
       if (APP.S && APP.S.online && HP.online && HP.online.confirmLeave) { HP.online.confirmLeave(); return; }
       if (!APP.S || APP.S.over) { show('home'); renderHome(); return; }
       confirmLeave();
@@ -8300,7 +8349,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
   RelayLink.prototype._presence = function () {
     return JSON.stringify({
       s: this.sid,
-      k: this.room.role === 'host' ? 'h' : 'j',
+      k: this.room.role === 'host' ? 'h' : (this.room.role === 'watch' ? 'w' : 'j'),
       n: String(this.room.name || '').slice(0, 10)
     });
   };
@@ -8325,7 +8374,12 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     try { m = JSON.parse(text); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
     if (m.s === this.sid) return;                    // 내가 보낸 메시지
-    if (m.k === 'h' || m.k === 'j') {
+    if (m.k === 'h' || m.k === 'j' || m.k === 'w') {
+      /* 👀 관전자 신호 — 참가자로 치지 않는다(방장은 관전자 수만 센다) */
+      if (m.k === 'w') {
+        if (this.room.role !== 'watch') this.room.onWatchPresence(m.s);
+        return;
+      }
       var was = this.connected;
       this._peerHere(i);
       if (!was) this._beatOne(i);                    // 상대가 나를 봤다는 신호에 바로 응답
@@ -8523,6 +8577,8 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
         if (!d || typeof d !== 'object') return;
         if (d.t === '__join') {
           if (room.role === 'host') {
+            /* 👀 관전자의 참가 신호(w:1) — 상대가 들어온 것으로 치지 않고 곧바로 받아만 준다 */
+            if (d.w) { try { ch.postMessage({ t: '__welcome', w: 1 }); } catch (e) {} return; }
             if (!self.connected) {
               self.connected = true;
               try { ch.postMessage({ t: '__welcome' }); } catch (e) {}
@@ -8534,7 +8590,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
           return;
         }
         if (d.t === '__welcome') {
-          if (room.role === 'guest' && !self.connected) {
+          if ((room.role === 'guest' || room.role === 'watch') && !self.connected) {
             self.connected = true;
             clearInterval(self.joinTimer);
             self.joinTimer = null;
@@ -8554,7 +8610,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
       var ping = function () {
         if (self.connected || self._dead) return;
         self.tries++;
-        try { ch.postMessage({ t: '__join' }); } catch (e) {}
+        try { ch.postMessage(room.role === 'watch' ? { t: '__join', w: 1 } : { t: '__join' }); } catch (e) {}
         if (self.tries > 25) {
           clearInterval(self.joinTimer);
           self.joinTimer = null;
@@ -8587,7 +8643,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
      ═════════════════════════════════════════════════════════ */
   function NetRoom(opts) {
     opts = opts || {};
-    this.role = (opts.role === 'guest') ? 'guest' : 'host';
+    this.role = (opts.role === 'guest') ? 'guest' : (opts.role === 'watch' ? 'watch' : 'host');
     this.code = netNormalizeCode(opts.code) || netNewCode();
     this.name = String(opts.name || '플레이어').slice(0, 10);
     this.forceBc = !!opts.forceBc;
@@ -8658,12 +8714,37 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
   NetRoom.prototype.onLinkOpen = function () {
     this.connected = true;
     this.setStatus('connected');
+    /* 👀 관전자는 인사(hello)·핑을 보내지 않는다 — 읽기만 하면 방장은 상대가 들어온 줄 안다 */
+    if (this.role === 'watch') { this.emit('connected', { mode: this.mode }); return; }
     this.startPing();
     this.stopGrace();
     this.peerHeard = false;
     this.send('hello', { name: this.name, ver: NET.version });
     this.startHello();
     this.emit('connected', { mode: this.mode });
+  };
+
+  /* 👀 관전자 세기 — 방장만 씀. 관전자 신호(k='w')와 whello 로 시각을 적어 두고,
+     7초 넘게 소식이 없는 관전자는 뺀다. 관전자가 몇 명이든 게임 상태 발행은 한 번이다. */
+  NetRoom.prototype.onWatchPresence = function (sid) {
+    if (!sid) return;
+    this.watchSeen = this.watchSeen || {};
+    this.watchSeen[sid] = Date.now();
+    this.emit('watch', { sid: sid, n: this.watchCount() });
+  };
+  NetRoom.prototype.watchCount = function () {
+    var now = Date.now(), n = 0;
+    this.watchSeen = this.watchSeen || {};
+    for (var k in this.watchSeen) {
+      if (now - this.watchSeen[k] > 7000) delete this.watchSeen[k];
+      else n++;
+    }
+    return n;
+  };
+  /* 암호화·프로토콜 라우팅을 거치지 않는 날것 보내기 — 관전 신호·관전 상태 전용 */
+  NetRoom.prototype.rawSend = function (obj) {
+    if (!this.link) return false;
+    try { return this.link.send(obj); } catch (e) { return false; }
   };
 
   /* 상대가 응답할 때까지 인사를 되푼다 — hello/start 한 번이 유실되면
@@ -8700,6 +8781,9 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
     var t = d.t;
     if (t === '__join' || t === '__welcome') return;
+    /* 👀 관전 신호 — 참가자 프로토콜(hello·ping·st)과 섞지 않는다 */
+    if (t === 'whello') { this.emit('whello', d); return; }
+    if (t === 'wst') { this.emit('wst', d); return; }
     if (t === 'ping') { this.send('pong', { ts: d.ts }); return; }
     if (t === 'pong') {
       var r = Date.now() - (d.ts || 0);
@@ -8826,7 +8910,9 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     status: 'idle', paused: false, embed: false, testBc: false,
     deadline: 0, firedFor: 0, tick: null, ackTimer: null,
     prevStarter: 'p1', nagariNext: false, round: 0, startedAt: 0,
-    inited: false, booted: false, lastEnd: 0, localAct: false
+    inited: false, booted: false, lastEnd: 0, localAct: false,
+    /* 👀 관전 — 관전자는 방을 읽기만 한다 */
+    watch: false, wroom: null, wHelloT: 0, lastWatchAt: 0
   };
   HP.online = OL;
 
@@ -9047,6 +9133,14 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     return (l && l.sid) || '';
   }
 
+  /* 포털 접속 표시에 방 코드를 알린다 — 대전 중이면 포털 카드에 [👀 관전]이 뜬다 */
+  OL.gamezoneRoom = function (code, role) {
+    try {
+      if (!window.PortalPresence || !window.PortalPresence.setRoom) return;
+      window.PortalPresence.setRoom(role === 'watch' ? '' : (code || ''));
+    } catch (e) { }
+  };
+
   function createRoom(code) {
     closeNet();
     OL.role = 'host'; OL.on = true; OL.round = 0;
@@ -9055,6 +9149,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     OL.room = HP.net.Room({ role: 'host', code: c, name: myName(), forceBc: OL.testBc });
     bindRoom();
     showCode(c);
+    OL.gamezoneRoom(c, 'host');
     setPill('warn', '연결 중');
     HP.show('lobby');
     setTab('create');
@@ -9081,6 +9176,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     OL.room = HP.net.Room({ role: 'guest', code: c, name: myName(), forceBc: OL.testBc });
     bindRoom();
     OL.code = c;
+    OL.gamezoneRoom(c, 'guest');
     setPill('warn', '연결 중');
     HP.show('lobby');
     setTab('join');
@@ -9111,6 +9207,152 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     });
   }
   OL.joinRoom = joinRoom;
+
+  /* ═══════════════════════════════════════════════════════════
+     👀 관전 (읽기 전용)
+     · ?watch=방코드 로 들어오면 방 토픽을 읽기만 한다. 방장이 'wst' 한 통으로 상태를 알려 준다.
+     · 양쪽 손패는 장수만 보낸다(뒷면) — 관전자가 패를 보고 알려 주는 부정을 막는다.
+     · 바닥·먹은 패·점수·고/스톱·턴은 그대로 보인다.
+     · 관전자가 몇 명이든 방장의 발행은 한 번(관전자 수만큼 루프를 돌지 않는다).
+     ═══════════════════════════════════════════════════════════ */
+  function swx(p) { return p === 'p1' ? 'p2' : (p === 'p2' ? 'p1' : p); }
+
+  function watchPack(S) {
+    var me = 'p2', op = 'p1';          /* 손님 화면과 같은 방향: 위 = 방장, 아래 = 손님 */
+    return {
+      v: 1, w: 1,
+      deck: S.deck.length,
+      hand: [],                        /* 아래쪽(손님) 손패 — 관전자에게는 장수만 */
+      handN: HP.realHandCount(S, me),
+      oppN: HP.realHandCount(S, op),
+      floor: ids(S.floor), taken: ids(S.taken[me]), oppTaken: ids(S.taken[op]),
+      bbeok: S.bbeok.map(function (b) { return { m: b.month, c: ids(b.cards), by: swx(b.by) }; }),
+      turn: swx(S.turn), starter: swx(S.starter),
+      go: { me: S.go[me], opp: S.go[op] }, goBase: { me: S.goBase[me], opp: S.goBase[op] },
+      shake: { me: S.shake[me], opp: S.shake[op] }, bomb: { me: S.bomb[me], opp: S.bomb[op] },
+      puk: { me: S.bbeokCount[me], opp: S.bbeokCount[op] },
+      turnNo: S.turnNo, over: !!S.over, result: null,
+      guk: { me: (S.guk && S.guk[me]) || 'auto', opp: (S.guk && S.guk[op]) || 'auto' },
+      /* 고르는 중인 패·낼 수 있는 패는 관전자에게 보내지 않는다(손패 추론 방지) */
+      pending: S.pending ? { kind: S.pending.kind, stage: S.pending.stage, pid: swx(S.pending.pid), month: S.pending.month, options: [] } : null,
+      awaitDecision: S.awaitDecision ? swx(S.awaitDecision) : null,
+      stake: S.stake || 300,
+      foe: myName() || '방장',                        /* 위(방장) */
+      meName: OL.peerName || '친구'                   /* 아래(손님) */
+    };
+  }
+
+  function hydrateWatch(p) {
+    var S = hydrate(p);
+    S.watch = true;
+    S.meName = p.meName || '친구';
+    S.myHandN = p.handN || 0;
+    S.hands = { p1: [], p2: S.hands.p2 || [] };       /* 아래 손패는 감춘다 */
+    return S;
+  }
+
+  /* 방장 — 관전자가 있을 때만, 한 번만 보낸다 */
+  function sendWatch(force) {
+    if (!OL.on || OL.role !== 'host' || !OL.room) return;
+    var n = OL.room.watchCount ? OL.room.watchCount() : 0;
+    if (!n) return;
+    var now = Date.now();
+    if (!force && OL.lastWatchAt && now - OL.lastWatchAt < 350) return;
+    OL.lastWatchAt = now;
+    OL.room.rawSend({ t: 'wst', st: OL.S ? watchPack(OL.S) : null, ts: now });
+  }
+  OL.sendWatch = sendWatch;
+
+  /* 관전자 — 배지·안내 */
+  function setWatchText(text) {
+    var e = $('watchN');
+    if (!e) return;
+    var n = 1 + ((OL.wroom && OL.wroom.watchCount) ? OL.wroom.watchCount() : 0);
+    e.textContent = '관전자 ' + n + '명' + (text ? (' · ' + text) : '');
+  }
+
+  function applyWatch(p) {
+    if (!p) { setWatchText('대국을 기다리는 중'); return; }
+    var S = hydrateWatch(p);
+    OL.S = S;
+    HP.APP.S = S;
+    HP.APP.settledFor = null; HP.APP.busy = false; HP.APP.selected = null; HP.APP.gukAsk = false;
+    HP.APP.lastParts = { p1: [], p2: [] };
+    document.body.classList.add('watch');
+    HP.show('table');
+    HP.renderTable();
+    setWatchText('');
+  }
+
+  function startWatchHello() {
+    clearInterval(OL.wHelloT);
+    var beat = function () {
+      if (!OL.wroom || !OL.wroom.link) return;
+      OL.wroom.rawSend({ t: 'whello', s: OL.wroom.link.sid || '', n: myName() });
+    };
+    beat();
+    OL.wHelloT = setInterval(beat, 2000);
+  }
+
+  function enterWatch(code) {
+    var c = HP.net.normalize(code);
+    if (!c || c.length !== 4) { HP.toast('4자리 방 코드를 넣어 주세요'); return false; }
+    closeNet();
+    OL.watch = true; OL.on = false; OL.role = 'watch'; OL.code = c; OL.round = 0;
+    OL.S = null; HP.APP.S = null;
+    document.body.classList.add('watch');
+    document.body.classList.remove('inMatch');
+    var wb = $('watchBar'); if (wb) wb.classList.remove('hidden');
+    setWatchText('연결 중…');
+    HP.show('table');
+    clearWatchTable();
+    OL.wroom = HP.net.Room({ role: 'watch', code: c, name: myName() || '관전자', forceBc: OL.testBc });
+    OL.wroom.on('status', function (s) {
+      if (s.status === 'closed') setWatchText('연결 끊김 · 다시 연결 중');
+      else if (s.status === 'error') setWatchText('방을 찾지 못했습니다');
+    });
+    OL.wroom.on('connected', function () {
+      setWatchText('연결됨 — 방장의 판을 기다리는 중');
+      startWatchHello();
+    });
+    OL.wroom.on('wst', function (m) { applyWatch(m && m.st); });
+    OL.gamezoneRoom(c, 'watch');
+    OL.wroom.open().then(function (ok) {
+      if (!ok) setWatchText('방을 찾지 못했습니다 — 방장이 게임을 열어 두었는지 확인해 주세요');
+    }, function () { setWatchText('방을 찾지 못했습니다 — 방장이 게임을 열어 두었는지 확인해 주세요'); });
+    return true;
+  }
+  OL.enterWatch = enterWatch;
+
+  /* 관전 화면의 빈 테이블 — 아직 상태를 못 받았을 때 */
+  function clearWatchTable() {
+    try {
+      if (HP.APP) { HP.APP.S = null; }
+      ['floor', 'oppTaken', 'myTaken', 'oppHand', 'hand', 'actRow', 'bbeokRow'].forEach(function (id) {
+        var e = $(id); if (e) e.innerHTML = '';
+      });
+      if ($('statusText')) $('statusText').textContent = '방장의 화면을 기다리는 중…';
+      if ($('oppName')) $('oppName').textContent = '방장';
+      if ($('oppHandN')) $('oppHandN').textContent = '손패 —';
+      if ($('deckN')) $('deckN').textContent = '—';
+    } catch (e) { }
+  }
+
+  function leaveWatch() {
+    clearInterval(OL.wHelloT);
+    if (OL.wroom) { try { OL.wroom.close(); } catch (e) { } }
+    OL.wroom = null;
+    OL.watch = false; OL.role = null; OL.on = false; OL.S = null; OL.code = '';
+    HP.APP.S = null;
+    document.body.classList.remove('watch');
+    var wb = $('watchBar'); if (wb) wb.classList.add('hidden');
+    OL.gamezoneRoom('');
+    HP.show('home');
+    if (HP.renderHome) HP.renderHome();
+  }
+  OL.leaveWatch = leaveWatch;
+  OL.watchActive = function () { return !!OL.watch; };
+
 
   /* ---------- 방 이벤트 ---------- */
   function bindRoom() {
@@ -9147,6 +9389,12 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     });
 
     r.on('start', function (m) { onStart(m); });
+    /* 👀 관전자 신호 — 새 관전자에게 바로 현재 판을 보내 준다 */
+    r.on('whello', function (m) {
+      if (OL.role !== 'host') return;
+      if (m && m.s && r.onWatchPresence) r.onWatchPresence(m.s);
+      sendWatch(true);
+    });
     /* 목소리 나누기 (v23) — 상대 목소리 설명·클립 조각 */
     r.on('voice', function (m) { if (HP.voiceShare) HP.voiceShare.onMessage('voice', m); });
     r.on('vclip', function (m) { if (HP.voiceShare) HP.voiceShare.onMessage('vclip', m); });
@@ -9193,6 +9441,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
   function endSession(msg) {
     if (!OL.on) return;
     closeNet();
+    OL.gamezoneRoom('');
     hideNetOverlay();
     HP.clearModal();
     HP.toast(msg || '방에서 나왔습니다');
@@ -9276,6 +9525,7 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     OL.room.send('st', {
       st: pack(OL.S), ev: swapEv(ev), pid: pid ? sw(pid) : null, dl: NET().turnMs
     });
+    sendWatch();          /* 관전자가 있을 때만 한 통 — 관전자 수와 무관하게 한 번 */
   }
 
   /* ---------- 판 시작 · 상태 반영 ---------- */
@@ -9710,6 +9960,21 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
     if (bc) bc.addEventListener('click', function () { HP.unlockAudio(); createRoom(''); });
     var bj = $('btnJoinRoom');
     if (bj) bj.addEventListener('click', function () { HP.unlockAudio(); joinRoom($('codeInput').value); });
+    /* 👀 관전 — 방 코드만 있으면 읽기 전용으로 들어간다 */
+    var bw = $('btnWatchRoom');
+    if (bw) bw.addEventListener('click', function () { HP.unlockAudio(); enterWatch($('watchInput') ? $('watchInput').value : ''); });
+    var wi = $('watchInput');
+    if (wi) {
+      wi.addEventListener('input', function () {
+        var v = HP.net.normalize(wi.value);
+        if (wi.value !== v) wi.value = v;
+      });
+      wi.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); enterWatch(wi.value); }
+      });
+    }
+    var we = $('btnWatchExit');
+    if (we) we.addEventListener('click', function () { leaveWatch(); });
     var ci = $('codeInput');
     if (ci) {
       ci.addEventListener('input', function () {
@@ -9752,6 +10017,12 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
 
     var code = HP.net.normalize(q.get('r') || '');
     var asHost = (q.get('host') === '1');
+    /* 👀 관전 링크 — ?watch=방코드 (또는 ?spectate=) */
+    var wcode = HP.net.normalize(q.get('watch') || q.get('spectate') || '');
+    if (wcode.length === NET().codeLen) {
+      setTimeout(function () { if (!OL.watch) enterWatch(wcode); }, 80);
+      return;
+    }
     if (code.length === NET().codeLen) {
       if (asHost) {
         openLobby('create');
@@ -9769,7 +10040,27 @@ window.HP_VOICE_RELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7Rm
   /* ---------- 테스트용 노출 ---------- */
   OL.__t = {
     pack: pack, hydrate: hydrate, autoActFor: autoActFor, actorOf: actorOf,
-    startHostRound: function () { startHostRound(true); }, sendAct: sendAct
+    startHostRound: function () { startHostRound(true); }, sendAct: sendAct,
+    /* 👀 관전 시험용 */
+    watch: function () {
+      var S = OL.S;
+      var scr = document.querySelector('.screen.active');
+      return {
+        on: !!OL.watch, role: OL.role, code: OL.code, connected: !!(OL.wroom && OL.wroom.connected),
+        bar: !!($('watchBar') && !$('watchBar').classList.contains('hidden')),
+        barText: $('watchN') ? $('watchN').textContent : '',
+        screen: scr ? scr.id : '',
+        st: S ? {
+          turn: S.turn, myHand: (S.hands.p1 || []).length, oppHand: (S.hands.p2 || []).length,
+          myHandN: S.myHandN, floor: (S.floor || []).length,
+          myTaken: (S.taken.p1 || []).length, oppTaken: (S.taken.p2 || []).length,
+          turnNo: S.turnNo, over: !!S.over, status: $('statusText') ? $('statusText').textContent : '',
+          names: { up: S.foeName, dn: S.meName }, handRows: document.querySelectorAll('#hand .handRow').length
+        } : null
+      };
+    },
+    enterWatch: function (code) { return enterWatch(code); },
+    watchPack: function () { return OL.S ? watchPack(OL.S) : null; }
   };
 })();
 

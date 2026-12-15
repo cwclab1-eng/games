@@ -684,7 +684,53 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
   #oppZone.n4 .seatSlot.top .opCards{--cw:46px;--ch:65px}
 }
 
-:root{--bga-101:url("bg/101.webp");--bga-102:url("bg/102.webp");--bga-103:url("bg/103.webp");--bga-104:url("bg/104.webp");--bga-105:url("bg/105.webp");--bga-106:url("bg/106.webp");--bga-107:url("bg/107.webp");--bga-108:url("bg/108.webp");--bga-109:url("bg/109.webp");--bga-110:url("bg/110.webp");--bga-111:url("bg/111.webp");--bga-112:url("bg/112.webp");--bga-113:url("bg/113.webp");--bga-114:url("bg/114.webp");--bga-115:url("bg/115.webp");--bga-116:url("bg/116.webp");--bga-117:url("bg/117.webp");--bga-118:url("bg/118.webp");--bga-119:url("bg/119.webp");--bga-120:url("bg/120.webp");--bga-121:url("bg/121.webp");--bga-122:url("bg/122.webp");--bga-123:url("bg/123.webp");--bga-124:url("bg/124.webp");--bga-125:url("bg/125.webp");--bga-126:url("bg/126.webp");--bga-127:url("bg/127.webp");--bga-128:url("bg/128.webp");--bga-129:url("bg/129.webp");--bga-13:url("bg/13.webp");--bga-130:url("bg/130.webp");--bga-131:url("bg/131.webp");--bga-132:url("bg/132.webp");--bga-133:url("bg/133.webp");--bga-134:url("bg/134.webp");--bga-135:url("bg/135.webp");--bga-136:url("bg/136.webp");--bga-137:url("bg/137.webp");--bga-138:url("bg/138.webp");--bga-15:url("bg/15.webp");--bga-17:url("bg/17.webp");--bga-19:url("bg/19.webp");--bga-22:url("bg/22.webp");--bga-25:url("bg/25.webp");--bga-29:url("bg/29.webp");--bga-31:url("bg/31.webp");--bga-35:url("bg/35.webp");--bga-41:url("bg/41.webp");--bga-44:url("bg/44.webp");--bga-47:url("bg/47.webp")}</style>
+:root{--bga-101:url("bg/101.webp");--bga-102:url("bg/102.webp");--bga-103:url("bg/103.webp");--bga-104:url("bg/104.webp");--bga-105:url("bg/105.webp");--bga-106:url("bg/106.webp");--bga-107:url("bg/107.webp");--bga-108:url("bg/108.webp");--bga-109:url("bg/109.webp");--bga-110:url("bg/110.webp");--bga-111:url("bg/111.webp");--bga-112:url("bg/112.webp");--bga-113:url("bg/113.webp");--bga-114:url("bg/114.webp");--bga-115:url("bg/115.webp");--bga-116:url("bg/116.webp");--bga-117:url("bg/117.webp");--bga-118:url("bg/118.webp");--bga-119:url("bg/119.webp");--bga-120:url("bg/120.webp");--bga-121:url("bg/121.webp");--bga-122:url("bg/122.webp");--bga-123:url("bg/123.webp");--bga-124:url("bg/124.webp");--bga-125:url("bg/125.webp");--bga-126:url("bg/126.webp");--bga-127:url("bg/127.webp");--bga-128:url("bg/128.webp");--bga-129:url("bg/129.webp");--bga-13:url("bg/13.webp");--bga-130:url("bg/130.webp");--bga-131:url("bg/131.webp");--bga-132:url("bg/132.webp");--bga-133:url("bg/133.webp");--bga-134:url("bg/134.webp");--bga-135:url("bg/135.webp");--bga-136:url("bg/136.webp");--bga-137:url("bg/137.webp");--bga-138:url("bg/138.webp");--bga-15:url("bg/15.webp");--bga-17:url("bg/17.webp");--bga-19:url("bg/19.webp");--bga-22:url("bg/22.webp");--bga-25:url("bg/25.webp");--bga-29:url("bg/29.webp");--bga-31:url("bg/31.webp");--bga-35:url("bg/35.webp");--bga-41:url("bg/41.webp");--bga-44:url("bg/44.webp");--bga-47:url("bg/47.webp")}
+
+/* ══════ 👀 관전 (읽기 전용) ══════
+   관전자는 방장이 보내는 가린 공개 상태만 본다 — 히든카드는 뒷면, 오픈 패·팟·베팅·라운드는 그대로. */
+#scrWatch{background:radial-gradient(120% 80% at 50% 0%,#16221b,#0b120e 72%)}
+#wTop{position:relative;display:flex;align-items:center;gap:6px;z-index:2;flex:0 0 auto;padding-bottom:2px}
+#wHandInfo{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:4px;white-space:nowrap}
+#wHandInfo b{color:var(--txt);font-weight:800}
+#wHandInfo i{font-style:normal;color:#5f7268}
+.wBody{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;padding:10px 2px 78px;overflow-y:auto}
+.wWait{font-size:13px;font-weight:800;color:#bcd0c2;text-align:center;padding:18px 10px;
+  border:1px dashed rgba(255,255,255,.16);border-radius:14px;background:rgba(255,255,255,.03)}
+.wCenter{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 12px;border-radius:16px;
+  background:radial-gradient(closest-side,rgba(46,92,62,.45),rgba(10,22,15,.2));border:1px solid rgba(255,203,77,.2)}
+.wCenter .potBox{display:flex;align-items:baseline;gap:5px}
+.wCenter .potBox b{font-size:26px;font-weight:900;color:var(--gold);font-variant-numeric:tabular-nums}
+.wCenter .potBox .potLabel{font-size:10.5px;font-weight:900;color:#8fbfa1;letter-spacing:1.4px}
+.wCenter .potBox .potUnit{font-size:10.5px;color:#8fbfa1;font-weight:800}
+.wMeta{display:flex;gap:8px;align-items:center;font-size:11px}
+.wSeats{display:flex;flex-direction:column;gap:8px}
+.wseat{border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+.wseat.turn{border-color:rgba(255,203,77,.55);background:rgba(255,203,77,.10)}
+.wseat.dead{opacity:.55}
+.wseat .wh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:#dfeae2;flex-wrap:wrap}
+.wseat .wh .nm{font-size:13px}
+.wseat .wh .chips{color:#9fd7b4;font-variant-numeric:tabular-nums}
+.wseat .wh .bet{color:#ffd98a;font-variant-numeric:tabular-nums}
+.wseat .wh .badge{margin-left:auto;font-size:10px;font-weight:900;color:#0d1a12;background:linear-gradient(160deg,#ffe9a8,#ffcb4d);border-radius:999px;padding:3px 8px}
+.wseat .wh .badge.out{background:#5c6a61;color:#e6ece8}
+.wseat .wcards{display:flex;gap:4px;margin-top:7px;flex-wrap:nowrap;overflow:hidden}
+.wseat .wcards .card{width:36px;height:52px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.wseat .whand{font-size:11.5px;font-weight:800;color:var(--gold-2,#ffe1a0);margin-top:5px}
+.wResult{border-radius:14px;padding:10px 12px;background:rgba(255,203,77,.12);border:1px solid rgba(255,203,77,.4);
+  font-size:12.5px;font-weight:800;color:#ffe9b8;display:flex;flex-direction:column;gap:4px}
+.watchbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;align-items:center;gap:8px;
+  padding:9px 12px calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;
+  background:linear-gradient(0deg,rgba(24,18,6,.97),rgba(28,22,8,.92));border-top:1px solid rgba(235,198,106,.35);
+  color:#FFE7B0;font-size:12px;font-weight:800}
+.watchbar[hidden]{display:none}
+.watchbar b{color:#F2D489;font-weight:900}
+.watchbar .wn{color:#FFEFC8;font-variant-numeric:tabular-nums}
+.watchbar .wsub{color:rgba(255,231,176,.7);font-size:10.5px;font-weight:700}
+.watchbar button{margin-left:auto;font:inherit;font-size:12px;font-weight:900;color:#2a1d07;
+  background:linear-gradient(180deg,#F5D98F,#C9962F);border-radius:99px;padding:7px 14px;border:0}
+.watchJoin{display:flex;flex-direction:column;gap:7px;margin-top:14px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.14)}
+.watchJoin .lbl{font-size:12px;color:var(--dim);font-weight:800}
+</style>
 </head>
 <body>
 <div id="app">
@@ -813,6 +859,11 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
       <button id="btnJoinRoom" class="bigbtn primary">참가</button>
       <div id="joinWait" class="waitLine"></div>
       <div id="guestSeats" class="seatList"></div>
+      <div class="watchJoin">
+        <div class="lbl">👀 관전할 방 코드 <small>(읽기 전용 · 히든카드는 가려짐)</small></div>
+        <input id="watchInput" class="codeInput" maxlength="4" inputmode="latin" autocomplete="off" autocapitalize="characters" placeholder="CODE" aria-label="관전할 방 코드 4자리">
+        <button id="btnWatchRoom" class="bigbtn ghost">👀 방 코드로 관전</button>
+      </div>
     </div>
 
     <div class="howto">
@@ -890,6 +941,31 @@ button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer
         <button type="button" id="btnConfirm" class="cbtn primary" disabled>확인</button>
       </div>
       <div id="waitBar" class="waitBar hidden">상대 차례입니다…</div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ 👀 관전 (읽기 전용) ═══════════════
+       관전자는 방장이 보내는 가린 공개 상태(wst)만 그린다.
+       테이블 중앙의 팟·베팅·오픈 패(구)와 라운드만 보이고, 히든카드는 뒷면으로 가려진다. -->
+  <section id="scrWatch" class="screen">
+    <header id="wTop">
+      <button id="btnWatchLeave" class="iconbtn" aria-label="나가기">←</button>
+      <div id="wHandInfo"><b>👀 관전 중</b><i>·</i><b id="wHandNo">제1판</b><i>·</i><span id="wRound">초이스</span></div>
+      <div class="grow"></div>
+    </header>
+    <div class="wBody" id="wBody">
+      <div class="wWait" id="wWait">방장의 테이블을 기다리는 중…</div>
+      <div class="wCenter">
+        <div class="potBox"><span class="potLabel">POT</span><b id="wPot">0</b><span class="potUnit">칩</span></div>
+        <div class="wMeta"><span id="wTurn" class="potNeed">—</span><span id="wRound2" class="potRound">—</span></div>
+      </div>
+      <div class="wSeats" id="wSeats"></div>
+      <div class="wResult hidden" id="wResult"></div>
+    </div>
+    <div class="watchbar" id="wBar">
+      <b>👀 관전 중</b><span class="wn" id="wBarN">관전자 1명</span>
+      <span class="wsub">히든카드는 뒷면으로 가려집니다</span>
+      <button type="button" id="btnWatchExit">나가기</button>
     </div>
   </section>
 
@@ -4578,7 +4654,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
 
   /* ═══════════════ 화면 전환 ═══════════════ */
   function showScreen(name) {
-    ['home', 'lobby', 'table', 'voice'].forEach(function (k) {
+    ['home', 'lobby', 'table', 'voice', 'watch'].forEach(function (k) {
       var el = $('#scr' + k.charAt(0).toUpperCase() + k.slice(1));
       if (el) el.classList.toggle('on', k === name);
     });
@@ -6572,7 +6648,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     /* 인사(존재 알림)는 암호화하지 않는다 — 이름만 담는다(카드 정보 없음) */
     return JSON.stringify({
       s: this.sid,
-      k: this.room.role === 'host' ? 'h' : 'j',
+      k: this.room.role === 'host' ? 'h' : (this.room.role === 'watch' ? 'w' : 'j'),
       n: String(this.room.name || '').slice(0, 10)
     });
   };
@@ -6597,7 +6673,12 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     try { m = JSON.parse(text); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
     if (m.s === this.sid) return;
-    if (m.k === 'h' || m.k === 'j') {
+    if (m.k === 'h' || m.k === 'j' || m.k === 'w') {
+      /* 👀 관전자 신호 — 참가자(좌석)로 치지 않는다 */
+      if (m.k === 'w') {
+        this.room.onWatchPresence(m.s);
+        return;
+      }
       var was = this.connected;
       this._peerHere(i);
       if (!was) this._beatOne(i);
@@ -6782,6 +6863,8 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
         if (!d || typeof d !== 'object') return;
         if (d.t === '__join') {
           if (room.role === 'host') {
+            /* 👀 관전자의 참가 신호(w:1) — 좌석을 내주지 않고 받아만 준다 */
+            if (d.w) { try { ch.postMessage({ t: '__welcome', w: 1 }); } catch (e) {} return; }
             if (!self.connected) {
               self.connected = true;
               try { ch.postMessage({ t: '__welcome' }); } catch (e) {}
@@ -6793,7 +6876,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
           return;
         }
         if (d.t === '__welcome') {
-          if (room.role === 'guest' && !self.connected) {
+          if ((room.role === 'guest' || room.role === 'watch') && !self.connected) {
             self.connected = true;
             clearInterval(self.joinTimer);
             self.joinTimer = null;
@@ -6813,7 +6896,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       var ping = function () {
         if (self.connected || self._dead) return;
         self.tries++;
-        try { ch.postMessage({ t: '__join' }); } catch (e) {}
+        try { ch.postMessage(room.role === 'watch' ? { t: '__join', w: 1 } : { t: '__join' }); } catch (e) {}
         if (self.tries > 25) {
           clearInterval(self.joinTimer);
           self.joinTimer = null;
@@ -6846,7 +6929,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
      ═════════════════════════════════════════════════════════ */
   function NetRoom(opts) {
     opts = opts || {};
-    this.role = (opts.role === 'guest') ? 'guest' : 'host';
+    this.role = (opts.role === 'guest') ? 'guest' : (opts.role === 'watch' ? 'watch' : 'host');
     this.code = netNormalizeCode(opts.code) || netNewCode();
     this.name = String(opts.name || '플레이어').slice(0, 10);
     this.forceBc = !!opts.forceBc;
@@ -6927,6 +7010,8 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
   NetRoom.prototype.onLinkOpen = function () {
     this.connected = true;
     this.setStatus('connected');
+    /* 👀 관전자는 열쇠 교환·인사·핑을 하지 않는다 — 방장이 보내는 가린 상태(wst)만 읽는다 */
+    if (this.role === 'watch') { this.emit('link', { mode: this.mode }); return; }
     this.startPing();
     this.stopGrace();
     this.startKeyExchange();
@@ -7111,6 +7196,9 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (!d || typeof d !== 'object' || typeof d.t !== 'string') return;
     var t = d.t;
     if (t === '__join' || t === '__welcome') return;
+    /* 👀 관전 신호 — 암호 프로토콜과 섞지 않는다(가린 공개 상태만 담긴다) */
+    if (t === 'whello') { this.emit('whello', d); return; }
+    if (t === 'wst') { this.emit('wst', d); return; }
     if (t === '__pub') { this._onPub(d); return; }
     if (t === '__key') { this._onKey(d); return; }
     if (t === '__keyok') {
@@ -7160,6 +7248,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (!this.link) return false;
     var msg = { v: NET.version, t: t, n: this.role === 'host' ? 'host' : 'guest' };
     if (d) for (var k in d) msg[k] = d[k];
+    if (this.role === 'watch') return false;      /* 관전자는 읽기만 한다 */
     if (!this.secured) {
       if (t === 'ping') return false;
       this.outQ.push(msg);
@@ -7176,6 +7265,26 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       self._rawSend({ t: '__enc', n: tok });
     }, function () {});
     return true;
+  };
+
+  NetRoom.prototype.onWatchPresence = function (sid) {
+    if (!sid) return;
+    this.watchSeen = this.watchSeen || {};
+    this.watchSeen[sid] = Date.now();
+  };
+  NetRoom.prototype.watchCount = function () {
+    var now = Date.now(), n = 0;
+    this.watchSeen = this.watchSeen || {};
+    for (var k in this.watchSeen) {
+      if (now - this.watchSeen[k] > 7000) delete this.watchSeen[k];
+      else n++;
+    }
+    return n;
+  };
+  /* 암호·프로토콜 라우팅을 거치지 않는 날것 보내기 — 관전 신호·관전 상태 전용 */
+  NetRoom.prototype.rawSend = function (obj) {
+    if (!this.link) return false;
+    try { return this.link.send(obj); } catch (e) { return false; }
   };
 
   NetRoom.prototype.startPing = function () {
@@ -7291,7 +7400,9 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     choiceSent: false, actSeq: 0, seenAct: {}, deadline: 0, revealed: null,
     booted: false, leaving: false, inMatch: false, handNo: 0, rewarded: {}, trace: [],
     ecdh: null, bootKeys: {}, seatKeys: {}, seatKeyObjs: {}, remotePub: {}, started: false, guestSeat: '', rematch: false,
-    seatResend: {}, lastNo: 0, autoCtl: null, autoNo: 0, nextInfo: null, settleNo: 0
+    seatResend: {}, lastNo: 0, autoCtl: null, autoNo: 0, nextInfo: null, settleNo: 0,
+    /* 👀 관전 — 관전자는 방을 읽기만 한다 */
+    watch: false, wroom: null, wHelloT: 0, wN: 1, lastWatchAt: 0, testBc: false
   };
   function tr(x) {
     OL.trace.push(String(x));
@@ -7610,6 +7721,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     OL.choiceSent = false; OL.started = false; OL.startAcked = {};
     if (P7.ui.S) { P7.ui.S.h = null; P7.ui.S.g = null; P7.ui.S.phase = 'home'; P7.ui.S.room = false; }
     setInMatch(false);
+    if (!OL.watch) gamezoneRoom('');
   }
   OL.closeNet = closeNet;
 
@@ -7625,6 +7737,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     showCode(c);
     setPill('warn', '연결 중');
     openLobby('create');
+    gamezoneRoom(c, 'host');
     return OL.room.open().then(function (ok) {
       if (!ok) {
         setPill('off', '연결 실패');
@@ -7648,6 +7761,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     OL.room = P7.net.Room({ role: 'guest', code: c, name: myName(), key: P7.net.fragmentKey(), forceBc: OL.testBc });
     bindRoom();
     OL.code = c;
+    gamezoneRoom(c, 'guest');
     setPill('warn', '연결 중');
     openLobby('join');
     var ci = $('#codeInput'); if (ci) ci.value = c;
@@ -7874,6 +7988,12 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     r.on('sg', onGuestSeed);
     r.on('start', onStart);
     r.on('st', onState);
+    /* 👀 관전자 신호 — 새 관전자에게 바로 현재 테이블을 보내 준다 */
+    r.on('whello', function (m) {
+      if (OL.role !== 'host') return;
+      if (m && m.s && r.onWatchPresence) r.onWatchPresence(m.s);
+      sendWatch(true);
+    });
     r.on('pst', onPrivate);
     r.on('act', onAct);
     r.on('ready', function (m) { if (m && m.seat) OL.startAcked[m.seat] = true; });
@@ -8130,6 +8250,7 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
       sendPrivateTo(s.pid);
     });
     tr('push no=' + st.no + ' round=' + st.round + ' turn=' + st.turn);
+    sendWatch();          /* 관전자가 있을 때만 한 통 — 관전자 수와 무관하게 한 번 */
   }
 
   function sendPrivateTo(pid) {
@@ -8812,6 +8933,21 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     if (bc) bc.addEventListener('click', function () { A.wake(); createRoom('', OL.capacity); });
     var bj = $('#btnJoinRoom');
     if (bj) bj.addEventListener('click', function () { A.wake(); joinRoom(($('#codeInput') || {}).value); });
+    /* 👀 관전 — 방 코드만 있으면 읽기 전용으로 들어간다 */
+    var bw = $('#btnWatchRoom');
+    if (bw) bw.addEventListener('click', function () { A.wake(); enterWatch(($('#watchInput') || {}).value); });
+    var wi = $('#watchInput');
+    if (wi) {
+      wi.addEventListener('input', function () {
+        var v = P7.net.normalize(wi.value);
+        if (wi.value !== v) wi.value = v;
+      });
+      wi.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); enterWatch(wi.value); } });
+    }
+    var wl = $('#btnWatchLeave');
+    if (wl) wl.addEventListener('click', function () { leaveWatch(); });
+    var we = $('#btnWatchExit');
+    if (we) we.addEventListener('click', function () { leaveWatch(); });
     var ci = $('#codeInput');
     if (ci) {
       ci.addEventListener('input', function () {
@@ -8855,6 +8991,12 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     var asHost = (q.get('host') === '1');
     var cap = parseInt(q.get('cap') || '', 10);
     if (cap >= 2 && cap <= 4) OL.capacity = cap;
+    /* 👀 관전 링크 — ?watch=방코드 (또는 ?spectate=) */
+    var wcode = P7.net.normalize(q.get('watch') || q.get('spectate') || '');
+    if (wcode.length === NET().codeLen) {
+      setTimeout(function () { if (!OL.watch) enterWatch(wcode); }, 100);
+      return true;
+    }
     if (code.length !== NET().codeLen) return false;
     openLobby(asHost ? 'create' : 'join');
     setTimeout(function () {
@@ -8878,10 +9020,219 @@ window.P7_VRELAY = "https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE5
     autoJoin();
   };
 
+  /* ═══════════════════════════════════════════════════════════
+     👀 관전 (읽기 전용)
+     · ?watch=방코드 로 들어오면 방장이 보내는 가린 상태(wst)만 그린다.
+     · 팟·칩·베팅·오픈 패(구)·라운드만 보이고, 히든카드는 항상 뒷면(장수만).
+     · 관전자는 암호 열쇠·좌석이 없다 — 방장은 관전자 수와 무관하게 한 번만 발행한다.
+     ═══════════════════════════════════════════════════════════ */
+  function swatchText(text) {
+    var n = OL.wN || 1;
+    var s = '관전자 ' + n + '명' + (text ? (' · ' + text) : '');
+    ['wBarN', 'wN'].forEach(function (id) {
+      var e = document.getElementById(id);
+      if (e) e.textContent = s;
+    });
+  }
+
+  /* 방장 — 관전자가 있을 때만 한 번 보낸다 */
+  function sendWatch(force) {
+    if (OL.role !== 'host' || !OL.room) return;
+    var n = OL.room.watchCount ? OL.room.watchCount() : 0;
+    if (!n) return;
+    var now = Date.now();
+    if (!force && OL.lastWatchAt && now - OL.lastWatchAt < 350) return;
+    OL.lastWatchAt = now;
+    try {
+      OL.room.rawSend({ t: 'wst', w: 1, st: OL.h ? packPublic(OL.h) : null, names: namesMap(), ts: now });
+    } catch (e) { }
+  }
+  OL.sendWatch = sendWatch;
+
+  function wRoundLabel(r) {
+    return { choice: '초이스', signal: '초이스', '4th': '4구', '5th': '5구', '6th': '6구', '7th': '7구', showdown: '쇼다운' }[r] || String(r || '—');
+  }
+  function wEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function watchRender(p) {
+    var st = p && p.st;
+    var names = (p && p.names) || {};
+    var wait = document.getElementById('wWait');
+    var seatsBox = document.getElementById('wSeats');
+    var resBox = document.getElementById('wResult');
+    if (!st) {
+      if (wait) wait.classList.remove('hidden');
+      if (seatsBox) seatsBox.innerHTML = '';
+      if (resBox) { resBox.classList.add('hidden'); resBox.innerHTML = ''; }
+      swatchText('방장의 테이블을 기다리는 중');
+      return;
+    }
+    if (wait) wait.classList.add('hidden');
+    document.getElementById('wHandNo').textContent = '제' + (st.no || 1) + '판';
+    document.getElementById('wRound').textContent = wRoundLabel(st.round);
+    document.getElementById('wPot').textContent = U.fmt(st.pot || 0);
+    document.getElementById('wRound2').textContent = wRoundLabel(st.round);
+    var turnName = st.done ? '판 종료' : (st.turn ? (names[st.turn] || st.turn) + ' 차례' : '—');
+    document.getElementById('wTurn').textContent = turnName;
+
+    var html = '';
+    (st.seats || []).forEach(function (s) {
+      var nm = names[s.pid] || s.pid;
+      var cards = [];
+      var all = (st.done && st.all && st.all[s.pid]) ? st.all[s.pid] : null;
+      if (all && s.alive) {
+        cards = all.map(function (c) { return cardObj(c.i, !!c.d); });
+      } else {
+        (s.open || []).forEach(function (id) { cards.push(cardObj(id, false)); });
+        for (var i = 0; i < (s.downN || 0); i++) cards.push({ r: 0, s: 'S', down: true, phantom: true });
+      }
+      var badge = '';
+      if (!s.alive) badge = '<span class="badge out">다이</span>';
+      else if (st.done) badge = '<span class="badge out">종료</span>';
+      else if (s.allIn) badge = '<span class="badge">올인</span>';
+      else if (st.turn === s.pid) badge = '<span class="badge">차례</span>';
+      var handName = '';
+      if (st.result && st.result.hands && st.result.hands[s.pid]) {
+        var hd = st.result.hands[s.pid];
+        handName = '<div class="whand">' + wEsc(hd.name || hd.cat || '') + '</div>';
+      }
+      html += '<div class="wseat' + (st.turn === s.pid && !st.done ? ' turn' : '') + (s.alive ? '' : ' dead') + '" data-pid="' + wEsc(s.pid) + '">'
+        + '<div class="wh"><span class="nm">' + wEsc(nm) + '</span>'
+        + '<span class="chips">' + U.fmt(s.chips || 0) + '칩</span>'
+        + (s.bet ? '<span class="bet">베팅 ' + U.fmt(s.bet) + '</span>' : '')
+        + badge + '</div>'
+        + '<div class="wcards" data-pid="' + wEsc(s.pid) + '"></div>'
+        + handName + '</div>';
+    });
+    if (seatsBox) seatsBox.innerHTML = html;
+    /* 카드 그리기 — FX.cardEl 로 실물 카드 모양 그대로(뒷면은 뒷면) */
+    if (seatsBox) {
+      (st.seats || []).forEach(function (s) {
+        var box = seatsBox.querySelector('.wcards[data-pid="' + s.pid + '"]');
+        if (!box) return;
+        var all = (st.done && st.all && st.all[s.pid]) ? st.all[s.pid] : null;
+        if (all && s.alive) {
+          all.forEach(function (c) { box.appendChild(FX.cardEl(cardObj(c.i, !!c.d), { down: !!c.d })); });
+        } else {
+          (s.open || []).forEach(function (id) { box.appendChild(FX.cardEl(cardObj(id, false))); });
+          for (var i = 0; i < (s.downN || 0); i++) box.appendChild(FX.cardEl(null, { down: true }));
+        }
+      });
+    }
+    /* 결과 — 누가 이겼는지, 어떤 족보인지 */
+    if (resBox) {
+      if (st.done && st.result) {
+        var winners = (st.result.winners || []).map(function (pid) { return names[pid] || pid; }).join(', ');
+        var lines = (st.result.winners || []).map(function (pid) {
+          var hd = st.result.hands && st.result.hands[pid];
+          return (names[pid] || pid) + ' — ' + ((hd && (hd.name || hd.cat)) || '족보');
+        });
+        resBox.className = 'wResult';
+        resBox.innerHTML = '<b>🏆 ' + wEsc(winners) + ' 승리 · 팟 ' + U.fmt(st.pot || 0) + '칩</b>'
+          + lines.map(function (t) { return '<span>' + wEsc(t) + '</span>'; }).join('');
+      } else {
+        resBox.className = 'wResult hidden';
+        resBox.innerHTML = '';
+      }
+    }
+    swatchText('');
+  }
+
+  function startWatchHello() {
+    clearInterval(OL.wHelloT);
+    var beat = function () {
+      if (!OL.wroom || !OL.wroom.link) return;
+      OL.wroom.rawSend({ t: 'whello', s: OL.wroom.link.sid || '', n: myName() });
+    };
+    beat();
+    OL.wHelloT = setInterval(beat, 2000);
+  }
+
+  function enterWatch(code) {
+    var c = P7.net.normalize(code);
+    if (!c || c.length !== 4) { P7.toast('4자리 방 코드를 넣어 주세요'); return false; }
+    closeNet();
+    OL.watch = true; OL.on = false; OL.role = 'watch'; OL.code = c; OL.h = null; OL.started = false;
+    document.body.classList.add('watch');
+    var bar = document.getElementById('wBar'); if (bar) bar.removeAttribute('hidden');
+    swatchText('연결 중…');
+    P7.ui.showScreen('watch');
+    watchRender(null);
+    OL.wroom = P7.net.Room({ role: 'watch', code: c, name: myName() || '관전자', forceBc: OL.testBc });
+    OL.wroom.on('status', function (s) {
+      if (s.status === 'closed') swatchText('연결 끊김 · 다시 연결 중');
+      else if (s.status === 'error') swatchText('방을 찾지 못했습니다');
+    });
+    OL.wroom.on('link', function () {
+      swatchText('연결됨 — 방장의 테이블을 기다리는 중');
+      startWatchHello();
+    });
+    OL.wroom.on('connected', function () {
+      OL.wN = 1 + ((OL.wroom.watchCount && OL.wroom.watchCount()) || 0);
+      startWatchHello();
+    });
+    OL.wroom.on('wst', function (m) {
+      if (!OL.wroom) return;
+      OL.wN = 1 + ((OL.wroom.watchCount && OL.wroom.watchCount()) || 0);
+      watchRender(m || null);
+    });
+    gamezoneRoom(c, 'watch');
+    OL.wroom.open().then(function (ok) {
+      if (!ok) swatchText('방을 찾지 못했습니다 — 방장이 게임을 열어 두었는지 확인해 주세요');
+    }, function () { swatchText('방을 찾지 못했습니다 — 방장이 게임을 열어 두었는지 확인해 주세요'); });
+    return true;
+  }
+  OL.enterWatch = enterWatch;
+
+  function leaveWatch() {
+    clearInterval(OL.wHelloT);
+    if (OL.wroom) { try { OL.wroom.close(); } catch (e) { } }
+    OL.wroom = null;
+    OL.watch = false; OL.role = null; OL.on = false; OL.code = ''; OL.h = null;
+    document.body.classList.remove('watch');
+    var bar = document.getElementById('wBar'); if (bar) bar.setAttribute('hidden', '');
+    gamezoneRoom('');
+    P7.ui.showScreen('home');
+    if (P7.ui.renderHome) P7.ui.renderHome();
+  }
+  OL.leaveWatch = leaveWatch;
+  OL.watchActive = function () { return !!OL.watch; };
+
+  /* 포털 접속 표시에 방 코드를 알린다 — 대전 중이면 포털 카드에 [👀 관전]이 뜬다 */
+  function gamezoneRoom(code, role) {
+    try {
+      if (!window.PortalPresence || !window.PortalPresence.setRoom) return;
+      window.PortalPresence.setRoom(role === 'watch' ? '' : (code || ''));
+    } catch (e) { }
+  }
+  OL.gamezoneRoom = gamezoneRoom;
+
   /* 테스트용 */
   OL.__t = {
     packPublic: packPublic, packPrivate: packPrivate, hydrate: hydrate, verifyDeck: verifyDeck,
-    hostNewHand: hostNewHand, showSettle: showSettle, startGame: startGame, seatOf: seatOf
+    hostNewHand: hostNewHand, showSettle: showSettle, startGame: startGame, seatOf: seatOf,
+    watch: function () {
+      var seats = document.querySelectorAll('#wSeats .wseat');
+      var faces = document.querySelectorAll('#wSeats .wcards .card:not(.down)');
+      var backs = document.querySelectorAll('#wSeats .wcards .card.down');
+      var scr = document.querySelector('.screen.on');
+      return {
+        on: !!OL.watch, role: OL.role, code: OL.code, connected: !!(OL.wroom && OL.wroom.connected),
+        screen: scr ? scr.id : '', n: OL.wN,
+        bar: (function () { var b = document.getElementById('wBar'); return !!b && !b.hasAttribute('hidden'); })(),
+        barText: (document.getElementById('wBarN') || {}).textContent || '',
+        seats: seats.length, faces: faces.length, backs: backs.length,
+        pot: (document.getElementById('wPot') || {}).textContent,
+        round: (document.getElementById('wRound') || {}).textContent,
+        turn: (document.getElementById('wTurn') || {}).textContent,
+        result: (document.getElementById('wResult') || {}).textContent || ''
+      };
+    },
+    enterWatch: function (code) { return enterWatch(code); }
   };
 })();
 

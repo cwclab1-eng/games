@@ -6,8 +6,11 @@
             끊겨도 다른 곳으로 계속 간다. 443 포트만 쓴다.
    · 2순위: BroadcastChannel — 같은 브라우저 탭끼리(테스트·폴백). ?test=bc
 
-   방 안에는 방장(h) 한 명과 참가자(p) 여럿. 모두가 서로의 존재(presence)를 보고,
-   실제 게임 상태는 방장만 보낸다(권위 서버 없는 구조에서 상태를 한 곳으로 모은다).
+   방 안에는 방장(h) 한 명과 참가자(p) 여럿, 그리고 관전자(w) 여럿.
+   모두가 서로의 존재(presence)를 보고, 실제 게임 상태는 방장만 보낸다
+   (권위 서버 없는 구조에서 상태를 한 곳으로 모은다).
+   관전자(w)는 아무것도 보내지 않고 방장이 뿌리는 상태만 읽는다 — 방장은 관전자 수만큼
+   따로 계산하거나 루프를 돌리지 않는다(관전자가 몇 명이든 발행은 한 번).
    외부 라이브러리 없이 필요한 MQTT 패킷만 직접 만든다. */
 (function (root) {
   'use strict';
@@ -332,7 +335,7 @@
     opt = opt || {};
     this.code = opt.code;
     this.sid = opt.sid || ('m' + netUid());
-    this.role = opt.role === 'guest' ? 'guest' : 'host';
+    this.role = opt.role === 'guest' ? 'guest' : (opt.role === 'watch' ? 'watch' : 'host');
     this.name = String(opt.name || '').slice(0, 10);
     this.forceBc = !!opt.forceBc;
     this.topic = NET.topicBase + this.code;
@@ -445,7 +448,7 @@
     try { m = JSON.parse(text); } catch (e) { return; }
     if (!m || typeof m !== 'object') return;
     if (m.s === this.sid) return;                    // 내가 보낸 것
-    if (m.k === 'h' || m.k === 'p') {                // 존재 신호
+    if (m.k === 'h' || m.k === 'p' || m.k === 'w') {  // 존재 신호(방장·참가자·관전자)
       var now = Date.now();
       var was = !!this.peerSeen[m.s];
       this.peerSeen[m.s] = now;
@@ -468,7 +471,8 @@
   };
 
   Bus.prototype._presence = function () {
-    return JSON.stringify({ s: this.sid, k: this.role === 'host' ? 'h' : 'p', n: this.name });
+    var k = this.role === 'host' ? 'h' : (this.role === 'watch' ? 'w' : 'p');
+    return JSON.stringify({ s: this.sid, k: k, n: this.name });
   };
 
   Bus.prototype._beatOne = function (i) {
