@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 SHOT='/workspace/documents/한판장기-확인'
 URL='https://cwclab1-eng.github.io/games/janggi/'
 with sync_playwright() as p:
-    br=p.chromium.launch(args=['--no-sandbox'])
+    br=p.chromium.launch(args=['--no-sandbox']+os.environ.get('JANGGI_BROWSER_ARGS','').split())
     ctx=br.new_context(viewport={'width':390,'height':844}, device_scale_factor=2)
     ctx.add_init_script("try{localStorage.setItem('gamezone.profile.v1',JSON.stringify({uid:'uLIVE01',nick:'석호',since:Date.now()}))}catch(e){}")
     pg=ctx.new_page()
