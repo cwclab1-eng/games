@@ -126,9 +126,20 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .gtitle b{font-size:15.5px;font-weight:900;white-space:nowrap}
 .gtitle small{font-size:11px;color:#a6afbe;font-weight:800}
 .bwrap{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:4px 0;position:relative}
-#board{display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.5);flex:0 0 auto}
+#board{display:block;position:relative;z-index:1;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;border-radius:3px;box-shadow:0 10px 26px rgba(0,0,0,.5);flex:0 0 auto}
 .bwrap{touch-action:none;user-select:none;-webkit-user-select:none}
-.capbar{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:0 10px;min-height:24px;flex:0 0 auto}
+.capbar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;padding:0 10px;min-height:24px;flex:0 0 auto}
+/* 위·아래 남는 공간의 미소녀 일러스트 — 판·차례 배지·잡은 기물 줄·버튼 위에 올라오지 않는 장식 레이어.
+   높이는 layoutBoard() 가 남는 공백 높이에 맞춰 정하고, 공백이 좁으면(.on 없음) 숨긴다. */
+.gart{position:absolute;left:0;right:0;height:0;overflow:hidden;pointer-events:none;z-index:0;opacity:0;
+  transition:opacity .28s ease;display:flex;align-items:center;justify-content:center;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 82%,transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 14%,#000 82%,transparent 100%)}
+.gart.on{opacity:1}
+.gart-top{top:0}
+.gart-bot{bottom:0}
+.gart img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none;
+  -webkit-user-drag:none;-webkit-user-select:none;user-select:none}
 .cside{display:flex;align-items:center;gap:4px;min-width:0;flex:0 1 auto;overflow:hidden}
 .cside.right{justify-content:flex-end}
 .clb{font-size:9px;font-weight:900;letter-spacing:0;opacity:.8;white-space:nowrap}
@@ -415,12 +426,14 @@ body.watch #mResult .btn{display:none}
       <button class="iconbtn" id="btnFullGame" data-pfs-own aria-label="전체화면">⤡</button>
     </header>
     <div class="bwrap" id="bwrap">
+      <div class="gart gart-top" id="gartTop" aria-hidden="true"><img src="assets/janggi-muse-top.webp" alt="" draggable="false"></div>
       <div class="turnchip" id="turnChip">초 차례</div>
       <canvas id="board" aria-label="9×10 장기판"></canvas>
       <div class="capbar">
         <div class="cside"><span class="clb" style="color:#5b87e8">초 잡음</span><div class="cptrow" id="capByCho"></div></div>
         <div class="cside right"><div class="cptrow" id="capByHan"></div><span class="clb" style="color:#ef6b5b">한 잡음</span></div>
       </div>
+      <div class="gart gart-bot" id="gartBot" aria-hidden="true"><img src="assets/janggi-muse-bot.webp" alt="" draggable="false"></div>
     </div>
     <div class="pbar">
       <div class="prog"><i id="progBar"></i></div>
@@ -775,6 +788,17 @@ body.watch #mResult .btn{display:none}
     var chipEl = $('turnChip'), capEl = wrap.querySelector('.capbar');
     var chipH = chipEl ? chipEl.offsetHeight : 0;
     var capH = capEl ? capEl.offsetHeight : 24;
+    /* 위·아래 공백에 미소녀 일러스트를 채운다 — 공백 높이 그대로, 좁은 화면에선 숨김(판·배지·잡은 줄을 밀지 않음) */
+    var artT = $('gartTop'), artB = $('gartBot');
+    if (artT && artB && chipEl && capEl) {
+      var topFree = Math.max(0, Math.round(chipEl.offsetTop));
+      var botFree = Math.max(0, Math.round(wrap.clientHeight - (capEl.offsetTop + capEl.offsetHeight)));
+      var showT = topFree >= 44, showB = botFree >= 44;
+      artT.style.height = showT ? topFree + 'px' : '0px';
+      artB.style.height = showB ? botFree + 'px' : '0px';
+      artT.classList.toggle('on', showT);
+      artB.classList.toggle('on', showB);
+    }
     var wcs = root.getComputedStyle ? root.getComputedStyle(wrap) : null;
     var gapV = wcs ? (parseFloat(wcs.rowGap || wcs.gap) || 0) : 8;
     var padV = wcs ? ((parseFloat(wcs.paddingTop) || 0) + (parseFloat(wcs.paddingBottom) || 0)) : 8;
