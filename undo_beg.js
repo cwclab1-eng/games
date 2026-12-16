@@ -92,6 +92,16 @@
     } catch (e) { return false; }
   }
 
+  /* ── 발음용 글 정제 ───────────────────────────────────────
+     2026-12-16 정석호 님: "장기랑 바둑 특수기호 ! 같은거는 발음하지 않도록"
+     화면의 말풍선·팝업 문구는 그대로 두고, 소리로 읽을 때만 한글·숫자·영문·공백만
+     남긴다. ~ ! ? · … - ( ) [ ] " ' , . : ; 등 모든 특수기호는 공백으로 바꾼다. */
+  function cleanSpeech(text) {
+    var s = String(text == null ? '' : text);
+    s = s.replace(/[^0-9A-Za-z\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F\s]/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
   /* ── 목소리(비굴) ─────────────────────────────────────────
      pitch 를 아주 높이고(2.0) 말끝을 늘여 애원하는 느낌. */
   function speak(text) {
@@ -99,7 +109,8 @@
       var S = root.speechSynthesis;
       if (!S || !root.SpeechSynthesisUtterance) return false;
       if (S.speaking || S.pending) { try { S.cancel(); } catch (e) { } }
-      var line = String(text || lastLine || LINES[0] || '');
+      var line = cleanSpeech(text || lastLine || LINES[0] || '');
+      if (!line) line = cleanSpeech(LINES[0] || '제발 한 번만 물러주십쇼');
       var u = new root.SpeechSynthesisUtterance(line);
       u.lang = 'ko-KR';
       u.pitch = 2;          /* 최대한 높고 가는 목소리 */
@@ -180,13 +191,14 @@
   }
 
   root.UndoBeg = {
-    version: 1,
+    version: 2,
     lines: LINES,
     pick: pick,
     beg: beg,
     bubble: bubble,
     hide: hide,
     speak: speak,
+    cleanSpeech: cleanSpeech,
     bow: bow,
     lastLine: function () { return lastLine; },
     voiceSupported: function () { try { return !!(root.speechSynthesis && root.SpeechSynthesisUtterance); } catch (e) { return false; } }
