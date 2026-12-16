@@ -46,11 +46,11 @@ input{-webkit-user-select:text;user-select:text}
    · position:fixed + inset:0 은 body padding 과 무관하게 화면 100%에 정확히 붙고,
      height:100% 로 잠가 두어 어떤 화면 크기에서도 넘치지 않는다. */
 #app{
-  position:fixed; inset:0; width:100%; height:100%; height:100dvh; max-width:520px; margin:0 auto;
+  position:fixed; inset:0; width:100%; height:100%; height:100dvh; height:var(--app-h,100%); max-width:520px; margin:0 auto;
   display:flex; flex-direction:column; overflow:hidden;
 }
 /* 전체화면 해제(일반 화면)일 때만 위아래로 8px 숨통 */
-html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px)}
+html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px);height:calc(var(--app-h,100%) - 16px)}
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 /* 모드 선택 화면 — 위에서부터 상단바(고정) → [시작하기](고정) → 옵션 목록(남는 높이, 스크롤)
    인앱 브라우저의 하단 바·제스처 영역이 화면을 먹어도 시작 버튼은 항상 맨 위에서 온전히 보인다.
@@ -2071,12 +2071,29 @@ body.focusing .bottb{visibility:hidden}
   }
 
   /* ── 화면 전환 ─────────────────────────────────────────── */
+  /* 전체화면(인앱) 바로 켜기 — 브라우저 전체화면 API(requestFullscreen)는 쓰지 않는다 */
+  function forceFullscreen() {
+    try {
+      if (!root.PFS) return;
+      if (root.PFS.set) root.PFS.set(true, true);
+      else if (root.PFS.on) root.PFS.on();
+    } catch (e) { }
+  }
+  /* 실제 보이는 화면 높이를 재어 --app-h 로 둔다 — 100dvh 가 실제보다 큰 기기에서도 버튼이 잘리지 않게 */
+  function syncViewportH() {
+    var h = root.innerHeight || 0;
+    try {
+      if (root.visualViewport && root.visualViewport.height) h = h ? Math.min(h, root.visualViewport.height) : root.visualViewport.height;
+    } catch (e) { }
+    if (h >= 200) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+    layout(true);
+  }
   function go(id) {
     qa('.screen').forEach(function (s) { s.classList.toggle('hidden', s.id !== id); });
     if (id !== 'scr-game') { root.document.body.classList.remove('in-game'); A.focus = false; A.preview = -1; }
     syncFocusUI();
     if (id !== 'scr-game') root.document.body.classList.remove('focusing');
-    if (id === 'scr-game') { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); requestDraw(); }
+    if (id === 'scr-game') { VIEW = { s: 1, x: 0, y: 0 }; syncZoomBtn(); requestDraw(); forceFullscreen(); syncViewportH(); }
     requestAnimationFrame(function () { layout(true); });
   }
   function openModal(id) { $(id).classList.remove('hidden'); }
@@ -4296,13 +4313,17 @@ body.focusing .bottb{visibility:hidden}
       document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false });
     });
     root.addEventListener('pagehide', function () { if (A.bus) { try { A.bus.send({ t: 'bye' }); } catch (e) { } } });
-    root.addEventListener('orientationchange', function () { setTimeout(function () { layout(true); }, 260); });
-    root.addEventListener('resize', function () { layout(true); });
+    root.addEventListener('orientationchange', function () { setTimeout(function () { syncViewportH(); layout(true); }, 260); });
+    root.addEventListener('resize', function () { syncViewportH(); layout(true); });
     var ro = null;
     try { ro = new ResizeObserver(function () { layout(true); }); ro.observe($('boardWrap')); } catch (e) { }
+    if (root.visualViewport) { try { root.visualViewport.addEventListener('resize', function () { syncViewportH(); }); } catch (e) { } }
 
-    if (root.PFS) root.PFS.onChange(function () { syncFullBtns(); setTimeout(function () { layout(true); }, 60); });
+    if (root.PFS) root.PFS.onChange(function () { syncFullBtns(); syncViewportH(); setTimeout(function () { layout(true); }, 60); });
     syncFullBtns();
+    /* 앱을 열면 저장된 상태와 상관없이 바로 전체화면 (2026-12-16 정석호 님) */
+    forceFullscreen();
+    syncViewportH();
     /* 관리자 페이지에서 무르기 횟수를 바꾸면 바로 반영(대국 중이면 남은 횟수만 넘지 않게 맞춘다) */
     try {
       if (root.PortalGameCfg && root.PortalGameCfg.onChange) {

@@ -29,8 +29,11 @@ body{
   overscroll-behavior:none;
 }
 input{-webkit-user-select:text;user-select:text}
-#app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
-html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px)}
+/* #app 높이 — 스크립트가 잰 실제 보이는 화면 높이(--app-h: innerHeight·visualViewport)에 맞춘다.
+   브라우저의 100dvh 가 실제 보이는 영역보다 큰 기기(인앱 웹뷰·하단 바)에서도
+   아래 조작 버튼이 화면 밖으로 밀리지 않게 한다 (2026-12-16 정석호 님). */
+#app{position:fixed;inset:0;width:100%;height:100%;height:100dvh;height:var(--app-h,100%);max-width:520px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px);height:calc(var(--app-h,100%) - 16px)}
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .hidden{display:none !important}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
@@ -181,14 +184,15 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .cb.act{color:#2a1602;background:var(--orange)}
 .csep{width:1px;height:18px;background:rgba(255,255,255,.13);margin:0 1px}
 
-/* 조작 버튼 */
-.ctrl{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:6px 8px 9px;background:#191c21}
-.ctrl .btn{min-height:52px;font-size:14.5px;font-weight:800;border-radius:14px;background:#262a31;border-color:rgba(255,255,255,.07)}
+/* 조작 버튼 — 4개를 컴팩트한 한 줄(4열)로: 전체화면이 아니거나 화면이 좁아도 잘리지 않는다 (2026-12-16) */
+.ctrl{flex:0 0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:5px 7px calc(8px + env(safe-area-inset-bottom,0px));background:#191c21}
+.ctrl .btn{min-height:44px;font-size:12.5px;font-weight:800;border-radius:12px;padding:5px 2px;gap:3px;background:#262a31;border-color:rgba(255,255,255,.07);white-space:nowrap;overflow:hidden}
 .ctrl .btn:disabled{opacity:.42}
 .ctrl .btn .k{font-size:11px;color:var(--dim2);font-weight:700}
 .ctrl .btn.danger{color:#ffb0a4}
-.ctrl .btn.undobtn{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
-.ctrl .btn.undobtn i{font-style:normal;font-size:11px;font-weight:900;color:var(--orange)}
+.ctrl .btn.undobtn{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;font-size:12px}
+.ctrl .btn.undobtn i{font-style:normal;font-size:10px;font-weight:900;color:var(--orange)}
+@media (max-width:359px){.ctrl{gap:4px;padding-left:5px;padding-right:5px}.ctrl .btn{font-size:11px;min-height:42px}.ctrl .btn.undobtn{font-size:10.5px}.ctrl .btn.undobtn i{font-size:9.5px}}
 #undoText{white-space:pre-line}
 .undowaitline{display:flex;align-items:center;justify-content:center;gap:9px;margin:4px 0 2px;color:#ffd9a8;font-weight:800}
 
@@ -705,8 +709,28 @@ body.watch #mResult .btn{display:none}
   }
 
   /* ── 화면 전환 ─────────────────────────────────────────── */
+  /* 전체화면(인앱) 바로 켜기 — 브라우저 전체화면 API(requestFullscreen)는 쓰지 않는다 */
+  function forceFullscreen() {
+    try {
+      if (!root.PFS) return;
+      if (root.PFS.set) root.PFS.set(true, true);
+      else if (root.PFS.on) root.PFS.on();
+    } catch (e) { }
+  }
+  /* 실제 보이는 화면 높이를 재어 --app-h 로 둔다 — 100dvh 가 실제보다 큰 기기에서도 버튼이 잘리지 않게 */
+  function syncViewportH() {
+    var h = root.innerHeight || 0;
+    try {
+      if (root.visualViewport && root.visualViewport.height) h = h ? Math.min(h, root.visualViewport.height) : root.visualViewport.height;
+    } catch (e) { }
+    if (h >= 200) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+    if (isGame()) layoutBoard();
+  }
+
   function go(id) {
     qa('.screen').forEach(function (s) { s.classList.toggle('hidden', s.id !== id); });
+    /* 대국 화면에 들어가면 바로 전체화면 — 시작하자마자 무르기까지 네 버튼이 다 보인다 (2026-12-16 정석호 님) */
+    if (id === 'scr-game') { forceFullscreen(); syncViewportH(); }
     requestAnimationFrame(function () {
       if (id === 'scr-game') layoutBoard();
       if (root.PFS && PFS.syncAuto) PFS.syncAuto();
@@ -746,7 +770,16 @@ body.watch #mResult .btn{display:none}
     if (!CV) { CV = $('board'); CX = CV && CV.getContext('2d'); }
     if (!CV) return;
     var wrap = $('bwrap');
-    var availW = wrap.clientWidth - 4, availH = wrap.clientHeight - 62;
+    /* 남는 높이 = 판 영역 높이 - (차례 배지 + 잡은 기물 줄 + 사이 간격 + 위아래 여백).
+       글꼴·기기에 따라 줄 높이가 달라도 판이 하단 줄을 밀어내지 않게 실제 높이를 잰다. */
+    var chipEl = $('turnChip'), capEl = wrap.querySelector('.capbar');
+    var chipH = chipEl ? chipEl.offsetHeight : 0;
+    var capH = capEl ? capEl.offsetHeight : 24;
+    var wcs = root.getComputedStyle ? root.getComputedStyle(wrap) : null;
+    var gapV = wcs ? (parseFloat(wcs.rowGap || wcs.gap) || 0) : 8;
+    var padV = wcs ? ((parseFloat(wcs.paddingTop) || 0) + (parseFloat(wcs.paddingBottom) || 0)) : 8;
+    var reserve = chipH + capH + gapV * (chipH ? 2 : 1) + padV + 2;
+    var availW = wrap.clientWidth - 4, availH = wrap.clientHeight - reserve;
     if (availW < 80 || availH < 80) return;
     var cell = Math.min(availW / 9.34, availH / 10.34);
     cell = Math.max(16, cell);
@@ -2208,10 +2241,10 @@ body.watch #mResult .btn{display:none}
       if (A.watch && e.target && e.target.id === 'mResult') closeModal('mResult');
     });
 
-    root.addEventListener('resize', function () { if (isGame()) layoutBoard(); });
-    root.addEventListener('orientationchange', function () { setTimeout(function () { if (isGame()) layoutBoard(); }, 220); });
+    root.addEventListener('resize', function () { syncViewportH(); if (isGame()) layoutBoard(); });
+    root.addEventListener('orientationchange', function () { setTimeout(function () { syncViewportH(); if (isGame()) layoutBoard(); }, 220); });
     if (root.visualViewport) {
-      root.visualViewport.addEventListener('resize', function () { if (isGame()) layoutBoard(); });
+      root.visualViewport.addEventListener('resize', function () { syncViewportH(); if (isGame()) layoutBoard(); });
     }
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) return;
@@ -2355,6 +2388,11 @@ body.watch #mResult .btn{display:none}
         });
       } catch (e) { }
     }
+    /* 앱을 열면 저장된 상태와 상관없이 바로 전체화면 (2026-12-16 정석호 님) */
+    forceFullscreen();
+    syncViewportH();
+    /* 전체화면을 손으로 껐다 켜면 위아래 8px 이 바뀌므로 판 크기를 다시 잡는다 */
+    try { if (root.PFS && PFS.onChange) PFS.onChange(function () { syncViewportH(); if (isGame()) layoutBoard(); }); } catch (e) { }
 
     /* 주소 파라미터 — 초대 링크 (시험용 ?test=bc 는 같은 브라우저 탭끼리 연결) */
     A.forceBc = /[?&]test=bc/.test(location.search);
