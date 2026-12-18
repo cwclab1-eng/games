@@ -412,8 +412,8 @@ section.blk{margin-top:14px}
   </section>
 
   <section class="meet" id="meetPanel" data-testid="meet-panel" hidden>
-    <div class="meeth"><span>📝 회의 경청 · 받아쓰기 &amp; 요약</span><button id="meetWhisperBtn" class="minitgl" data-testid="meet-whisper" aria-pressed="false">🔇 화면만 보기</button></div>
-    <p class="meetdesc">회의 중 발화를 시간순으로 받아쓰고, <b>핵심 안건 · 결정 · 할 일 · 질문</b>을 자동으로 나눠 쌓아요. 질문·쟁점이 나오면 추천 답변을 띄우고, 귓속말을 켜면 이어폰으로 조용히 알려 드려요.</p>
+    <div class="meeth"><span>📝 회의 경청 · 받아쓰기 &amp; 요약</span><button id="meetWhisperBtn" class="minitgl" data-testid="meet-whisper" aria-pressed="false">🔇 회의 중 귓속말 켜기</button></div>
+    <p class="meetdesc"><b>경청 모드는 기본 무음</b> — 말하지 않고 조용히 받아써서 <b>핵심 안건 · 결정 · 할 일 · 질문</b>과 추천 답변을 화면에만 정리해요. 필요할 때만 위 <b>🔇 회의 중 귓속말 켜기</b>를 누르세요. (다른 응답 모드들은 발화 즉시 이어폰/스피커로 바로 안내해요)</p>
     <div class="meetacts">
       <button id="meetCopy" data-testid="meet-copy">📋 회의 요약 복사</button>
       <button id="meetSave" data-testid="meet-save">💾 회의록 저장(.txt)</button>
@@ -512,7 +512,7 @@ var MODE_INFO = {
   bargain:{ lang:'ko-KR', hint:'<b>💰 호구 방지 흥정 코치</b> — 정비소 과잉정비, 부동산 독소특약·선입금, “오늘만 할인” 같은 말에 흥정 포인트를 귓속말로 알려 줘요.' },
   interp:{ lang:'en-US', hint:'<b>🌐 통역 · 🎧 듀얼 이어폰 L/R 양방향</b> — 상대 외국어는 <b>L 내 귀(한국어)</b>로, 내 한국어는 <b>R 상대 귀(상대 언어)</b>로. 언어는 자동 감지하고, 상대가 쓴 언어를 기억해 내 말을 그 언어로 돌려줘요. (듀얼 끄면 기존 영어→한국어 단방향)' },
   assistant:{ lang:'ko-KR', hint:'<b>💬 자유 AI 비서</b> — 마이크로 질문하면 1~2문장 핵심만 귓속말. 시간·날짜·계산·생활 상식은 오프라인으로 바로, 🔌 AI 지식 연결을 켜면 문맥까지 읽어 답해요.' },
-  meeting:{ lang:'ko-KR', hint:'<b>📝 회의 경청</b> — 앱을 켜 두면 회의 발화를 받아써서 <b>핵심 안건 · 결정 · 할 일 · 질문</b>으로 자동 정리하고, 질문·쟁점에는 추천 답변을 띄워요. 하단 📊 일일보고서로 오늘 기록을 복사·저장할 수 있어요.' },
+  meeting:{ lang:'ko-KR', hint:'<b>📝 회의 경청(듣고 정리)</b> — 기본은 <b>무음</b>: 말하지 않고 조용히 받아써서 <b>핵심 안건 · 결정 · 할 일 · 질문</b>과 추천 답변을 화면에만 정리해요. 필요할 때만 회의 중 귓속말을 켜세요. (다른 모드들은 응답 모드 — 발화 즉시 음성 안내)' },
   postal:{ lang:'ko-KR', hint:'<b>📮 우체국 집배 현장 요금·민원 안내</b> — 요금(일반우편 25g 500원 · 일반등기 2,900원 · 준등기 1,800원 · 익일특급 3,900원 · 내용증명 4,200원 · 등기소포 3kg 4,000원~ · 방문접수 5kg 5,000원)과 <b>주요 민원 응대</b>(부재중 투함 요청 · 거주자·세입자 수취인 · 전화번호 항의 · 분실·파손 배상 · 보관 경과 반송·주거이전)를 바로 안내해요. <b>💬 자유 AI 비서 모드에서도 자동 응답!</b>' }
 };
 
@@ -1661,7 +1661,8 @@ function analyzePostal(t){
 /* ============ 5번째 모드: 📝 회의 경청 (받아쓰기 · 구조화 요약 · 추천 답변) + 📊 일일보고서 ============ */
 function todayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
 function isoStamp(d){ d = d || new Date(); return todayStr(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
-function meetWhisperOn(){ return state.meet.whisper === null ? isEarbud() : !!state.meet.whisper; }
+/* 📝 경청 모드는 기본 무음 — 이어폰이 연결돼 있어도 사용자가 직접 켤 때만 귓속말한다. 응답 모드들은 항상 즉시 송출 */
+function meetWhisperOn(){ return state.meet.whisper === null ? false : !!state.meet.whisper; }
 
 var MEET_TOPICS = [
   { re:/1회\s*배달|1회배달/, label:'1회배달' }, { re:/시범\s*구역|시범\s*운영/, label:'시범 구역' },
@@ -1819,7 +1820,8 @@ function meetUpdateWhisperBtn(){
   var b = $('#meetWhisperBtn'); if(!b) return;
   var on = meetWhisperOn();
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  b.textContent = on ? '🎧 회의 중 귓속말 ON' : '🔇 화면만 보기';
+  b.textContent = on ? '🎧 회의 중 귓속말 끄기' : '🔇 회의 중 귓속말 켜기';
+  b.title = on ? '지금은 질문·쟁점이 나오면 귓속말로 알려 줘요. 누르면 무음(화면만)으로 바뀌어요' : '기본은 무음 정리예요. 누르면 질문·쟁점을 이어폰/스피커로 조용히 알려 줘요';
 }
 function meetRenderAnswer(res){
   if(!meetAnswerEl) return;
@@ -1985,7 +1987,7 @@ $('#meetClear').addEventListener('click', meetClearAll);
 $('#meetWhisperBtn').addEventListener('click', function(){
   state.meet.whisper = !meetWhisperOn();
   meetUpdateWhisperBtn();
-  toast(meetWhisperOn() ? '🎧 회의 중 귓속말 ON — 질문·쟁점이 나오면 이어폰으로 조용히 알려 드려요' : '🔇 화면만 보기 — 회의 중에는 소리 없이 화면에만 띄워요');
+  toast(meetWhisperOn() ? '🎧 회의 중 귓속말 켜짐 — 질문·쟁점이 나오면 조용히 알려 드려요' : '🔇 회의 중 귓속말 꺼짐 — 소리 없이 화면에만 정리해요');
 });
 
 /* ============ 공통 분석 라우터 ============ */
