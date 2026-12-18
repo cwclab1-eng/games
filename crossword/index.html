@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2e6cc">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<title>한판 한국사 낱말퍼즐 — 시대별 15판 · 20개 낱말 중 정답 고르기</title>
+<meta name="description" content="고조선부터 광복까지 시대별 15판 가로세로 낱말퍼즐. 빈칸을 탭해 가로·세로 열쇠를 보고, 정답을 포함한 한국사 낱말 20개 가운데 하나를 골라 채웁니다. 오답·힌트·별점과 클리어 역사 해설.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23f2e6cc'/%3E%3Ctext x='50' y='70' font-size='58' text-anchor='middle'%3E%F0%9F%93%9C%3C/text%3E%3C/svg%3E">
+<style>
+/* ===== 한판 한국사 낱말퍼즐 · 한지(韓紙) 테마 ===== */
+:root{
+  --paper:#f6eedb; --paper2:#ecd9b7; --card:#fffaf0; --card2:#fbf3e2;
+  --ink:#2b2216; --dim:#7d6a50; --faint:#a7967d;
+  --line:rgba(84,58,24,.18); --line2:rgba(84,58,24,.30);
+  --gold:#b33c1e; --gold2:#d97742; --blue:#215c8c; --red:#b13a35; --green:#2e7d55;
+  --sel:#ffe2a8; --selb:#c8871c; --cur:#ffd173;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden}
+body{
+  background:
+    radial-gradient(760px 480px at 8% -10%, rgba(179,60,30,.10), transparent 62%),
+    radial-gradient(700px 500px at 104% 2%, rgba(33,92,140,.10), transparent 60%),
+    radial-gradient(820px 620px at 50% 112%, rgba(46,125,85,.10), transparent 64%),
+    repeating-linear-gradient(0deg, rgba(120,86,40,.035) 0 1px, transparent 1px 6px),
+    linear-gradient(180deg, #f8f1df 0%, #eedebe 100%);
+  color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.hidden{display:none !important}
+
+#app{
+  position:fixed; inset:0; width:100%; height:100%; height:100dvh; height:var(--app-h,100%);
+  max-width:520px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden;
+}
+html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px);height:calc(var(--app-h,100%) - 16px)}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+
+/* ── 상단바 ── */
+.topbar{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 10px 5px;min-height:46px}
+.iconbtn{
+  width:36px;height:36px;flex:0 0 36px;border-radius:12px;border:1px solid var(--line2);
+  background:rgba(255,252,244,.82);color:var(--ink);font:800 18px/1 inherit;display:flex;
+  align-items:center;justify-content:center;padding:0;text-decoration:none;
+  box-shadow:0 2px 0 rgba(84,58,24,.12);
+}
+.iconbtn:active{transform:translateY(1px);background:#fff}
+.tb-title{flex:1;min-width:0;font-family:"Nanum Myeongjo","Batang","Noto Serif KR",serif;font-weight:900;font-size:15.5px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+.tb-logo{font-size:16px}
+.nick{flex:0 0 auto;max-width:92px;font-size:11px;font-weight:800;color:#5f4a2a;background:#fff3d9;border:1px solid rgba(179,60,30,.28);border-radius:999px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── 스테이지 선택 ── */
+#scr-select{background:transparent}
+.sel-scroll{flex:1 1 0%;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px calc(16px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sel-hero{
+  position:relative;background:linear-gradient(180deg, rgba(255,251,240,.94), rgba(250,241,222,.9));
+  border:1px solid var(--line2);border-radius:20px;padding:14px 14px 12px;margin:2px 0 12px;
+  box-shadow:0 8px 22px rgba(90,60,20,.10);overflow:hidden;
+}
+.sel-hero::before{content:"";position:absolute;right:-26px;top:-26px;width:118px;height:118px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, rgba(179,60,30,.18), transparent 70%);pointer-events:none}
+.hero-ribbon{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;letter-spacing:.04em;color:#fff;background:linear-gradient(180deg,#c44724,#a53418);border-radius:999px;padding:4px 10px;box-shadow:0 2px 6px rgba(140,40,20,.3)}
+.sel-hero h1{margin:8px 0 2px;font-family:"Nanum Myeongjo","Batang","Noto Serif KR",serif;font-size:29px;line-height:1.08;letter-spacing:-.03em;color:#2a1d10;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.hero-sub{margin:5px 0 10px;font-size:12.5px;font-weight:700;color:var(--dim)}
+.hero-hello{margin:0 0 9px;font-size:12px;font-weight:800;color:#7c3a1a}
+.total-bar{height:9px;border-radius:999px;background:rgba(84,58,24,.12);overflow:hidden;border:1px solid rgba(84,58,24,.12)}
+.total-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#d97742,#b33c1e);transition:width .5s ease}
+.total-meta{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--dim);margin-top:5px}
+.era-card{
+  background:linear-gradient(180deg, rgba(255,252,244,.96), rgba(250,242,226,.94));
+  border:1px solid var(--line2);border-radius:18px;padding:11px 11px 10px;margin-bottom:11px;
+  box-shadow:0 5px 16px rgba(90,60,20,.08);
+}
+.era-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+.era-icon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.era-name{flex:1;min-width:0;font-family:"Nanum Myeongjo","Batang",serif;font-weight:900;font-size:16.5px;letter-spacing:-.02em}
+.era-prog{font-size:11.5px;font-weight:800;color:var(--dim);background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:999px;padding:4px 8px;white-space:nowrap}
+.era-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.stage-btn{
+  position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;
+  border:1.5px solid var(--line2);border-radius:13px;padding:8px 7px 7px;background:#fffdf7;
+  min-height:86px;box-shadow:0 2px 0 rgba(84,58,24,.12);transition:transform .1s ease,box-shadow .1s ease;
+}
+.stage-btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(84,58,24,.12)}
+.stage-btn.cleared{background:linear-gradient(180deg,#f7fff7,#e9f6ea);border-color:rgba(46,125,85,.55)}
+.st-no{font-size:10.5px;font-weight:900;color:#a5541f;letter-spacing:.02em}
+.stage-btn.cleared .st-no{color:var(--green)}
+.st-title{flex:1;font-size:12px;font-weight:800;line-height:1.24;word-break:keep-all;letter-spacing:-.03em;color:#2b2216}
+.st-stars{font-size:12.5px;letter-spacing:1px;color:#d9a52e;line-height:1}
+.st-stars .off{color:rgba(120,90,50,.25)}
+.st-best{font-size:9.5px;font-weight:700;color:var(--faint)}
+.sel-foot{font-size:11px;color:var(--dim);text-align:center;line-height:1.5;padding:2px 8px 6px}
+
+/* ── 플레이 화면 ── */
+.play-bar{gap:6px}
+.play-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.12}
+.play-title span{font-size:10.5px;font-weight:800;color:#8a5a2a;letter-spacing:.01em}
+.play-title b{font-family:"Nanum Myeongjo","Batang",serif;font-size:14.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progress-pill{flex:0 0 auto;font-size:11.5px;font-weight:900;color:#6a4a12;background:#fff1cf;border:1px solid rgba(184,132,42,.45);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.board-area{flex:1 1 0%;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 10px 5px;overflow:hidden;position:relative}
+.board-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.board{--cs:34px;display:grid;gap:3px;grid-template-columns:repeat(var(--cols,5),var(--cs));grid-auto-rows:var(--cs);justify-content:center}
+.cell{
+  position:relative;width:var(--cs);height:var(--cs);border-radius:calc(var(--cs)*.22);
+  background:#fffdf6;border:1.5px solid rgba(96,68,30,.30);
+  box-shadow:inset 0 -2px 0 rgba(120,90,50,.10);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:calc(var(--cs)*.50);line-height:1;color:var(--ink);
+  letter-spacing:-.04em;transition:background .12s ease,border-color .12s ease,transform .12s ease;
+  padding:0;overflow:hidden;
+}
+.cell.gap{background:transparent;border:none;box-shadow:none;pointer-events:none}
+.cell .num{position:absolute;top:1px;left:3px;font-size:calc(var(--cs)*.27);font-weight:900;color:#9a743a;line-height:1;letter-spacing:0}
+.cell.word{background:#fffdf6;cursor:pointer}
+.cell.on{background:var(--sel);border-color:var(--selb);box-shadow:0 0 0 1.5px rgba(200,135,28,.45), inset 0 -2px 0 rgba(150,90,10,.18)}
+.cell.cur{background:var(--cur);border-color:#b4710f;box-shadow:0 0 0 2px rgba(180,113,15,.5), inset 0 -2px 0 rgba(120,70,0,.2)}
+.cell.solved{background:#e2f2e3;border-color:rgba(46,125,85,.6);color:#1d5a3b;box-shadow:inset 0 -2px 0 rgba(30,100,60,.12)}
+.cell.on.solved{background:#cdeccf;border-color:#2e7d55}
+.cell.hinted{background:#fff1c4;color:#8a5710;border-color:rgba(184,132,42,.65)}
+.cell.on.hinted{background:#ffe6a0}
+.cell.rowcol{background:#fffdf6}
+.cell.rowcol.hinted{background:#fff1c4}
+.cell.rowcol.solved{background:#e2f2e3}
+.cell.pop{animation:cellPop .34s cubic-bezier(.2,1.5,.4,1)}
+.cell.wobble{animation:cellWobble .3s ease}
+@keyframes cellPop{0%{transform:scale(.72)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes cellWobble{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
+/* 열쇠 카드 */
+.clue-card{
+  flex:0 0 auto;margin:0 10px 5px;background:linear-gradient(180deg,#fffdf7,#fbf3e3);
+  border:1px solid var(--line2);border-radius:15px;padding:8px 10px 8px;
+  box-shadow:0 4px 14px rgba(90,60,20,.10);position:relative;
+}
+.clue-head{display:flex;align-items:center;gap:6px}
+.dir-badge{
+  border:none;border-radius:999px;padding:4px 9px;font-weight:900;font-size:11.5px;line-height:1;
+  color:#fff;background:linear-gradient(180deg,#3a7ab0,#1f5684);box-shadow:0 2px 0 rgba(10,40,70,.25);letter-spacing:.01em;
+}
+.dir-badge.down{background:linear-gradient(180deg,#c9524a,#9e2f2a);box-shadow:0 2px 0 rgba(80,20,15,.25)}
+.dir-badge.can-toggle::after{content:" ⇄";font-size:10px}
+.clue-num{font-size:11.5px;font-weight:900;color:#8a5a2a}
+.clue-len{font-size:11px;font-weight:800;color:var(--dim)}
+.hint-btn{
+  margin-left:auto;border:1px solid rgba(184,132,42,.55);border-radius:10px;background:#fff1cf;color:#6a4810;
+  font-size:11.5px;font-weight:900;padding:6px 10px;line-height:1;box-shadow:0 2px 0 rgba(150,100,20,.18);
+}
+.hint-btn:active{transform:translateY(1px)}
+.hint-btn.done{opacity:.5}
+.clue-text{margin-top:5px;font-size:13.5px;font-weight:800;line-height:1.38;letter-spacing:-.025em;color:#2b2216;word-break:keep-all}
+.clue-card.solved .clue-text{color:#1f5a3c}
+
+/* 20개 보기 */
+.cand-wrap{flex:0 0 auto;padding:0 10px calc(8px + env(safe-area-inset-bottom))}
+.cand-head{display:flex;justify-content:space-between;align-items:center;padding:0 2px 4px;font-size:10.5px;font-weight:800;color:var(--dim);letter-spacing:-.01em}
+.cand-head b{color:#8a5a2a}
+.cand-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.cand{
+  height:38px;border-radius:11px;border:1.5px solid rgba(96,68,30,.28);background:#fffdf7;color:#2b2216;
+  font-weight:900;font-size:13px;letter-spacing:-.04em;padding:0 2px;display:flex;align-items:center;justify-content:center;
+  white-space:nowrap;overflow:hidden;box-shadow:0 2px 0 rgba(90,60,20,.13);transition:transform .08s ease,background .12s ease;
+}
+.cand:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(90,60,20,.13)}
+.cand.l5{font-size:12px}
+.cand.l6{font-size:11px}
+.cand.l7,.cand.l8{font-size:10px;letter-spacing:-.05em}
+.cand.wrong{background:#ffe0db;border-color:#d05248;color:#9e2a22;animation:shakeBtn .34s ease}
+.cand.used{opacity:.32;text-decoration:line-through;pointer-events:none;box-shadow:none;background:#f0e6d4}
+.cand.dim{opacity:.28;pointer-events:none;box-shadow:none}
+.cand.right{background:#d8f1df;border-color:#3a9465;color:#1c6442;box-shadow:0 2px 0 rgba(30,100,60,.2)}
+.cand.locked{pointer-events:none}
+@keyframes shakeBtn{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+.toast{
+  position:absolute;left:50%;top:52px;transform:translateX(-50%) translateY(-6px);opacity:0;pointer-events:none;
+  background:rgba(43,34,22,.9);color:#fff8e8;font-size:12px;font-weight:800;padding:7px 13px;border-radius:999px;
+  box-shadow:0 6px 18px rgba(0,0,0,.28);transition:opacity .18s ease,transform .18s ease;z-index:20;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── 클리어 모달 ── */
+.modal{position:fixed;inset:0;z-index:60;background:rgba(32,22,10,.56);display:flex;align-items:center;justify-content:center;padding:14px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.modal-card{
+  width:min(100%,440px);max-height:93dvh;overflow-y:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,#fffdf6,#f4e8d1);border:1px solid rgba(120,85,30,.4);border-radius:22px;
+  box-shadow:0 22px 60px rgba(0,0,0,.45);padding:16px 15px 14px;text-align:center;
+  animation:popIn .28s cubic-bezier(.2,1.3,.4,1);
+}
+@keyframes popIn{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+.clear-burst{font-size:34px;line-height:1;margin-bottom:2px}
+.clear-kicker{font-size:11.5px;font-weight:900;letter-spacing:.08em;color:#b33c1e}
+.clear-card h2{margin:4px 0 6px;font-family:"Nanum Myeongjo","Batang",serif;font-size:21px;letter-spacing:-.03em}
+.clear-stars{font-size:31px;letter-spacing:4px;line-height:1.1;color:#d9a52e;margin-bottom:6px}
+.clear-stars .off{color:rgba(120,90,50,.22)}
+.clear-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:10px}
+.clear-stats span{font-size:11px;font-weight:800;color:#5f4a2a;background:#fff6e2;border:1px solid rgba(120,90,40,.22);border-radius:999px;padding:4px 8px}
+.clear-summary{text-align:left;background:#fbf3e1;border:1px solid rgba(120,90,40,.2);border-left:4px solid var(--gold);border-radius:12px;padding:9px 11px;margin-bottom:11px}
+.clear-summary h3{margin:0 0 4px;font-size:12.5px;font-weight:900;color:#8a3a16}
+.clear-summary p{margin:0;font-size:12.5px;line-height:1.56;font-weight:600;color:#3a2d1d;word-break:keep-all}
+.clear-btns{display:flex;flex-direction:column;gap:7px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:6px;border-radius:13px;border:1px solid var(--line2);
+  background:#fffdf7;color:var(--ink);font-weight:900;font-size:14px;padding:12px 12px;min-height:46px;letter-spacing:-.02em;
+  box-shadow:0 2px 0 rgba(84,58,24,.12);transition:transform .08s ease;
+}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn.wide{width:100%}
+.btn.gold{background:linear-gradient(180deg,#ffd88e,#f0a944 60%,#d98a2a);border-color:rgba(160,90,20,.45);color:#3b2203;text-shadow:0 1px 0 rgba(255,255,255,.35)}
+.btn.ghost{background:rgba(255,252,244,.72)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+
+@media (max-height:700px){
+  .sel-hero{padding:11px 12px 10px;margin-bottom:9px}
+  .sel-hero h1{font-size:25px}
+  .stage-btn{min-height:78px;padding:7px 6px 6px}
+  .cand{height:35px;font-size:12.5px}
+  .clue-text{font-size:12.8px}
+  .clear-card{padding:12px 12px 11px}
+  .clear-burst{font-size:28px}
+}
+@media (max-width:349px){
+  .cand{height:34px;font-size:11.5px}
+  .cand.l5{font-size:11px}
+  .cand.l6,.cand.l7,.cand.l8{font-size:9.5px}
+  .tb-title{font-size:13.5px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ① 스테이지 선택 -->
+  <section id="scr-select" class="screen">
+    <header class="topbar">
+      <a class="iconbtn" id="btnHome" href="../" aria-label="게임 포털로 돌아가기" title="게임 포털">⌂</a>
+      <div class="tb-title"><span class="tb-logo">📜</span> 한판 한국사 낱말퍼즐</div>
+      <span class="nick" id="nickBadge" hidden></span>
+      <button class="iconbtn" id="btnFullSel" data-pfs-own aria-label="전체화면" title="전체화면">⤡</button>
+    </header>
+    <div class="sel-scroll" id="selScroll">
+      <div class="sel-hero">
+        <div class="hero-ribbon">가로세로 낱말 퀴즈</div>
+        <h1>한판 한국사<br>낱말퍼즐</h1>
+        <p class="hero-sub">고조선부터 광복까지 · 시대별 15판 · 20개 중 정답 고르기</p>
+        <p class="hero-hello" id="heroHello" hidden></p>
+        <div class="total-bar"><div class="total-fill" id="totalFill"></div></div>
+        <div class="total-meta"><span id="totalText">0 / 15판 완료</span><span id="totalStars">★ 0개</span></div>
+      </div>
+      <div id="eraList"></div>
+      <div class="sel-foot">빈칸을 탭하면 가로·세로 열쇠가 나타납니다. 정답을 포함한 역사 낱말 20개 중에서 골라 채워 보세요.</div>
+    </div>
+  </section>
+
+  <!-- ② 플레이 -->
+  <section id="scr-play" class="screen hidden">
+    <header class="topbar play-bar">
+      <button class="iconbtn" id="btnBack" aria-label="스테이지 선택으로" title="뒤로">←</button>
+      <div class="play-title"><span id="playEra"></span><b id="playTitle"></b></div>
+      <div class="progress-pill" id="playProg">0/8</div>
+      <button class="iconbtn" id="btnFullPlay" data-pfs-own aria-label="전체화면" title="전체화면">⤡</button>
+    </header>
+    <div class="board-area" id="boardArea">
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="낱말 퍼즐 격자"></div>
+      </div>
+      <div class="toast" id="toast" aria-live="polite"></div>
+    </div>
+    <div class="clue-card" id="clueCard">
+      <div class="clue-head">
+        <button class="dir-badge" id="dirBadge" type="button">가로 열쇠</button>
+        <span class="clue-num" id="clueNum">1번</span>
+        <span class="clue-len" id="clueLen">3글자</span>
+        <button class="hint-btn" id="btnHint" type="button">💡 힌트</button>
+      </div>
+      <div class="clue-text" id="clueText">빈칸을 탭해 문제를 고르세요</div>
+    </div>
+    <div class="cand-wrap">
+      <div class="cand-head"><span><b id="candLabel">정답을 고르세요</b></span><span id="candHint">정답 1 + 역사 용어 19</span></div>
+      <div class="cand-grid" id="candGrid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 클리어 모달 -->
+<div class="modal hidden" id="mClear" role="dialog" aria-modal="true" aria-label="스테이지 클리어">
+  <div class="modal-card clear-card">
+    <div class="clear-burst" id="clearBurst">🎉</div>
+    <div class="clear-kicker" id="clearKicker">스테이지 클리어!</div>
+    <h2 id="clearTitle"></h2>
+    <div class="clear-stars" id="clearStars"></div>
+    <div class="clear-stats" id="clearStats"></div>
+    <div class="clear-summary">
+      <h3>📖 역사 해설</h3>
+      <p id="clearSummary"></p>
+    </div>
+    <div class="clear-btns">
+      <button class="btn gold wide" id="btnNextStage">다음 스테이지 →</button>
+      <div class="row2">
+        <button class="btn ghost" id="btnRetry">다시 하기</button>
+        <button class="btn ghost" id="btnToSelect">스테이지 선택</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../portal_fullscreen.js"></script>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+(function (root) {
+  'use strict';
+  var DATA = root.CROSSWORD_DATA, E = root.CROSSWORD_ENGINE;
+  if (!DATA || !E) { window.alert('게임 데이터를 불러오지 못했습니다.'); return; }
+
+  /* ── 저장 ── */
+  var STORE_KEY = 'gamezone.crossword.v1';
+  var PROFILE_KEY = 'gamezone.profile.v1';
+  var progress = loadProgress();
+  function loadProgress() {
+    try {
+      var o = JSON.parse(root.localStorage.getItem(STORE_KEY) || '{}');
+      if (o && typeof o === 'object' && o.stages && typeof o.stages === 'object') return o;
+    } catch (e) {}
+    return { stages: {} };
+  }
+  function saveProgress() {
+    try { root.localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) {}
+  }
+  function nick() {
+    try {
+      var p = JSON.parse(root.localStorage.getItem(PROFILE_KEY) || 'null');
+      if (p && p.nick) return String(p.nick);
+    } catch (e) {}
+    return '';
+  }
+  function updateNick() {
+    var n = nick();
+    var badge = $('nickBadge'), hello = $('heroHello');
+    if (badge) { if (n) { badge.textContent = n + ' 님'; badge.hidden = false; } else { badge.hidden = true; } }
+    if (hello) { if (n) { hello.textContent = n + ' 님, 오늘은 몇 판 풀어 볼까요?'; hello.hidden = false; } else { hello.hidden = true; } }
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function qa(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+
+  /* ── 소리 (Web Audio 합성, 외부 파일 없음) ── */
+  var AC = null;
+  function audio() {
+    if (!AC) {
+      try { AC = new (root.AudioContext || root.webkitAudioContext)(); } catch (e) { AC = null; }
+    }
+    return AC;
+  }
+  function note(freq, t0, dur, type, vol) {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    var t = a.currentTime + t0;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.08, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  function sfx(name) {
+    try {
+      var a = audio(); if (!a) return;
+      if (a.state === 'suspended' && a.resume) a.resume();
+      if (name === 'tap') note(520, 0, 0.05, 'sine', 0.03);
+      else if (name === 'select') note(660, 0, 0.06, 'triangle', 0.035);
+      else if (name === 'correct') { note(659.3, 0, 0.12, 'triangle', 0.07); note(880, 0.09, 0.2, 'triangle', 0.08); }
+      else if (name === 'wrong') { note(196, 0, 0.14, 'sawtooth', 0.05); note(146.8, 0.1, 0.18, 'sawtooth', 0.05); }
+      else if (name === 'hint') { note(987.8, 0, 0.09, 'sine', 0.05); note(1318.5, 0.07, 0.14, 'sine', 0.045); }
+      else if (name === 'clear') { [523.3, 659.3, 784, 1046.5].forEach(function (f, i) { note(f, i * 0.11, 0.3, 'triangle', 0.075); }); }
+    } catch (e) {}
+  }
+  document.addEventListener('pointerdown', function () { var a = audio(); if (a && a.state === 'suspended' && a.resume) { try { a.resume(); } catch (e) {} } }, true);
+
+  /* ── 화면 도우미 ── */
+  function syncAppH() {
+    var h = root.innerHeight || 0;
+    try { if (root.visualViewport && root.visualViewport.height) h = h ? Math.min(h, root.visualViewport.height) : root.visualViewport.height; } catch (e) {}
+    if (h >= 200) document.documentElement.style.setProperty('--app-h', Math.round(h) + 'px');
+  }
+  function forceFullscreen() {
+    try { if (root.PFS && root.PFS.set) root.PFS.set(true, true); } catch (e) {}
+  }
+  var toastT = 0;
+  function toast(msg, ms) {
+    var el = $('toast'); if (!el) return;
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(function () { el.classList.remove('show'); }, ms || 1700);
+  }
+
+  /* ── 스테이지 선택 화면 그리기 ── */
+  function stageRate(sid) { var p = progress.stages[sid]; return p || null; }
+  function starHTML(n, max) {
+    var s = '';
+    for (var i = 1; i <= (max || 3); i++) s += i <= n ? '★' : '<span class="off">★</span>';
+    return s;
+  }
+  function renderSelect() {
+    var total = DATA.stages.length, done = 0, stars = 0;
+    var eraMap = {}; DATA.eras.forEach(function (e) { eraMap[e.id] = e; });
+    var html = '';
+    DATA.eras.forEach(function (era) {
+      var list = DATA.stages.filter(function (s) { return s.era === era.id; });
+      var edone = 0, estar = 0;
+      list.forEach(function (s) { var p = stageRate(s.id); if (p && p.stars) { edone++; estar += p.stars; } });
+      done += edone; stars += estar;
+      html += '<div class="era-card" data-era="' + esc(era.id) + '">' +
+        '<div class="era-head">' +
+          '<div class="era-icon" style="background:linear-gradient(180deg,' + esc(era.color) + ',#00000022)">' + era.icon + '</div>' +
+          '<div class="era-name">' + esc(era.name) + '</div>' +
+          '<div class="era-prog">' + edone + '/' + list.length + ' 클리어</div>' +
+        '</div><div class="era-grid">';
+      list.forEach(function (s) {
+        var p = stageRate(s.id) || {};
+        var st = p.stars || 0;
+        html += '<button class="stage-btn' + (st ? ' cleared' : '') + '" type="button" data-stage="' + esc(s.id) + '" aria-label="' + s.no + '판 ' + esc(s.title) + ' 시작">' +
+          '<span class="st-no">' + s.no + '판' + (st ? ' ✓' : '') + '</span>' +
+          '<span class="st-title">' + esc(s.title) + '</span>' +
+          '<span class="st-stars" aria-label="별 ' + st + '개">' + starHTML(st, 3) + '</span>' +
+          (p.bestMs ? '<span class="st-best">최고 ' + E.formatTime(Math.round(p.bestMs / 1000)) + '</span>' : '') +
+          '</button>';
+      });
+      html += '</div></div>';
+    });
+    $('eraList').innerHTML = html;
+    var pct = Math.round(done / total * 100);
+    $('totalFill').style.width = pct + '%';
+    $('totalText').textContent = done + ' / ' + total + '판 완료' + (done >= total ? ' 🏆 한국사 마스터!' : '');
+    $('totalStars').textContent = '★ ' + stars + '개 / ' + (total * 3) + '개';
+    qa('.stage-btn').forEach(function (b) {
+      b.addEventListener('click', function () { sfx('tap'); startStage(b.getAttribute('data-stage')); });
+    });
+    updateNick();
+  }
+
+  /* ── 게임 상태 ── */
+  var G = {
+    stageId: null, stage: null, info: null, stageSet: {}, eraPool: [],
+    solved: {}, revealed: {}, wrongUsed: {}, mistakes: 0, hints: 0,
+    selected: -1, candidates: [], startAt: 0, finished: false, busy: false, hintUsedForWord: {}
+  };
+  var cellEls = [];   // [r][c] = element or null
+
+  function stageById(id) { for (var i = 0; i < DATA.stages.length; i++) if (DATA.stages[i].id === id) return i; return -1; }
+  function nextStageId(id) { var i = stageById(id); return (i >= 0 && i + 1 < DATA.stages.length) ? DATA.stages[i + 1].id : null; }
+  function key(r, c) { return r + ',' + c; }
+
+  function startStage(id) {
+    var st = DATA.stages[stageById(id)];
+    if (!st) return;
+    var errs = E.validateStage(st);
+    if (errs.length && root.console) console.warn('[crossword] 스테이지 데이터 경고', st.id, errs);
+    G.stageId = id; G.stage = st; G.info = E.buildStage(st);
+    G.solved = {}; G.revealed = {}; G.wrongUsed = {}; G.hintUsedForWord = {};
+    G.mistakes = 0; G.hints = 0; G.selected = -1; G.candidates = []; G.finished = false; G.busy = false;
+    G.startAt = Date.now();
+    // 같은 시대 낱말(오답 보기에서 우선 섞기)
+    G.stageSet = {}; DATA.stages.forEach(function (s) {
+      if (s.era === st.era) s.placements.forEach(function (p) { G.stageSet[p.word] = 1; });
+    });
+    G.eraPool = Object.keys(G.stageSet);
+    // 화면 준비
+    $('playEra').textContent = (DATA.eras.filter(function (e) { return e.id === st.era; })[0] || {}).name || '';
+    $('playTitle').textContent = st.title;
+    $('scr-select').classList.add('hidden');
+    $('scr-play').classList.remove('hidden');
+    $('mClear').classList.add('hidden');
+    buildBoardDom();
+    var first = nextUnsolved(-1);
+    selectWord(first < 0 ? 0 : first, true);
+    updateProgressUI();
+    root.requestAnimationFrame(function () { layoutBoard(); });
+    forceFullscreen();
+    syncAppH();
+  }
+
+  function buildBoardDom() {
+    var info = G.info, board = $('board');
+    board.innerHTML = '';
+    board.style.setProperty('--cols', info.cols);
+    cellEls = [];
+    for (var r = 0; r < info.rows; r++) {
+      var rowEls = [];
+      for (var c = 0; c < info.cols; c++) {
+        var cell = info.cells[r][c];
+        var el = document.createElement('div');
+        if (!cell) {
+          el.className = 'cell gap';
+          rowEls.push(null);
+        } else {
+          el.className = 'cell word';
+          el.setAttribute('data-r', r); el.setAttribute('data-c', c);
+          el.setAttribute('role', 'gridcell');
+          if (cell.num) { var n = document.createElement('span'); n.className = 'num'; n.textContent = cell.num; el.appendChild(n); }
+          var tx = document.createElement('span'); tx.className = 'ch'; el.appendChild(tx);
+          (function (rr, cc) { el.addEventListener('click', function () { tapCell(rr, cc); }); })(r, c);
+          if (!cell.across && !cell.down) el.classList.remove('word');
+          rowEls.push(el);
+        }
+        board.appendChild(el);
+      }
+      cellEls.push(rowEls);
+    }
+    paintBoard();
+    layoutBoard();
+  }
+
+  function letterShown(r, c) {
+    var cell = G.info.cells[r][c];
+    if (!cell) return false;
+    if (G.revealed[key(r, c)]) return true;
+    if (cell.across != null && G.solved[cell.across]) return true;
+    if (cell.down != null && G.solved[cell.down]) return true;
+    return false;
+  }
+
+  function paintBoard() {
+    var info = G.info; if (!info) return;
+    var selWord = G.selected >= 0 ? info.words[G.selected] : null;
+    var onSet = {};
+    if (selWord) selWord.cells.forEach(function (p) { onSet[key(p.r, p.c)] = 1; });
+    for (var r = 0; r < info.rows; r++) {
+      for (var c = 0; c < info.cols; c++) {
+        var el = cellEls[r][c]; if (!el) continue;
+        var cell = info.cells[r][c];
+        var shown = letterShown(r, c);
+        var isHint = !!G.revealed[key(r, c)] && !(cell.across != null && G.solved[cell.across]) && !(cell.down != null && G.solved[cell.down]);
+        var isSolved = (cell.across != null && G.solved[cell.across]) || (cell.down != null && G.solved[cell.down]);
+        el.classList.toggle('on', !!onSet[key(r, c)]);
+        el.classList.toggle('cur', !!(selWord && selWord.cells[0].r === r && selWord.cells[0].c === c));
+        el.classList.toggle('solved', !!isSolved && shown);
+        el.classList.toggle('hinted', isHint);
+        var tx = el.querySelector('.ch');
+        if (tx) tx.textContent = shown ? cell.ch : '';
+      }
+    }
+  }
+
+  function layoutBoard() {
+    var area = $('boardArea'); if (!area || !G.info) return;
+    var cols = G.info.cols, rows = G.info.rows, gap = 3;
+    var w = area.clientWidth - 6, h = area.clientHeight - 6;
+    if (w <= 0 || h <= 0) return;
+    var cw = (w - gap * (cols - 1)) / cols;
+    var ch = (h - gap * (rows - 1)) / rows;
+    var cs = Math.max(18, Math.min(46, Math.floor(Math.min(cw, ch) * 10) / 10));
+    $('board').style.setProperty('--cs', cs + 'px');
+  }
+
+  function nextUnsolved(from) {
+    var words = G.info.words, n = words.length;
+    for (var k = 1; k <= n; k++) {
+      var idx = (from + k + n) % n;
+      if (!G.solved[idx]) return idx;
+    }
+    return -1;
+  }
+
+  function selectWord(id, silent) {
+    if (id < 0 || !G.info || G.finished) return;
+    G.selected = id;
+    var w = G.info.words[id];
+    G.candidates = E.candidateSet(w.word, stageBanned(), DATA.distractors, G.eraPool, Math.random);
+    if (!silent) sfx('select');
+    paintBoard();
+    renderClue();
+    renderCandidates();
+  }
+  function stageBanned() {
+    // 현재 스테이지의 모든 정답 낱말은 보기에서 제외 (정답 자체는 candidateSet 이 따로 넣음)
+    var o = {};
+    G.info.words.forEach(function (w) { if (!G.solved[w.id]) o[w.word] = 1; });
+    // 이미 맞힌 낱말의 정답은 오답 보기로 나와도 되지만 헷갈리니 모두 제외
+    G.info.words.forEach(function (w) { o[w.word] = 1; });
+    return o;
+  }
+
+  function renderClue() {
+    var w = G.info.words[G.selected]; if (!w) return;
+    var solved = !!G.solved[w.id];
+    var badge = $('dirBadge');
+    badge.textContent = w.dir === 'across' ? '가로 열쇠' : '세로 열쇠';
+    badge.classList.toggle('down', w.dir === 'down');
+    var alt = altWordFor(w);
+    badge.classList.toggle('can-toggle', !!alt);
+    badge.disabled = !alt;
+    badge.title = alt ? '눌러서 ' + (alt.dir === 'across' ? '가로' : '세로') + ' 열쇠로 바꾸기' : '';
+    $('clueNum').textContent = w.num + '번' + (alt ? ' · 교차' : '');
+    $('clueLen').textContent = w.len + '글자';
+    $('clueText').textContent = w.clue;
+    $('clueCard').classList.toggle('solved', solved);
+    var hb = $('btnHint');
+    hb.disabled = solved;
+    hb.classList.toggle('done', solved);
+    hb.textContent = solved ? '✅ 완성' : ('💡 힌트');
+    $('candLabel').textContent = solved ? '이미 맞힌 낱말입니다' : '정답을 고르세요';
+    root.requestAnimationFrame(layoutBoard);
+  }
+
+  function altWordFor(w) {
+    var start = w.cells[0];
+    var cell = G.info.cells[start.r][start.c];
+    if (!cell) return null;
+    var otherId = w.dir === 'across' ? cell.down : cell.across;
+    if (otherId == null || otherId === w.id) return null;
+    var ow = G.info.words[otherId];
+    // 같은 번호(시작 칸)일 때만 전환 배지로 안내
+    return (ow && ow.num === w.num) ? ow : null;
+  }
+
+  function renderCandidates() {
+    var grid = $('candGrid'), w = G.info.words[G.selected];
+    grid.innerHTML = '';
+    if (!w) return;
+    var solved = !!G.solved[w.id];
+    var wrong = G.wrongUsed[w.id] || (G.wrongUsed[w.id] = {});
+    var dimmed = G.hintUsedForWord[w.id] || {};
+    G.candidates.forEach(function (cand, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cand' + (cand.length >= 5 ? (' l' + Math.min(8, cand.length)) : '');
+      b.setAttribute('data-word', cand);
+      b.textContent = cand;
+      if (solved) {
+        if (cand === w.word) b.classList.add('right'); else b.classList.add('dim');
+        b.classList.add('locked');
+      } else {
+        if (cand === w.word && dimmed[cand]) { /* 정답은 절대 지우지 않음 */ }
+        if (wrong[cand]) b.classList.add('used');
+        if (dimmed[cand]) b.classList.add('dim');
+      }
+      b.addEventListener('click', function () { pickCandidate(i, b); });
+      grid.appendChild(b);
+    });
+  }
+
+  function tapCell(r, c) {
+    if (!G.info || G.finished || G.busy) return;
+    var cell = G.info.cells[r][c];
+    if (!cell) return;
+    var aid = cell.across, did = cell.down;
+    if (aid == null && did == null) return;
+    var cur = G.selected >= 0 ? G.info.words[G.selected] : null;
+    var inCur = cur && cur.cells.some(function (p) { return p.r === r && p.c === c; });
+    var target = null;
+    if (inCur) {
+      // 이미 고른 낱말의 칸을 다시 누르면 — 교차 칸이면 가로↔세로 전환
+      var other = cur.dir === 'across' ? did : aid;
+      if (other != null && other !== cur.id) {
+        var startCell = G.info.words[cur.id].cells[0];
+        var otherW = G.info.words[other];
+        // 같은 번호 칸(시작 칸)을 눌렀을 때만 자연스럽게 전환
+        if (otherW.num === cur.num || (cur.cells[0].r === r && cur.cells[0].c === c)) target = other;
+        else target = other;
+      } else target = cur.id;
+    } else {
+      if (aid != null && did != null) {
+        // 둘 다 있으면 아직 안 푼 쪽 우선, 같으면 가로
+        var aSolved = !!G.solved[aid], dSolved = !!G.solved[did];
+        target = (!aSolved && dSolved) ? aid : (!dSolved && aSolved) ? did : aid;
+      } else target = aid != null ? aid : did;
+    }
+    if (target != null) { sfx('tap'); selectWord(target); }
+  }
+
+  function pickCandidate(idx, btn) {
+    if (!G.info || G.finished || G.busy) return;
+    var w = G.info.words[G.selected]; if (!w) return;
+    if (G.solved[w.id]) return;
+    var cand = G.candidates[idx];
+    if (!cand || btn.classList.contains('used') || btn.classList.contains('dim')) return;
+    if (cand === w.word) {
+      // 정답!
+      G.solved[w.id] = true;
+      G.busy = true;
+      btn.classList.add('right');
+      sfx('correct');
+      paintBoard();
+      // 맞힌 칸들 반짝
+      w.cells.forEach(function (p) {
+        var el = cellEls[p.r][p.c];
+        if (el) { el.classList.add('pop'); setTimeout(function () { el.classList.remove('pop'); }, 380); }
+      });
+      updateProgressUI();
+      var solvedCount = Object.keys(G.solved).length, total = G.info.words.length;
+      if (solvedCount >= total) {
+        setTimeout(function () { G.busy = false; finishStage(); }, 620);
+      } else {
+        toast('정답! ' + w.word, 1100);
+        setTimeout(function () {
+          var nxt = nextUnsolved(G.selected);
+          G.busy = false;
+          if (nxt >= 0) selectWord(nxt, true);
+        }, 520);
+      }
+    } else {
+      // 오답
+      G.mistakes++;
+      sfx('wrong');
+      btn.classList.add('wrong');
+      var els = cellEls[w.cells[0].r][w.cells[0].c];
+      if (els) { els.classList.add('wobble'); setTimeout(function () { els.classList.remove('wobble'); }, 320); }
+      setTimeout(function () { btn.classList.remove('wrong'); btn.classList.add('used'); }, 360);
+      toast('오답! 다시 골라 보세요', 1000);
+    }
+  }
+
+  function updateProgressUI() {
+    var solvedCount = Object.keys(G.solved).length, total = G.info ? G.info.words.length : 0;
+    $('playProg').textContent = solvedCount + '/' + total;
+  }
+
+  function useHint() {
+    if (!G.info || G.finished || G.busy) return;
+    var w = G.info.words[G.selected]; if (!w || G.solved[w.id]) return;
+    // 아직 안 보이는 칸 하나 공개
+    var hidden = [];
+    w.cells.forEach(function (p) { if (!letterShown(p.r, p.c)) hidden.push(p); });
+    if (hidden.length) {
+      var p = hidden[Math.floor(Math.random() * hidden.length)];
+      G.revealed[key(p.r, p.c)] = 1;
+      G.hints++;
+      sfx('hint');
+      paintBoard();
+      var el = cellEls[p.r][p.c];
+      if (el) { el.classList.add('pop'); setTimeout(function () { el.classList.remove('pop'); }, 380); }
+      toast('글자 하나를 공개했어요 · ' + (p.r + 1) + '행 ' + (p.c + 1) + '열', 1200);
+      if (hidden.length === 1 && w.cells.every(function (q) { return letterShown(q.r, q.c); })) toast('모든 글자가 공개됐어요! 보기에서 정답을 고르세요', 1500);
+    } else {
+      // 글자는 다 보이는데 정답을 아직 못 골랐다면 — 오답 후보 3개 지우기
+      var wrongs = G.candidates.filter(function (c) { return c !== w.word && !G.wrongUsed[w.id][c] && !(G.hintUsedForWord[w.id] || {})[c]; });
+      if (!wrongs.length) { toast('더 도와줄 수 있는 게 없어요', 1000); return; }
+      E.shuffle(wrongs, Math.random);
+      G.hintUsedForWord[w.id] = G.hintUsedForWord[w.id] || {};
+      wrongs.slice(0, 3).forEach(function (c) { G.hintUsedForWord[w.id][c] = 1; });
+      G.hints++;
+      sfx('hint');
+      renderCandidates();
+      toast('오답 후보 3개를 지웠어요', 1200);
+    }
+    renderClue();
+  }
+
+  /* ── 클리어 ── */
+  function finishStage() {
+    if (G.finished) return;
+    G.finished = true;
+    var elapsedMs = Date.now() - G.startAt;
+    var stars = E.starsFor(G.mistakes, G.hints);
+    var prev = progress.stages[G.stageId] || {};
+    var rec = {
+      stars: Math.max(prev.stars || 0, stars),
+      bestMs: prev.bestMs ? Math.min(prev.bestMs, elapsedMs) : elapsedMs,
+      lastStars: stars, lastMistakes: G.mistakes, lastHints: G.hints,
+      clearedAt: Date.now()
+    };
+    progress.stages[G.stageId] = rec;
+    saveProgress();
+    sfx('clear');
+    var st = G.stage;
+    $('clearTitle').textContent = st.no + '판 · ' + st.title;
+    $('clearStars').innerHTML = starHTML(stars, 3);
+    $('clearStats').innerHTML = '<span>낱말 ' + G.info.words.length + '/' + G.info.words.length + '</span>' +
+      '<span>오답 ' + G.mistakes + '회</span><span>힌트 ' + G.hints + '회</span><span>시간 ' + E.formatTime(Math.round(elapsedMs / 1000)) + '</span>' +
+      '<span>별 ' + stars + '개</span>';
+    $('clearSummary').textContent = st.summary;
+    var allDone = DATA.stages.every(function (s) { return progress.stages[s.id] && progress.stages[s.id].stars; });
+    $('clearBurst').textContent = allDone ? '🏆' : '🎉';
+    $('clearKicker').textContent = allDone ? '모든 스테이지 완료 — 한국사 마스터!' : '스테이지 클리어!';
+    var nid = nextStageId(G.stageId);
+    var nb = $('btnNextStage');
+    if (nid) { nb.textContent = '다음 스테이지 → ' + DATA.stages[stageById(nid)].title; nb.setAttribute('data-next', nid); }
+    else { nb.textContent = '스테이지 선택으로'; nb.setAttribute('data-next', ''); }
+    $('mClear').classList.remove('hidden');
+  }
+
+  function goSelect() {
+    $('mClear').classList.add('hidden');
+    $('scr-play').classList.add('hidden');
+    $('scr-select').classList.remove('hidden');
+    G.finished = false; G.busy = false; G.stageId = null;
+    renderSelect();
+    syncAppH();
+  }
+
+  /* ── 이벤트 묶기 ── */
+  function bind() {
+    $('btnBack').addEventListener('click', function () { sfx('tap'); goSelect(); });
+    $('btnRetry').addEventListener('click', function () { sfx('tap'); $('mClear').classList.add('hidden'); startStage(G.stageId); });
+    $('btnToSelect').addEventListener('click', function () { sfx('tap'); goSelect(); });
+    $('btnNextStage').addEventListener('click', function () {
+      sfx('tap');
+      var nid = this.getAttribute('data-next');
+      $('mClear').classList.add('hidden');
+      if (nid) startStage(nid); else goSelect();
+    });
+    $('btnHint').addEventListener('click', useHint);
+    $('dirBadge').addEventListener('click', function () {
+      if (!G.info || G.selected < 0) return;
+      var w = G.info.words[G.selected], alt = altWordFor(w);
+      if (alt) { sfx('tap'); selectWord(alt.id); }
+    });
+    root.addEventListener('resize', function () { syncAppH(); layoutBoard(); });
+    root.addEventListener('orientationchange', function () { setTimeout(function () { syncAppH(); layoutBoard(); }, 220); });
+    try { if (root.visualViewport) root.visualViewport.addEventListener('resize', function () { syncAppH(); layoutBoard(); }); } catch (e) {}
+    try {
+      if (root.PFS && root.PFS.attach) {
+        root.PFS.attach('[data-pfs-own]', function (el, on) {
+          el.textContent = on ? '⤡' : '⤢';
+          el.setAttribute('aria-label', on ? '전체화면 해제' : '전체화면');
+          el.title = on ? '전체화면 해제 · 일반 화면으로 보기' : '전체화면으로 보기';
+        });
+      }
+      if (root.PFS && root.PFS.onChange) root.PFS.onChange(function () { syncAppH(); setTimeout(layoutBoard, 50); });
+    } catch (e) {}
+    if (root.ResizeObserver) {
+      try { new root.ResizeObserver(function () { layoutBoard(); }).observe($('boardArea')); } catch (e) {}
+    }
+    root.addEventListener('storage', function (e) { if (e && e.key === PROFILE_KEY) updateNick(); });
+    // 다른 탭/포털에서 진행이 바뀌면 반영
+    root.addEventListener('storage', function (e) { if (e && e.key === STORE_KEY) { progress = loadProgress(); if (!$('scr-select').classList.contains('hidden')) renderSelect(); } });
+  }
+
+  /* ── 시작 ── */
+  function boot() {
+    syncAppH();
+    updateNick();
+    renderSelect();
+    bind();
+    forceFullscreen();
+    root.requestAnimationFrame(function () { syncAppH(); });
+    // 포털 접속 표시(portal_presence)가 늦게 닉네임을 채우는 경우에도 배지 갱신
+    setTimeout(updateNick, 900);
+    setTimeout(function () { updateNick(); }, 2200);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  // 시험용 훅 (화면·엔진 검증)
+  root.CROSSWORD_APP = {
+    state: function () { return { stageId: G.stageId, selected: G.selected, solved: Object.keys(G.solved).map(Number), mistakes: G.mistakes, hints: G.hints, finished: G.finished, candidates: G.candidates.slice(), revealed: Object.keys(G.revealed) }; },
+    start: startStage, select: selectWord, hint: useHint,
+    info: function () { return G.info; },
+    progressKey: STORE_KEY
+  };
+})(window);
+</script>
+<script>window.GZ_CFG = { game: 'crossword', quiet: true };</script>
+<script src="../portal_presence.js"></script>
+</body>
+</html>
