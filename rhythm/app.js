@@ -1197,8 +1197,11 @@
   function showJudge(j, tail) {
     var el = $('hudJudge');
     var label = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' }[j] || '';
-    el.textContent = label + (tail ? ' ◆' : '');
-    el.className = 'hud-judge on ' + j;
+    var txt = label + (tail ? ' ◆' : '');
+    var cls = 'hud-judge on ' + j;
+    /* 같은 판정이 연달아 들어올 때는 DOM 을 다시 쓰지 않고 표시 시간만 늘린다 */
+    if (el.textContent !== txt) el.textContent = txt;
+    if (el.className !== cls) el.className = cls;
     clearTimeout(showJudge._t);
     showJudge._t = setTimeout(function () { el.classList.remove('on'); }, 220);
   }
@@ -2575,7 +2578,15 @@
     audio: null, audioBlocked: false, tm: 0, lastAt: 0, paused: false, duration: 0, level: 1,
     bpm: 120, phase: 0, look: 3.0, raf: 0, hintT: 0, watchTimer: 0, syncT: 0,
     seen: 0, hostName: '', res: null, resultShown: false, watchSeen: {},
-    lastLane: null, lastW: 1, lastLaneAt: 0, frameN: 0
+    lastLane: null, lastW: 1, lastLaneAt: 0, frameN: 0,
+    /* ── 관전 시계(프레임 스킵 개선) ─────────────────────────────────────
+       targetTm/targetAt = 마지막으로 받은 네트워크 시각과 받은 때(performance.now).
+       localTm = 매 rAF 마다 60fps 로 부드럽게 전진하는 관전자 자신의 시계 —
+       3D 레일은 언제나 이 시계로 그린다. 네트워크 지터는 소프트 보간으로 흡수하고
+       |차이| >= 0.60s 이거나 최초 수신·일시정지 전환 때만 즉시 맞춘다. */
+    localTm: 0, targetTm: 0, targetAt: 0, hasTarget: false, prevRafAt: 0, progPct: 0,
+    audioRate: 1, audioSeeks: 0, rateAdj: 0, clockSyncs: 0, clockAdjust: 0, lastClockDiff: 0, lastAudioDiff: 0,
+    evQ: [], visSrc: null, visBuf: [], visN: 0
   };
   var WMAP = { P: 'perfect', G: 'great', O: 'good', B: 'bad', M: 'miss' };
   var EVMAP = { perfect: 'P', great: 'G', good: 'O', bad: 'B', miss: 'M' };
@@ -2593,11 +2604,18 @@
   }
   function roomWatchCount() { return roomWatcherList().length; }
   function streamWatchCount() { return roomWatchCount(); }
+  /* 표시 글이 바뀔 때만 DOM 에 쓴다 — 같은 글을 1초마다 다시 쓰지 않는다 */
+  function setWatchText(el, txt) {
+    if (!el) return false;
+    if (el.textContent === txt) return false;
+    el.textContent = txt;
+    return true;
+  }
   function renderWatchPill() {
     var el = $('watchPill'); if (!el) return;
-    if (!STREAM.on || !STREAM.code) { el.classList.add('hidden'); return; }
-    el.classList.remove('hidden');
-    el.textContent = '📡 관전 코드 ' + STREAM.code + ' · 👀 ' + streamWatchCount() + '명';
+    if (!STREAM.on || !STREAM.code) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+    if (el.classList.contains('hidden')) el.classList.remove('hidden');
+    setWatchText(el, '📡 관전 코드 ' + STREAM.code + ' · 👀 ' + streamWatchCount() + '명');
   }
   function songKind(song) {
     return song && song.builtin ? 'builtin' : (song && song.pub ? 'public' : 'local');
@@ -3078,6 +3096,9 @@
     WATCH.duration = 0; WATCH.level = 1; WATCH.bpm = 120; WATCH.phase = 0; WATCH.look = speedToLookAhead(App.settings.speed);
     WATCH.seen = 0; WATCH.hostName = ''; WATCH.res = null; WATCH.resultShown = false; WATCH.watchSeen = {};
     WATCH.lastLane = null; WATCH.lastW = 1; WATCH.lastLaneAt = 0; WATCH.frameN = 0; WATCH.evN = 0; WATCH.skCount = 0; WATCH.playPending = false;
+    WATCH.localTm = 0; WATCH.targetTm = 0; WATCH.targetAt = 0; WATCH.hasTarget = false; WATCH.prevRafAt = 0; WATCH.progPct = 0;
+    WATCH.audioRate = 1; WATCH.audioSeeks = 0; WATCH.rateAdj = 0; WATCH.clockSyncs = 0; WATCH.clockAdjust = 0;
+    WATCH.lastClockDiff = 0; WATCH.lastAudioDiff = 0; WATCH.evQ = []; WATCH.visSrc = null; WATCH.visBuf = []; WATCH.visN = 0;
     document.body.classList.add('watch');
     setScreen('play');
     if (App.renderer) {
@@ -3147,6 +3168,7 @@
     skillEdge(false);
     WATCH.meta = null; WATCH.pendingMeta = null; WATCH.notes = null; WATCH.chartNotes = null;
     WATCH.ntNotes = null; WATCH.ntParts = null; WATCH.hostName = ''; WATCH.res = null; WATCH.resultShown = false;
+    WATCH.evQ = []; WATCH.visSrc = null; WATCH.visBuf = []; WATCH.visN = 0; WATCH.hasTarget = false; WATCH.prevRafAt = 0;
     try { history.replaceState(null, '', location.pathname); } catch (e) { }
     if (!silent) { setScreen('home'); renderWatchNow(); }
   }
@@ -3162,9 +3184,9 @@
     if (!WATCH.on) return;
     var el = $('watchText'); if (!el) return;
     if (WATCH.meta) {
-      el.textContent = '👀 ' + (WATCH.hostName || '플레이어') + ' 님 플레이 관전 중 (관전자 ' + watchWatcherCount() + '명)';
+      setWatchText(el, '👀 ' + (WATCH.hostName || '플레이어') + ' 님 플레이 관전 중 (관전자 ' + watchWatcherCount() + '명)');
     } else if (WATCH.hintT && !WATCH.connected) {
-      el.textContent = '👀 관전 연결 중… (방 ' + WATCH.code + ')';
+      setWatchText(el, '👀 관전 연결 중… (방 ' + WATCH.code + ')');
     }
   }
   function onWatchData(d) {
@@ -3189,14 +3211,17 @@
     if (changed) {
       WATCH.songId = d.id; WATCH.songReady = false; WATCH.ntParts = null; WATCH.ntTotal = 0; WATCH.ntNotes = null;
       WATCH.notes = null; WATCH.chartNotes = null; WATCH.tm = 0; WATCH.lastAt = 0;
+      WATCH.localTm = 0; WATCH.targetTm = 0; WATCH.targetAt = 0; WATCH.hasTarget = false; WATCH.prevRafAt = 0; WATCH.progPct = 0;
+      WATCH.evQ = []; WATCH.visSrc = null; WATCH.visBuf = []; WATCH.visN = 0;
+      WATCH.clockSyncs = 0; WATCH.clockAdjust = 0; WATCH.audioSeeks = 0; WATCH.rateAdj = 0; WATCH.audioRate = 1;
       var song = null;
       try { song = App.songs.filter(function (x) { return x.id === d.id; })[0] || null; } catch (e) { song = null; }
       if (!song && (d.kind === 'builtin' || d.kind === 'public') && !d.kind) song = null;
       if ((d.kind === 'public') && !song) { WATCH.pendingMeta = d; return; }   /* 공개곡 목록을 아직 못 받았으면 잠시 기다린다 */
       setupWatchSong(d, song);
     }
-    $('hudTitle').textContent = d.title || '-';
-    $('hudDiff').textContent = 'LV ' + (WATCH.level || d.level || 1) + ' · 👀 관전';
+    setWatchText($('hudTitle'), d.title || '-');
+    setWatchText($('hudDiff'), 'LV ' + (WATCH.level || d.level || 1) + ' · 👀 관전');
     renderWatchBar();
     if (changed && App.renderer) App.renderer.clearFx();
   }
@@ -3206,6 +3231,7 @@
     var useLocal = kind !== 'local' && !!(song && ch);
     WATCH.kind = kind; WATCH.songObj = song || null; WATCH.songReady = true;
     WATCH.chartNotes = useLocal ? ch.notes : null;
+    setWatchNotes(WATCH.chartNotes);
     WATCH.bpm = (useLocal && ch.bpm) || d.bpm || 120;
     WATCH.phase = (useLocal && ch.phase) || d.phase || 0;
     WATCH.duration = (useLocal && ch.duration) || d.duration || 0;
@@ -3246,18 +3272,92 @@
       WATCH.playPending = true;
       var pr = a.play();
       if (pr && pr.then) {
-        pr.then(function () { WATCH.playPending = false; WATCH.audioBlocked = false; $('watchSound').classList.add('hidden'); },
+        pr.then(function () { WATCH.playPending = false; WATCH.audioBlocked = false; $('watchSound').classList.add('hidden'); watchAudioAlign(); },
           function () { WATCH.playPending = false; WATCH.audioBlocked = true; $('watchSound').classList.remove('hidden'); });
-      } else { WATCH.playPending = false; WATCH.audioBlocked = false; $('watchSound').classList.add('hidden'); }
+      } else { WATCH.playPending = false; WATCH.audioBlocked = false; $('watchSound').classList.add('hidden'); watchAudioAlign(); }
     } catch (e) { WATCH.playPending = false; WATCH.audioBlocked = true; $('watchSound').classList.remove('hidden'); }
   }
+  /* 지금 이 순간의 플레이어(호스트) 시각 추정 — 마지막 프레임 시각 + 받은 뒤 흐른 시간 */
+  function watchNetNow(nowMs) {
+    if (!WATCH.hasTarget) return 0;
+    if (WATCH.paused) return WATCH.targetTm || 0;
+    var since = WATCH.targetAt ? (nowMs - WATCH.targetAt) / 1000 : 0;
+    if (since < 0) since = 0;
+    if (since > 1.5) since = 1.5;
+    return (WATCH.targetTm || 0) + since;
+  }
+  /* 관전자 폰의 음원이 정상 재생 중인가 — 이러면 음원 currentTime 이 시계의 우선 기준이다 */
+  function watchAudioActive() {
+    var a = WATCH.audio;
+    return !!(a && !WATCH.audioBlocked && !WATCH.paused && !a.paused && a.readyState >= 2);
+  }
+  /* 재생이 막 시작됐을 때(자동재생 허용·🔊 버튼) — 목표 시각과 0.60초 넘게 어긋났으면 한 번만 맞춘다 */
+  function watchAudioAlign() {
+    var a = WATCH.audio; if (!a || !WATCH.hasTarget || WATCH.paused || WATCH.audioBlocked) return;
+    try { a.playbackRate = 1; } catch (e) { }
+    WATCH.audioRate = 1;
+    var t = watchNetNow(performance.now());
+    if (Math.abs((a.currentTime || 0) - t) >= 0.60) {
+      try { a.currentTime = Math.max(0, t); } catch (e) { }
+      WATCH.audioSeeks = (WATCH.audioSeeks || 0) + 1;
+      WATCH.localTm = Math.max(0, t);
+    }
+  }
+  /* 소프트 보간 — 로컬 시계의 기본 전진(dt)은 호출한 쪽에서 이미 했다.
+     · |diff| < 0.08s : 네트워크 지터로 보고 덮어쓰지 않는다(시간 역행·점프 0)
+     · 0.08 <= |diff| < 0.60 : diff * min(1, dt*gain) 만큼만 부드럽게 당긴다.
+       음수 diff(target 이 뒤처짐)는 역행 점프 대신 앞서나간 dt 를 최대 95% 까지 깎아 속도만 늦춘다.
+     · |diff| >= 0.60 : 최초 수신·큰 점프·타임라인 변경 → 즉시 동기화 */
+  function smoothTm(dt, target, gain) {
+    var diff = target - WATCH.localTm;
+    WATCH.lastClockDiff = diff;
+    if (Math.abs(diff) >= 0.60) {
+      WATCH.localTm = target;
+      WATCH.clockSyncs = (WATCH.clockSyncs || 0) + 1;
+      return WATCH.localTm;
+    }
+    if (Math.abs(diff) < 0.08 || !(dt > 0)) return WATCH.localTm;
+    var g = gain || 4.5;
+    var step = diff * Math.min(1, dt * g);
+    if (step < 0 && -step > dt * 0.95) step = -dt * 0.95;
+    WATCH.localTm += step;
+    WATCH.clockAdjust = (WATCH.clockAdjust || 0) + 1;
+    return WATCH.localTm;
+  }
+  /* 음원 드리프트 소프트 보정 — 0.12~0.60초는 playbackRate(0.96~1.04) 로 서서히 맞추고
+     |차이| < 0.08 이면 1.0 으로 돌아온다. currentTime 강제 점프는 0.60초 이상일 때만. */
   function watchAudioDrift() {
     if (!WATCH.on) return;
-    var a = WATCH.audio; if (!a || WATCH.audioBlocked || WATCH.paused || !WATCH.lastAt) return;
-    if (!WATCH.duration) return;
-    var now = (WATCH.tm || 0) + Math.min(0.6, (performance.now() - WATCH.lastAt) / 1000);
+    var a = WATCH.audio; if (!a || WATCH.audioBlocked || WATCH.paused || !WATCH.hasTarget) return;
+    if (!WATCH.duration || a.paused) return;
+    var now = watchNetNow(performance.now());
     var ct = a.currentTime || 0;
-    if (Math.abs(ct - now) > 0.32) { try { a.currentTime = Math.max(0, now); } catch (e) { } }
+    var diff = ct - now;
+    WATCH.lastAudioDiff = diff;
+    if (Math.abs(diff) >= 0.60) {
+      var t = Math.max(0, now);
+      try { a.currentTime = t; } catch (e) { }
+      try { a.playbackRate = 1; } catch (e) { }
+      WATCH.audioRate = 1;
+      WATCH.audioSeeks = (WATCH.audioSeeks || 0) + 1;
+      WATCH.localTm = t;
+      return;
+    }
+    if (Math.abs(diff) < 0.08) {
+      if (WATCH.audioRate !== 1) { try { a.playbackRate = 1; } catch (e) { } WATCH.audioRate = 1; }
+      return;
+    }
+    if (Math.abs(diff) >= 0.12) {
+      var r = 1 - clamp(diff * 0.15, -0.04, 0.04);
+      r = Math.round(r * 1000) / 1000;
+      if (r !== WATCH.audioRate) {
+        try { a.playbackRate = r; } catch (e) { }
+        WATCH.audioRate = r;
+        WATCH.rateAdj = (WATCH.rateAdj || 0) + 1;
+      }
+      return;
+    }
+    if (WATCH.audioRate !== 1) { try { a.playbackRate = 1; } catch (e) { } WATCH.audioRate = 1; }
   }
   function onWatchNt(d) {
     if (!d || !d.chunk || !d.chunk.length) return;
@@ -3275,35 +3375,44 @@
       WATCH.ntNotes = notesFromArr(all.slice(0, WATCH.ntTotal));
       WATCH.ntParts = null;
       WATCH.notes = WATCH.ntNotes;
+      setWatchNotes(WATCH.notes);
     }
   }
   function onWatchFrame(d) {
     WATCH.frameN++;
-    if (d.sc != null) $('hudScore').textContent = fmt(d.sc);
+    var nowMs = performance.now();
+    if (d.sc != null) setWatchText($('hudScore'), fmt(d.sc));
     if (d.cb != null) {
       var hc = $('hudCombo');
-      hc.classList.toggle('on', d.cb >= 2);
-      if (d.cb >= 2) hc.querySelector('b').textContent = d.cb;
+      var on = d.cb >= 2;
+      if (hc.classList.contains('on') !== on) hc.classList.toggle('on', on);
+      if (on) { var hb = hc.querySelector('b'); if (hb && hb.textContent !== String(d.cb)) hb.textContent = d.cb; }
     }
     if (d.lf != null) {
       var lf = clamp(d.lf, 0, 100);
       $('hudLife').style.width = lf + '%';
-      $('hudLifeTxt').textContent = 'LIFE ' + Math.round(lf);
+      setWatchText($('hudLifeTxt'), 'LIFE ' + Math.round(lf));
       $('hudLifeWrap').classList.toggle('low', lf < 30);
     }
     var tm = +d.tm || 0;
-    WATCH.tm = tm; WATCH.lastAt = performance.now(); WATCH.paused = !!d.pz;
+    var wasPaused = WATCH.paused, wasHas = WATCH.hasTarget;
+    WATCH.tm = tm; WATCH.lastAt = nowMs;
+    WATCH.targetTm = tm; WATCH.targetAt = nowMs;
+    WATCH.paused = !!d.pz;
     if (d.wc != null) WATCH.seen = Math.max(WATCH.seen || 0, d.wc | 0);
-    if (WATCH.duration) $('hudProg').style.width = clamp(tm / WATCH.duration, 0, 1) * 100 + '%';
+    /* 최초 수신 · 일시정지 · 재개 전환에는 즉시 동기화한다(나머지는 smoothTm 이 부드럽게 흡수) */
+    if (!wasHas) { WATCH.hasTarget = true; WATCH.localTm = tm; WATCH.prevRafAt = nowMs; }
+    else if (WATCH.paused) { WATCH.localTm = tm; }
+    else if (wasPaused) { WATCH.localTm = tm; WATCH.prevRafAt = nowMs; }
     var R = App.renderer;
     if (d.ev && d.ev.length) {
       WATCH.evN = (WATCH.evN || 0) + d.ev.length;
+      if (WATCH.evQ.length > 60) WATCH.evQ.splice(0, WATCH.evQ.length - 60);
+      /* 한 프레임에 판정 연출이 몰리지 않도록 조금씩 나눠 예약한다 */
+      var stepMs = d.ev.length > 1 ? Math.min(60, 200 / d.ev.length) : 0;
       for (var i = 0; i < d.ev.length; i++) {
         var e = d.ev[i];
-        var lane = e[0] | 0, w = e[1] | 0, j = WMAP[e[2]] || 'good', tail = e[3] === 1;
-        if (R) { if (j === 'miss') R.addMiss(lane, w); else R.addHit(lane, w, j); }
-        showJudge(j, tail);
-        WATCH.lastLane = lane; WATCH.lastW = Math.max(1, w); WATCH.lastLaneAt = performance.now();
+        WATCH.evQ.push({ lane: e[0] | 0, w: e[1] | 0, j: WMAP[e[2]] || 'good', tail: e[3] === 1, at: nowMs + i * stepMs });
       }
     }
     if (d.sk && R && R.startSkill) {
@@ -3318,26 +3427,42 @@
       }
     }
     if (R && R.setFever) R.setFever((d.cb || 0) >= 100 || !!d.fv);
-    /* 소리 맞추기 — 자동재생이 막혔으면 아래 버튼으로 켠다 */
+    /* 소리 — 일시정지/재개만 여기서 다루고, 재생 중 시각 보정은 watchAudioDrift 가
+       playbackRate(0.96~1.04) 로 하고 |차이| >= 0.60s 일 때만 currentTime 을 옮긴다.
+       (예전에는 프레임마다 0.35s 만 넘으면 currentTime 을 강제로 점프시켜 끊겨 보였다) */
     var a = WATCH.audio;
     if (a) {
-      if (d.pz) { try { a.pause(); } catch (e) { } }
-      else if (WATCH.audioBlocked) { /* 버튼을 누를 때까지 기다린다 */ }
+      if (d.pz) {
+        try { a.pause(); } catch (e) { }
+        if (WATCH.audioRate !== 1) { try { a.playbackRate = 1; } catch (e) { } WATCH.audioRate = 1; }
+      } else if (WATCH.audioBlocked) { /* 버튼을 누를 때까지 기다린다 */ }
       else {
         if (a.paused) watchTryPlay();
-        var ct = a.currentTime || 0;
-        if (Math.abs(ct - tm) > 0.35) { try { a.currentTime = Math.max(0, tm); } catch (e) { } }
+        if (wasPaused || !wasHas) watchAudioAlign();
       }
     }
     if (WATCH.frameN % 4 === 0) renderWatchBar();
+  }
+  /* 예약해 둔 판정 연출을 한 프레임에 하나씩 처리 — 캔버스 이펙트·DOM 판정 표시가 몰리지 않는다 */
+  function watchFlushEvents(nowMs) {
+    if (!WATCH.evQ || !WATCH.evQ.length) return;
+    var e = WATCH.evQ[0];
+    if (nowMs < e.at) return;
+    WATCH.evQ.shift();
+    var R = App.renderer;
+    if (R) { if (e.j === 'miss') R.addMiss(e.lane, e.w); else R.addHit(e.lane, e.w, e.j); }
+    showJudge(e.j, e.tail);
+    WATCH.lastLane = e.lane; WATCH.lastW = Math.max(1, e.w); WATCH.lastLaneAt = nowMs;
   }
   function onWatchResult(d) {
     if (WATCH.resultShown) return;
     WATCH.resultShown = true;
     WATCH.res = d;
+    WATCH.evQ = [];
     if (WATCH.raf) cancelAnimationFrame(WATCH.raf);
     WATCH.raf = 0;
-    if (WATCH.audio) { try { WATCH.audio.pause(); } catch (e) { } }
+    if (WATCH.audio) { try { WATCH.audio.pause(); WATCH.audio.playbackRate = 1; } catch (e) { } }
+    WATCH.audioRate = 1;
     $('watchSound').classList.add('hidden');
     var counts = { perfect: d.pc || 0, great: d.gc || 0, good: d.dc || 0, bad: d.bc || 0, miss: d.msc || 0 };
     var res = {
@@ -3357,6 +3482,45 @@
     var br = $('btnRetry'); if (br) br.textContent = '↻ 내가 플레이하기';
     var bs = $('btnToSongs'); if (bs) bs.textContent = '👀 관전 나가기';
   }
+  /* 관전 창(now-0.5 ~ now+look+0.5)에 보이는 노트만 추려 renderer 에 넘긴다 —
+     매 프레임 500여 개 노트를 통째로 넘기지 않아 모바일 캔버스·루프 부하를 줄인다.
+     빈도 순 정렬이 안 된 타임라인(기기 곡)은 사본을 정렬해 쓴다. */
+  function setWatchNotes(notes) {
+    var src = { list: notes || [], longs: [] };
+    var list = src.list, i;
+    if (list.length) {
+      var sorted = true;
+      for (i = 1; i < list.length; i++) { if (list[i].t < list[i - 1].t) { sorted = false; break; } }
+      if (!sorted) { list = list.slice().sort(function (a, b) { return a.t - b.t; }); src.list = list; }
+      for (i = 0; i < list.length; i++) {
+        var n = list[i];
+        if (n.type === 'long' && n.to != null) src.longs.push(n);
+      }
+    }
+    WATCH.visSrc = src; WATCH.visBuf = []; WATCH.visN = 0;
+  }
+  function watchVisibleNotes(now) {
+    var src = WATCH.visSrc, out = WATCH.visBuf;
+    out.length = 0;
+    if (!src || !src.list.length) { WATCH.visN = 0; return out; }
+    var list = src.list, look = WATCH.look || 3.0;
+    var lo = now - 0.5, hi = now + look + 0.5;
+    var a = 0, b = list.length;
+    while (a < b) { var m = (a + b) >> 1; if (list[m].t < lo) a = m + 1; else b = m; }
+    for (var i = a; i < list.length; i++) {
+      var n = list[i];
+      if (n.t > hi) break;
+      out.push(n);
+    }
+    /* 창보다 먼저 시작했지만 아직 진행 중인 롱 노트 */
+    var longs = src.longs;
+    for (var k = 0; k < longs.length; k++) {
+      var ln = longs[k];
+      if (ln.t < lo && ln.to >= lo - 0.2) out.push(ln);
+    }
+    WATCH.visN = out.length;
+    return out;
+  }
   function watchLoop() {
     if (!WATCH.on) return;
     if (WATCH.pendingMeta && App.songs && App.songs.length) {
@@ -3369,16 +3533,32 @@
         setupWatchSong(pm, found);
       } else if (!WATCH.pendingSince) WATCH.pendingSince = Date.now();
     }
+    var nowMs = performance.now();
+    var dt = WATCH.prevRafAt ? (nowMs - WATCH.prevRafAt) / 1000 : 0;
+    WATCH.prevRafAt = nowMs;
+    if (!(dt > 0)) dt = 0;
+    if (dt > 0.10) dt = 0.10;          /* 탭 복귀 등 큰 간격은 잘라 쓰고 차이는 보간이 흡수한다 */
     var now = 0;
-    if (WATCH.meta) {
-      var since = WATCH.lastAt ? (performance.now() - WATCH.lastAt) / 1000 : 0;
-      now = WATCH.paused ? (WATCH.tm || 0) : (WATCH.tm || 0) + Math.min(0.6, since);
+    if (WATCH.meta && WATCH.hasTarget) {
+      if (WATCH.paused) {
+        WATCH.localTm = WATCH.targetTm || 0;
+      } else {
+        WATCH.localTm += dt;            /* 60fps 자체 로컬 시계 */
+        if (watchAudioActive()) smoothTm(dt, WATCH.audio.currentTime || 0, 6.0);   /* 음원이 기준 */
+        else smoothTm(dt, watchNetNow(nowMs), 4.5);                                 /* 네트워크 시각에 소프트 보간 */
+      }
+      now = WATCH.localTm;
+      if (WATCH.duration) {
+        var pct = Math.round(clamp(now / WATCH.duration, 0, 1) * 100);
+        if (pct !== WATCH.progPct) { WATCH.progPct = pct; var hpe = $('hudProg'); if (hpe) hpe.style.width = pct + '%'; }
+      }
     }
-    var notes = WATCH.chartNotes || WATCH.notes || [];
+    watchFlushEvents(nowMs);
+    var notes = (WATCH.meta && WATCH.hasTarget) ? watchVisibleNotes(now) : [];
     if (App.renderer) {
       var pressed = [];
       var pw = Math.max(1, WATCH.lastW || 1);
-      if (WATCH.lastLane != null && performance.now() - WATCH.lastLaneAt < 140) {
+      if (WATCH.lastLane != null && nowMs - WATCH.lastLaneAt < 140) {
         for (var i = 0; i < pw; i++) if (WATCH.lastLane + i < LANES) pressed.push(WATCH.lastLane + i);
       }
       App.renderer.draw({
@@ -3484,10 +3664,16 @@
     if ($('wnCloseS')) $('wnCloseS').addEventListener('click', function () { if ($('watchPop')) $('watchPop').classList.add('hidden'); });
     if ($('btnWatchExit')) $('btnWatchExit').addEventListener('click', function () { leaveWatch(); });
     if ($('watchSound')) $('watchSound').addEventListener('click', function () {
-      watchTryPlay();
-      if (WATCH.audio && WATCH.audio.paused) {
-        try { WATCH.audio.currentTime = Math.max(0, WATCH.tm || 0); } catch (e) { }
+      var a = WATCH.audio;
+      if (a) {
+        var t = watchNetNow(performance.now());
+        if (Math.abs((a.currentTime || 0) - t) >= 0.60) {
+          try { a.currentTime = Math.max(0, t); } catch (e) { }
+          WATCH.audioSeeks = (WATCH.audioSeeks || 0) + 1;
+          WATCH.localTm = Math.max(0, t);
+        }
       }
+      watchTryPlay();
     });
     if (code) enterWatch(code);
   }
@@ -3780,7 +3966,15 @@
         meta: WATCH.meta ? JSON.parse(JSON.stringify(WATCH.meta)) : null,
         kind: WATCH.kind, songId: WATCH.songId, ready: WATCH.songReady, notes: notes.length,
         local: !!WATCH.chartNotes, audio: !!WATCH.audio, audioBlocked: !!WATCH.audioBlocked,
-        tm: WATCH.tm, seen: WATCH.seen, watchers: watchWatcherCount(),
+        tm: WATCH.tm, localTm: Math.round((WATCH.localTm || 0) * 1000) / 1000, targetTm: WATCH.targetTm || 0,
+        hasTarget: !!WATCH.hasTarget, paused: !!WATCH.paused,
+        audioRate: WATCH.audioRate || 1, playbackRate: WATCH.audio ? (WATCH.audio.playbackRate || 1) : 1,
+        audioSeeks: WATCH.audioSeeks || 0, rateAdj: WATCH.rateAdj || 0,
+        clockSyncs: WATCH.clockSyncs || 0, clockAdjust: WATCH.clockAdjust || 0,
+        lastClockDiff: Math.round((WATCH.lastClockDiff || 0) * 1000) / 1000,
+        lastAudioDiff: Math.round((WATCH.lastAudioDiff || 0) * 1000) / 1000,
+        evPending: WATCH.evQ ? WATCH.evQ.length : 0, visNotes: WATCH.visN || 0,
+        seen: WATCH.seen, watchers: watchWatcherCount(),
         bar: $('watchBar') && !$('watchBar').classList.contains('hidden'), barText: $('watchText') ? $('watchText').textContent : '',
         relay: $('watchRelay') && !$('watchRelay').classList.contains('hidden'), relayText: $('watchRelay') ? $('watchRelay').textContent : '',
         sound: $('watchSound') && !$('watchSound').classList.contains('hidden'),
@@ -3791,6 +3985,9 @@
         screen: App.screen
       };
     },
+    /* 시험용 — 네트워크 프레임을 직접 먹이고(지터 시뮬레이션) 음원 드리프트 보정을 즉시 돌린다 */
+    watchInject: function (d) { onWatchData(d); },
+    watchDrift: function () { watchAudioDrift(); },
     enterWatch: enterWatch, leaveWatch: leaveWatch,
     /* 시험·화면 확인용 — 실제 플레이 없이 결과 화면 한 장을 그린다(기록은 건드리지 않음) */
     resultDemo: function (o) {

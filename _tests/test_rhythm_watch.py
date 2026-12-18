@@ -17,6 +17,11 @@
     송출된 노트 타임라인(nt)으로 레일 노트를 그리고 실시간 판정을 중계
   · 곡 종료 → 관전자 화면에도 결과 화면(등급·점수·판정·관전 배지)
   · 관전 나가기 → 홈 복귀 · 주소 정리
+  · 관전 시계(프레임 스킵 개선) — 네트워크 지터(50~180ms) 시뮬레이션에서 localTm 이 역행·점프 없이
+    소프트 보간(0.08~0.60초 구간)되고, 최초 수신·일시정지 전환만 즉시 동기화
+  · 음원 드리프트 — 0.35~0.60초 어긋남은 currentTime 점프 없이 playbackRate(0.96~1.04) 로 보정,
+    0.08초 안이면 1.0 복귀, 0.60초 이상만 currentTime 점프
+  · 판정 이벤트 분산 처리 · 보이는 구간 노트만 renderer 에 전달(visNotes) · 페이지/콘솔 오류 0
   · 390×844 레이아웃(가로 스크롤 없음) · requestFullscreen 0회 · 페이지/콘솔 오류 0
 """
 import os, sys, threading, http.server, socketserver, functools, re, base64, struct, math, wave, io
@@ -375,8 +380,152 @@ def main():
         ph.evaluate("() => { clearInterval(window.__autoT); RHYTHM_APP.api.quit(); }")
         ph.wait_for_timeout(500)
 
-        # ── 9. 오류 ──
-        print('\n[9] 오류 확인')
+        # ── 9. 프레임 스킵 개선 — 자체 로컬 시계(소프트 보간) · playbackRate 소프트 보정 · 판정 분산 ──
+        print('\n[9] 관전 시계 — 네트워크 지터(50~180ms) 소프트 보간 · playbackRate 소프트 보정 · 판정 분산')
+        ctxJ = new_ctx(br, 'uWJT001', '지터관전')
+        pj = ctxJ.new_page(); watch_errs(pj, 'jitter', errs)
+        pj.goto(BASE + '/rhythm/index.html?pans=' + NS + '&watch=JTR1', wait_until='load')
+        ok = wait_js(pj, "() => RHYTHM_APP.api.watch().on", 9000)
+        ck('지터 시험 — 관전 화면 진입(?watch=JTR1)', ok, pj.evaluate("() => RHYTHM_APP.api.watch()"))
+        META_J = ("(id) => RHYTHM_APP.api.watchInject({ t: 'meta', v: 1, id: id, kind: 'local', title: '지터 시험곡', "
+                  "artist: '시험', from: '', bpm: 120, phase: 0, level: 5, duration: 60, notes: 40, n: '시험' })")
+        pj.evaluate(META_J, 'jitter_pause')
+        pj.wait_for_timeout(200)
+        pj.evaluate("() => RHYTHM_APP.api.watchInject({ t: 'f', tm: 20.0, sc: 0, cb: 0, lf: 100, pz: 0, ev: [], wc: 1 })")
+        pj.wait_for_timeout(120)
+        wj = pj.evaluate("() => RHYTHM_APP.api.watch()")
+        ck('최초 프레임 수신 → localTm 즉시 동기화(20.0)',
+           wj['hasTarget'] is True and abs(wj['localTm'] - 20.0) < 0.25, (wj['localTm'], wj['targetTm']))
+        pj.evaluate("() => RHYTHM_APP.api.watchInject({ t: 'f', tm: 20.5, pz: 1, ev: [] })")
+        pj.wait_for_timeout(450)
+        wp = pj.evaluate("() => RHYTHM_APP.api.watch()")
+        ck('일시정지 전환 → localTm 즉시 targetTm(20.5)·정지 중 시간 멈춤',
+           wp['paused'] is True and abs(wp['localTm'] - 20.5) < 0.01, (wp['localTm'], wp['paused']))
+        pj.evaluate("() => RHYTHM_APP.api.watchInject({ t: 'f', tm: 20.75, pz: 0, ev: [] })")
+        pj.wait_for_timeout(300)
+        wr2 = pj.evaluate("() => RHYTHM_APP.api.watch()")
+        ck('일시정지 해제 → 즉시 재동기화 후 시간 진행',
+           wr2['paused'] is False and 0.15 < (wr2['localTm'] - 20.75) < 0.8, wr2['localTm'])
+
+        pj.evaluate(META_J, 'jitter_local2')
+        pj.wait_for_timeout(250)
+        pj.evaluate("""() => {
+          const nt = [];
+          for (let i = 0; i < 30; i++) nt.push([10.0 + i * 0.8, i % 12, 2, 0]);
+          RHYTHM_APP.api.watchInject({ t: 'nt', i: 0, n: nt.length, chunk: nt });
+          window.__jSamples = []; window.__jFrames = []; window.__jStop = false;
+          (function sample() {
+            if (window.__jStop) return;
+            const w = RHYTHM_APP.api.watch();
+            window.__jSamples.push([performance.now(), w.localTm, w.targetTm, w.hasTarget ? 1 : 0,
+              w.clockSyncs, w.clockAdjust, w.visNotes, w.evPending]);
+            window.__jRaf = requestAnimationFrame(sample);
+          })();
+        }""")
+        ok = wait_js(pj, "() => RHYTHM_APP.api.watch().notes === 30", 3000)
+        vis0 = pj.evaluate("() => RHYTHM_APP.api.watch().visNotes")
+        ck('기기 곡 타임라인 30노트 수신 · 첫 프레임 전에는 그리지 않음(visNotes 0)', ok and vis0 == 0, vis0)
+        pj.evaluate("""() => {
+          const delays = [50, 180, 70, 160, 90, 140, 60, 170, 110, 150, 80, 130];
+          const tm0 = 10.0;
+          for (let k = 0; k < 32; k++) {
+            const d = delays[k % delays.length];
+            const at = k * 250 + d;                       /* 0.25초마다 보내지만 도착은 50~180ms 흔들린다 */
+            const tm = Math.round((tm0 + k * 0.25) * 100) / 100;
+            setTimeout(function () {
+              if (window.__jStop) return;
+              window.__jFrames.push([performance.now(), tm]);
+              RHYTHM_APP.api.watchInject({ t: 'f', tm: tm, sc: 1000 + k, cb: 2 + k, lf: 100, pz: 0,
+                ev: [[k % 12, 2, 'P', 0], [(k + 3) % 12, 2, 'G', 0], [(k + 6) % 12, 2, 'P', 0]], wc: 1 });
+            }, at);
+          }
+        }""")
+        pj.wait_for_timeout(32 * 250 + 180 + 750)
+        pj.evaluate("() => { window.__jStop = true; if (window.__jRaf) cancelAnimationFrame(window.__jRaf); }")
+        jd = pj.evaluate("() => ({ samples: window.__jSamples, frames: window.__jFrames, w: RHYTHM_APP.api.watch() })")
+        sm = [s for s in jd['samples'] if s[3] == 1]
+        fr = jd['frames']
+        diffs = [sm[i][1] - sm[i - 1][1] for i in range(1, len(sm))]
+        srt = sorted(diffs)
+        max_step = srt[-1] if srt else 0
+        p95 = srt[int(len(srt) * 0.95)] if srt else 0
+        back = sum(1 for x in diffs if x < -0.001)
+        total_adv = sm[-1][1] - sm[0][1] if len(sm) > 1 else 0
+        span = (sm[-1][0] - sm[0][0]) / 1000 if len(sm) > 1 else 0
+        errs_c = []; fi = 0
+        for s in sm:
+            while fi + 1 < len(fr) and fr[fi + 1][0] <= s[0]:
+                fi += 1
+            if fi < len(fr) and fr[fi][0] <= s[0]:
+                exp = fr[fi][1] + min(1.5, (s[0] - fr[fi][0]) / 1000)
+                errs_c.append(abs(s[1] - exp))
+        max_track = max(errs_c) if errs_c else 99
+        max_vis = max(s[6] for s in sm) if sm else 0
+        max_evq = max(s[7] for s in sm) if sm else 0
+        lw = jd['w']
+        ck('지터(50~180ms) 중 관전 시계 역행 0회 — 시간이 뒤로 튀지 않음', len(sm) > 100 and back == 0, (len(sm), back, srt[:3]))
+        ck('프레임당 시간 점프 없음 — 95% < 0.05초 · 최대 < 0.25초', p95 < 0.05 and max_step < 0.25, (round(p95, 4), round(max_step, 4)))
+        ck('소프트 보간으로 지터 흡수 — 지터 중 강제 동기화 0회 · clockAdjust > 0', lw['clockSyncs'] == 0 and lw['clockAdjust'] > 0, (lw['clockSyncs'], lw['clockAdjust']))
+        ck('관전 시계가 실제 경과 시간만큼 진행(오차 < 0.35초)', abs(total_adv - span) < 0.35, (round(total_adv, 3), round(span, 3)))
+        ck('관전 시계가 플레이어 시각 추정과 항상 0.35초 안', max_track < 0.35, round(max_track, 3))
+        ck('판정 이벤트 분산 처리 — 한 프레임 대기 6개 이하 · 96개 모두 처리(evN=96, evPending=0)',
+           max_evq <= 6 and lw['evN'] == 96 and lw['evPending'] == 0, (max_evq, lw['evN'], lw['evPending']))
+        ck('보이는 노트만 전달 — 창 안 노트 최대 < 20 (전체 30개)', 0 < max_vis < 20, max_vis)
+        pj.screenshot(path=SHOT + '/66-관전-지터시계.png')
+        pj.close(); ctxJ.close()
+
+        # 음원이 있을 때 — 드리프트 소프트 보정(playbackRate 0.96~1.04) · 0.60초 이상만 currentTime 점프
+        ctxA = new_ctx(br, 'uWJA001', '음원관전')
+        pa = ctxA.new_page(); watch_errs(pa, 'audiodrift', errs)
+        pa.goto(BASE + '/rhythm/index.html?pans=' + NS + '&watch=JTA1', wait_until='load')
+        wait_js(pa, "() => RHYTHM_APP.api.watch().on", 9000)
+        pa.evaluate("() => RHYTHM_APP.api.watchInject({ t: 'meta', v: 1, id: 'dance01', kind: 'builtin', title: '네온 밤거리', "
+                    "artist: 'Odyssey-74', from: '', bpm: 0, phase: 0, level: 25, duration: 0, notes: 337, n: '시험' })")
+        ok = wait_js(pa, "() => { const w = RHYTHM_APP.api.watch(); return w.ready && w.audio; }", 6000)
+        ck('음원 있는 곡 — 관전자 폰에 같은 음원 로드', ok and pa.evaluate("() => RHYTHM_APP.api.watch().local") is True,
+           pa.evaluate("() => RHYTHM_APP.api.watch()"))
+        pa.wait_for_timeout(500)
+        ws = pa.evaluate("() => RHYTHM_APP.api.watch()")
+        if ws['sound']:
+            pa.locator('#watchSound').click()
+        ok = wait_js(pa, "() => { const w = RHYTHM_APP.api.watch(); return w.audio && !w.audioPaused && !w.audioBlocked && w.audioTime > 0; }", 8000)
+        ck('🔊 소리 켜기 → 음원 재생 시작', ok, pa.evaluate("() => RHYTHM_APP.api.watch()"))
+        pa.evaluate("""() => {
+          window.__aOff = 0.45; window.__aStop = false;
+          window.__aT = setInterval(function () {
+            if (window.__aStop) return;
+            const w = RHYTHM_APP.api.watch(); if (!w.audio) return;
+            const tm = Math.max(0, w.audioTime + window.__aOff);
+            RHYTHM_APP.api.watchInject({ t: 'f', tm: Math.round(tm * 100) / 100, sc: 100, cb: 3, lf: 100, pz: 0, ev: [], wc: 1 });
+          }, 250);
+        }""")
+        pa.wait_for_timeout(1700)
+        wa = pa.evaluate("() => RHYTHM_APP.api.watch()")
+        ck('0.35~0.60초 어긋남 — currentTime 강제 점프 0회(프레임마다 시킹하던 예전 동작 제거)',
+           wa['audioSeeks'] == 0, (wa['audioSeeks'], wa['lastAudioDiff']))
+        ck('playbackRate 소프트 보정 — 0.96~1.04 범위로 맞추고 rateAdj > 0',
+           0.96 <= wa['playbackRate'] <= 1.04 and wa['playbackRate'] != 1 and wa['rateAdj'] > 0,
+           (wa['playbackRate'], wa['audioRate'], wa['rateAdj'], wa['lastAudioDiff']))
+        pa.evaluate("() => { window.__aOff = 0.0; }")
+        pa.wait_for_timeout(1300)
+        pa.evaluate("() => RHYTHM_APP.api.watchDrift()")
+        pa.wait_for_timeout(100)
+        wb = pa.evaluate("() => RHYTHM_APP.api.watch()")
+        ck('차이가 0.08초 안으로 돌아오면 playbackRate 1.0 복귀', wb['playbackRate'] == 1 and wb['audioRate'] == 1,
+           (wb['playbackRate'], wb['lastAudioDiff']))
+        pa.evaluate("() => { window.__aOff = 0.95; }")
+        pa.wait_for_timeout(1400)
+        pa.evaluate("() => RHYTHM_APP.api.watchDrift()")
+        pa.wait_for_timeout(100)
+        wc = pa.evaluate("() => RHYTHM_APP.api.watch()")
+        ck('0.60초 이상 어긋나면 그때만 currentTime 점프(audioSeeks >= 1) · playbackRate 1.0',
+           wc['audioSeeks'] >= 1 and wc['playbackRate'] == 1, (wc['audioSeeks'], wc['playbackRate'], wc['lastAudioDiff']))
+        pa.evaluate("() => { window.__aStop = true; clearInterval(window.__aT); }")
+        pa.screenshot(path=SHOT + '/67-관전-음원-소프트보정.png')
+        pa.close(); ctxA.close()
+
+        # ── 10. 오류 ──
+        print('\n[10] 오류 확인')
         ck('requestFullscreen() 호출 0회', ph.evaluate("() => window.__reqFs || 0") == 0 and pw.evaluate("() => window.__reqFs || 0") == 0)
         pe = [e for e in errs if 'pageerror' in e]
         ce = [e for e in errs if 'console' in e]
