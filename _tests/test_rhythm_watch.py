@@ -299,8 +299,9 @@ def main():
         ph.evaluate("() => { clearInterval(window.__autoT); RHYTHM_APP.api.quit(); }")
         ph.wait_for_timeout(700)
         st3 = ph.evaluate("() => RHYTHM_APP.api.stream()")
-        ck('곡 선택으로 나가면 송출 중지·방 코드 해제·status online', (st3['on'] is False)
-           and ph.evaluate("() => PortalPresence.status() === 'online' && PortalPresence.room() === ''")
+        ck('곡 선택으로 나가면 송출 중지 · 같은 방 코드 유지(대기 중, 곡 선택 화면 자동 방) · status online', (st3['on'] is False)
+           and st3.get('premade') is True
+           and ph.evaluate("() => PortalPresence.status() === 'online' && RHYTHM_APP.api.room().on && PortalPresence.room() === RHYTHM_APP.api.room().code")
            and not ph.evaluate("() => document.body.classList.contains('streaming')"), st3)
 
         # ── 7. 기기 전용 곡(로컬) — 판정 중계 · 타임라인 · 결과 ──

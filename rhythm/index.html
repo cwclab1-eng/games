@@ -929,6 +929,35 @@ body.on-home #toast{bottom:calc(84px + var(--safe-b))}
 .watch-pop .wn-row{justify-content:center;background:transparent;border:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
 .wn-x{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;width:28px;height:28px;font:900 12px/1 inherit;cursor:pointer;flex:0 0 28px}
 #app.thumbapp .watch-pop{top:calc(max(6px,var(--safe-t)*.4) + 40px);right:6px;width:calc(100% - 12px)}
+/* 곡 선택 상단 — 📡 방 XXXX · 👀 N명 배지 + 누르면 펼쳐지는 방 관리 팝오버(방 코드·공유·관전 초대·관전자) */
+.room-badge{flex:0 0 auto;white-space:nowrap;gap:5px;border-color:rgba(255,214,90,.55);color:#ffe79a;background:linear-gradient(180deg,rgba(255,231,154,.20),rgba(255,210,87,.08))}
+.room-badge.hidden{display:none}
+.room-badge b{letter-spacing:.12em;color:#fff;font-size:1.08em}
+.room-badge .rb-w{color:#a9d8ff;font-weight:900}
+.room-pop{
+  position:absolute;right:10px;top:calc(max(4px,var(--safe-t)*.4) + 38px);z-index:31;
+  width:min(94%,380px);display:flex;flex-direction:column;gap:7px;
+  background:rgba(8,12,26,.94);border:1px solid rgba(255,214,90,.45);border-radius:16px;padding:10px;
+  box-shadow:0 14px 34px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.room-pop.hidden{display:none}
+.rpop-top{display:flex;align-items:center;gap:6px}
+.rpop-code{flex:1;display:inline-flex;align-items:baseline;gap:6px;font:900 12px/1 inherit;color:#ffe79a;white-space:nowrap}
+.rpop-code b{font-size:24px;letter-spacing:.16em;color:#fff;text-shadow:0 0 14px rgba(255,214,90,.5)}
+.rpop-watch{font-size:11px;font-weight:900;color:#a9d8ff;white-space:nowrap}
+.rpop-share,.rpop-bot{display:flex;gap:5px;flex-wrap:wrap}
+.rpop-share .rpbtn,.rpop-bot .rpbtn{flex:1 1 0;min-height:32px;font-size:11.5px}
+.rpop-watchbox{display:flex;flex-direction:column;gap:4px;padding:6px 7px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10)}
+.rpop-hd{font-size:10.5px;font-weight:900;color:#9fb0d6}
+.rpop-list{display:flex;flex-wrap:wrap;gap:4px;min-height:22px}
+.rw-chip{display:inline-flex;align-items:center;gap:3px;font:900 11px/1 inherit;color:#eaf2ff;background:rgba(124,231,255,.14);border:1px solid rgba(124,231,255,.45);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.rw-empty{font-size:10.5px;font-weight:700;color:#7f8cab}
+#app.thumbapp #scr-songs .topbar{flex-wrap:wrap;row-gap:2px;gap:4px;padding-left:8px;padding-right:8px}
+#app.thumbapp #scr-songs .topbar .btn.sm{padding-left:7px;padding-right:7px;font-size:11.5px}
+#app.thumbapp #scr-songs .topbar .grow{display:none}
+#app.thumbapp #scr-songs .topbar h2{flex:1 1 auto;min-width:0}
+#app.thumbapp #roomBadgeS{order:20;flex:1 1 100%;justify-content:center;min-height:26px;padding:3px 8px;font-size:11.5px}
+#app.thumbapp .room-pop{top:calc(max(6px,var(--safe-t)*.4) + 72px);right:6px;width:calc(100% - 12px)}
 
 /* 플레이 화면 — 플레이어 관전 송출 알약 */
 .watch-pill{
@@ -994,23 +1023,6 @@ body.watch #scr-play .pause-hint{display:none}
       </div>
       <div class="home-actions">
         <button class="btn primary wide" id="btnPlay">▶ 플레이 시작</button>
-        <div class="homeRoom" id="homeRoom">
-          <button type="button" class="roombtn" id="btnRoomMake">📡 방 만들기</button>
-          <div class="roompanel hidden" id="roomPanel" aria-label="내 방 — 방 코드·관전 공유">
-            <div class="rp-top">
-              <span class="rp-code">📡 방 코드 <b id="roomCode">····</b></span>
-              <span class="rp-watch" id="roomWatch">👀 0명</span>
-              <button type="button" class="rpbtn" id="btnRoomCopy">🔗 링크 복사</button>
-              <a class="rpbtn" id="btnRoomSms" href="#">📱 문자</a>
-              <button type="button" class="rpbtn" id="btnRoomShare">💬 공유</button>
-            </div>
-            <div class="rp-bot">
-              <button type="button" class="rpbtn gold" id="btnRoomPick">🎵 곡 고르기 →</button>
-              <button type="button" class="rpbtn" id="btnRoomInvite">👥 관전 초대</button>
-              <button type="button" class="rpbtn ghost" id="btnRoomClose">방 닫기</button>
-            </div>
-          </div>
-        </div>
         <div class="modeSel" id="modeSel" role="group" aria-label="화면 모드 — 기기 회전과 상관없이 고른 모드로 고정">
           <button class="modeBtn" id="modeLand" data-mode="land" type="button" aria-pressed="true"><span>🖥️ 가로모드</span><small>폰을 눕혀 넓게</small></button>
           <button class="modeBtn" id="modeThumb" data-mode="thumb" type="button" aria-pressed="false"><span>👍 엄지 세로모드</span><small>세로 화면 · 한 손</small></button>
@@ -1038,6 +1050,7 @@ body.watch #scr-play .pause-hint{display:none}
       <button class="iconbtn" id="btnSongBack" aria-label="뒤로">←</button>
       <h2 id="songTitle">곡 선택<span class="topcount" id="songCount">13곡</span></h2>
       <div class="grow"></div>
+      <button class="btn sm room-badge hidden" id="roomBadgeS" type="button" title="방 코드 · 관전 초대 · 관전자"><span class="rb-code">📡 방 <b id="roomBadgeCode">····</b></span><span class="rb-w" id="roomBadgeWatch">👀 0명</span></button>
       <button class="btn sm wn-open" id="wnOpenS" type="button" title="지금 플레이 중인 사람 · 방 코드로 관전">👀 관전</button>
       <button class="iconbtn" id="btnSongsCover" aria-label="앨범 표지 찾기" title="내 음악 앨범 표지 자동 찾기">🖼️</button>
       <button class="btn sm upbtn" id="btnSongsUpload" title="내 음악(MP3·WAV) 올리기">🎧 올리기</button>
@@ -1051,6 +1064,26 @@ body.watch #scr-play .pause-hint{display:none}
         <input class="wn-in" id="wnCodeS" maxlength="4" placeholder="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button class="btn sm gold" id="wnGoS" type="button">관전하기</button>
         <button class="wn-x" id="wnCloseS" type="button" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="room-pop hidden" id="roomPop" aria-label="내 방 — 방 코드·관전 초대·관전자">
+      <div class="rpop-top">
+        <span class="rpop-code">📡 방 코드 <b id="roomPopCode">····</b></span>
+        <span class="rpop-watch" id="roomWatch">👀 0명</span>
+        <button class="wn-x" id="roomPopClose" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="rpop-share">
+        <button type="button" class="rpbtn" id="btnRoomCopy">🔗 링크 복사</button>
+        <a class="rpbtn" id="btnRoomSms" href="#">📱 문자</a>
+        <button type="button" class="rpbtn" id="btnRoomShare">💬 공유</button>
+      </div>
+      <div class="rpop-watchbox">
+        <div class="rpop-hd">👀 현재 관전자</div>
+        <div class="rpop-list" id="roomWatchers"><span class="rw-empty">아직 관전자가 없어요</span></div>
+      </div>
+      <div class="rpop-bot">
+        <button type="button" class="rpbtn gold" id="btnRoomInvite">👥 관전 초대</button>
+        <button type="button" class="rpbtn ghost" id="btnRoomClose">방 닫기</button>
       </div>
     </div>
     <div class="body">

@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""한판 리듬 — 📡 홈 방 만들기 · 열린 방 목록 · 원탭 관전 · 관전 초대 E2E 검증.
+"""한판 리듬 — 📡 자동 방(플레이 시작 시) · 곡 선택 화면 방 배지·초대·관전자 리스트 · 열린 방 목록 · 원탭 관전 E2E 검증.
 
   python3 work/gh_games/_tests/test_rhythm_room.py
 
 검사 항목
-  · 홈에 📡 방 만들기 버튼 — 누르면 4자리 방 코드 즉시 생성(대기 상태) · PortalPresence.setRoom · 로비 방송
-  · 방이 열리면 홈에 방 코드 배지 · 공유(🔗 링크 복사 · 📱 문자 sms: · 💬 공유 navigator.share/복사 폴백) ·
-    🎵 곡 고르기 → · 👥 관전 초대 · 방 닫기 버튼
-  · 홈 열린 방 목록 실시간 — PortalPresence 접속자 + 리듬 로비 MQTT(포털을 거치지 않고 직접 들어온 손님도 봄)
-    · 항목: 닉네임 · 상태(대기 중 / 🎵 플레이 중 곡 제목) · 코드 XXXX · 👀 N명 · 원탭 [👀 관전]
-  · 방을 미리 만든 뒤 ▶ 플레이 시작 · 🎧 내 음악으로 플레이로 곡을 시작하면 새 코드가 아니라 그 방 코드로 송출
-  · 관전 초대 — 접속 중인 사람 목록에서 [👀 관전 초대] → 상대 화면에
-    “○○ 님이 《한판 리듬》 관전에 초대했습니다” 팝업(포털·리듬 홈 모두) → [👀 관전 참여] → ?watch=방코드
-  · 기존 [방 코드] [관전하기] 직접 입력 유지 · 방 닫기 → 목록에서 사라짐
-  · 844×390 가로 · 360×740 / 390×844 엄지 세로모드 — 패널·목록이 열려도 안 잘리고 안 겹침
+  · 홈 — 📡 방 만들기 버튼·방 패널 없음(▶ 플레이 시작 바로 아래 화면 모드 2×2) · 기존 [방 코드][관전하기] 유지
+    · 빈 상태 안내 “아직 열린 방이 없어요 — 플레이를 시작하면 방이 열려요”
+  · ▶ 플레이 시작 → 곡 선택 화면 진입 시 별도 버튼 없이 4자리 방 코드 자동 생성(대기 방)
+    · PortalPresence.setRoom(code) · 리듬 로비 MQTT 방송 · 상단바 📡 방 XXXX · 👀 N명 배지
+  · 배지 클릭 → 방 관리 팝오버: 방 코드 크게 · 🔗 링크 복사 · 📱 문자 · 💬 공유 · 👥 관전 초대 · 👀 현재 관전자 · 방 닫기
+  · 관전자 하트비트에 닉네임(nick) — 방장 화면에 관전자 수 + 닉네임 리스트 실시간(관전러·게스트·포털러), 7초 무응답 제거
+  · 홈 열린 방 목록(대기 중·플레이 중) — 닉네임·상태·코드·👀 N명·관전자 닉네임·원탭 [👀 관전] · 직접 손님도 로비 MQTT 로 봄
+  · 방을 미리 만든 뒤 ▶ 플레이 시작 · 🎧 내 음악으로 플레이 로 곡을 시작하면 새 코드가 아니라 그 방 코드로 송출
+  · 관전 초대 — 접속 중인 사람 목록에서 [👀 관전 초대] → 상대 화면에 팝업 → [👀 관전 참여] → ?watch=방코드
+  · 곡 나가기 → 같은 방 코드 유지(대기 중) · 곡 선택 화면 배지 유지
+  · ← 홈으로 → 방 닫힘(목록에서 사라짐) · 다시 ▶ 플레이 시작 → 새 방 코드
+  · 🎧 내 음악으로 플레이(기기 곡 업로드) — 곡 선택 화면을 거치지 않아도 자동 방 생성 → 같은 코드로 송출
+  · 844×390 가로 · 360×740 / 390×844 엄지 세로모드 — 배지·팝오버·도움말 카드 4장 안 잘림
   · requestFullscreen() 0회 · 페이지 오류 0 · 콘솔 오류 0
 """
 import os, sys, threading, http.server, socketserver, functools, re, base64, struct, math, wave, io, urllib.parse
@@ -148,21 +151,15 @@ def short_wav_b64(seconds=6.5, sr=8000):
     return base64.b64encode(buf.getvalue()).decode('ascii')
 
 
-LOCAL_JS = """async (b64) => {
+UPLOAD_JS = """async (b64) => {
   const bin = atob(b64); const u8 = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const blob = new Blob([u8], { type: 'audio/wav' });
-  const notes = [];
-  const lanes = [2, 5, 8, 3, 6, 9, 4, 1, 7, 10, 0, 11];
-  for (let i = 0; i < 12; i++) notes.push({ t: 0.5 + i * 0.45, lane: lanes[i], w: 2, type: (i % 4 === 3) ? 'critical' : ((i % 4 === 2) ? 'flick' : 'tap') });
-  const chart = { bpm: 120, offset: 0, duration: 6.0, phase: 0, level: 7, difficulty: 'SONG', notes: notes };
-  const song = { id: 'u_roomtest', title: '기기 전용 방 시험곡', artist: '내 기기', from: '기기에서 올림', src: null, blob: blob,
-    theme: null, icon: '🎧', cover: '', bpm: 120, phase: 0, duration: 6.0, builtin: false, charts: { SONG: chart } };
-  RHYTHM_APP.api.start(null, { song: song });
-  return { notes: notes.length };
+  const f = new File([u8], '자동방시험곡.wav', { type: 'audio/wav' });
+  RHYTHM_APP.api.analyzeFile(f);
+  return { size: u8.length };
 }"""
 
-GEOM_JS = r"""() => {
+GEOM_HOME_JS = r"""() => {
   const loc = (el) => { if (!el) return null; const r = el.getBoundingClientRect();
     return { t:+r.top.toFixed(1), b:+r.bottom.toFixed(1), l:+r.left.toFixed(1), r:+r.right.toFixed(1), w:+r.width.toFixed(1), h:+r.height.toFixed(1) }; };
   const q = (s) => document.querySelector(s);
@@ -170,7 +167,7 @@ GEOM_JS = r"""() => {
   const inside = (b) => !!b && b.w > 0 && b.h > 0 && b.t >= -1 && b.l >= -1 && b.b <= H + 1 && b.r <= W + 1;
   const overlap = (a, b) => !!(a && b && a.b > b.t + 1 && a.t < b.b - 1 && a.r > b.l + 1 && a.l < b.r - 1);
   const els = {
-    play: loc(q('#btnPlay')), panel: loc(q('#roomPanel')), mode: loc(q('#modeSel')),
+    play: loc(q('#btnPlay')), mode: loc(q('#modeSel')),
     up: loc(q('#btnUpload')), st: loc(q('#btnSettings')), ad: loc(q('#btnAdmin')), hlp: loc(q('#btnHelp')),
     note: loc(q('.home-note')), watch: loc(q('#watchNow')), chip: loc(q('#wnList .wn-chip'))
   };
@@ -179,15 +176,62 @@ GEOM_JS = r"""() => {
     if (k === 'chip') continue;
     if (!inside(els[k])) bad.push(k + ':' + JSON.stringify(els[k]));
   }
-  const chipInside = els.chip ? inside(els.chip) : null;
   return {
     W: W, H: H, mode: RHYTHM_APP.api.mode(), screen: RHYTHM_APP.screen,
-    els: els, bad: bad, chipInside: chipInside,
+    els: els, bad: bad,
+    makeBtn: document.querySelectorAll('#btnRoomMake, #roomPanel, #homeRoom').length,
     overlapActionsWatch: overlap(els.note, els.watch) || overlap(els.play, els.watch),
-    panelVisible: !!q('#roomPanel') && !q('#roomPanel').classList.contains('hidden'),
     scrollW: [document.documentElement.scrollWidth, W], scrollH: [document.documentElement.scrollHeight, H],
-    chipText: q('#wnList .wn-chip') ? q('#wnList .wn-chip').innerText : ''
+    chipText: q('#wnList .wn-chip') ? q('#wnList .wn-chip').innerText : '',
+    emptyText: q('#wnList .wn-empty') ? q('#wnList .wn-empty').innerText : ''
   };
+}"""
+
+GEOM_SONGS_JS = r"""() => {
+  const L = RHYTHM_LAND.state();
+  const loc = (el) => { if (!el) return null; const r = el.getBoundingClientRect();
+    if (!L.rotated) return { t:+r.top.toFixed(1), b:+r.bottom.toFixed(1), l:+r.left.toFixed(1), r:+r.right.toFixed(1), w:+r.width.toFixed(1), h:+r.height.toFixed(1) };
+    return { t:+(L.vw - r.right).toFixed(1), b:+(L.vw - r.left).toFixed(1), l:+r.top.toFixed(1), r:+r.bottom.toFixed(1), w:+r.height.toFixed(1), h:+r.width.toFixed(1) };
+  };
+  const q = (s) => document.querySelector(s);
+  const hb = q('#songHelp'); const grid = hb ? hb.querySelector('.helpgrid') : null;
+  const cards = hb ? Array.from(hb.querySelectorAll('.hcard')).filter(c => getComputedStyle(c).display !== 'none') : [];
+  const last = cards.length ? loc(cards[cards.length - 1]) : null;
+  return { W: L.W, H: L.H, rotated: L.rotated, mode: RHYTHM_LAND.mode(), screen: RHYTHM_APP.screen,
+    badge: loc(q('#roomBadgeS')), pop: loc(q('#roomPop')),
+    popVisible: !!q('#roomPop') && !q('#roomPop').classList.contains('hidden'),
+    badgeVisible: !!q('#roomBadgeS') && !q('#roomBadgeS').classList.contains('hidden'),
+    badgeText: q('#roomBadgeS') ? q('#roomBadgeS').innerText.replace(/\s+/g, ' ') : '',
+    cards: cards.length, last: last,
+    helpScroll: grid ? [grid.scrollHeight, grid.clientHeight] : [0, 0],
+    start: loc(q('#btnStart')),
+    scrollW: [document.documentElement.scrollWidth, innerWidth],
+    scrollH: [document.documentElement.scrollHeight, innerHeight]
+  };
+}"""
+
+SONGS_FAIL_JS = """() => {
+  const L = RHYTHM_LAND.state();
+  const loc = (el) => { const r = el.getBoundingClientRect();
+    if (!L.rotated) return { t:r.top, b:r.bottom, l:r.left, r:r.right };
+    return { t:L.vw - r.right, b:L.vw - r.left, l:r.top, r:r.bottom };
+  };
+  const q = (s) => document.querySelector(s);
+  const bad = [];
+  Array.from(document.querySelectorAll('#scr-songs *')).forEach(function (el) {
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    const st = getComputedStyle(el);
+    if (st.position === 'fixed' || st.display === 'none' || st.visibility === 'hidden') return;
+    if (el.closest('.room-pop') || el.closest('.watch-pop')) return;
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      const ox = getComputedStyle(p).overflowX;
+      if (ox === 'auto' || ox === 'scroll') return;
+    }
+    const b = loc(el);
+    if (b.r > L.W + 1.5 || b.l < -1.5 || b.b > L.H + 1.5 || b.t < -1.5) bad.push((el.id || el.className || el.tagName) + ':' + JSON.stringify(b));
+  });
+  return bad.slice(0, 6);
 }"""
 
 
@@ -200,6 +244,7 @@ def main():
                                      '--disable-software-rasterizer', '--renderer-process-limit=2',
                                      '--autoplay-policy=document-user-activation-required'])
         errs = []
+        fs_counts = []
         ctxH = new_ctx(br, 'uRMH001', '석호')
         ctxV = new_ctx(br, 'uRMV001', '관전러')
         ctxG = new_ctx(br, '', '')
@@ -209,17 +254,31 @@ def main():
         pg = ctxG.new_page(); watch_errs(pg, 'guest', errs)
         pp = ctxP.new_page(); watch_errs(pp, 'portal', errs)
 
-        # ── 1. 홈 UI — 📡 방 만들기 + 기존 관전 입력 ──
-        print('\n[1] 홈 — 📡 방 만들기 버튼 · 기존 [방 코드][관전하기] 유지', flush=True)
+        # ── 1. 홈 — 방 만들기 버튼·패널 없음, 기존 관전 입력 유지 ──
+        print('\n[1] 홈 — 📡 방 만들기 버튼·패널 없음 · 플레이 아래 모드 2×2 · [방 코드][관전하기] 유지', flush=True)
         ph.goto(BASE + '/rhythm/index.html?pans=' + NS, wait_until='load')
-        ph.wait_for_timeout(1500)
-        ck('홈 — 📡 방 만들기 버튼 보임', ph.locator('#btnRoomMake').is_visible()
-           and '방 만들기' in ph.inner_text('#btnRoomMake'), ph.inner_text('#btnRoomMake'))
-        ck('홈 — 방 패널은 처음엔 닫혀 있음', not ph.locator('#roomPanel').is_visible())
-        ck('홈 — 기존 👀 관전 [방 코드][관전하기] 직접 입력 유지',
-           ph.locator('#wnCode').is_visible() and ph.locator('#wnGo').is_visible())
-        ck('홈 — 열린 방 없을 때 안내 문구', '열린 방이 없' in ph.inner_text('#wnList'), ph.inner_text('#wnList'))
-        ph.screenshot(path=SHOT + '/79-홈-방만들기-버튼.png')
+        ph.wait_for_timeout(1600)
+        ck('홈 — 📡 방 만들기 버튼·방 패널·homeRoom 없음(삭제됨)',
+           ph.locator('#btnRoomMake').count() == 0 and ph.locator('#roomPanel').count() == 0 and ph.locator('#homeRoom').count() == 0,
+           ph.evaluate("() => document.querySelectorAll('#btnRoomMake, #roomPanel, #homeRoom').length"))
+        ck('홈 — ▶ 플레이 시작 바로 아래 🖥️ 가로모드 / 👍 엄지 세로모드 2×2', ph.locator('#btnPlay').is_visible()
+           and ph.locator('#modeLand').is_visible() and ph.locator('#modeThumb').is_visible()
+           and ph.evaluate("""() => { const L = RHYTHM_LAND.state();
+              const loc = (el) => { const r = el.getBoundingClientRect();
+                if (!L.rotated) return { t:r.top, b:r.bottom, l:r.left };
+                return { t:L.vw - r.right, b:L.vw - r.left, l:r.top }; };
+              const a = loc(document.getElementById('btnPlay'));
+              const m = loc(document.getElementById('modeSel'));
+              const two = Array.from(document.querySelectorAll('.home-actions > .btn')).filter(b => b.id !== 'btnPlay').map(loc);
+              const rows = new Set(two.map(b => Math.round(b.t)));
+              const cols = new Set(two.map(b => Math.round(b.l)));
+              return m.t >= a.b - 1 && rows.size === 2 && cols.size === 2 && two.length === 4; }"""))
+        ck('홈 — 기존 👀 관전 [방 코드][관전하기] 직접 입력 유지', ph.locator('#wnCode').is_visible() and ph.locator('#wnGo').is_visible())
+        ck('홈 — 빈 상태 안내 “아직 열린 방이 없어요 — 플레이를 시작하면 방이 열려요”',
+           '아직 열린 방이 없' in ph.inner_text('#wnList') and '플레이를 시작하면' in ph.inner_text('#wnList'), ph.inner_text('#wnList'))
+        ck('홈 — 방과 관련 없는 상태(room off) · 화면 안에 다 들어옴', ph.evaluate("() => RHYTHM_APP.api.room().on === false")
+           and len(ph.evaluate(GEOM_HOME_JS)['bad']) == 0, ph.evaluate(GEOM_HOME_JS)['bad'])
+        ph.screenshot(path=SHOT + '/95-홈-방만들기-제거.png')
 
         pv.goto(BASE + '/rhythm/index.html?pans=' + NS, wait_until='load')
         pg.goto(BASE + '/rhythm/index.html?pans=' + NS, wait_until='load')     # 포털 프로필 없이 직접 들어온 손님
@@ -229,34 +288,58 @@ def main():
         ck('포털 접속 표시 — 초대할 두 사람(관전러·포털러)이 접속 중으로 보임',
            ph.evaluate("() => PortalPresence.peers().filter(p => p.uid === 'uRMV001' || p.uid === 'uRMP001').length") == 2,
            ph.evaluate("() => PortalPresence.peers().map(p => [p.uid, p.nick, p.loc, p.st])"))
-        ck('직접 들어온 손님 — 포털 프로필 없음(하트비트 없이 홈만 연 상태)',
-           pg.evaluate("() => !localStorage.getItem('gamezone.profile.v1') && PortalPresence.me() === null"))
+        ck('직접 들어온 손님 — 포털 프로필 없음 · 닉네임은 게스트',
+           pg.evaluate("() => !localStorage.getItem('gamezone.profile.v1') && PortalPresence.me() === null")
+           and pg.evaluate("() => RHYTHM_APP.api.playerNick()") == '게스트',
+           pg.evaluate("() => RHYTHM_APP.api.playerNick()"))
 
-        # ── 2. 📡 방 만들기 ──
-        print('\n[2] 📡 방 만들기 — 4자리 코드 즉시 생성 · 공유 버튼', flush=True)
-        ph.click('#btnRoomMake')
-        ph.wait_for_timeout(500)
+        # ── 2. ▶ 플레이 시작 → 곡 선택 화면 자동 방 생성 · 상단바 배지 ──
+        print('\n[2] ▶ 플레이 시작 → 자동 방 생성(대기) · 곡 선택 상단바 📡 방 XXXX · 👀 N명 배지', flush=True)
+        ph.click('#btnPlay')
+        ph.wait_for_timeout(900)
         room = ph.evaluate("() => RHYTHM_APP.api.room()")
         code = room.get('code') or ''
-        ck('📡 방 만들기 클릭 → 4자리 방 코드 즉시 생성(대기 상태)',
-           room['on'] is True and room['premade'] is True and len(code) == 4 and code.isalnum(), room)
+        ck('▶ 플레이 시작 → 곡 선택 화면 진입 + 별도 버튼 없이 4자리 방 코드 자동 생성(대기 상태)',
+           ph.locator('#scr-songs').is_visible() and room['on'] is True and room['premade'] is True
+           and len(code) == 4 and code.isalnum(), room)
         ck('대기 상태 — 아직 송출(playing) 아님', ph.evaluate("() => RHYTHM_APP.api.stream().on === false && !document.body.classList.contains('streaming')"))
         ck('PortalPresence.setRoom(방 코드) — 대기 중(online)에도 코드가 실린다',
            ph.evaluate("() => PortalPresence.room() === '%s' && PortalPresence.status() === 'online'" % code),
            ph.evaluate("() => [PortalPresence.room(), PortalPresence.status()]"))
         ck('리듬 로비 방송 준비 — lobbyMode=portal', room.get('lobbyMode') == 'portal', room)
-        ck('홈 — 방 코드 배지 표시', ph.locator('#roomPanel').is_visible() and ph.inner_text('#roomCode') == code,
-           (ph.inner_text('#roomCode') if ph.locator('#roomCode').count() else ''))
-        ck('홈 — 🔗 링크 복사 · 📱 문자 · 💬 공유 버튼', ph.locator('#btnRoomCopy').is_visible()
+        ck('곡 선택 상단바 — 📡 방 XXXX · 👀 0명 배지 보임', ph.locator('#roomBadgeS').is_visible()
+           and ('📡 방' in ph.inner_text('#roomBadgeS')) and code in ph.inner_text('#roomBadgeS')
+           and ('👀 0명' in ph.inner_text('#roomBadgeS')),
+           ph.inner_text('#roomBadgeS') if ph.locator('#roomBadgeS').count() else 'none')
+        gs = ph.evaluate(GEOM_SONGS_JS)
+        ck('곡 선택 상단바 배지가 화면 안(잘림 없음) · 가로 넘침 없음',
+           gs['badgeVisible'] and gs['badge']['t'] >= -1 and gs['badge']['b'] <= gs['H'] - 1
+           and gs['badge']['l'] >= 0 and gs['badge']['r'] <= gs['W'] + 1
+           and gs['scrollW'][0] <= gs['scrollW'][1] + 1, gs['badge'])
+        ck('곡 선택 도움말 카드 그대로 — 스크롤 없이 화면 안에 (배지가 밀어내지 않음)',
+           gs['cards'] >= 4 and gs['helpScroll'][0] <= gs['helpScroll'][1] + 1
+           and gs['last'] is not None and gs['last']['b'] <= gs['H'] - 3, (gs['cards'], gs['helpScroll'], gs['last'], gs['H']))
+        ck('곡 선택 화면 안 넘침(도움말·START 포함)', len(ph.evaluate(SONGS_FAIL_JS)) == 0, ph.evaluate(SONGS_FAIL_JS))
+        ph.screenshot(path=SHOT + '/96-곡선택-자동방-배지.png')
+
+        # ── 3. 배지 클릭 → 방 관리 팝오버 ──
+        print('\n[3] 📡 방 배지 클릭 → 방 관리 팝오버 — 방 코드·공유·관전 초대·관전자 리스트', flush=True)
+        ph.click('#roomBadgeS'); ph.wait_for_timeout(400)
+        ck('배지 클릭 → 방 관리 팝오버 열림 · 방 코드 크게 표시', ph.locator('#roomPop').is_visible()
+           and ph.inner_text('#roomPopCode') == code, ph.inner_text('#roomPop')[:200] if ph.locator('#roomPop').count() else 'none')
+        ck('팝오버 — 🔗 링크 복사 · 📱 문자 · 💬 공유 버튼', ph.locator('#btnRoomCopy').is_visible()
            and '링크 복사' in ph.inner_text('#btnRoomCopy') and ph.locator('#btnRoomSms').is_visible()
            and '문자' in ph.inner_text('#btnRoomSms') and ph.locator('#btnRoomShare').is_visible()
            and '공유' in ph.inner_text('#btnRoomShare'))
-        ck('홈 — 🎵 곡 고르기 → · 👥 관전 초대 · 방 닫기 버튼', ph.locator('#btnRoomPick').is_visible()
-           and '곡 고르기' in ph.inner_text('#btnRoomPick') and ph.locator('#btnRoomInvite').is_visible()
-           and '관전 초대' in ph.inner_text('#btnRoomInvite') and ph.locator('#btnRoomClose').is_visible()
-           and '방 닫기' in ph.inner_text('#btnRoomClose'))
-        ck('방이 열리면 📡 방 만들기 버튼은 숨는다', not ph.locator('#btnRoomMake').is_visible())
-        ph.screenshot(path=SHOT + '/80-방만들기-방열림-홈.png')
+        ck('팝오버 — 👀 현재 관전자(없으면 “아직 관전자가 없어요”) · 👥 관전 초대 · 방 닫기',
+           '현재 관전자' in ph.inner_text('#roomPop') and '아직 관전자가 없어요' in ph.inner_text('#roomWatchers')
+           and '관전 초대' in ph.inner_text('#btnRoomInvite') and '방 닫기' in ph.inner_text('#btnRoomClose'),
+           ph.inner_text('#roomWatchers'))
+        ck('팝오버 — 관전자 수 👀 0명', '👀 0명' in ph.inner_text('#roomWatch'), ph.inner_text('#roomWatch'))
+        gs2 = ph.evaluate(GEOM_SONGS_JS)
+        ck('팝오버가 화면 안에 다 들어옴', gs2['popVisible'] and gs2['pop']['t'] >= -1 and gs2['pop']['b'] <= gs2['H'] + 1
+           and gs2['pop']['l'] >= -1 and gs2['pop']['r'] <= gs2['W'] + 1, gs2['pop'])
+        ph.screenshot(path=SHOT + '/97-곡선택-방팝오버.png')
 
         sms_href = ph.get_attribute('#btnRoomSms', 'href') or ''
         sms_body = urllib.parse.unquote(sms_href.split('body=', 1)[1]) if 'body=' in sms_href else ''
@@ -268,14 +351,15 @@ def main():
         ph.click('#btnRoomShare'); ph.wait_for_timeout(350)
         sh = ph.evaluate("() => (window.__shareCalls || []).slice(-1)[0] || null")
         ck('💬 공유 → navigator.share 로 관전 링크 전달', bool(sh) and ('watch=' + code) in (sh.get('url') or '') and ('watch=' + code) in (sh.get('text') or ''), sh)
-        # 공유 미지원 기기 — 초대 문구 복사로 폴백
         ph.evaluate("() => { try { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); } catch(e){} window.__clip = []; }")
         ph.click('#btnRoomShare'); ph.wait_for_timeout(350)
         clip2 = ph.evaluate("() => (window.__clip || []).slice(-1)[0] || ''")
         ck('💬 공유 미지원 → 초대 문구 복사 폴백', ('watch=' + code) in clip2, clip2[:100])
+        ph.click('#roomPopClose'); ph.wait_for_timeout(200)
+        ck('✕ → 팝오버 닫힘', not ph.locator('#roomPop').is_visible())
 
-        # ── 3. 열린 방 목록 — 대기 중 방 ──
-        print('\n[3] 홈 열린 방 목록 — 대기 중인 방(포털 접속자 + 로비 MQTT 직접 손님)', flush=True)
+        # ── 4. 홈 열린 방 목록(대기 중) → 원탭 관전 → 방장 화면 관전자 닉네임 리스트 ──
+        print('\n[4] 홈 열린 방 목록(대기 중) → 관전 → 방장 화면 관전자 실시간 리스트(닉네임)', flush=True)
         okv = wait_js(pv, "(c) => !!document.querySelector('#wnList .wn-chip[data-wn-code=\"' + c + '\"]')", 10000, code)
         pv.wait_for_timeout(300)
         chip = pv.locator('#wnList .wn-chip[data-wn-code="%s"]' % code)
@@ -286,36 +370,46 @@ def main():
         cg = pg.locator('#wnList .wn-chip[data-wn-code="%s"]' % code)
         ck('포털 프로필 없는 직접 손님도 로비 MQTT 로 같은 방을 봄', okg and cg.count() >= 1 and '석호' in cg.first.inner_text(), cg.first.inner_text() if cg.count() else 'none')
         rl = pv.evaluate("() => RHYTHM_APP.api.openRooms()")
-        ck('열린 방 목록 데이터 — {code, nick, st:waiting}',
-           any(r['code'] == code and r['nick'] == '석호' and r['st'] == 'waiting' for r in rl), rl)
-        pv.screenshot(path=SHOT + '/80-열린방목록-대기중-홈.png')
+        ck('열린 방 목록 데이터 — {code, nick, st:waiting}', any(r['code'] == code and r['nick'] == '석호' and r['st'] == 'waiting' for r in rl), rl)
 
-        # ── 4. 기존 방 코드 직접 입력 — 대기 중 방 관전 ──
-        print('\n[4] 기존 [방 코드][관전하기] 직접 입력 — 대기 중 방 관전', flush=True)
+        # 관전러 — 방 칩 클릭 → 바로 관전(대기 중)
+        pv.click('#wnList .wn-chip[data-wn-code="%s"]' % code)
+        okv2 = wait_js(pv, "() => { const w = RHYTHM_APP.api.watch(); return w.on && w.code === '%s'; }" % code, 9000)
+        wait_js(pv, "() => /곡을 고르는 중|관전 대기/.test(document.getElementById('watchText').textContent)", 8000)
+        ck('방 칩 클릭 한 번 → 관전 화면 진입(?watch=방코드) · 대기 중 방 안내',
+           okv2 and ('watch=' + code) in pv.url and pv.locator('#watchBar').is_visible()
+           and '석호' in pv.inner_text('#watchText') and '곡을 고르는 중' in pv.inner_text('#watchText'), pv.inner_text('#watchText'))
+
+        # 직접 손님 — [방 코드][관전하기] 직접 입력(소문자) → 대기 중 방 관전
         pg.fill('#wnCode', code.lower())
         pg.click('#wnGo')
         okw = wait_js(pg, "() => { const w = RHYTHM_APP.api.watch(); return w.on && w.code === '%s'; }" % code, 9000)
         wait_js(pg, "() => /곡을 고르는 중|관전 대기/.test(document.getElementById('watchText').textContent)", 8000)
         wt = pg.evaluate("() => RHYTHM_APP.api.watch()")
-        ck('방 코드 입력(소문자) → 대기 중 방 관전 진입 · 주소 ?watch=',
-           okw and wt['code'] == code and ('watch=' + code) in pg.url, (pg.url, wt['code']))
-        ck('대기 중 방 관전 화면 — “석호 님 방 — 곡을 고르는 중…” 안내',
-           '석호' in pg.inner_text('#watchText') and '곡을 고르는 중' in pg.inner_text('#watchText'), pg.inner_text('#watchText'))
-        ck('대기 중 방 관전 — HUD 방 코드·대기 중 표시', code in pg.inner_text('#hudDiff') and '대기 중' in pg.inner_text('#hudDiff'), pg.inner_text('#hudDiff'))
-        pg.screenshot(path=SHOT + '/83-관전-대기중-방.png')
-        pg.click('#btnWatchExit'); pg.wait_for_timeout(500)
-        ck('관전 [나가기] → 홈 복귀', pg.locator('#scr-home').is_visible() and not pg.evaluate("() => RHYTHM_APP.api.watch().on"))
+        ck('방 코드 입력(소문자) → 관전 진입 · 대기 중 방 안내 · HUD 방 코드',
+           okw and wt['code'] == code and ('watch=' + code) in pg.url
+           and '석호' in pg.inner_text('#watchText') and '곡을 고르는 중' in pg.inner_text('#watchText')
+           and code in pg.inner_text('#hudDiff') and '대기 중' in pg.inner_text('#hudDiff'),
+           (pg.inner_text('#watchText'), pg.inner_text('#hudDiff')))
+        pg.screenshot(path=SHOT + '/98-관전-대기중-방.png')
 
-        # ── 5. 원탭 [👀 관전] — 방 칩 클릭 → 같은 페이지에서 바로 관전 ──
-        print('\n[5] 원탭 [👀 관전] — 방 칩 클릭으로 바로 관전 진입', flush=True)
-        pv.click('#wnList .wn-chip[data-wn-code="%s"]' % code)
-        okv2 = wait_js(pv, "() => { const w = RHYTHM_APP.api.watch(); return w.on && w.code === '%s'; }" % code, 9000)
-        wait_js(pv, "() => /곡을 고르는 중|관전 대기/.test(document.getElementById('watchText').textContent)", 8000)
-        ck('방 칩 클릭 한 번 → 관전 화면 진입(?watch=방코드)', okv2 and ('watch=' + code) in pv.url and pv.locator('#watchBar').is_visible(), pv.url)
-        ck('관전 화면 — 대기 중 방 안내(관전러, 관전 중)', '석호' in pv.inner_text('#watchText') and '곡을 고르는 중' in pv.inner_text('#watchText'), pv.inner_text('#watchText'))
+        # 방장 화면 — 관전자 하트비트(nick) → 관전자 수 + 닉네임 리스트 실시간
+        ok_list = poll(lambda: ph.evaluate("() => RHYTHM_APP.api.room().watcherList.map(w => w.nick)"), 10, 0.4)
+        ok_list = ok_list if isinstance(ok_list, list) else []
+        ck('방장 — 관전자 2명(관전러·게스트) 하트비트 nick 수신 · watcherList',
+           sorted(ok_list) == sorted(['관전러', '게스트']), ok_list)
+        ph.wait_for_timeout(300)
+        ck('곡 선택 상단바 배지 — 👀 2명으로 실시간 갱신',
+           '👀 2명' in ph.inner_text('#roomBadgeS'), ph.inner_text('#roomBadgeS'))
+        ph.click('#roomBadgeS'); ph.wait_for_timeout(400)
+        wchips = ph.inner_text('#roomWatchers')
+        ck('방 관리 팝오버 — 👀 현재 관전자 닉네임 칩(관전러·게스트)',
+           '관전러' in wchips and '게스트' in wchips and '아직 관전자가 없어요' not in wchips, wchips)
+        ph.screenshot(path=SHOT + '/99-방장-관전자-닉네임-리스트.png')
+        # 홈 목록 관전자 닉네임은 [6]에서 플레이 중 목록으로 확인한다
 
-        # ── 6. 👥 관전 초대 — 포털 접속자에게 보내기 ──
-        print('\n[6] 👥 관전 초대 — 접속 중인 사람 목록 → 포털 사용자 팝업 → [관전 참여]', flush=True)
+        # ── 5. 👥 관전 초대 — 포털 접속자에게 → [관전 참여] ──
+        print('\n[5] 👥 관전 초대 — 방 팝오버의 [관전 초대] → 접속 중인 사람 목록 → 포털 사용자 팝업 → [관전 참여]', flush=True)
         wait_js(ph, "() => { const t = document.getElementById('btnRoomInvite').textContent; return /\\(\\d\\)/.test(t); }", 8000)
         inv_txt = ph.inner_text('#btnRoomInvite')
         ck('👥 관전 초대 버튼 — 접속 중인 사람 수 표시', '(' in inv_txt and '관전 초대' in inv_txt, inv_txt)
@@ -325,7 +419,7 @@ def main():
            and '관전러' in ph.inner_text('#invList') and '포털러' in ph.inner_text('#invList')
            and ph.locator('#invList [data-inv-uid="uRMP001"]').count() == 1
            and '관전 초대' in ph.inner_text('#invList [data-inv-uid="uRMP001"]'), ph.inner_text('#invList'))
-        ph.screenshot(path=SHOT + '/81-관전초대-모달.png')
+        ph.screenshot(path=SHOT + '/100-관전초대-모달.png')
         ph.click('#invList [data-inv-uid="uRMP001"]')
         ph.wait_for_timeout(400)
         ck('관전 초대 보냄 표시(✓ 보냄)', '보냄' in ph.inner_text('#invList [data-inv-uid="uRMP001"]') or ph.locator('#invList .inv-btn.sent').count() >= 1,
@@ -336,7 +430,7 @@ def main():
         ck('포털 사용자 화면 — “석호 님이 《한판 리듬》 관전에 초대했습니다” 팝업',
            okp and '석호' in ptxt and '《한판 리듬》 관전에 초대했습니다' in ptxt and code in ptxt, ptxt[:200])
         ck('팝업 — [👀 관전 참여] 버튼', pp.locator('#gzJoin').count() == 1 and '관전 참여' in pp.inner_text('#gzJoin'), pp.inner_text('#gzJoin') if pp.locator('#gzJoin').count() else '')
-        pp.screenshot(path=SHOT + '/82-포털-관전초대-팝업.png')
+        pp.screenshot(path=SHOT + '/101-포털-관전초대-팝업.png')
         pp.click('#gzJoin')
         try:
             pp.wait_for_url('**/rhythm/index.html?watch=' + code + '*', timeout=8000)
@@ -346,160 +440,188 @@ def main():
         okp2 = poll(lambda: '/rhythm/index.html?watch=' + code in pp.url, 8, 0.25)
         okpw = wait_js(pp, "(c) => { const A = window.RHYTHM_APP; if (!A || !A.api) return false; const w = A.api.watch(); return w.on && w.code === c; }", 10000, code)
         wait_js(pp, "() => { const t = document.getElementById('watchText'); return !!t && /곡을 고르는 중|관전 대기/.test(t.textContent); }", 9000)
-        ck('[관전 참여] 클릭 → /rhythm/index.html?watch=방코드 로 바로 입장',
-           bool(okp2) and okpw and pp.locator('#watchBar').is_visible(), pp.url)
-        ck('포털에서 온 관전자 — 대기 중 방 안내 표시', '석호' in pp.inner_text('#watchText') and '곡을 고르는 중' in pp.inner_text('#watchText'), pp.inner_text('#watchText'))
-        ph.click('#modalClose'); ph.wait_for_timeout(200)
+        ck('[관전 참여] 클릭 → /rhythm/index.html?watch=방코드 로 바로 입장(대기 중 방 안내)',
+           bool(okp2) and okpw and pp.locator('#watchBar').is_visible()
+           and '석호' in pp.inner_text('#watchText') and '곡을 고르는 중' in pp.inner_text('#watchText'), pp.url)
+        ph.click('#modalClose'); ph.wait_for_timeout(300)
 
-        # ── 7. 미리 만든 방 코드로 자동 송출 — ▶ 플레이 시작 경로 ──
-        print('\n[7] 미리 만든 방 코드로 송출 — 곡 고르기 → ▶ 플레이 시작', flush=True)
-        ph.click('#btnRoomPick'); ph.wait_for_timeout(700)
-        ck('🎵 곡 고르기 → 클릭 → 곡 선택 화면 · 방은 그대로 열려 있음',
-           ph.locator('#scr-songs').is_visible() and ph.evaluate("() => RHYTHM_APP.api.room().on && RHYTHM_APP.api.room().code === '%s'" % code),
-           ph.evaluate("() => RHYTHM_APP.api.room()"))
+        ok3 = poll(lambda: ph.evaluate("() => RHYTHM_APP.api.room().watcherList.map(w => w.nick)"), 10, 0.4)
+        ok3 = ok3 if isinstance(ok3, list) else []
+        ck('방장 화면 — 관전자 3명(관전러·게스트·포털러) 수신', sorted(ok3) == sorted(['관전러', '게스트', '포털러']), ok3)
+        ck('팝오버 — 관전자 3명 닉네임 칩(관전러·게스트·포털러) · 👀 3명',
+           '관전러' in ph.inner_text('#roomWatchers') and '게스트' in ph.inner_text('#roomWatchers')
+           and '포털러' in ph.inner_text('#roomWatchers') and '👀 3명' in ph.inner_text('#roomWatch')
+           and '👀 3명' in ph.inner_text('#roomBadgeS'),
+           (ph.inner_text('#roomWatchers'), ph.inner_text('#roomWatch')))
+        ph.screenshot(path=SHOT + '/102-방장-관전자3명-닉네임.png')
+        ph.click('#roomPopClose'); ph.wait_for_timeout(200)
+
+        # ── 6. 곡 시작 → 미리 만든 자동 방 코드 그대로 송출 · 관전 · 홈 목록에 관전자 닉네임 ──
+        print('\n[6] 곡 시작 → 곡 선택에서 자동으로 연 방 코드 그대로 송출 · 관전 · 홈 목록에 관전자 닉네임', flush=True)
         ph.evaluate("() => { RHYTHM_APP.api.select('dance01'); }")
         ph.wait_for_timeout(300)
         ph.click('#btnStart')
         wait_js(ph, "() => RHYTHM_APP.api.stream().on && RHYTHM_APP.api.stream().frames >= 2", 8000)
         ph.wait_for_timeout(600)
         st = ph.evaluate("() => RHYTHM_APP.api.stream()")
-        ck('곡 시작 → 새 랜덤 코드가 아니라 미리 만든 그 방 코드로 송출',
+        ck('곡 시작 → 새 랜덤 코드가 아니라 곡 선택에서 자동으로 연 그 방 코드로 송출',
            st['on'] and st['code'] == code and st['premade'] is True and st['kind'] == 'builtin', st)
         ck('송출 시작 — PortalPresence playing · 방 코드 유지 · body.streaming',
            ph.evaluate("() => PortalPresence.status() === 'playing' && PortalPresence.room() === '%s' && document.body.classList.contains('streaming')" % code))
-        # 미리 관전 중이던 관전러·포털러가 같은 방 코드에서 meta 를 바로 받는다
         okm1 = wait_js(pv, "() => { const w = RHYTHM_APP.api.watch(); return w.on && w.code === '%s' && w.meta && w.meta.id === 'dance01'; }" % code, 12000)
         okm2 = wait_js(pp, "() => { const w = RHYTHM_APP.api.watch(); return w.on && w.code === '%s' && w.meta && w.meta.id === 'dance01'; }" % code, 12000)
         pv.wait_for_timeout(500)
         wv = pv.evaluate("() => RHYTHM_APP.api.watch()")
-        ck('대기 중부터 보던 관전러 — 같은 방 코드로 곡 메타(네온 밤거리) 수신', okm1 and wv['code'] == code and wv['meta']['title'] == '네온 밤거리' and wv['notes'] == 337,
+        ck('대기 중부터 보던 관전러 — 같은 방 코드로 곡 메타(네온 밤거리) 수신',
+           okm1 and wv['code'] == code and wv['meta']['title'] == '네온 밤거리' and wv['notes'] == 337,
            (wv['code'], wv['meta'] and wv['meta'].get('title'), wv['notes']))
         ck('포털 초대 관전자 — 같은 방 코드로 곡 메타 수신', okm2, pp.evaluate("() => RHYTHM_APP.api.watch().meta"))
         ck('관전 바 — “👀 석호 님 플레이 관전 중”', '석호' in wv['barText'] and '님 플레이 관전 중' in wv['barText'], wv['barText'])
-        pv.screenshot(path=SHOT + '/84-관전-미리만든방-플레이.png')
-        # 홈 목록은 플레이 중 곡 제목으로 바뀐다 (직접 손님 PG 화면)
-        okg2 = poll(lambda: pg.evaluate("() => { const c = document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]'); return c ? c.innerText : ''; }" % code), 10, 0.5)
-        ck('홈 열린 방 목록 — 상태가 “🎵 네온 밤거리”(플레이 중 곡 제목)로 갱신',
-           bool(okg2) and '석호' in okg2 and '네온 밤거리' in okg2 and code in okg2 and '관전' in okg2, okg2)
-        okw2 = poll(lambda: ('2명' in (pg.evaluate("() => { const c = document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]'); return c ? c.innerText : ''; }" % code) or '')), 8, 0.5)
-        ck('홈 열린 방 목록 — 👀 2명(관전러·포털러) 표시', okw2,
-           pg.evaluate("() => { const c = document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]'); return c ? c.innerText : ''; }" % code))
-        pg.screenshot(path=SHOT + '/85-열린방목록-플레이중-홈.png')
+        pv.screenshot(path=SHOT + '/103-관전-자동방-플레이.png')
         wtxt = ph.evaluate("() => document.getElementById('watchPill').textContent")
-        ck('플레이 화면 관전 알약 — 미리 만든 방 코드 표시', code in wtxt and '관전 코드' in wtxt, wtxt)
+        ck('플레이 화면 관전 알약 — 자동으로 연 방 코드 · 👀 3명', code in wtxt and '관전 코드' in wtxt and '👀 3명' in wtxt, wtxt)
+        ph.screenshot(path=SHOT + '/104-플레이-자동방-코드.png')
 
-        # ── 8. 곡 종료/나가기 → 미리 만든 방은 대기 중으로 유지 ──
-        print('\n[8] 곡 나가기 — 미리 만든 방은 닫히지 않고 대기 중으로', flush=True)
+        # 홈 열린 방 목록(직접 손님 pg·관전러 홈?) — pg 는 관전 중이라 홈 목록이 안 보인다. 새 손님으로 확인
+        ctxG2 = new_ctx(br, '', '')
+        pg2 = ctxG2.new_page(); watch_errs(pg2, 'guest2', errs)
+        pg2.goto(BASE + '/rhythm/index.html?pans=' + NS, wait_until='load')
+        okg2 = wait_js(pg2, "(c) => { const a = document.querySelector('#wnList .wn-chip[data-wn-code=\"' + c + '\"]'); return !!a && /🎵/.test(a.innerText); }", 12000, code)
+        pg2.wait_for_timeout(600)
+        ct2 = pg2.evaluate("() => { const a = document.querySelector('#wnList .wn-chip'); return a ? a.innerText : ''; }")
+        ck('홈 열린 방 목록 — “🎵 네온 밤거리”(플레이 중) · 👀 3명 · 관전자 닉네임(관전러·게스트·포털러)',
+           okg2 and '석호' in ct2 and '네온 밤거리' in ct2 and code in ct2 and '👀 3명' in ct2
+           and ('관전러' in ct2 and '포털러' in ct2 and '게스트' in ct2), ct2)
+        ck('열린 방 목록 데이터 — wl(관전자 닉네임 목록)', sorted((pg2.evaluate("() => RHYTHM_APP.api.openRooms()")[0] or {}).get('wl', [])) == sorted(['관전러', '게스트', '포털러']),
+           pg2.evaluate("() => RHYTHM_APP.api.openRooms()"))
+        pg2.screenshot(path=SHOT + '/105-홈-열린방-관전자닉네임.png')
+        pg2.close(); ctxG2.close()
+
+        # ── 7. 곡 나가기 → 같은 방 코드 유지 · 곡 선택 화면 배지 그대로 ──
+        print('\n[7] 곡 나가기 → 송출만 중지, 같은 방 코드 유지(대기 중) · 곡 선택 화면 배지 그대로', flush=True)
         ph.evaluate("() => RHYTHM_APP.api.quit()")
         ph.wait_for_timeout(800)
         st2 = ph.evaluate("() => RHYTHM_APP.api.stream()")
         rm2 = ph.evaluate("() => RHYTHM_APP.api.room()")
-        ck('곡 나가기 → 송출은 중지, 미리 만든 방·코드는 유지(대기 중)',
+        ck('곡 나가기 → 송출은 중지, 곡 선택화면의 자동 방·코드는 유지(대기 중)',
            st2['on'] is False and rm2['on'] is True and rm2['code'] == code and rm2['premade'] is True, (st2['on'], rm2))
         ck('PortalPresence — status online · 방 코드 유지', ph.evaluate("() => PortalPresence.status() === 'online' && PortalPresence.room() === '%s'" % code),
            ph.evaluate("() => [PortalPresence.status(), PortalPresence.room()]"))
-        ph.click('#btnSongBack'); ph.wait_for_timeout(500)
-        ck('홈으로 돌아와도 방 패널 유지 — 같은 방 코드 배지', ph.locator('#roomPanel').is_visible() and ph.inner_text('#roomCode') == code)
-        # 홈 목록(PG)도 다시 대기 중으로
-        okg3 = poll(lambda: '대기 중' in (pg.evaluate("() => { const c = document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]'); return c ? c.innerText : ''; }" % code) or ''), 10, 0.5)
-        ck('홈 열린 방 목록 — 곡 나가면 다시 “대기 중”으로', okg3,
-           pg.evaluate("() => { const c = document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]'); return c ? c.innerText : ''; }" % code))
+        ck('곡 선택 화면 복귀 — 상단바 배지 같은 방 코드 · 👀 3명 · 도움말 카드 그대로',
+           ph.locator('#scr-songs').is_visible() and ph.locator('#roomBadgeS').is_visible()
+           and code in ph.inner_text('#roomBadgeS') and '👀 3명' in ph.inner_text('#roomBadgeS')
+           and ph.evaluate(GEOM_SONGS_JS)['cards'] >= 4, ph.inner_text('#roomBadgeS'))
+        ph.screenshot(path=SHOT + '/106-곡선택-방코드-유지.png')
 
-        # ── 9. 🎧 내 음악으로 플레이 경로도 미리 만든 방 코드 재사용 ──
-        print('\n[9] 🎧 내 음악으로 플레이(기기 곡) — 미리 만든 방 코드 재사용', flush=True)
-        loc = ph.evaluate(LOCAL_JS, wav_b64)
-        ph.wait_for_timeout(1400)
-        st3 = ph.evaluate("() => RHYTHM_APP.api.stream()")
-        ck('기기 곡 시작 → 미리 만든 같은 방 코드로 송출(kind=local · 노트 타임라인 12개)',
-           loc['notes'] == 12 and st3['on'] and st3['code'] == code and st3['premade'] is True and st3['kind'] == 'local' and st3['notes'] == 12, st3)
-        ph.evaluate("() => RHYTHM_APP.api.quit()")
-        ph.wait_for_timeout(700)
-        ck('기기 곡 나가기 → 방은 여전히 대기 중으로 유지', ph.evaluate("() => RHYTHM_APP.api.room().on && RHYTHM_APP.api.room().code === '%s' && RHYTHM_APP.api.stream().on === false" % code),
-           ph.evaluate("() => RHYTHM_APP.api.room()"))
-        ph.click('#btnSongBack'); ph.wait_for_timeout(400)
-
-        # ── 10. 👥 관전 초대 — 리듬 홈에 접속 중인 사람에게 ──
-        print('\n[10] 👥 관전 초대 — 리듬 홈 접속자(관전러) → 같은 화면 위 팝업 → [관전 참여]', flush=True)
-        # 관전러는 방금 전 플레이 관전 중이었다 → 홈으로 나가 둔다
-        if pv.evaluate("() => RHYTHM_APP.api.watch().on"):
-            pv.click('#btnWatchExit'); pv.wait_for_timeout(500)
-        wait_js(ph, "() => document.querySelector('#invList [data-inv-uid=\"uRMV001\"]') || true", 500)
-        ph.click('#btnRoomInvite'); ph.wait_for_timeout(400)
-        ck('관전 초대 모달 다시 열림 — 관전러 [👀 관전 초대] 버튼', ph.locator('#invList [data-inv-uid="uRMV001"]').count() == 1)
-        ph.click('#invList [data-inv-uid="uRMV001"]')
-        okv3 = wait_js(pv, "() => { const w = document.getElementById('gzInvite'); if (!w) return false; const r = w.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(w).display !== 'none'; }", 10000)
-        pv.wait_for_timeout(300)
-        vtxt = pv.inner_text('#gzInvite') if pv.locator('#gzInvite').count() else ''
-        ck('리듬 홈 접속자 화면 — “석호 님이 《한판 리듬》 관전에 초대했습니다” 팝업',
-           okv3 and '석호' in vtxt and '《한판 리듬》 관전에 초대했습니다' in vtxt and code in vtxt, vtxt[:200])
-        pv.screenshot(path=SHOT + '/86-리듬홈-관전초대-팝업.png')
-        pv.click('#gzJoin')
-        try:
-            pv.wait_for_url('**/rhythm/index.html?watch=' + code + '*', timeout=8000)
-            pv.wait_for_load_state('load')
-        except Exception:
-            pass
-        pv.wait_for_timeout(400)
-        okv4 = wait_js(pv, "(c) => { const A = window.RHYTHM_APP; if (!A || !A.api) return false; const w = A.api.watch(); return w.on && w.code === c; }", 9000, code)
-        ck('[관전 참여] → 같은 리듬 페이지에서 바로 ?watch=방코드 관전 진입',
-           okv4 and ('watch=' + code) in pv.url and pv.locator('#watchBar').is_visible(), pv.url)
-        pv.click('#btnWatchExit'); pv.wait_for_timeout(500)
-        ph.click('#modalClose'); ph.wait_for_timeout(200)
-
-        # ── 11. 방 닫기 ──
-        print('\n[11] 방 닫기 — 코드 해제 · 홈 목록에서 사라짐', flush=True)
-        ph.click('#btnRoomClose'); ph.wait_for_timeout(600)
-        ck('방 닫기 → 방 상태 off · PortalPresence 방 코드 해제 · 📡 방 만들기 버튼 복귀',
-           ph.evaluate("() => RHYTHM_APP.api.room().on === false && PortalPresence.room() === '' && PortalPresence.status() === 'online'")
-           and ph.locator('#btnRoomMake').is_visible() and not ph.locator('#roomPanel').is_visible())
-        gone_v = poll(lambda: pv.evaluate("() => !document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]')" % code), 14, 0.5)
+        # ── 8. ← 홈으로 → 방 닫힘 · 목록에서 사라짐 · ▶ 플레이 시작 → 새 방 코드 ──
+        print('\n[8] ← 홈으로 → 방 닫힘(코드 해제) · 열린 방 목록에서 사라짐', flush=True)
+        ph.click('#btnSongBack'); ph.wait_for_timeout(700)
+        ck('← 홈으로 → 방 닫힘 · PortalPresence 방 코드 해제 · 배지 숨김',
+           ph.locator('#scr-home').is_visible()
+           and ph.evaluate("() => RHYTHM_APP.api.room().on === false && PortalPresence.room() === '' && PortalPresence.status() === 'online'")
+           and not ph.locator('#roomBadgeS').is_visible(),
+           ph.evaluate("() => [RHYTHM_APP.api.room(), PortalPresence.room(), PortalPresence.status()]"))
+        ck('홈 — 방 만들기 버튼·패널 여전히 없음 · 관전 입력 그대로', ph.locator('#btnRoomMake').count() == 0
+           and ph.locator('#wnCode').is_visible() and ph.locator('#wnGo').is_visible())
+        # 관전 중이던 세 사람 나가기
+        for pgx in (pv, pg, pp):
+            try:
+                if pgx.evaluate("() => !!(window.RHYTHM_APP && RHYTHM_APP.api && RHYTHM_APP.api.watch().on)"):
+                    pgx.click('#btnWatchExit'); pgx.wait_for_timeout(300)
+            except Exception:
+                pass
+        # 관전러 홈에서 방이 사라짐(로비 소식 만료)
+        gone_v = poll(lambda: pv.evaluate("() => !document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]')" % code), 16, 0.5)
         ck('관전러 홈 목록에서 방이 사라짐(로비 소식 만료)', gone_v)
-        gone_g = poll(lambda: pg.evaluate("() => !document.querySelector('#wnList .wn-chip[data-wn-code=\"%s\"]')" % code), 14, 0.5)
-        ck('직접 손님 홈 목록에서도 방이 사라짐', gone_g)
-        # 포털 사용자(pp)는 이미 관전 화면 — 나가서 홈으로
-        if pp.evaluate("() => RHYTHM_APP.api && RHYTHM_APP.api.watch().on"):
-            pp.click('#btnWatchExit'); pp.wait_for_timeout(500)
+        fs_counts.append(pp.evaluate("() => window.__reqFs || 0"))
         pp.close(); ctxP.close()
 
-        # ── 12. 레이아웃 — 844×390 가로 · 360×740 / 390×844 엄지 세로 (패널 열림 + 열린 방 칩) ──
-        print('\n[12] 레이아웃 — 방 패널·열린 방 목록이 열려도 안 잘리고 안 겹침', flush=True)
-        ctxX = new_ctx(br, 'uRMX001', '방장')
-        px = ctxX.new_page(); watch_errs(px, 'layouthost', errs)
-        px.goto(BASE + '/rhythm/index.html?pans=' + NS, wait_until='load')
-        px.wait_for_timeout(1300)
-        hcode = px.evaluate("() => RHYTHM_APP.api.createRoom()")
-        ck('레이아웃 시험용 방 열림', len(hcode) == 4)
-        for i, (w, h, mode, fname) in enumerate([
-            (844, 390, 'land', '87-레이아웃-844x390-가로.png'),
-            (360, 740, 'thumb', '88-레이아웃-360x740-엄지.png'),
-            (390, 844, 'thumb', '89-레이아웃-390x844-엄지.png'),
+        # 다시 ▶ 플레이 시작 → 새 방 코드
+        ph.click('#btnPlay'); ph.wait_for_timeout(800)
+        rm3 = ph.evaluate("() => RHYTHM_APP.api.room()")
+        ck('다시 ▶ 플레이 시작 → 새 4자리 방 코드로 자동 방 생성', rm3['on'] is True and rm3['premade'] is True
+           and len(rm3['code']) == 4 and rm3['code'] != code, rm3)
+        code_b = rm3['code']
+        ph.click('#btnSongBack'); ph.wait_for_timeout(500)
+        ck('다시 홈으로 → 방 다시 닫힘', ph.evaluate("() => RHYTHM_APP.api.room().on === false && PortalPresence.room() === ''"))
+
+        # ── 9. 🎧 내 음악으로 플레이 — 곡 선택 화면을 거치지 않아도 자동 방 생성 ──
+        print('\n[9] 🎧 내 음악으로 플레이(기기 곡 업로드) — 자동 방 생성 → 같은 코드로 송출', flush=True)
+        ph.evaluate(UPLOAD_JS, wav_b64)
+        ok_play = wait_js(ph, "() => RHYTHM_APP.screen === 'play' && RHYTHM_APP.api.stream().on", 50000)
+        ph.wait_for_timeout(500)
+        st4 = ph.evaluate("() => RHYTHM_APP.api.stream()")
+        rm4 = ph.evaluate("() => RHYTHM_APP.api.room()")
+        code4 = rm4.get('code') or ''
+        ck('🎧 내 음악으로 플레이 → 업로드 완료 시 자동 방 생성(대기) → 같은 방 코드로 송출(kind=local)',
+           ok_play and rm4['on'] is True and rm4['premade'] is True and len(code4) == 4
+           and st4['on'] and st4['code'] == code4 and st4['kind'] == 'local' and st4['notes'] >= 1, (rm4, st4))
+        ck('업로드 재생 — PortalPresence playing · 방 코드 등록 · 관전 알약',
+           ph.evaluate("() => PortalPresence.status() === 'playing' && PortalPresence.room() === '%s'" % code4)
+           and code4 in ph.inner_text('#watchPill'), ph.inner_text('#watchPill'))
+        wait_js(ph, "() => RHYTHM_APP.api.state().playing === true", 8000)
+        ph.wait_for_timeout(350)
+        ph.screenshot(path=SHOT + '/107-내음악-자동방-플레이.png')
+        ph.evaluate("() => RHYTHM_APP.api.quit()")
+        ph.wait_for_timeout(700)
+        ck('기기 곡 나가기 → 곡 선택 화면 · 같은 방 코드 유지 · 배지 표시',
+           ph.locator('#scr-songs').is_visible()
+           and ph.evaluate("() => RHYTHM_APP.api.room().on && RHYTHM_APP.api.room().code === '%s' && RHYTHM_APP.api.stream().on === false" % code4)
+           and ph.locator('#roomBadgeS').is_visible() and code4 in ph.inner_text('#roomBadgeS'),
+           (ph.evaluate("() => RHYTHM_APP.api.room()"), ph.inner_text('#roomBadgeS')))
+        ph.click('#btnSongBack'); ph.wait_for_timeout(500)
+        ck('기기 곡 후 홈으로 → 방 닫힘', ph.evaluate("() => RHYTHM_APP.api.room().on === false && PortalPresence.room() === ''"))
+        fs_counts += [ph.evaluate("() => window.__reqFs || 0"), pv.evaluate("() => window.__reqFs || 0"), pg.evaluate("() => window.__reqFs || 0")]
+        ph.close(); ctxH.close()
+        pv.close(); ctxV.close()
+        pg.close(); ctxG.close()
+
+        # ── 10. 레이아웃 — 844×390 가로 · 360×740 / 390×844 엄지 세로 ──
+        print('\n[10] 레이아웃 — 홈(방 버튼 없음)·곡 선택 배지·팝오버·도움말 카드가 안 잘리고 안 넘침', flush=True)
+        for i, (w, h, mode, fname1, fname2) in enumerate([
+            (844, 390, 'land', '108-레이아웃-844x390-곡선택-방배지.png', '109-레이아웃-844x390-방팝오버.png'),
+            (360, 740, 'thumb', '110-레이아웃-360x740-곡선택-방배지.png', '111-레이아웃-360x740-방팝오버.png'),
+            (390, 844, 'thumb', '112-레이아웃-390x844-곡선택-방배지.png', '113-레이아웃-390x844-방팝오버.png'),
         ]):
-            ctxA = new_ctx(br, 'uRMA00%d' % (i + 1), '보는이%d' % (i + 1), w=w, h=h, mode=mode)
+            ctxA = new_ctx(br, 'uRMA00%d' % (i + 1), '방장%d' % (i + 1), w=w, h=h, mode=mode)
             pa = ctxA.new_page(); watch_errs(pa, 'layout%d' % i, errs)
             pa.goto(BASE + '/rhythm/index.html?pans=' + NS, wait_until='load')
-            okc = wait_js(pa, "(c) => !!document.querySelector('#wnList .wn-chip[data-wn-code=\"' + c + '\"]')", 10000, hcode)
-            pa.wait_for_timeout(300)
-            if not pa.locator('#roomPanel').is_visible():
-                pa.click('#btnRoomMake')
-            pa.wait_for_timeout(600)
-            g = pa.evaluate(GEOM_JS)
-            ck('%dx%d %s — 방 패널 열림 · 방 칩 표시' % (w, h, mode), g['panelVisible'] and okc and g['chipInside'] is not False, g.get('chipInside'))
-            ck('%dx%d %s — ▶ 플레이 시작·패널·2×2 버튼·하단 안내·방 목록 모두 화면 안(잘림 없음)' % (w, h, mode),
-               len(g['bad']) == 0 and g['chipInside'] is True, g['bad'])
-            ck('%dx%d %s — 홈 내용과 방 목록 영역이 겹치지 않음' % (w, h, mode),
-               g['overlapActionsWatch'] is False, {k: g['els'][k] for k in ('note', 'watch')})
-            ck('%dx%d %s — 가로·세로 넘침 없음' % (w, h, mode),
-               g['scrollW'][0] <= g['scrollW'][1] + 1 and g['scrollH'][0] <= g['scrollH'][1] + 1, (g['scrollW'], g['scrollH']))
-            pa.screenshot(path=SHOT + '/' + fname)
+            pa.wait_for_timeout(1300)
+            gh = pa.evaluate(GEOM_HOME_JS)
+            ck('%dx%d %s — 홈: 방 만들기 없음 · ▶ 플레이·모드 2×2·하단 관전 입력 화면 안' % (w, h, mode),
+               gh['makeBtn'] == 0 and len(gh['bad']) == 0 and gh['overlapActionsWatch'] is False, gh['bad'])
+            pa.click('#btnPlay'); pa.wait_for_timeout(900)
+            lcode = pa.evaluate("() => RHYTHM_APP.api.room().code")
+            gs = pa.evaluate(GEOM_SONGS_JS)
+            ck('%dx%d %s — 곡 선택: 자동 방 코드 %s · 상단바 📡 방 XXXX · 👀 N명 배지 보임 · 화면 안' % (w, h, mode, lcode),
+               len(lcode) == 4 and gs['badgeVisible'] and lcode in gs['badgeText'] and '👀' in gs['badgeText']
+               and gs['badge']['t'] >= -1 and gs['badge']['b'] <= gs['H'] + 1 and gs['badge']['l'] >= 0 and gs['badge']['r'] <= gs['W'] + 1,
+               (lcode, gs['badgeText'], gs['badge'], gs['W'], gs['H']))
+            ck('%dx%d %s — 도움말 카드가 잘리지 않음(스크롤 없이 화면 안)' % (w, h, mode),
+               gs['cards'] >= 3 and gs['helpScroll'][0] <= gs['helpScroll'][1] + 1
+               and gs['last'] is not None and gs['last']['b'] <= gs['H'] - 3,
+               (gs['cards'], gs['helpScroll'], gs['last'], gs['H']))
+            ck('%dx%d %s — 곡 선택 화면 가로·세로 넘침 없음' % (w, h, mode),
+               gs['scrollW'][0] <= gs['scrollW'][1] + 1 and gs['scrollH'][0] <= gs['scrollH'][1] + 1
+               and len(pa.evaluate(SONGS_FAIL_JS)) == 0, (gs['scrollW'], gs['scrollH'], pa.evaluate(SONGS_FAIL_JS)))
+            pa.screenshot(path=SHOT + '/' + fname1)
+            pa.click('#roomBadgeS'); pa.wait_for_timeout(450)
+            gs2 = pa.evaluate(GEOM_SONGS_JS)
+            ck('%dx%d %s — 방 팝오버: 방 코드·관전자·초대·공유 버튼이 화면 안에 다 들어옴' % (w, h, mode),
+               gs2['popVisible'] and pa.inner_text('#roomPopCode') == lcode
+               and gs2['pop']['t'] >= -1 and gs2['pop']['b'] <= gs2['H'] + 1
+               and gs2['pop']['l'] >= -1 and gs2['pop']['r'] <= gs2['W'] + 1, gs2['pop'])
+            pa.screenshot(path=SHOT + '/' + fname2)
+            pa.click('#roomPopClose'); pa.wait_for_timeout(200)
+            pa.click('#btnSongBack'); pa.wait_for_timeout(500)
+            ck('%dx%d %s — ← 홈으로 → 방 닫힘' % (w, h, mode),
+               pa.evaluate("() => RHYTHM_APP.api.room().on === false && PortalPresence.room() === ''"))
+            fs_counts.append(pa.evaluate("() => window.__reqFs || 0"))
             pa.close(); ctxA.close()
-        px.evaluate("() => RHYTHM_APP.api.closeRoom()")
-        px.wait_for_timeout(300)
-        px.close(); ctxX.close()
 
-        # ── 13. 오류 ──
-        print('\n[13] 오류 확인', flush=True)
-        ck('requestFullscreen() 호출 0회', ph.evaluate("() => window.__reqFs || 0") == 0 and pv.evaluate("() => window.__reqFs || 0") == 0
-           and pg.evaluate("() => window.__reqFs || 0") == 0)
+        # ── 11. 오류 ──
+        print('\n[11] 오류 확인', flush=True)
+        ck('requestFullscreen() 호출 0회', len(fs_counts) >= 7 and max(fs_counts) == 0, fs_counts)
         pe = [e for e in errs if 'pageerror' in e]
         ce = [e for e in errs if 'console' in e]
         ck('페이지 오류 0건', not pe, pe[:3])

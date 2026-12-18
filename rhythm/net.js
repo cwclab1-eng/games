@@ -334,7 +334,7 @@
     this.code = opt.code;
     this.sid = opt.sid || ('m' + netUid());
     this.role = opt.role === 'guest' ? 'guest' : (opt.role === 'watch' ? 'watch' : 'host');
-    this.name = String(opt.name || '').slice(0, 10);
+    this.name = String(opt.name || '').slice(0, 12);
     this.forceBc = !!opt.forceBc;
     /* opt.topic — 로비처럼 정해진 주제를 함께 쓰는 버스(방 코드 대신 주제를 직접 준다) */
     this.topic = opt.topic || (NET.topicBase + this.code);
@@ -453,7 +453,7 @@
       this.peerSeen[m.s] = now;
       this.lastPeerAt = now;
       if (!was) this._beat();                        // 새로 온 사람에게 바로 내 존재를 알린다
-      try { this.onPresence({ sid: m.s, kind: m.k, name: String(m.n || '').slice(0, 10) }); } catch (e) {}
+      try { this.onPresence({ sid: m.s, kind: m.k, name: String(m.n || m.nick || '').slice(0, 12), nick: String(m.nick || m.n || '').slice(0, 12) }); } catch (e) {}
       return;
     }
     if (!m.d || typeof m.d !== 'object') return;
@@ -471,7 +471,8 @@
 
   Bus.prototype._presence = function () {
     var k = this.role === 'host' ? 'h' : (this.role === 'watch' ? 'w' : 'p');
-    return JSON.stringify({ s: this.sid, k: k, n: this.name });
+    /* nick — 관전자 하트비트에 실려 가는 닉네임(PortalPresence·프로필, 없으면 게스트) */
+    return JSON.stringify({ s: this.sid, k: k, n: this.name, nick: this.name });
   };
 
   Bus.prototype._beatOne = function (i) {
