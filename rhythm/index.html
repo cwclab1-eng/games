@@ -794,6 +794,97 @@ button{font-family:inherit}
   .diffrow{gap:4px}
   .dbtn .n{font-size:8px}
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   👀 관전 모드 — 홈·곡 선택의 "지금 플레이 중" · 플레이 HUD 관전 표시 · 관전 화면
+   ═══════════════════════════════════════════════════════════════════════════ */
+.watchnow{
+  position:absolute;left:50%;bottom:calc(6px + var(--safe-b));transform:translateX(-50%);z-index:6;
+  width:min(94%,470px);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;
+}
+.watchnow>*{pointer-events:auto}
+.wn-list{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:100%}
+.wn-chip{
+  display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:6px 11px;
+  font:900 11.5px/1 inherit;color:#2b1c04;background:linear-gradient(180deg,#ffe79a,#ffd257);
+  border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;
+}
+.wn-chip:active{transform:scale(.97)}
+.wn-empty{font-size:10px;color:#7f8cab;font-weight:700}
+.wn-row{
+  display:flex;align-items:center;gap:5px;background:rgba(8,12,26,.66);
+  border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 6px 4px 11px;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.wn-ttl{font-size:11px;font-weight:900;color:#ffe79a;white-space:nowrap}
+.wn-in{
+  width:78px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.10);color:#fff;font:900 13px/1 inherit;letter-spacing:.16em;
+  text-align:center;text-transform:uppercase;padding:0 4px;
+}
+.wn-in::placeholder{letter-spacing:0;font-size:10px;font-weight:700;color:#93a0c2;text-transform:none}
+#app.thumbapp #scr-home .watchnow{bottom:calc(4px + var(--safe-b))}
+/* 곡 선택 상단 — 👀 관전 버튼을 누르면 펼쳐지는 팝오버(평소 높이를 차지하지 않는다) */
+.wn-open{flex:0 0 auto;white-space:nowrap}
+.wn-open.has{border-color:rgba(255,214,90,.65);color:#ffe79a}
+.watch-pop{
+  position:absolute;right:10px;top:calc(max(4px,var(--safe-t)*.4) + 34px);z-index:30;
+  width:min(92%,430px);display:flex;flex-direction:column;gap:6px;align-items:stretch;
+  background:rgba(8,12,26,.92);border:1px solid rgba(255,214,90,.35);border-radius:16px;padding:9px;
+  box-shadow:0 14px 34px rgba(0,0,0,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+}
+.watch-pop.hidden{display:none}
+.watch-pop .wn-list{justify-content:flex-start}
+.watch-pop .wn-row{justify-content:center;background:transparent;border:none;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.wn-x{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;width:28px;height:28px;font:900 12px/1 inherit;cursor:pointer;flex:0 0 28px}
+#app.thumbapp .watch-pop{top:calc(max(6px,var(--safe-t)*.4) + 40px);right:6px;width:calc(100% - 12px)}
+
+/* 플레이 화면 — 플레이어 관전 송출 알약 */
+.watch-pill{
+  position:absolute;left:10px;bottom:calc(6px + var(--safe-b));z-index:4;pointer-events:none;
+  font-size:10px;font-weight:900;color:#04121f;background:linear-gradient(180deg,#ffe79a,#ffd257);
+  border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:4px 10px;white-space:nowrap;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+.watch-pill.hidden{display:none}
+#app.thumbapp .watch-pill{left:8px;bottom:calc(4px + var(--safe-b));font-size:9.5px;padding:3px 8px}
+
+/* 관전 화면 — 상단 관전 바 · 소리 켜기 · 중계 배지 */
+.watch-bar{
+  position:absolute;left:50%;top:calc(max(4px,var(--safe-t)*.5) + 34px);transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:6px;max-width:94%;
+  background:rgba(8,12,26,.72);border:1px solid rgba(255,214,90,.5);border-radius:999px;
+  padding:4px 5px 4px 12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:auto;
+}
+.watch-bar.hidden{display:none}
+#watchText{font-size:11px;font-weight:900;color:#ffe79a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#btnWatchExit{
+  border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;
+  font:900 10.5px/1 inherit;border-radius:999px;padding:5px 9px;cursor:pointer;white-space:nowrap;
+}
+#btnWatchExit:active{transform:scale(.96)}
+#app.thumbapp .watch-bar{top:calc(max(6px,var(--safe-t)*.5) + 56px)}
+#watchSound{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  font:900 17px/1.2 inherit;color:#2b1c04;background:linear-gradient(180deg,#ffe79a,#ffd257);
+  border:2px solid rgba(255,255,255,.7);border-radius:18px;padding:14px 22px;cursor:pointer;
+  box-shadow:0 12px 34px rgba(0,0,0,.5);animation:soundPulse 1.6s ease-in-out infinite;white-space:nowrap;
+}
+#watchSound small{font-size:10.5px;font-weight:800;color:#5a4208}
+#watchSound.hidden{display:none}
+@keyframes soundPulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.045)}}
+#watchRelay{
+  position:absolute;left:50%;top:calc(max(4px,var(--safe-t)*.5) + 68px);transform:translateX(-50%);z-index:5;
+  font-size:10.5px;font-weight:900;color:#dff2ff;background:rgba(20,40,80,.72);border:1px solid rgba(124,231,255,.5);
+  border-radius:999px;padding:4px 11px;white-space:nowrap;pointer-events:none;max-width:94%;overflow:hidden;text-overflow:ellipsis;
+}
+#watchRelay.hidden{display:none}
+#app.thumbapp #watchRelay{top:calc(max(6px,var(--safe-t)*.5) + 90px)}
+body.watch #scr-play #btnPause{display:none}
+body.watch #scr-play .pause-hint{display:none}
+.res-badge.watch{background:rgba(255,214,90,.18);border-color:rgba(255,214,90,.55);color:#ffe79a}
 </style>
 </head>
 <body>
@@ -823,6 +914,14 @@ button{font-family:inherit}
         <p class="home-note">폰은 두 손가락 멀티터치 · PC는 A S D F G H J K L ; ' \ 12레인<br>손가락이 살짝 빗나가도 가까운 노트를 집습니다</p>
       </div>
     </div>
+    <div class="watchnow" id="watchNow" aria-label="지금 플레이 중인 사람 관전">
+      <div class="wn-list" id="wnList"></div>
+      <div class="wn-row">
+        <span class="wn-ttl">👀 관전</span>
+        <input class="wn-in" id="wnCode" maxlength="4" placeholder="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn sm gold" id="wnGo" type="button">관전하기</button>
+      </div>
+    </div>
   </section>
 
   <!-- ═══════════ 곡 선택 ═══════════ -->
@@ -831,10 +930,20 @@ button{font-family:inherit}
       <button class="iconbtn" id="btnSongBack" aria-label="뒤로">←</button>
       <h2 id="songTitle">곡 선택<span class="topcount" id="songCount">13곡</span></h2>
       <div class="grow"></div>
+      <button class="btn sm wn-open" id="wnOpenS" type="button" title="지금 플레이 중인 사람 · 방 코드로 관전">👀 관전</button>
       <button class="iconbtn" id="btnSongsCover" aria-label="앨범 표지 찾기" title="내 음악 앨범 표지 자동 찾기">🖼️</button>
       <button class="btn sm upbtn" id="btnSongsUpload" title="내 음악(MP3·WAV) 올리기">🎧 올리기</button>
       <button class="iconbtn" id="btnSongsAdmin" aria-label="관리자" title="관리자">🔐</button>
       <button class="iconbtn pfsown" data-pfs-own aria-label="전체화면" title="전체화면">⤡</button>
+    </div>
+    <div class="watch-pop hidden" id="watchPop" aria-label="지금 플레이 중인 사람 관전">
+      <div class="wn-list" id="wnListS"></div>
+      <div class="wn-row">
+        <span class="wn-ttl">👀 관전</span>
+        <input class="wn-in" id="wnCodeS" maxlength="4" placeholder="방 코드" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn sm gold" id="wnGoS" type="button">관전하기</button>
+        <button class="wn-x" id="wnCloseS" type="button" aria-label="닫기">✕</button>
+      </div>
     </div>
     <div class="body">
       <div class="colL">
@@ -907,6 +1016,13 @@ button{font-family:inherit}
       <div class="hud-combo" id="hudCombo"><b>0</b><span>COMBO</span></div>
       <div class="countdown hidden" id="countdown"></div>
       <div class="pause-hint" id="playHint">두 손가락으로 노트를 치세요 · 판정선 아래를 눌러도 됩니다</div>
+      <div class="watch-pill hidden" id="watchPill"></div>
+      <div class="watch-bar hidden" id="watchBar">
+        <span id="watchText">👀 관전 연결 중…</span>
+        <button id="btnWatchExit" type="button">나가기</button>
+      </div>
+      <div id="watchRelay" class="hidden">📡 상대 기기 전용 곡 · 실시간 판정 중계 중</div>
+      <button id="watchSound" class="hidden" type="button">🔊 소리 켜기<small>관전 화면 소리를 켜려면 누르세요</small></button>
     </div>
   </section>
 
@@ -1067,6 +1183,7 @@ button{font-family:inherit}
 <script src="store.js"></script>
 <script src="cover.js"></script>
 <script src="landscape.js"></script>
+<script src="net.js"></script>
 <script src="render.js"></script>
 <script src="editor.js"></script>
 <script src="app.js"></script>

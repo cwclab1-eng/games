@@ -220,6 +220,58 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 .btn.ghost{background:rgba(255,252,244,.72)}
 .btn[disabled]{opacity:.45;pointer-events:none}
 
+/* ── 온라인 같이풀기 ── */
+.online-card{margin:0 0 11px;background:linear-gradient(180deg,#eef7ff,#e2f0fb);border:1px solid rgba(33,92,140,.35);border-radius:18px;padding:11px 11px 10px;box-shadow:0 5px 16px rgba(30,70,120,.10)}
+.oc-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+.oc-head b{font-family:"Nanum Myeongjo","Batang",serif;font-size:15.5px;letter-spacing:-.02em;color:#173e63}
+.oc-sub{font-size:11px;font-weight:800;color:#42709c}
+.oc-btns{display:flex;flex-direction:column;gap:6px}
+.oc-row{display:flex;gap:6px;align-items:center}
+.code-in{flex:1;min-width:0;height:42px;border-radius:12px;border:1.5px solid rgba(33,92,140,.4);background:#fff;font:900 17px/1 inherit;letter-spacing:.22em;text-transform:uppercase;text-align:center;padding:0 6px;color:#173e63}
+.code-in::placeholder{letter-spacing:0;font-weight:800;font-size:12px;color:#7d95ac;text-transform:none}
+.oc-btn{min-height:42px;padding:10px 11px;font-size:13px}
+.oc-btn.make{background:linear-gradient(180deg,#ffe1a0,#ffcb4d);border-color:rgba(160,110,20,.45)}
+.oc-err{font-size:11.5px;font-weight:800;color:#a53418;margin-top:5px}
+.oc-err:empty{display:none}
+.room-panel{margin:0 0 11px;background:linear-gradient(180deg,#eef7ff,#dcebfa);border:1.5px solid rgba(33,92,140,.45);border-radius:18px;padding:11px}
+.rp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rp-code{font:900 22px/1 inherit;letter-spacing:.16em;color:#173e63;background:#fff;border:1px solid rgba(33,92,140,.35);border-radius:10px;padding:6px 10px}
+.rp-meta{flex:1;min-width:110px;font-size:11.5px;font-weight:800;color:#42709c;line-height:1.35}
+.rp-players{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.rp-chip{font-size:11.5px;font-weight:900;border-radius:999px;padding:4px 9px;color:#fff;background:#5f7d99;white-space:nowrap}
+.rp-share{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.rp-share button,.rp-share a{flex:1 1 0;min-width:74px;min-height:38px;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:11px;border:1px solid rgba(33,92,140,.35);background:#fff;font-weight:900;font-size:12px;color:#173e63;text-decoration:none;padding:6px 4px;cursor:pointer}
+.rp-hint{margin-top:8px;font-size:11.5px;font-weight:800;color:#2c5880;line-height:1.4}
+.rp-leave{margin-top:8px;display:flex;gap:6px}
+.rp-leave .btn{flex:1;min-height:38px;padding:8px;font-size:12.5px}
+
+/* 플레이 화면 온라인 바 */
+.online-bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:0 10px 4px;flex-wrap:wrap}
+.online-bar .ob-code{font-size:10.5px;font-weight:900;letter-spacing:.08em;color:#fff;background:#215c8c;border-radius:999px;padding:4px 8px;white-space:nowrap}
+.online-bar .ob-players{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+.ob-p{font-size:11px;font-weight:900;border-radius:999px;padding:3px 8px;color:#fff;white-space:nowrap}
+.ob-p.zero{opacity:.62}
+.ob-watch{font-size:10.5px;font-weight:900;color:#8a3a16;background:#fff1cf;border:1px solid rgba(184,132,42,.5);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.ob-leave{border:1px solid rgba(84,58,24,.3);background:#fffdf7;border-radius:10px;font-size:11px;font-weight:900;padding:4px 8px}
+.online-bar.watching .ob-code{background:#8a3a16}
+.watch-banner{flex:0 0 auto;margin:0 10px 4px;padding:6px 9px;border-radius:11px;background:#fff1cf;border:1px solid rgba(184,132,42,.5);font-size:11.5px;font-weight:900;color:#7a3d10;text-align:center;line-height:1.35}
+
+/* 맞힌 낱말 주인 색 · 이름 표시 */
+.cell.solved.owned{background:var(--ownbg,#e2f2e3);border-color:var(--ownb,#2e7d55);color:#23301f;box-shadow:inset 0 -2px 0 rgba(60,40,10,.08)}
+.cell.on.solved.owned{background:var(--ownbg,#e2f2e3);border-color:var(--ownb,#2e7d55)}
+.cell .owm{position:absolute;right:2px;bottom:1px;font-size:calc(var(--cs)*.24);font-weight:900;line-height:1;color:var(--ownb,#2e7d55);letter-spacing:0;pointer-events:none}
+.clue-by{font-size:11px;font-weight:900;color:#1f5a3c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:92px}
+#scr-play.watchmode .cand{pointer-events:none}
+#scr-play.watchmode .hint-btn{opacity:.4;pointer-events:none}
+
+/* 클리어 — 기여도 순위 */
+.clear-rank{margin:0 0 10px;text-align:left}
+.clear-rank h3{margin:0 0 3px;font-size:12.5px;font-weight:900;color:#8a3a16}
+.cr-row{display:flex;align-items:center;gap:7px;background:#fff8e6;border:1px solid rgba(120,90,40,.22);border-radius:11px;padding:6px 9px;font-size:12.5px;font-weight:900;color:#3a2d1d;margin-top:4px}
+.cr-row .dot{width:11px;height:11px;border-radius:50%;flex:0 0 11px}
+.cr-row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-row .ct{color:#8a5a2a;white-space:nowrap}
+
 @media (max-height:700px){
   .sel-hero{padding:11px 12px 10px;margin-bottom:9px}
   .sel-hero h1{font-size:25px}
@@ -256,6 +308,32 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
         <div class="total-bar"><div class="total-fill" id="totalFill"></div></div>
         <div class="total-meta"><span id="totalText">0 / 15판 완료</span><span id="totalStars">★ 0개</span></div>
       </div>
+      <div class="online-card" id="onlineCard">
+        <div class="oc-head"><b>🌐 온라인 같이풀기</b><span class="oc-sub">2~4명이 같은 판을 함께 · 👀 관전</span></div>
+        <div class="oc-btns">
+          <button class="btn oc-btn make" id="btnRoomMake" type="button">🌐 방 만들기</button>
+          <div class="oc-row">
+            <input class="code-in" id="inpRoomCode" maxlength="4" placeholder="방 코드 4자리" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            <button class="btn oc-btn" id="btnRoomJoin" type="button">참가</button>
+            <button class="btn oc-btn ghost" id="btnRoomWatch" type="button">👀 관전</button>
+          </div>
+        </div>
+        <div class="oc-err" id="roomErr"></div>
+      </div>
+      <div class="room-panel hidden" id="roomPanel">
+        <div class="rp-top">
+          <span class="rp-code" id="rpCode">ABCD</span>
+          <span class="rp-meta" id="rpMeta">같이풀기 방 · 친구를 기다리는 중…</span>
+        </div>
+        <div class="rp-players" id="rpPlayers"></div>
+        <div class="rp-share">
+          <button type="button" id="btnRoomCopy">🔗 링크 복사</button>
+          <a id="btnRoomSms" href="#">📱 문자</a>
+          <button type="button" id="btnRoomKakao">💬 카톡 공유</button>
+        </div>
+        <div class="rp-hint" id="rpHint">스테이지를 누르면 방 전체가 같은 판을 같이 풉니다.</div>
+        <div class="rp-leave"><button class="btn ghost" id="btnRoomLeave" type="button">나가기</button></div>
+      </div>
       <div id="eraList"></div>
       <div class="sel-foot">빈칸을 탭하면 가로·세로 열쇠가 나타납니다. 정답을 포함한 역사 낱말 20개 중에서 골라 채워 보세요.</div>
     </div>
@@ -269,6 +347,13 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       <div class="progress-pill" id="playProg">0/8</div>
       <button class="iconbtn" id="btnFullPlay" data-pfs-own aria-label="전체화면" title="전체화면">⤡</button>
     </header>
+    <div class="watch-banner hidden" id="watchBanner">👀 관전 중 · 읽기 전용</div>
+    <div class="online-bar hidden" id="onlineBar">
+      <span class="ob-code" id="obCode">방 ABCD</span>
+      <div class="ob-players" id="obPlayers"></div>
+      <span class="ob-watch" id="obWatch">👀 0</span>
+      <button class="ob-leave" id="obLeave" type="button">나가기</button>
+    </div>
     <div class="board-area" id="boardArea">
       <div class="board-wrap">
         <div id="board" class="board" role="grid" aria-label="낱말 퍼즐 격자"></div>
@@ -280,6 +365,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
         <button class="dir-badge" id="dirBadge" type="button">가로 열쇠</button>
         <span class="clue-num" id="clueNum">1번</span>
         <span class="clue-len" id="clueLen">3글자</span>
+        <span class="clue-by hidden" id="clueBy"></span>
         <button class="hint-btn" id="btnHint" type="button">💡 힌트</button>
       </div>
       <div class="clue-text" id="clueText">빈칸을 탭해 문제를 고르세요</div>
@@ -299,6 +385,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     <h2 id="clearTitle"></h2>
     <div class="clear-stars" id="clearStars"></div>
     <div class="clear-stats" id="clearStats"></div>
+    <div class="clear-rank hidden" id="clearRank"></div>
     <div class="clear-summary">
       <h3>📖 역사 해설</h3>
       <p id="clearSummary"></p>
@@ -316,6 +403,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 <script src="../portal_fullscreen.js"></script>
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="net.js"></script>
 <script>
 (function (root) {
   'use strict';
@@ -443,15 +531,23 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     $('totalText').textContent = done + ' / ' + total + '판 완료' + (done >= total ? ' 🏆 한국사 마스터!' : '');
     $('totalStars').textContent = '★ ' + stars + '개 / ' + (total * 3) + '개';
     qa('.stage-btn').forEach(function (b) {
-      b.addEventListener('click', function () { sfx('tap'); startStage(b.getAttribute('data-stage')); });
+      b.addEventListener('click', function () {
+        sfx('tap');
+        var sid = b.getAttribute('data-stage');
+        if (ON.active && ON.host) { hostStart(sid); return; }
+        if (ON.active && !ON.host) { toast('방장이 스테이지를 고릅니다 — 잠시만 기다려 주세요', 1400); return; }
+        if (ON.watch) return;
+        startStage(sid);
+      });
     });
     updateNick();
+    renderRoomPanel();
   }
 
   /* ── 게임 상태 ── */
   var G = {
     stageId: null, stage: null, info: null, stageSet: {}, eraPool: [],
-    solved: {}, revealed: {}, wrongUsed: {}, mistakes: 0, hints: 0,
+    solved: {}, solvedBy: {}, revealed: {}, wrongUsed: {}, mistakes: 0, hints: 0,
     selected: -1, candidates: [], startAt: 0, finished: false, busy: false, hintUsedForWord: {}
   };
   var cellEls = [];   // [r][c] = element or null
@@ -466,7 +562,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     var errs = E.validateStage(st);
     if (errs.length && root.console) console.warn('[crossword] 스테이지 데이터 경고', st.id, errs);
     G.stageId = id; G.stage = st; G.info = E.buildStage(st);
-    G.solved = {}; G.revealed = {}; G.wrongUsed = {}; G.hintUsedForWord = {};
+    G.solved = {}; G.solvedBy = {}; G.revealed = {}; G.wrongUsed = {}; G.hintUsedForWord = {};
     G.mistakes = 0; G.hints = 0; G.selected = -1; G.candidates = []; G.finished = false; G.busy = false;
     G.startAt = Date.now();
     // 같은 시대 낱말(오답 보기에서 우선 섞기)
@@ -487,6 +583,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     root.requestAnimationFrame(function () { layoutBoard(); });
     forceFullscreen();
     syncAppH();
+    renderOnlineBar();
   }
 
   function buildBoardDom() {
@@ -545,6 +642,24 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
         el.classList.toggle('cur', !!(selWord && selWord.cells[0].r === r && selWord.cells[0].c === c));
         el.classList.toggle('solved', !!isSolved && shown);
         el.classList.toggle('hinted', isHint);
+        /* 온라인 같이풀기 — 누가 맞힌 낱말인지 주인 색·첫 글자로 표시 */
+        var owner = null;
+        if (cell.across != null && G.solved[cell.across]) owner = G.solvedBy[cell.across] || null;
+        if (!owner && cell.down != null && G.solved[cell.down]) owner = G.solvedBy[cell.down] || null;
+        var own = owner ? (COLORS[owner.c % COLORS.length] || COLORS[0]) : null;
+        var ownEl = el.querySelector('.owm');
+        if (own && shown) {
+          el.classList.add('owned');
+          el.style.setProperty('--ownb', own.b);
+          el.style.setProperty('--ownbg', own.bg);
+          var first = owner.sid === ON.sid || owner.s === ON.sid;
+          if (!ownEl) { ownEl = document.createElement('i'); ownEl.className = 'owm'; el.appendChild(ownEl); }
+          ownEl.textContent = first ? '나' : String(owner.n || '').slice(0, 1);
+        } else {
+          el.classList.remove('owned');
+          el.style.removeProperty('--ownb'); el.style.removeProperty('--ownbg');
+          if (ownEl) ownEl.textContent = '';
+        }
         var tx = el.querySelector('.ch');
         if (tx) tx.textContent = shown ? cell.ch : '';
       }
@@ -575,11 +690,14 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     if (id < 0 || !G.info || G.finished) return;
     G.selected = id;
     var w = G.info.words[id];
-    G.candidates = E.candidateSet(w.word, stageBanned(), DATA.distractors, G.eraPool, Math.random);
+    /* 같은 판을 같이 푸는 모두가 같은 보기 순서를 보도록 "판+낱말"로 씨앗을 고정한다 */
+    G.candidates = E.candidateSet(w.word, stageBanned(), DATA.distractors, G.eraPool, seedRng(G.stageId + '|' + w.id + '|' + w.word));
     if (!silent) sfx('select');
+    if (ON.active && !ON.watch && !ON.applying) sendAct({ a: 'sel', w: id });
     paintBoard();
     renderClue();
     renderCandidates();
+    renderOnlineBar();
   }
   function stageBanned() {
     // 현재 스테이지의 모든 정답 낱말은 보기에서 제외 (정답 자체는 candidateSet 이 따로 넣음)
@@ -604,11 +722,17 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     $('clueLen').textContent = w.len + '글자';
     $('clueText').textContent = w.clue;
     $('clueCard').classList.toggle('solved', solved);
+    var cb = $('clueBy');
+    if (cb) {
+      var ow = G.solvedBy[w.id];
+      if (solved && ON.active && ow) { cb.textContent = '✅ ' + ow.n + ' 님 맞힘'; cb.classList.remove('hidden'); }
+      else { cb.textContent = ''; cb.classList.add('hidden'); }
+    }
     var hb = $('btnHint');
-    hb.disabled = solved;
+    hb.disabled = solved || ON.watch;
     hb.classList.toggle('done', solved);
-    hb.textContent = solved ? '✅ 완성' : ('💡 힌트');
-    $('candLabel').textContent = solved ? '이미 맞힌 낱말입니다' : '정답을 고르세요';
+    hb.textContent = solved ? '✅ 완성' : (ON.watch ? '👀 관전' : '💡 힌트');
+    $('candLabel').textContent = solved ? '이미 맞힌 낱말입니다' : (ON.watch ? '관전 중 · 읽기 전용' : '정답을 고르세요');
     root.requestAnimationFrame(layoutBoard);
   }
 
@@ -638,6 +762,8 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       b.textContent = cand;
       if (solved) {
         if (cand === w.word) b.classList.add('right'); else b.classList.add('dim');
+        b.classList.add('locked');
+      } else if (ON.watch) {
         b.classList.add('locked');
       } else {
         if (cand === w.word && dimmed[cand]) { /* 정답은 절대 지우지 않음 */ }
@@ -680,16 +806,19 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 
   function pickCandidate(idx, btn) {
     if (!G.info || G.finished || G.busy) return;
+    if (ON.watch) return;
     var w = G.info.words[G.selected]; if (!w) return;
     if (G.solved[w.id]) return;
     var cand = G.candidates[idx];
     if (!cand || btn.classList.contains('used') || btn.classList.contains('dim')) return;
     if (cand === w.word) {
-      // 정답!
+      /* 정답! */
       G.solved[w.id] = true;
+      if (ON.active) G.solvedBy[w.id] = { n: ON.name, c: myColorIdx(), s: ON.sid };
       G.busy = true;
       btn.classList.add('right');
       sfx('correct');
+      if (ON.active) sendAct({ a: 'solve', w: w.id }, true);
       paintBoard();
       // 맞힌 칸들 반짝
       w.cells.forEach(function (p) {
@@ -699,9 +828,9 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       updateProgressUI();
       var solvedCount = Object.keys(G.solved).length, total = G.info.words.length;
       if (solvedCount >= total) {
-        setTimeout(function () { G.busy = false; finishStage(); }, 620);
+        setTimeout(function () { G.busy = false; if (ON.watch) return; finishStage(); }, 620);
       } else {
-        toast('정답! ' + w.word, 1100);
+        toast(ON.active ? ('정답! ' + w.word + ' — ' + ON.name) : ('정답! ' + w.word), 1100);
         setTimeout(function () {
           var nxt = nextUnsolved(G.selected);
           G.busy = false;
@@ -712,6 +841,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       // 오답
       G.mistakes++;
       sfx('wrong');
+      if (ON.active) sendAct({ a: 'wrong', w: w.id });
       btn.classList.add('wrong');
       var els = cellEls[w.cells[0].r][w.cells[0].c];
       if (els) { els.classList.add('wobble'); setTimeout(function () { els.classList.remove('wobble'); }, 320); }
@@ -726,15 +856,17 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
   }
 
   function useHint() {
-    if (!G.info || G.finished || G.busy) return;
+    if (!G.info || G.finished || G.busy || ON.watch) return;
     var w = G.info.words[G.selected]; if (!w || G.solved[w.id]) return;
     // 아직 안 보이는 칸 하나 공개
     var hidden = [];
     w.cells.forEach(function (p) { if (!letterShown(p.r, p.c)) hidden.push(p); });
     if (hidden.length) {
-      var p = hidden[Math.floor(Math.random() * hidden.length)];
+      var rng = seedRng(G.stageId + '|' + w.id + '|h' + G.hints + '|' + Object.keys(G.revealed).length);
+      var p = hidden[Math.floor(rng() * hidden.length)];
       G.revealed[key(p.r, p.c)] = 1;
       G.hints++;
+      if (ON.active) sendAct({ a: 'hint', w: w.id, cell: key(p.r, p.c) }, true);
       sfx('hint');
       paintBoard();
       var el = cellEls[p.r][p.c];
@@ -745,10 +877,13 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       // 글자는 다 보이는데 정답을 아직 못 골랐다면 — 오답 후보 3개 지우기
       var wrongs = G.candidates.filter(function (c) { return c !== w.word && !G.wrongUsed[w.id][c] && !(G.hintUsedForWord[w.id] || {})[c]; });
       if (!wrongs.length) { toast('더 도와줄 수 있는 게 없어요', 1000); return; }
-      E.shuffle(wrongs, Math.random);
+      var rng2 = seedRng(G.stageId + '|' + w.id + '|d' + G.hints + '|' + wrongs.length);
+      E.shuffle(wrongs, rng2);
       G.hintUsedForWord[w.id] = G.hintUsedForWord[w.id] || {};
-      wrongs.slice(0, 3).forEach(function (c) { G.hintUsedForWord[w.id][c] = 1; });
+      var dim = wrongs.slice(0, 3);
+      dim.forEach(function (c) { G.hintUsedForWord[w.id][c] = 1; });
       G.hints++;
+      if (ON.active) sendAct({ a: 'hint', w: w.id, dim: dim }, true);
       sfx('hint');
       renderCandidates();
       toast('오답 후보 3개를 지웠어요', 1200);
@@ -762,31 +897,55 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     G.finished = true;
     var elapsedMs = Date.now() - G.startAt;
     var stars = E.starsFor(G.mistakes, G.hints);
-    var prev = progress.stages[G.stageId] || {};
-    var rec = {
-      stars: Math.max(prev.stars || 0, stars),
-      bestMs: prev.bestMs ? Math.min(prev.bestMs, elapsedMs) : elapsedMs,
-      lastStars: stars, lastMistakes: G.mistakes, lastHints: G.hints,
-      clearedAt: Date.now()
-    };
-    progress.stages[G.stageId] = rec;
-    saveProgress();
+    var online = (ON.active && (ON.host || ON.role === 'guest')) || ON.watch;
+    var rec = null;
+    if (!ON.watch) {
+      var prev = progress.stages[G.stageId] || {};
+      rec = {
+        stars: Math.max(prev.stars || 0, stars),
+        bestMs: prev.bestMs ? Math.min(prev.bestMs, elapsedMs) : elapsedMs,
+        lastStars: stars, lastMistakes: G.mistakes, lastHints: G.hints,
+        clearedAt: Date.now()
+      };
+      progress.stages[G.stageId] = rec;
+      saveProgress();
+    }
     sfx('clear');
     var st = G.stage;
     $('clearTitle').textContent = st.no + '판 · ' + st.title;
     $('clearStars').innerHTML = starHTML(stars, 3);
+    var people = online ? ranking() : null;
     $('clearStats').innerHTML = '<span>낱말 ' + G.info.words.length + '/' + G.info.words.length + '</span>' +
+      (people ? '<span>함께 ' + people.length + '명</span>' : '') +
       '<span>오답 ' + G.mistakes + '회</span><span>힌트 ' + G.hints + '회</span><span>시간 ' + E.formatTime(Math.round(elapsedMs / 1000)) + '</span>' +
       '<span>별 ' + stars + '개</span>';
+    /* 온라인 — 누가 몇 개 맞혔는지 기여도 순위 */
+    var cr = $('clearRank');
+    if (people && people.length) {
+      cr.innerHTML = '<h3>🏅 기여도 순위 — 누가 몇 개 맞혔나</h3>' + people.map(function (p, i) {
+        var med = ['🥇', '🥈', '🥉'][i] || (i + 1) + '위';
+        var col = COLORS[p.c % COLORS.length] || COLORS[0];
+        return '<div class="cr-row"><span>' + med + '</span><span class="dot" style="background:' + col.b + '"></span>' +
+          '<span class="nm">' + esc(p.n) + (p.sid === ON.sid ? ' (나)' : '') + '</span>' +
+          '<span class="ct">낱말 ' + p.count + '개' + (p.hints ? ' · 힌트 ' + p.hints + '회' : '') + (p.wrongs ? ' · 오답 ' + p.wrongs + '회' : '') + '</span></div>';
+      }).join('');
+      cr.classList.remove('hidden');
+    } else {
+      cr.innerHTML = ''; cr.classList.add('hidden');
+    }
     $('clearSummary').textContent = st.summary;
     var allDone = DATA.stages.every(function (s) { return progress.stages[s.id] && progress.stages[s.id].stars; });
     $('clearBurst').textContent = allDone ? '🏆' : '🎉';
-    $('clearKicker').textContent = allDone ? '모든 스테이지 완료 — 한국사 마스터!' : '스테이지 클리어!';
+    if (ON.watch) $('clearKicker').textContent = '👀 관전 — 스테이지 클리어!';
+    else if (online) $('clearKicker').textContent = '🤝 온라인 같이풀기 클리어!' + (allDone ? ' 한국사 마스터!' : '');
+    else $('clearKicker').textContent = allDone ? '모든 스테이지 완료 — 한국사 마스터!' : '스테이지 클리어!';
     var nid = nextStageId(G.stageId);
     var nb = $('btnNextStage');
     if (nid) { nb.textContent = '다음 스테이지 → ' + DATA.stages[stageById(nid)].title; nb.setAttribute('data-next', nid); }
     else { nb.textContent = '스테이지 선택으로'; nb.setAttribute('data-next', ''); }
+    updateClearButtons();
     $('mClear').classList.remove('hidden');
+    if (online) gzPlaying(false);
   }
 
   function goSelect() {
@@ -795,21 +954,518 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     $('scr-select').classList.remove('hidden');
     G.finished = false; G.busy = false; G.stageId = null;
     renderSelect();
+    renderOnlineBar();
     syncAppH();
+  }
+
+  /* ══════════════════════════════════════════════════════════
+     🌐 온라인 같이풀기 · 👀 관전
+     ----------------------------------------------------------
+     · 방장(host) 1명이 상태를 모아 뿌린다(state). 참여자(guest)는 자기 행동을
+       act 로 보내고, 방장이 solved/revealed/점수/현재 낱말을 합쳐 모두에게 보낸다.
+     · 관전자(watch)는 아무것도 보내지 않고 state 만 읽는다 — 읽기 전용.
+     · 같은 판을 보므로 보기 순서도 같도록 후보 뽑기 난수를 판+낱말로 고정한다.
+     ══════════════════════════════════════════════════════════ */
+  var COLORS = [
+    { b: '#b33c1e', bg: '#f8dfd2' }, { b: '#215c8c', bg: '#dbe9f6' },
+    { b: '#2e7d55', bg: '#d9efe0' }, { b: '#7a3f9e', bg: '#ecdcf6' },
+    { b: '#a8721a', bg: '#f7e8c4' }, { b: '#1f7a8c', bg: '#d6eff2' }
+  ];
+  var ON = {
+    role: '', code: '', sid: '', name: '', bus: null, connected: false, forceBc: false,
+    watch: false, host: false, active: false, applying: false,
+    state: null, lastStateAt: 0, watchSeen: {}, watchN: 0,
+    stateTimer: 0, tickTimer: 0, selBcast: 0, H: null, players: {}, order: [], pend: {}
+  };
+  function nowMs() { return Date.now(); }
+  function normCode(v) {
+    try { return root.CWNET.normalize(v); } catch (e) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); }
+  }
+  function seedRng(str) {
+    var h = 2166136261;
+    str = String(str);
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var x = h >>> 0;
+    return function () { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; return x / 4294967296; };
+  }
+  function setRoomErr(m) { var el = $('roomErr'); if (el) el.textContent = m || ''; }
+  function roomLink() { return location.href.split('#')[0].split('?')[0] + '?r=' + (ON.code || ''); }
+  function watchLink() { return location.href.split('#')[0].split('?')[0] + '?watch=' + (ON.code || ''); }
+  function myColorIdx() {
+    if (ON.host) return 0;
+    var p = ON.players && ON.players[ON.sid];
+    return p ? p.c : 1;
+  }
+  function addPlayer(sid, n) {
+    var H = ON.H; if (!H || H.players[sid]) return;
+    var c = H.order.length % COLORS.length;
+    H.players[sid] = { n: String(n || '친구').slice(0, 10), c: c, h: 0, w: 0 };
+    H.order.push(sid);
+    ON.players = H.players; ON.order = H.order;
+  }
+  function watchCount() {
+    var now = nowMs(), n = ON.watch ? 1 : 0;
+    for (var k in ON.watchSeen) {
+      if (now - ON.watchSeen[k] > 7000) { delete ON.watchSeen[k]; continue; }
+      if (k !== ON.sid) n++;
+    }
+    return n;
+  }
+  function hostStatePacket() {
+    var H = ON.H;
+    return {
+      t: 'state', stageId: H.stageId, solved: H.solved, revealed: Object.keys(H.revealed),
+      hintDim: H.hintDim, mistakes: H.mistakes, hints: H.hints, sel: H.sel,
+      players: H.players, order: H.order, fin: H.fin, wc: watchCount(), at: nowMs()
+    };
+  }
+  function pushState() {
+    if (!ON.host || !ON.H || !ON.bus) return;
+    ON.state = hostStatePacket();
+    ON.players = ON.H.players; ON.order = ON.H.order;
+    ON.lastStateAt = nowMs();
+    ON.bus.send(ON.state);
+    renderRoomPanel();
+  }
+  function hostAct(sid, a) {
+    var H = ON.H; if (!H || !a || a.t !== 'act') return;
+    if (!H.players[sid]) addPlayer(sid, a.n || '친구');
+    var d = a.d || {};
+    var pl = H.players[sid];
+    if (d.a === 'sel') { if (H.stageId && d.w >= 0) H.sel[sid] = d.w; }
+    else if (d.a === 'solve') {
+      if (H.stageId && H.solved[d.w] == null && pl) H.solved[d.w] = { n: pl.n, c: pl.c, s: sid };
+    } else if (d.a === 'wrong') {
+      if (H.stageId && H.solved[d.w] == null) { H.mistakes++; if (pl) pl.w = (pl.w || 0) + 1; }
+    } else if (d.a === 'hint') {
+      if (H.stageId) {
+        if (d.cell) { H.revealed[d.cell] = 1; H.hints++; if (pl) pl.h = (pl.h || 0) + 1; }
+        else if (d.dim && d.dim.length) {
+          H.hintDim[d.w] = H.hintDim[d.w] || {};
+          var added = 0;
+          for (var i = 0; i < d.dim.length; i++) if (!H.hintDim[d.w][d.dim[i]]) { H.hintDim[d.w][d.dim[i]] = 1; added++; }
+          if (added) { H.hints++; if (pl) pl.h = (pl.h || 0) + 1; }
+        }
+      }
+    }
+    var total = G.info ? G.info.words.length : 0;
+    if (H.stageId && total && Object.keys(H.solved).length >= total) H.fin = true;
+    ON.state = hostStatePacket();
+    ON.lastStateAt = nowMs();
+    if (ON.bus) ON.bus.send(ON.state);
+    renderRoomPanel();
+    /* 방장도 자기 화면에 합쳐진 상태를 반영한다(참여자가 맞힌 낱말·오답·힌트 포함) */
+    applyStatePacket(ON.state);
+  }
+  function sendAct(d, quiet) {
+    if (!ON.active || ON.watch || !ON.bus) return;
+    if (ON.host) { hostAct(ON.sid, { t: 'act', n: ON.name, d: d }); return; }
+    if (d.a === 'solve') ON.pend[d.w] = nowMs();
+    ON.bus.send({ t: 'act', n: ON.name, d: d });
+  }
+  function onPresence(p) {
+    if (!p) return;
+    if (p.kind === 'w') { ON.watchSeen[p.sid] = nowMs(); renderOnlineBar(); return; }
+    if (ON.host && p.kind === 'p') {
+      if (ON.H && !ON.H.players[p.sid]) { addPlayer(p.sid, p.name || '친구'); pushState(); }
+    }
+  }
+  function onBusData(d, sid) {
+    if (!d || typeof d !== 'object') return;
+    if (ON.watch) { if (d.t === 'state') applyStatePacket(d); return; }
+    if (ON.host) {
+      if (d.t === 'act') hostAct(sid, d);
+      else if (d.t === 'hi') { if (ON.H && !ON.H.players[sid]) addPlayer(sid, d.n || '친구'); pushState(); }
+      else if (d.t === 'ping') pushState();
+      return;
+    }
+    if (d.t === 'state') applyStatePacket(d);
+  }
+  function openOnlineBus(role, code) {
+    if (!root.CWNET) { setRoomErr('온라인 연결을 준비하지 못했습니다'); return; }
+    if (ON.bus) { try { ON.bus.close(); } catch (e) {} ON.bus = null; }
+    ON.role = role; ON.code = code;
+    ON.watch = role === 'watch'; ON.host = role === 'host'; ON.active = role !== 'watch';
+    ON.connected = false; ON.state = null; ON.lastStateAt = 0; ON.watchSeen = {}; ON.watchN = 0;
+    ON.applying = false;
+    var bus = root.CWNET.Bus({
+      code: code, role: role, name: ON.name, sid: ON.sid, forceBc: ON.forceBc,
+      onData: onBusData, onPresence: onPresence,
+      onUp: function () {
+        ON.connected = true;
+        if (ON.host) pushState();
+        else if (ON.role === 'guest' && ON.bus) ON.bus.send({ t: 'hi', n: ON.name });
+        renderRoomPanel(); renderOnlineBar();
+      },
+      onDown: function () { ON.connected = false; renderRoomPanel(); }
+    });
+    ON.bus = bus;
+    bus.open();
+    clearInterval(ON.stateTimer);
+    ON.stateTimer = setInterval(function () { if (ON.host && ON.H) pushState(); }, 1500);
+    clearInterval(ON.tickTimer);
+    ON.tickTimer = setInterval(function () { if (ON.active || ON.watch) renderOnlineBar(); }, 2000);
+  }
+  function gzPlaying(on) {
+    try {
+      document.body.classList.toggle('in-game', !!on && !ON.watch);
+      if (root.PortalPresence) {
+        if (on && !ON.watch) { root.PortalPresence.setRoom(ON.code); root.PortalPresence.setStatus('playing'); }
+        else { root.PortalPresence.setRoom(''); root.PortalPresence.setStatus('online'); }
+      }
+    } catch (e) {}
+  }
+  function scrIsPlay() { return !$('scr-play').classList.contains('hidden'); }
+
+  function applyStatePacket(d) {
+    if (!d || d.t !== 'state') return;
+    ON.state = d; ON.lastStateAt = nowMs();
+    ON.players = d.players || {}; ON.order = d.order || [];
+    ON.watchN = d.wc || 0;
+    ON.applying = true;
+    try {
+      if (!d.stageId) {
+        if (ON.watch) {
+          G.stageId = null; G.info = null; G.selected = -1; G.finished = false;
+          $('board').innerHTML = ''; $('candGrid').innerHTML = ''; $('playTitle').textContent = '관전 대기 중…';
+          $('clueText').textContent = '방장이 스테이지를 고르면 같이 보여 드립니다';
+          renderOnlineBar();
+        } else if (scrIsPlay()) {
+          goSelect();
+        } else {
+          renderRoomPanel(); renderOnlineBar();
+        }
+        return;
+      }
+      if (G.stageId !== d.stageId || (G.finished && !d.fin)) startStage(d.stageId);
+      G.solved = {}; G.solvedBy = {};
+      for (var k in (d.solved || {})) {
+        var sv = d.solved[k] || {};
+        G.solved[k] = true; G.solvedBy[k] = { n: sv.n || '참가자', c: sv.c | 0, s: sv.s || sv.sid || '' };
+      }
+      /* 아직 방장 상태에 반영되지 않은 내 정답(낙관적)을 잠시 지킨다 */
+      for (var pw in ON.pend) {
+        if (G.solved[pw]) { delete ON.pend[pw]; continue; }
+        if (nowMs() - ON.pend[pw] > 4000) { delete ON.pend[pw]; continue; }
+        G.solved[pw] = true; G.solvedBy[pw] = { n: ON.name, c: myColorIdx(), s: ON.sid };
+      }
+      G.revealed = {};
+      (d.revealed || []).forEach(function (kk) { G.revealed[kk] = 1; });
+      G.hintUsedForWord = {};
+      for (var wid in (d.hintDim || {})) G.hintUsedForWord[wid] = Object.assign({}, d.hintDim[wid]);
+      G.mistakes = d.mistakes || 0; G.hints = d.hints || 0;
+      if (!G.finished && G.selected >= 0 && G.solved[G.selected] && !G.busy) {
+        var nxt = nextUnsolved(G.selected);
+        if (nxt >= 0) selectWord(nxt, true);
+      }
+      paintBoard(); renderClue(); renderCandidates(); updateProgressUI();
+      if (d.fin && !G.finished) finishStage();
+      else if (d.fin && G.finished) updateClearButtons();
+      else if (!ON.watch && G.finished && !d.fin) { /* 다시 시작됨 */ }
+      if (!ON.watch && d.stageId && !G.finished) gzPlaying(true);
+      if (!ON.watch) setRoomErr('');
+    } finally { ON.applying = false; }
+    renderOnlineBar(); renderRoomPanel();
+  }
+
+  function ranking() {
+    var st = ON.state || (ON.host && ON.H ? hostStatePacket() : null);
+    var players = ON.players || {}, order = ON.order || [];
+    var map = {}, out = [];
+    order.forEach(function (sid, i) {
+      var p = players[sid] || { n: '참가자', c: i, h: 0, w: 0 };
+      var row = { sid: sid, n: p.n, c: p.c | 0, count: 0, hints: p.h || 0, wrongs: p.w || 0 };
+      map[sid] = row; out.push(row);
+    });
+    var solved = (st && st.solved) || {};
+    for (var k in solved) {
+      var sv = solved[k] || {}; var sid2 = sv.s || sv.sid || '';
+      if (!map[sid2]) {
+        var p2 = players[sid2] || { n: sv.n || '참가자', c: sv.c | 0 };
+        map[sid2] = { sid: sid2, n: p2.n, c: p2.c | 0, count: 0, hints: p2.h || 0, wrongs: p2.w || 0 };
+        out.push(map[sid2]);
+      }
+      map[sid2].count++;
+    }
+    out.sort(function (a, b) { return b.count - a.count; });
+    return out;
+  }
+  function updateClearButtons() {
+    var nb = $('btnNextStage'), rb = $('btnRetry'), sb = $('btnToSelect');
+    if (!ON.active && !ON.watch) {
+      nb.classList.remove('hidden'); rb.classList.remove('hidden');
+      nb.disabled = false; rb.disabled = false;
+      rb.textContent = '다시 하기'; sb.textContent = '스테이지 선택';
+      return;
+    }
+    if (ON.watch) {
+      nb.classList.add('hidden'); rb.classList.add('hidden'); sb.textContent = '관전 나가기';
+      return;
+    }
+    nb.classList.remove('hidden'); rb.classList.remove('hidden');
+    sb.textContent = '방 나가기';
+    if (ON.host) {
+      var nid = nextStageId(G.stageId);
+      nb.disabled = false; rb.disabled = false;
+      nb.textContent = nid ? '다음 스테이지 → ' + DATA.stages[stageById(nid)].title : '스테이지 선택으로';
+      rb.textContent = '같이 다시 하기';
+    } else {
+      nb.disabled = true; rb.disabled = true;
+      nb.textContent = '⏳ 방장이 다음 스테이지를 고릅니다';
+      rb.textContent = '⏳ 방장 대기 중';
+    }
+  }
+
+  function renderOnlineBar() {
+    var bar = $('onlineBar'); if (!bar) return;
+    if (!ON.active && !ON.watch) {
+      bar.classList.add('hidden');
+      $('watchBanner').classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.classList.toggle('watching', ON.watch);
+    $('obCode').textContent = (ON.watch ? '👀 관전 · 방 ' : '방 ') + (ON.code || '----');
+    var solveCnt = {};
+    for (var k in (G.solvedBy || {})) { var o = G.solvedBy[k] || {}; var sid = o.s || o.sid || ''; solveCnt[sid] = (solveCnt[sid] || 0) + 1; }
+    var order = ON.order || [], players = ON.players || {};
+    var html = order.map(function (sid) {
+      var p = players[sid] || { n: '친구', c: 0 };
+      var col = COLORS[(p.c | 0) % COLORS.length] || COLORS[0];
+      var cnt = solveCnt[sid] || 0;
+      return '<span class="ob-p' + (cnt ? '' : ' zero') + '" style="background:' + col.b + '" data-p="' + esc(sid) + '">' + esc(p.n) + ' ' + cnt + '</span>';
+    }).join('');
+    if (!html && G.info) {
+      /* 아직 참가자 목록이 없을 때(로컬 등) */
+      html = '<span class="ob-p" style="background:#5f7d99">' + esc(ON.name || '나') + ' ' + Object.keys(G.solvedBy || {}).length + '</span>';
+    }
+    $('obPlayers').innerHTML = html;
+    var n = 0;
+    if (ON.watch) n = Math.max(1, watchCount(), ON.watchN || 0);
+    else n = Math.max(watchCount(), ON.watchN || 0);
+    $('obWatch').textContent = '👀 ' + n + '명';
+    $('obLeave').textContent = '나가기';
+    var wb = $('watchBanner');
+    if (ON.watch) {
+      wb.classList.remove('hidden');
+      var hostP = order.length ? (players[order[0]] || {}) : {};
+      var hostName = hostP.n || '플레이어';
+      if (!ON.state) wb.textContent = '👀 관전 연결 중…';
+      else if (!ON.state.stageId) wb.textContent = '👀 ' + hostName + ' 님이 스테이지를 고르는 중… (관전자 ' + n + '명)';
+      else wb.textContent = '👀 ' + hostName + ' 님 플레이 관전 중 (관전자 ' + n + '명) · 읽기 전용';
+    } else {
+      wb.classList.add('hidden');
+    }
+  }
+
+  function renderRoomPanel() {
+    var card = $('onlineCard'), panel = $('roomPanel');
+    if (!card || !panel) return;
+    if (!ON.active || ON.watch) { panel.classList.add('hidden'); card.classList.remove('hidden'); return; }
+    card.classList.add('hidden'); panel.classList.remove('hidden');
+    $('rpCode').textContent = ON.code || '----';
+    var order = ON.order || [], players = ON.players || {};
+    $('rpPlayers').innerHTML = order.map(function (sid, i) {
+      var p = players[sid] || { n: '친구', c: 0 };
+      var col = COLORS[(p.c | 0) % COLORS.length] || COLORS[0];
+      return '<span class="rp-chip" style="background:' + col.b + '">' + esc(p.n) + (i === 0 ? ' (방장)' : '') + '</span>';
+    }).join('');
+    var hostN = order.length ? (players[order[0]] || {}).n : '';
+    $('rpMeta').textContent = ON.host
+      ? ('방장 · ' + order.length + '명 접속' + (ON.connected ? ' · 연결됨' : ' · 연결 중…'))
+      : ((hostN ? hostN + ' 님의 방 · ' : '') + (ON.connected ? '연결됨' : '연결 중…'));
+    $('rpHint').textContent = ON.host
+      ? '스테이지를 누르면 방 전체가 같은 판을 같이 풉니다. 아래 코드·링크로 친구를 초대하세요.'
+      : '방장이 스테이지를 고르면 같이 시작됩니다. 잠시만 기다려 주세요.';
+    var link = roomLink();
+    $('btnRoomSms').setAttribute('href', 'sms:?&body=' + encodeURIComponent('한판 한국사 낱말퍼즐 같이풀기 초대 — 방 코드 ' + ON.code + '\n' + link));
+  }
+  function copyText(t) {
+    try {
+      if (root.navigator && root.navigator.clipboard && root.navigator.clipboard.writeText) {
+        root.navigator.clipboard.writeText(t).then(function () { toast('링크를 복사했어요', 1400); }, function () { fallbackCopy(t); });
+        return;
+      }
+    } catch (e) {}
+    fallbackCopy(t);
+  }
+  function fallbackCopy(t) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = document.execCommand && document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast(ok ? '링크를 복사했어요' : ('링크: ' + t), 1800);
+    } catch (e) { toast('링크: ' + t, 1800); }
+  }
+
+  function createRoom(codeOpt, nameOpt) {
+    if (!root.CWNET) { setRoomErr('온라인 연결을 준비하지 못했습니다'); return; }
+    var code = normCode(codeOpt || root.CWNET.newCode());
+    if (code.length < 4) code = root.CWNET.newCode();
+    ON.sid = root.CWNET.uid();
+    ON.name = String(nameOpt || nick() || '방장').slice(0, 10);
+    ON.H = { stageId: null, solved: {}, revealed: {}, hintDim: {}, mistakes: 0, hints: 0, sel: {}, players: {}, order: [], fin: false };
+    addPlayer(ON.sid, ON.name);
+    ON.pend = {};
+    setRoomErr('');
+    openOnlineBus('host', code);
+    try { history.replaceState(null, '', location.pathname + '?r=' + code + (ON.forceBc ? '&test=bc' : '')); } catch (e) {}
+    renderRoomPanel(); renderOnlineBar();
+    toast('🌐 같이풀기 방을 만들었어요 — 방 코드 ' + code, 1800);
+  }
+  function joinRoom(code, nameOpt) {
+    if (!root.CWNET) { setRoomErr('온라인 연결을 준비하지 못했습니다'); return; }
+    var c = normCode(code);
+    if (c.length !== 4) { setRoomErr('방 코드 4자를 넣어 주세요'); return; }
+    ON.sid = root.CWNET.uid();
+    ON.name = String(nameOpt || nick() || '친구').slice(0, 10);
+    ON.H = null; ON.players = {}; ON.order = []; ON.pend = {};
+    setRoomErr('');
+    openOnlineBus('guest', c);
+    try { history.replaceState(null, '', location.pathname + '?r=' + c + (ON.forceBc ? '&test=bc' : '')); } catch (e) {}
+    renderRoomPanel(); renderOnlineBar();
+    toast('방 ' + c + '에 들어가는 중…', 1200);
+  }
+  function enterWatch(code) {
+    var c = normCode(code);
+    if (c.length !== 4) { setRoomErr('방 코드 4자를 넣어 주세요'); return; }
+    ON.sid = root.CWNET ? root.CWNET.uid() : 'w0';
+    ON.name = String(nick() || '관전자').slice(0, 10);
+    ON.H = null; ON.players = {}; ON.order = []; ON.pend = {}; ON.state = null;
+    document.body.classList.add('watch');
+    $('scr-play').classList.add('watchmode');
+    $('scr-select').classList.add('hidden');
+    $('scr-play').classList.remove('hidden');
+    $('mClear').classList.add('hidden');
+    $('playEra').textContent = '👀 관전';
+    $('playTitle').textContent = '관전 연결 중…';
+    $('playProg').textContent = '0/8';
+    $('board').innerHTML = '';
+    $('clueText').textContent = '방의 퍼즐을 불러오는 중…';
+    $('candGrid').innerHTML = '';
+    $('clueBy').classList.add('hidden');
+    $('btnHint').disabled = true;
+    G.info = null; G.stageId = null; G.finished = false; G.busy = false; G.selected = -1; G.candidates = [];
+    openOnlineBus('watch', c);
+    renderOnlineBar(); syncAppH();
+    try { history.replaceState(null, '', location.pathname + '?watch=' + c + (ON.forceBc ? '&test=bc' : '')); } catch (e) {}
+  }
+  function hostLobby() {
+    if (!ON.host || !ON.H) { goSelect(); return; }
+    var H = ON.H;
+    H.stageId = null; H.fin = false; H.solved = {}; H.revealed = {}; H.hintDim = {}; H.mistakes = 0; H.hints = 0; H.sel = {};
+    for (var sid in H.players) { H.players[sid].h = 0; H.players[sid].w = 0; }
+    pushState();
+    gzPlaying(false);
+    goSelect();
+  }
+  function hostStart(stageId) {
+    if (!ON.host || !ON.H) return;
+    var st = DATA.stages[stageById(stageId)]; if (!st) return;
+    var H = ON.H;
+    H.stageId = stageId; H.solved = {}; H.revealed = {}; H.hintDim = {}; H.mistakes = 0; H.hints = 0; H.sel = {}; H.fin = false;
+    for (var sid in H.players) { H.players[sid].h = 0; H.players[sid].w = 0; }
+    ON.state = hostStatePacket(); ON.lastStateAt = nowMs();
+    if (ON.bus) ON.bus.send(ON.state);
+    applyStatePacket(hostStatePacket());
+    gzPlaying(true);
+  }
+  function leaveOnline(msg) {
+    clearInterval(ON.stateTimer); clearInterval(ON.tickTimer);
+    if (ON.bus) { try { ON.bus.close(); } catch (e) {} ON.bus = null; }
+    ON.role = ''; ON.code = ''; ON.watch = false; ON.host = false; ON.active = false; ON.connected = false;
+    ON.state = null; ON.H = null; ON.players = {}; ON.order = []; ON.pend = {};
+    document.body.classList.remove('in-game');
+    document.body.classList.remove('watch');
+    $('scr-play').classList.remove('watchmode');
+    $('onlineBar').classList.add('hidden');
+    $('watchBanner').classList.add('hidden');
+    $('btnNextStage').classList.remove('hidden'); $('btnRetry').classList.remove('hidden');
+    $('btnNextStage').disabled = false; $('btnRetry').disabled = false;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    goSelect();
+    if (msg) toast(msg, 1600);
+  }
+  function onlineBoot() {
+    var q = location.search || '';
+    ON.forceBc = /[?&]test=bc/.test(q);
+    var wm = /[?&](?:watch|spectate)=([A-Za-z0-9]{4})/.exec(q);
+    var rm = /[?&](?:r|room|join)=([A-Za-z0-9]{4})/.exec(q);
+    var asHost = /[?&]host=1/.test(q);
+    var nm = /[?&]name=([^&]*)/.exec(q);
+    var urlName = ''; if (nm) { try { urlName = decodeURIComponent(nm[1].replace(/\+/g, ' ')); } catch (e) {} }
+    if (wm) { enterWatch(wm[1]); return; }
+    if (rm) {
+      var c = normCode(rm[1]);
+      if (c.length === 4) { if (asHost) createRoom(c, urlName || nick() || '방장'); else joinRoom(c, urlName || nick() || '친구'); }
+    }
   }
 
   /* ── 이벤트 묶기 ── */
   function bind() {
-    $('btnBack').addEventListener('click', function () { sfx('tap'); goSelect(); });
-    $('btnRetry').addEventListener('click', function () { sfx('tap'); $('mClear').classList.add('hidden'); startStage(G.stageId); });
-    $('btnToSelect').addEventListener('click', function () { sfx('tap'); goSelect(); });
+    $('btnBack').addEventListener('click', function () {
+      sfx('tap');
+      if (ON.watch) { leaveOnline('관전을 나왔어요'); return; }
+      if (ON.active) { if (ON.host) hostLobby(); else leaveOnline('방에서 나왔어요'); return; }
+      goSelect();
+    });
+    $('btnRetry').addEventListener('click', function () {
+      sfx('tap');
+      if (ON.watch) return;
+      if (ON.active) { if (ON.host) { $('mClear').classList.add('hidden'); hostStart(G.stageId); } return; }
+      $('mClear').classList.add('hidden'); startStage(G.stageId);
+    });
+    $('btnToSelect').addEventListener('click', function () {
+      sfx('tap');
+      if (ON.watch) { leaveOnline('관전을 나왔어요'); return; }
+      if (ON.active) { if (ON.host) hostLobby(); else leaveOnline('방에서 나왔어요'); return; }
+      goSelect();
+    });
     $('btnNextStage').addEventListener('click', function () {
       sfx('tap');
+      if (ON.watch) { leaveOnline('관전을 나왔어요'); return; }
+      if (ON.active) {
+        if (!ON.host) return;
+        var nid0 = this.getAttribute('data-next');
+        $('mClear').classList.add('hidden');
+        if (nid0) hostStart(nid0); else hostLobby();
+        return;
+      }
       var nid = this.getAttribute('data-next');
       $('mClear').classList.add('hidden');
       if (nid) startStage(nid); else goSelect();
     });
     $('btnHint').addEventListener('click', useHint);
+    /* 🌐 온라인 같이풀기 버튼 */
+    if ($('btnRoomMake')) $('btnRoomMake').addEventListener('click', function () { sfx('tap'); createRoom(); });
+    if ($('btnRoomJoin')) $('btnRoomJoin').addEventListener('click', function () { sfx('tap'); joinRoom($('inpRoomCode').value); });
+    if ($('btnRoomWatch')) $('btnRoomWatch').addEventListener('click', function () { sfx('tap'); enterWatch($('inpRoomCode').value); });
+    if ($('inpRoomCode')) {
+      $('inpRoomCode').addEventListener('input', function () { this.value = String(this.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+      $('inpRoomCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); joinRoom(this.value); } });
+    }
+    if ($('btnRoomCopy')) $('btnRoomCopy').addEventListener('click', function () { copyText(roomLink()); });
+    if ($('btnRoomKakao')) $('btnRoomKakao').addEventListener('click', function () {
+      var link = roomLink();
+      try {
+        if (root.navigator && root.navigator.share) {
+          root.navigator.share({ title: '한판 한국사 낱말퍼즐 같이풀기', text: '방 코드 ' + ON.code + ' — 같이 풀어요!', url: link }).catch(function () {});
+          return;
+        }
+      } catch (e) {}
+      copyText(link);
+    });
+    if ($('btnRoomLeave')) $('btnRoomLeave').addEventListener('click', function () {
+      sfx('tap'); leaveOnline('방에서 나왔어요');
+    });
+    if ($('obLeave')) $('obLeave').addEventListener('click', function () {
+      sfx('tap');
+      if (ON.watch) leaveOnline('관전을 나왔어요');
+      else if (ON.host) hostLobby();
+      else leaveOnline('방에서 나왔어요');
+    });
     $('dirBadge').addEventListener('click', function () {
       if (!G.info || G.selected < 0) return;
       var w = G.info.words[G.selected], alt = altWordFor(w);
@@ -847,16 +1503,27 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     // 포털 접속 표시(portal_presence)가 늦게 닉네임을 채우는 경우에도 배지 갱신
     setTimeout(updateNick, 900);
     setTimeout(function () { updateNick(); }, 2200);
+    /* 주소에 ?r=방코드(참가·host=1 방장) · ?watch=방코드(관전) 가 있으면 바로 들어간다 */
+    try { onlineBoot(); } catch (e) { if (root.console) console.warn('[crossword] online', e); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 
   // 시험용 훅 (화면·엔진 검증)
   root.CROSSWORD_APP = {
-    state: function () { return { stageId: G.stageId, selected: G.selected, solved: Object.keys(G.solved).map(Number), mistakes: G.mistakes, hints: G.hints, finished: G.finished, candidates: G.candidates.slice(), revealed: Object.keys(G.revealed) }; },
+    state: function () { return { stageId: G.stageId, selected: G.selected, solved: Object.keys(G.solved).map(Number), solvedBy: JSON.parse(JSON.stringify(G.solvedBy || {})), mistakes: G.mistakes, hints: G.hints, finished: G.finished, candidates: G.candidates.slice(), revealed: Object.keys(G.revealed) }; },
     start: startStage, select: selectWord, hint: useHint,
     info: function () { return G.info; },
-    progressKey: STORE_KEY
+    progressKey: STORE_KEY,
+    online: function () {
+      return {
+        role: ON.role, code: ON.code, host: ON.host, watch: ON.watch, active: ON.active, connected: ON.connected,
+        state: ON.state ? JSON.parse(JSON.stringify(ON.state)) : null, sid: ON.sid, name: ON.name,
+        players: JSON.parse(JSON.stringify(ON.players || {})), order: (ON.order || []).slice(), watchN: ON.watchN
+      };
+    },
+    createRoom: createRoom, joinRoom: joinRoom, watch: enterWatch, leave: leaveOnline,
+    hostStart: hostStart, hostLobby: hostLobby, sendAct: sendAct, ranking: ranking
   };
 })(window);
 </script>

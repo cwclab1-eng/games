@@ -29,7 +29,8 @@
     jigsaw: { name: '한판 직소', icon: '🧩', host: true },
     omok: { name: '한판 오목', icon: '⚫', host: true, watch: true },
     janggi: { name: '한판 장기', icon: '♟️', host: true, watch: true },
-    crossword: { name: '한판 한국사 낱말퍼즐', icon: '📜', solo: true },
+    crossword: { name: '한판 한국사 낱말퍼즐', icon: '📜', host: true, watch: true },
+    rhythm: { name: '한판 리듬', icon: '🎵', solo: true, watch: true },
     ladder: { name: '한판 사다리', icon: '🪜', host: true },
     'block-duel': { name: '블록 듀얼', icon: '🧱', host: true },
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },
@@ -631,6 +632,10 @@
     omok: function () { return document.body.classList.contains('in-game') && !document.body.classList.contains('watch'); },
     /* 한판 장기 — 대국 화면(body.in-game). 관전자(body.watch)는 대전 중으로 치지 않는다 */
     janggi: function () { return document.body.classList.contains('in-game') && !document.body.classList.contains('watch'); },
+    /* 한판 한국사 낱말퍼즐 — 온라인 같이풀기 판 진행 중(body.in-game). 관전자는 치지 않는다 */
+    crossword: function () { return document.body.classList.contains('in-game') && !document.body.classList.contains('watch'); },
+    /* 한판 리듬 — 곡을 플레이하며 관전 송출 중(body.streaming). 관전자·미리보기는 치지 않는다 */
+    rhythm: function () { return document.body.classList.contains('streaming') && !document.body.classList.contains('watch'); },
     'block-duel': function () {
       var g = $('#gameScreen');
       return !!g && visible(g) && g.classList.contains('onlineMode');
@@ -712,7 +717,7 @@
   function chip(p, inviteGame, seenCodes) {
     var g = GAMES[p.loc];
     var play = p.st === 'playing';
-    var tag = play ? '⚔️ 대전 중' : '🟢 접속 중';
+    var tag = play ? ((g && g.solo) ? '🎮 플레이 중' : '⚔️ 대전 중') : '🟢 접속 중';
     var where = (inviteGame === '') && g ? ' · ' + esc(g.name) : '';
     var act = inviteGame != null && !play;
     var cls = 'gzchip' + (play ? ' playing' : '') + (act ? ' act' : '');

@@ -993,6 +993,7 @@
       if (unlock && unlock.then) unlock.then(function () { try { audio.pause(); audio.currentTime = 0; } catch (e) { } }, function () { });
     } catch (e) { }
 
+    try { streamStart(P); } catch (e) { }
     countdownThenStart(P);
   }
 
@@ -1175,6 +1176,7 @@
         sfx(ev.judge, n ? n.type : '');
       }
       showJudge(ev.judge, !!ev.tail);
+      try { streamPushEv(ev.lane, w, ev.judge, !!ev.tail); } catch (e) { }
     } else if (ev.kind === 'fail') {
       P.damage = 1;
     }
@@ -1238,6 +1240,7 @@
         if (R.startSkill) {
           R.startSkill({ id: s.id, label: s.label, sub: s.sub, color: s.color, icon: s.icon, at: s.at, dur: SKILL_DUR });
         }
+        if (STREAM.on) STREAM.skillNew = s.id;
         skillEdge(true, s.color);
         clearTimeout(App._skillEdgeT);
         App._skillEdgeT = setTimeout(function () { skillEdge(false); }, SKILL_DUR * 1000);
@@ -1406,6 +1409,7 @@
   }
 
   function onDown(e) {
+    if (WATCH.on) return;
     var P = App.P;
     if (!P || !P.started || P.paused || P.done) return;
     if (P.autoplayRun) return;
@@ -1451,6 +1455,7 @@
 
   var KEYMAP = { a: 0, s: 1, d: 2, f: 3, g: 4, h: 5, j: 6, k: 7, l: 8, ';': 9, "'": 10, '\\': 11 };
   function onKeyDown(e) {
+    if (WATCH.on) return;
     if (App.screen !== 'play' || !App.P) return;
     if (e.key === 'Escape' || e.code === 'Space') { e.preventDefault(); togglePause(); return; }
     var lane = KEYMAP[String(e.key).toLowerCase()];
@@ -1495,6 +1500,7 @@
       '노트 ' + P.chart.notes.length + '개 · ' + (P.chart.level || 1) + '레벨';
     refreshSeBtn();
     $('pause').classList.remove('hidden');
+    try { streamFrame(P); } catch (e) { }
   }
   function resumePlay() {
     var P = App.P;
@@ -1513,6 +1519,7 @@
     P.clockSt = { init: false };
     lastFrame = 0;
     P.raf = requestAnimationFrame(tick);
+    try { streamFrame(P); } catch (e) { }
   }
   function stopPlay(silent) {
     var P = App.P;
@@ -1527,6 +1534,7 @@
     if (App.renderer && App.renderer.clearSkill) App.renderer.clearSkill();
     skillEdge(false);
     if (!silent) { $('pause').classList.add('hidden'); }
+    if (STREAM.on) { try { streamStop(); } catch (e) { } }
   }
 
   function endPlay(P) {
@@ -1548,6 +1556,7 @@
       });
     }
     showResult(P, res, isNew);
+    try { streamResult(P, res); } catch (e) { }
   }
 
   /* ── 결과 무대 — 등급별 조명·빛가루 ────────────────────────────────────────
@@ -2412,11 +2421,16 @@
       location.href = '../index.html';
     });
     $('btnRetry').addEventListener('click', function () {
+      if (WATCH.on) { leaveWatch(); setScreen('songs'); renderSongs(); return; }
       var lr = App.lastResult;
       if (!lr) { setScreen('songs'); return; }
       startPlay(lr.song);
     });
-    $('btnToSongs').addEventListener('click', function () { setScreen('songs'); renderSongs(); });
+    $('btnToSongs').addEventListener('click', function () {
+      if (WATCH.on) { leaveWatch(); return; }
+      streamStop();
+      setScreen('songs'); renderSongs();
+    });
     $('btnAdminBack').addEventListener('click', function () { setScreen('home'); });
 
     var cv = $('playCv');
@@ -2509,6 +2523,572 @@
     return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
   }
 
+  /* ═══════════════════════════════════════════════════════════════════════════
+     👀 관전 모드 — 플레이어 송출(stream) · 관전자 수신(watch)
+     ---------------------------------------------------------------------------
+     · 플레이어: 곡을 시작하면 4자리 방 코드를 만들어 PortalPresence.setRoom(code) 로
+       알리고, 공개 MQTT(rhythm/v1/{CODE})로
+         ① 곡 메타(meta) ② 실시간 판정 프레임(f, 0.25초) ③ 결과(res) 를 보낸다.
+       방 안의 관전자(w)는 아무것도 보내지 않고 읽기만 한다.
+     · 관전자(?watch=CODE): 수록곡·공개곡이면 같은 음원·채보로 3D 레일을 그대로
+       재생·동기화하고(자동재생이 막히면 🔊 소리 켜기 버튼), 기기 전용 곡이면
+       송출된 노트 타임라인(nt)과 실시간 판정으로 레일을 중계한다.
+       입력은 모두 막혀 있다(읽기 전용).
+     ═══════════════════════════════════════════════════════════════════════════ */
+  var STREAM = {
+    on: false, code: '', sid: '', nick: '', bus: null, timer: 0, resTimer: 0, stopT: 0,
+    seq: 0, frameN: 0, evQ: [], skillNew: null, noteArr: null, noteCursor: 0, result: null,
+    watchSeen: {}, lastPkt: null, kind: '', pingNote: false, metaEvery: 8
+  };
+  var WATCH = {
+    on: false, code: '', sid: '', nick: '', bus: null, connected: false,
+    meta: null, pendingMeta: null, songId: '', songObj: null, kind: '', songReady: false,
+    chartNotes: null, notes: null, ntParts: null, ntTotal: 0, ntNotes: null,
+    audio: null, audioBlocked: false, tm: 0, lastAt: 0, paused: false, duration: 0, level: 1,
+    bpm: 120, phase: 0, look: 3.0, raf: 0, hintT: 0, watchTimer: 0, syncT: 0,
+    seen: 0, hostName: '', res: null, resultShown: false, watchSeen: {},
+    lastLane: null, lastW: 1, lastLaneAt: 0, frameN: 0
+  };
+  var WMAP = { P: 'perfect', G: 'great', O: 'good', B: 'bad', M: 'miss' };
+  var EVMAP = { perfect: 'P', great: 'G', good: 'O', bad: 'B', miss: 'M' };
+
+  function streamWatchCount() {
+    var now = Date.now(), n = 0;
+    for (var k in STREAM.watchSeen) {
+      if (now - STREAM.watchSeen[k] > 7000) { delete STREAM.watchSeen[k]; continue; }
+      n++;
+    }
+    return n;
+  }
+  function renderWatchPill() {
+    var el = $('watchPill'); if (!el) return;
+    if (!STREAM.on || !STREAM.code) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    el.textContent = '📡 관전 코드 ' + STREAM.code + ' · 👀 ' + streamWatchCount() + '명';
+  }
+  function songKind(song) {
+    return song && song.builtin ? 'builtin' : (song && song.pub ? 'public' : 'local');
+  }
+  function buildNoteArr(chart) {
+    var out = [], notes = (chart && chart.notes) || [];
+    for (var i = 0; i < notes.length; i++) {
+      var n = notes[i];
+      var c = n.type === 'long' ? 1 : (n.type === 'flick' ? 2 : (n.type === 'critical' ? 3 : 0));
+      var a = [Math.round((n.t || 0) * 100) / 100, n.lane | 0, n.w | 0, c];
+      if (n.type === 'long') a.push(Math.round((n.to == null ? n.t : n.to) * 100) / 100);
+      out.push(a);
+    }
+    return out;
+  }
+  function notesFromArr(arr) {
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var a = arr[i];
+      if (!a || a.length < 4) continue;
+      var type = ['tap', 'long', 'flick', 'critical'][a[3] | 0] || 'tap';
+      var n = { t: +a[0] || 0, lane: a[1] | 0, w: a[2] | 0, type: type };
+      if (type === 'long') n.to = a[4] != null ? +a[4] : n.t;
+      out.push(n);
+    }
+    return out;
+  }
+  function streamMetaPacket(P) {
+    var song = P.song, ch = P.chart || {};
+    var kind = songKind(song);
+    return {
+      t: 'meta', v: 1, id: song.id, kind: kind, title: song.title || '', artist: song.artist || '', from: song.from || '',
+      bpm: ch.bpm || song.bpm || 0, phase: ch.phase || 0, level: ch.level || 1,
+      duration: ch.duration || song.duration || 0, notes: (ch.notes || []).length,
+      n: STREAM.nick, m: (root.RHYTHM_LAND ? root.RHYTHM_LAND.mode() : 'land'), at: Date.now()
+    };
+  }
+  function streamStart(P) {
+    try { streamStop(); } catch (e) { }
+    if (!root.RHNET) return;
+    if (!P || !P.song || P.preview || P.fromEditor || P.autoplayRun) return;
+    var kind = songKind(P.song);
+    STREAM.on = true; STREAM.kind = kind;
+    STREAM.sid = root.RHNET.uid();
+    STREAM.code = root.RHNET.newCode();
+    STREAM.nick = playerNick();
+    STREAM.seq = 0; STREAM.frameN = 0; STREAM.evQ = []; STREAM.skillNew = null;
+    STREAM.noteArr = kind === 'builtin' ? null : buildNoteArr(P.chart);
+    STREAM.noteCursor = 0; STREAM.result = null; STREAM.lastPkt = null; STREAM.pingNote = false;
+    STREAM.watchSeen = {};
+    var bus = root.RHNET.Bus({
+      code: STREAM.code, role: 'host', sid: STREAM.sid, name: STREAM.nick,
+      forceBc: /[?&]test=bc/.test(location.search || ''),
+      onPresence: function (p) { if (p && p.kind === 'w') { STREAM.watchSeen[p.sid] = Date.now(); renderWatchPill(); } },
+      onData: function (d, sid) {
+        if (d && d.t === 'ping' && App.P) {
+          STREAM.pingNote = true;
+          if (STREAM.bus) { STREAM.bus.send(streamMetaPacket(App.P)); STREAM.noteCursor = 0; }
+        }
+      },
+      onUp: function () { if (App.P) { STREAM.bus.send(streamMetaPacket(App.P)); } renderWatchPill(); },
+      onDown: function () { }
+    });
+    STREAM.bus = bus;
+    bus.open();
+    try {
+      if (root.PortalPresence) {
+        root.PortalPresence.setRoom(STREAM.code);
+        root.PortalPresence.setStatus('playing');
+      }
+    } catch (e) { }
+    document.body.classList.add('streaming');
+    renderWatchPill();
+    clearInterval(STREAM.timer);
+    STREAM.timer = setInterval(function () { streamFrame(P); }, 250);
+    P.streamCode = STREAM.code;
+  }
+  function streamFrame(P) {
+    if (!STREAM.on || !STREAM.bus) return;
+    if (App.P !== P) { streamStop(); return; }
+    STREAM.frameN++;
+    var dueMeta = (STREAM.frameN % STREAM.metaEvery === 1);
+    if (dueMeta) { STREAM.bus.send(streamMetaPacket(P)); STREAM.noteCursor = 0; }
+    if (STREAM.noteArr && STREAM.noteArr.length && STREAM.noteCursor < STREAM.noteArr.length) {
+      STREAM.seq++;
+      STREAM.bus.send({ t: 'nt', i: STREAM.noteCursor, n: STREAM.noteArr.length, chunk: STREAM.noteArr.slice(STREAM.noteCursor, STREAM.noteCursor + 120) });
+      STREAM.noteCursor += 120;
+    }
+    if (!P.started || P.done) return;
+    var r = P.run || {};
+    var c = r.counts || {};
+    var evs = STREAM.evQ; STREAM.evQ = [];
+    var pkt = {
+      t: 'f', tm: Math.round((P.time || 0) * 100) / 100, sc: P.score || 0,
+      cb: r.combo || 0, mc: r.maxCombo || 0, lf: Math.round(r.life || 0),
+      pc: c.perfect || 0, gc: c.great || 0, dc: c.good || 0, bc: c.bad || 0, msc: c.miss || 0,
+      pz: P.paused ? 1 : 0, ev: evs, wc: streamWatchCount()
+    };
+    if (STREAM.skillNew) { pkt.sk = STREAM.skillNew; STREAM.skillNew = null; }
+    if ((r.combo || 0) >= 100) pkt.fv = 1;
+    STREAM.lastPkt = pkt;
+    STREAM.bus.send(pkt);
+    if (STREAM.frameN % 4 === 0) renderWatchPill();
+  }
+  function streamPushEv(lane, w, judge, tail) {
+    if (!STREAM.on) return;
+    STREAM.evQ.push([lane | 0, w | 0, EVMAP[judge] || 'O', tail ? 1 : 0]);
+    if (STREAM.evQ.length > 40) STREAM.evQ.splice(0, STREAM.evQ.length - 40);
+  }
+  function streamResult(P, res) {
+    if (!STREAM.on || !STREAM.bus) return;
+    var c = res.counts || {};
+    var pkt = {
+      t: 'res', id: P.song.id, title: P.song.title || '', sc: res.score || 0,
+      acc: Math.round((res.accuracy || 0) * 10000) / 10000, rank: res.rank || 'D',
+      mc: res.maxCombo || 0, tot: res.total || 0,
+      pc: c.perfect || 0, gc: c.great || 0, dc: c.good || 0, bc: c.bad || 0, msc: c.miss || 0,
+      fc: res.fullCombo ? 1 : 0, ap: res.allPerfect ? 1 : 0, fl: res.failed ? 1 : 0,
+      lv: P.chart ? (P.chart.level || 1) : 1, n: STREAM.nick
+    };
+    STREAM.result = pkt;
+    STREAM.bus.send(pkt);
+    renderWatchPill();
+    clearInterval(STREAM.resTimer);
+    STREAM.resTimer = setInterval(function () { if (STREAM.on && STREAM.bus && STREAM.result) STREAM.bus.send(STREAM.result); }, 1500);
+    clearTimeout(STREAM.stopT);
+    STREAM.stopT = setTimeout(function () { if (STREAM.on) streamStop(); }, 30000);
+  }
+  function streamStop() {
+    clearInterval(STREAM.timer); STREAM.timer = 0;
+    clearInterval(STREAM.resTimer); STREAM.resTimer = 0;
+    clearTimeout(STREAM.stopT); STREAM.stopT = 0;
+    var was = STREAM.on;
+    if (STREAM.bus) { try { STREAM.bus.close(); } catch (e) { } STREAM.bus = null; }
+    STREAM.on = false; STREAM.code = ''; STREAM.evQ = []; STREAM.noteArr = null; STREAM.noteCursor = 0;
+    STREAM.result = null; STREAM.skillNew = null; STREAM.lastPkt = null; STREAM.watchSeen = {};
+    document.body.classList.remove('streaming');
+    try {
+      if (was && root.PortalPresence) { root.PortalPresence.setRoom(''); root.PortalPresence.setStatus('online'); }
+    } catch (e) { }
+    var pill = $('watchPill'); if (pill) pill.classList.add('hidden');
+  }
+
+  /* ══════════════ 관전자 ══════════════ */
+  function watchCodeFromUrl() {
+    var m = /[?&](?:watch|spectate)=([A-Za-z0-9]{4})/.exec(location.search || '');
+    return m ? m[1].toUpperCase() : '';
+  }
+  function enterWatch(code) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (code.length !== 4) { toast('관전할 방 코드 4자를 넣어 주세요', 1800); return false; }
+    if (!root.RHNET) { toast('관전 연결을 준비하지 못했습니다', 1800); return false; }
+    if (WATCH.on) leaveWatch(true);
+    stopPlay(true);
+    stopResultFx();
+    WATCH.on = true; WATCH.code = code; WATCH.sid = root.RHNET.uid(); WATCH.nick = playerNick();
+    WATCH.connected = false; WATCH.meta = null; WATCH.pendingMeta = null; WATCH.songReady = false;
+    WATCH.songId = ''; WATCH.songObj = null; WATCH.kind = ''; WATCH.chartNotes = null; WATCH.notes = null;
+    WATCH.ntParts = null; WATCH.ntTotal = 0; WATCH.ntNotes = null;
+    WATCH.audio = null; WATCH.audioBlocked = false; WATCH.tm = 0; WATCH.lastAt = 0; WATCH.paused = false;
+    WATCH.duration = 0; WATCH.level = 1; WATCH.bpm = 120; WATCH.phase = 0; WATCH.look = speedToLookAhead(App.settings.speed);
+    WATCH.seen = 0; WATCH.hostName = ''; WATCH.res = null; WATCH.resultShown = false; WATCH.watchSeen = {};
+    WATCH.lastLane = null; WATCH.lastW = 1; WATCH.lastLaneAt = 0; WATCH.frameN = 0; WATCH.evN = 0; WATCH.skCount = 0; WATCH.playPending = false;
+    document.body.classList.add('watch');
+    setScreen('play');
+    if (App.renderer) {
+      App.renderer.clearFx(); if (App.renderer.clearSkill) App.renderer.clearSkill();
+      App.renderer.setChart({ theme: THEMES[0], icon: '👀', title: '관전 연결 중…', cover: '' });
+      App.renderer.resize();
+    }
+    $('hudTitle').textContent = '관전 연결 중…';
+    $('hudDiff').textContent = '👀 관전 · 방 ' + code;
+    $('hudScore').textContent = '0';
+    $('hudLife').style.width = '100%';
+    $('hudLifeWrap').classList.remove('low');
+    $('hudLifeTxt').textContent = 'LIFE 100';
+    $('hudCombo').classList.remove('on');
+    $('hudJudge').classList.remove('on');
+    $('hudProg').style.width = '0%';
+    $('countdown').classList.add('hidden');
+    $('btnPause').classList.add('hidden');
+    $('playHint').classList.add('gone');
+    $('watchBar').classList.remove('hidden');
+    $('watchText').textContent = '👀 관전 연결 중… (방 ' + code + ')';
+    $('watchSound').classList.add('hidden');
+    $('watchRelay').classList.add('hidden');
+    var bus = root.RHNET.Bus({
+      code: code, role: 'watch', sid: WATCH.sid, name: WATCH.nick,
+      forceBc: /[?&]test=bc/.test(location.search || ''),
+      onData: onWatchData,
+      onPresence: function (p) {
+        if (!p) return;
+        if (p.kind === 'w') WATCH.watchSeen[p.sid] = Date.now();
+        else if (p.kind === 'h' && p.name) { WATCH.hostName = p.name; renderWatchBar(); }
+      },
+      onUp: function () {
+        WATCH.connected = true;
+        if (WATCH.bus) WATCH.bus.send({ t: 'ping', n: WATCH.nick });
+      },
+      onDown: function () { WATCH.connected = false; }
+    });
+    WATCH.bus = bus;
+    bus.open();
+    WATCH.raf = requestAnimationFrame(watchLoop);
+    clearTimeout(WATCH.hintT);
+    WATCH.hintT = setTimeout(function () {
+      if (WATCH.on && !WATCH.meta) $('watchText').textContent = '👀 방을 찾지 못했습니다 — 코드 ' + code + ' 확인';
+    }, 12000);
+    clearInterval(WATCH.watchTimer);
+    WATCH.watchTimer = setInterval(renderWatchBar, 1500);
+    clearInterval(WATCH.syncT);
+    WATCH.syncT = setInterval(watchAudioDrift, 900);
+    try { history.replaceState(null, '', location.pathname + '?watch=' + code); } catch (e) { }
+    return true;
+  }
+  function leaveWatch(silent) {
+    if (!WATCH.on) return;
+    WATCH.on = false;
+    if (WATCH.raf) cancelAnimationFrame(WATCH.raf);
+    WATCH.raf = 0;
+    clearTimeout(WATCH.hintT); clearInterval(WATCH.watchTimer); clearInterval(WATCH.syncT);
+    if (WATCH.bus) { try { WATCH.bus.close(); } catch (e) { } WATCH.bus = null; }
+    if (WATCH.audio) { try { WATCH.audio.pause(); } catch (e) { } WATCH.audio = null; }
+    document.body.classList.remove('watch');
+    $('watchBar').classList.add('hidden');
+    $('watchSound').classList.add('hidden');
+    $('watchRelay').classList.add('hidden');
+    $('btnPause').classList.remove('hidden');
+    if (App.renderer) { App.renderer.clearFx(); if (App.renderer.clearSkill) App.renderer.clearSkill(); }
+    skillEdge(false);
+    WATCH.meta = null; WATCH.pendingMeta = null; WATCH.notes = null; WATCH.chartNotes = null;
+    WATCH.ntNotes = null; WATCH.ntParts = null; WATCH.hostName = ''; WATCH.res = null; WATCH.resultShown = false;
+    try { history.replaceState(null, '', location.pathname); } catch (e) { }
+    if (!silent) { setScreen('home'); renderWatchNow(); }
+  }
+  function watchWatcherCount() {
+    var now = Date.now(), n = 1;
+    for (var k in WATCH.watchSeen) {
+      if (now - WATCH.watchSeen[k] > 7000) { delete WATCH.watchSeen[k]; continue; }
+      if (k !== WATCH.sid) n++;
+    }
+    return Math.max(n, WATCH.seen || 0);
+  }
+  function renderWatchBar() {
+    if (!WATCH.on) return;
+    var el = $('watchText'); if (!el) return;
+    if (WATCH.meta) {
+      el.textContent = '👀 ' + (WATCH.hostName || '플레이어') + ' 님 플레이 관전 중 (관전자 ' + watchWatcherCount() + '명)';
+    } else if (WATCH.hintT && !WATCH.connected) {
+      el.textContent = '👀 관전 연결 중… (방 ' + WATCH.code + ')';
+    }
+  }
+  function onWatchData(d) {
+    if (!d || typeof d !== 'object' || !WATCH.on) return;
+    if (d.t === 'meta') { onWatchMeta(d); return; }
+    if (d.t === 'nt') { onWatchNt(d); return; }
+    if (d.t === 'f') { if (!WATCH.resultShown) onWatchFrame(d); return; }
+    if (d.t === 'res') { if (!WATCH.resultShown) onWatchResult(d); return; }
+  }
+  function onWatchMeta(d) {
+    WATCH.meta = d;
+    if (d.n) WATCH.hostName = d.n;
+    var changed = (WATCH.songId !== d.id);
+    if (changed) {
+      WATCH.songId = d.id; WATCH.songReady = false; WATCH.ntParts = null; WATCH.ntTotal = 0; WATCH.ntNotes = null;
+      WATCH.notes = null; WATCH.chartNotes = null; WATCH.tm = 0; WATCH.lastAt = 0;
+      var song = null;
+      try { song = App.songs.filter(function (x) { return x.id === d.id; })[0] || null; } catch (e) { song = null; }
+      if (!song && (d.kind === 'builtin' || d.kind === 'public') && !d.kind) song = null;
+      if ((d.kind === 'public') && !song) { WATCH.pendingMeta = d; return; }   /* 공개곡 목록을 아직 못 받았으면 잠시 기다린다 */
+      setupWatchSong(d, song);
+    }
+    $('hudTitle').textContent = d.title || '-';
+    $('hudDiff').textContent = 'LV ' + (WATCH.level || d.level || 1) + ' · 👀 관전';
+    renderWatchBar();
+    if (changed && App.renderer) App.renderer.clearFx();
+  }
+  function setupWatchSong(d, song) {
+    var kind = d.kind || 'local';
+    var ch = song && song.charts && song.charts[CHART];
+    var useLocal = kind !== 'local' && !!(song && ch);
+    WATCH.kind = kind; WATCH.songObj = song || null; WATCH.songReady = true;
+    WATCH.chartNotes = useLocal ? ch.notes : null;
+    WATCH.bpm = (useLocal && ch.bpm) || d.bpm || 120;
+    WATCH.phase = (useLocal && ch.phase) || d.phase || 0;
+    WATCH.duration = (useLocal && ch.duration) || d.duration || 0;
+    WATCH.level = (useLocal && ch.level) || d.level || 1;
+    WATCH.look = speedToLookAhead(App.settings.speed);
+    if (App.renderer) {
+      App.renderer.setChart({
+        theme: (song && song.theme) || THEMES[0],
+        icon: (song && song.icon) || (useLocal ? '🎵' : '📡'),
+        title: d.title || '', cover: useLocal ? (song.cover || '') : ''
+      });
+      App.renderer.resize();
+    }
+    if (WATCH.audio) { try { WATCH.audio.pause(); } catch (e) { } WATCH.audio = null; }
+    WATCH.audioBlocked = false;
+    $('watchSound').classList.add('hidden');
+    if (useLocal) {
+      var src = song.src || (song.blob ? URL.createObjectURL(song.blob) : '');
+      if (src) {
+        var a = new Audio();
+        a.preload = 'auto';
+        a.volume = App.settings.volume;
+        a.src = src;
+        WATCH.audio = a;
+        watchTryPlay();
+      }
+      $('watchRelay').classList.add('hidden');
+    } else {
+      /* 기기 전용 곡(또는 아직 음원을 못 찾음) — 송출된 노트 타임라인·실시간 판정으로 중계 */
+      $('watchRelay').classList.remove('hidden');
+      $('watchRelay').textContent = (kind === 'local') ? '📡 상대 기기 전용 곡 · 실시간 판정 중계 중' : '📡 실시간 판정 중계 중';
+    }
+  }
+  function watchTryPlay() {
+    var a = WATCH.audio; if (!a) return;
+    if (WATCH.playPending) return;
+    try {
+      WATCH.playPending = true;
+      var pr = a.play();
+      if (pr && pr.then) {
+        pr.then(function () { WATCH.playPending = false; WATCH.audioBlocked = false; $('watchSound').classList.add('hidden'); },
+          function () { WATCH.playPending = false; WATCH.audioBlocked = true; $('watchSound').classList.remove('hidden'); });
+      } else { WATCH.playPending = false; WATCH.audioBlocked = false; $('watchSound').classList.add('hidden'); }
+    } catch (e) { WATCH.playPending = false; WATCH.audioBlocked = true; $('watchSound').classList.remove('hidden'); }
+  }
+  function watchAudioDrift() {
+    if (!WATCH.on) return;
+    var a = WATCH.audio; if (!a || WATCH.audioBlocked || WATCH.paused || !WATCH.lastAt) return;
+    if (!WATCH.duration) return;
+    var now = (WATCH.tm || 0) + Math.min(0.6, (performance.now() - WATCH.lastAt) / 1000);
+    var ct = a.currentTime || 0;
+    if (Math.abs(ct - now) > 0.32) { try { a.currentTime = Math.max(0, now); } catch (e) { } }
+  }
+  function onWatchNt(d) {
+    if (!d || !d.chunk || !d.chunk.length) return;
+    if (!WATCH.ntParts) WATCH.ntParts = {};
+    WATCH.ntParts[d.i | 0] = d.chunk;
+    if (d.n != null) WATCH.ntTotal = d.n | 0;
+    var keys = Object.keys(WATCH.ntParts).map(Number).sort(function (a, b) { return a - b; });
+    var all = [], ok = true, expect = 0;
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] !== expect) { ok = false; break; }
+      all = all.concat(WATCH.ntParts[keys[i]]);
+      expect += WATCH.ntParts[keys[i]].length;
+    }
+    if (ok && WATCH.ntTotal && all.length >= WATCH.ntTotal) {
+      WATCH.ntNotes = notesFromArr(all.slice(0, WATCH.ntTotal));
+      WATCH.ntParts = null;
+      WATCH.notes = WATCH.ntNotes;
+    }
+  }
+  function onWatchFrame(d) {
+    WATCH.frameN++;
+    if (d.sc != null) $('hudScore').textContent = fmt(d.sc);
+    if (d.cb != null) {
+      var hc = $('hudCombo');
+      hc.classList.toggle('on', d.cb >= 2);
+      if (d.cb >= 2) hc.querySelector('b').textContent = d.cb;
+    }
+    if (d.lf != null) {
+      var lf = clamp(d.lf, 0, 100);
+      $('hudLife').style.width = lf + '%';
+      $('hudLifeTxt').textContent = 'LIFE ' + Math.round(lf);
+      $('hudLifeWrap').classList.toggle('low', lf < 30);
+    }
+    var tm = +d.tm || 0;
+    WATCH.tm = tm; WATCH.lastAt = performance.now(); WATCH.paused = !!d.pz;
+    if (d.wc != null) WATCH.seen = Math.max(WATCH.seen || 0, d.wc | 0);
+    if (WATCH.duration) $('hudProg').style.width = clamp(tm / WATCH.duration, 0, 1) * 100 + '%';
+    var R = App.renderer;
+    if (d.ev && d.ev.length) {
+      WATCH.evN = (WATCH.evN || 0) + d.ev.length;
+      for (var i = 0; i < d.ev.length; i++) {
+        var e = d.ev[i];
+        var lane = e[0] | 0, w = e[1] | 0, j = WMAP[e[2]] || 'good', tail = e[3] === 1;
+        if (R) { if (j === 'miss') R.addMiss(lane, w); else R.addHit(lane, w, j); }
+        showJudge(j, tail);
+        WATCH.lastLane = lane; WATCH.lastW = Math.max(1, w); WATCH.lastLaneAt = performance.now();
+      }
+    }
+    if (d.sk && R && R.startSkill) {
+      var sk = null;
+      for (var k = 0; k < SKILLS.length; k++) if (SKILLS[k].id === d.sk) { sk = SKILLS[k]; break; }
+      if (sk) {
+        WATCH.skCount = (WATCH.skCount || 0) + 1;
+        R.startSkill({ id: sk.id, label: sk.label, sub: sk.sub, color: sk.color, icon: sk.icon, at: sk.at, dur: SKILL_DUR });
+        skillEdge(true, sk.color);
+        clearTimeout(App._skillEdgeT);
+        App._skillEdgeT = setTimeout(function () { if (WATCH.on) skillEdge(false); }, SKILL_DUR * 1000);
+      }
+    }
+    if (R && R.setFever) R.setFever((d.cb || 0) >= 100 || !!d.fv);
+    /* 소리 맞추기 — 자동재생이 막혔으면 아래 버튼으로 켠다 */
+    var a = WATCH.audio;
+    if (a) {
+      if (d.pz) { try { a.pause(); } catch (e) { } }
+      else if (WATCH.audioBlocked) { /* 버튼을 누를 때까지 기다린다 */ }
+      else {
+        if (a.paused) watchTryPlay();
+        var ct = a.currentTime || 0;
+        if (Math.abs(ct - tm) > 0.35) { try { a.currentTime = Math.max(0, tm); } catch (e) { } }
+      }
+    }
+    if (WATCH.frameN % 4 === 0) renderWatchBar();
+  }
+  function onWatchResult(d) {
+    if (WATCH.resultShown) return;
+    WATCH.resultShown = true;
+    WATCH.res = d;
+    if (WATCH.raf) cancelAnimationFrame(WATCH.raf);
+    WATCH.raf = 0;
+    if (WATCH.audio) { try { WATCH.audio.pause(); } catch (e) { } }
+    $('watchSound').classList.add('hidden');
+    var counts = { perfect: d.pc || 0, great: d.gc || 0, good: d.dc || 0, bad: d.bc || 0, miss: d.msc || 0 };
+    var res = {
+      score: d.sc || 0, accuracy: d.acc || 0, rank: d.rank || 'D', maxCombo: d.mc || 0, total: d.tot || 0,
+      counts: counts, failed: !!d.fl, fullCombo: !!d.fc, allPerfect: !!d.ap
+    };
+    var song = WATCH.songObj || null;
+    if (!song) {
+      try { song = App.songs.filter(function (x) { return x.id === d.id; })[0] || null; } catch (e) { song = null; }
+    }
+    if (!song) song = { id: d.id || 'watch', title: d.title || (WATCH.meta && WATCH.meta.title) || '관전 곡', artist: (WATCH.meta && WATCH.meta.artist) || '', from: '관전', icon: '👀', cover: '', theme: THEMES[0] };
+    var chart = { level: d.lv || WATCH.level || 1, notes: (WATCH.notes || WATCH.chartNotes || []) };
+    var P = { song: song, chart: chart, diff: CHART, preview: true, watch: true };
+    showResult(P, res, false);
+    var bd = $('resBadges');
+    if (bd) bd.insertAdjacentHTML('beforeend', '<span class="res-badge watch">👀 ' + esc(WATCH.hostName || '플레이어') + ' 님 플레이 관전</span>');
+    var br = $('btnRetry'); if (br) br.textContent = '↻ 내가 플레이하기';
+    var bs = $('btnToSongs'); if (bs) bs.textContent = '👀 관전 나가기';
+  }
+  function watchLoop() {
+    if (!WATCH.on) return;
+    if (WATCH.pendingMeta && App.songs && App.songs.length) {
+      var pm = WATCH.pendingMeta;
+      var found = null;
+      try { found = App.songs.filter(function (x) { return x.id === pm.id; })[0] || null; } catch (e) { found = null; }
+      if (found || WATCH.pendingSince && Date.now() - WATCH.pendingSince > 2500) {
+        WATCH.pendingMeta = null; WATCH.pendingSince = 0;
+        WATCH.songId = pm.id;
+        setupWatchSong(pm, found);
+      } else if (!WATCH.pendingSince) WATCH.pendingSince = Date.now();
+    }
+    var now = 0;
+    if (WATCH.meta) {
+      var since = WATCH.lastAt ? (performance.now() - WATCH.lastAt) / 1000 : 0;
+      now = WATCH.paused ? (WATCH.tm || 0) : (WATCH.tm || 0) + Math.min(0.6, since);
+    }
+    var notes = WATCH.chartNotes || WATCH.notes || [];
+    if (App.renderer) {
+      var pressed = [];
+      var pw = Math.max(1, WATCH.lastW || 1);
+      if (WATCH.lastLane != null && performance.now() - WATCH.lastLaneAt < 140) {
+        for (var i = 0; i < pw; i++) if (WATCH.lastLane + i < LANES) pressed.push(WATCH.lastLane + i);
+      }
+      App.renderer.draw({
+        now: now, notes: notes, state: null, lookAhead: WATCH.look || 3.0, sync: 0,
+        bpm: WATCH.bpm || 120, phase: WATCH.phase || 0, pressed: pressed, damage: 0
+      });
+    }
+    WATCH.raf = requestAnimationFrame(watchLoop);
+  }
+
+  /* ══════════════ 홈·곡 선택 — 지금 플레이 중인 사람 · 방 코드 관전 ══════════════ */
+  function watchPeersNow() {
+    var peers = [];
+    try { if (root.PortalPresence && root.PortalPresence.peers) peers = root.PortalPresence.peers() || []; } catch (e) { peers = []; }
+    return peers.filter(function (p) { return p && p.loc === 'rhythm' && p.st === 'playing' && p.code; });
+  }
+  function renderWatchNow() {
+    var list = watchPeersNow();
+    var html = list.map(function (p) {
+      return '<button type="button" class="wn-chip" data-wn-code="' + esc(p.code) + '">👀 ' + esc(p.nick) + ' 님 플레이 관전 · ' + esc(p.code) + '</button>';
+    }).join('');
+    ['wnList', 'wnListS'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.innerHTML = html;
+      if (WATCH.on) el.classList.add('hidden'); else el.classList.remove('hidden');
+    });
+    if ($('wnOpenS')) {
+      $('wnOpenS').textContent = list.length ? ('👀 관전 ' + list.length) : '👀 관전';
+      $('wnOpenS').classList.toggle('has', !!list.length);
+    }
+    if ($('watchNow')) $('watchNow').classList.toggle('watching-now', !!list.length);
+  }
+  function watchBoot() {
+    var code = watchCodeFromUrl();
+    renderWatchNow();
+    setInterval(function () { if (App.screen === 'home' || App.screen === 'songs') renderWatchNow(); }, 2500);
+    root.addEventListener('gz-nick', function () { renderWatchNow(); });
+    ['wnCode', 'wnCodeS'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.addEventListener('input', function () { this.value = String(this.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+      el.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); audioContext(); enterWatch(this.value); } });
+    });
+    ['wnGo', 'wnGoS'].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.addEventListener('click', function () {
+        audioContext();
+        var inp = $(id === 'wnGo' ? 'wnCode' : 'wnCodeS');
+        enterWatch(inp ? inp.value : '');
+      });
+    });
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.wn-chip') : null;
+      if (!t) return;
+      e.preventDefault(); audioContext();
+      enterWatch(t.getAttribute('data-wn-code'));
+    });
+    if ($('wnOpenS')) $('wnOpenS').addEventListener('click', function () { if ($('watchPop')) $('watchPop').classList.toggle('hidden'); renderWatchNow(); });
+    if ($('wnCloseS')) $('wnCloseS').addEventListener('click', function () { if ($('watchPop')) $('watchPop').classList.add('hidden'); });
+    if ($('btnWatchExit')) $('btnWatchExit').addEventListener('click', function () { leaveWatch(); });
+    if ($('watchSound')) $('watchSound').addEventListener('click', function () {
+      watchTryPlay();
+      if (WATCH.audio && WATCH.audio.paused) {
+        try { WATCH.audio.currentTime = Math.max(0, WATCH.tm || 0); } catch (e) { }
+      }
+    });
+    if (code) enterWatch(code);
+  }
+
   /* ── 시작 ─────────────────────────────────────────────────────────────── */
   function bindPfs() {
     var list = document.querySelectorAll('[data-pfs-own]');
@@ -2554,6 +3134,7 @@
     window.addEventListener('rhythm:landscape', function () { if (FX.on) setTimeout(fxResize, 90); });
     App.renderer = root.RHYTHM_RENDER.create($('playCv'));
     bind();
+    try { watchBoot(); } catch (e) { console.warn('[watch] boot', e); }
     root.RHYTHM_EDITOR.init();
     loadSongs().then(function () {
       var s0 = App.songs.filter(function (x) { return x.id === 'ep3'; })[0] || App.songs[0];
@@ -2749,6 +3330,35 @@
       var s = App.songs.filter(function (x) { return x.id === songId; })[0];
       if (s) retractPublic(s);
     },
+    /* 👀 관전 모드 — 송출(스트림) 상태·관전 상태(확인용) */
+    stream: function () {
+      return {
+        on: STREAM.on, code: STREAM.code, nick: STREAM.nick, kind: STREAM.kind,
+        connected: !!(STREAM.bus && STREAM.bus.clients && STREAM.bus.clients.some(function (c) { return c && c.ready; })),
+        watchers: streamWatchCount(), frames: STREAM.frameN, seq: STREAM.seq,
+        notes: STREAM.noteArr ? STREAM.noteArr.length : 0, last: STREAM.lastPkt ? JSON.parse(JSON.stringify(STREAM.lastPkt)) : null,
+        result: STREAM.result ? JSON.parse(JSON.stringify(STREAM.result)) : null
+      };
+    },
+    watch: function () {
+      var notes = WATCH.chartNotes || WATCH.notes || [];
+      return {
+        on: WATCH.on, code: WATCH.code, connected: WATCH.connected, host: WATCH.hostName,
+        meta: WATCH.meta ? JSON.parse(JSON.stringify(WATCH.meta)) : null,
+        kind: WATCH.kind, songId: WATCH.songId, ready: WATCH.songReady, notes: notes.length,
+        local: !!WATCH.chartNotes, audio: !!WATCH.audio, audioBlocked: !!WATCH.audioBlocked,
+        tm: WATCH.tm, seen: WATCH.seen, watchers: watchWatcherCount(),
+        bar: $('watchBar') && !$('watchBar').classList.contains('hidden'), barText: $('watchText') ? $('watchText').textContent : '',
+        relay: $('watchRelay') && !$('watchRelay').classList.contains('hidden'), relayText: $('watchRelay') ? $('watchRelay').textContent : '',
+        sound: $('watchSound') && !$('watchSound').classList.contains('hidden'),
+        result: WATCH.res ? JSON.parse(JSON.stringify(WATCH.res)) : null, resultShown: WATCH.resultShown, frames: WATCH.frameN,
+        evN: WATCH.evN || 0, skillN: WATCH.skCount || 0, playPending: !!WATCH.playPending,
+        audioTime: WATCH.audio ? Math.round((WATCH.audio.currentTime || 0) * 100) / 100 : 0,
+        audioPaused: WATCH.audio ? !!WATCH.audio.paused : true, audioDur: WATCH.audio ? (WATCH.audio.duration || 0) : 0,
+        screen: App.screen
+      };
+    },
+    enterWatch: enterWatch, leaveWatch: leaveWatch,
     /* 시험·화면 확인용 — 실제 플레이 없이 결과 화면 한 장을 그린다(기록은 건드리지 않음) */
     resultDemo: function (o) {
       o = o || {};
