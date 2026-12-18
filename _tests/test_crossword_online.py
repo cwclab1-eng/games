@@ -187,6 +187,10 @@ def main():
         ph.wait_for_timeout(500)
         ck('방장 시작 → 두 사람 모두 1판 플레이 화면', ok and ph.evaluate("() => CROSSWORD_APP.state().stageId") == 'ancient-1',
            pg.evaluate("() => CROSSWORD_APP.state().stageId"))
+        bg_h = ph.evaluate("() => getComputedStyle(document.getElementById('playBg')).backgroundImage")
+        bg_g = pg.evaluate("() => getComputedStyle(document.getElementById('playBg')).backgroundImage")
+        ck('온라인 같이풀기 — 방장·참여자 모두 1판 일러스트 배경(ancient-1)',
+           'bg/ancient-1.webp' in bg_h and 'bg/ancient-1.webp' in bg_g, (bg_h[:80], bg_g[:80]))
         sh = ph.evaluate("() => CROSSWORD_APP.state()")
         sg = pg.evaluate("() => CROSSWORD_APP.state()")
         ck('참여자 — 같은 보기 20개·같은 순서', sh['candidates'] == sg['candidates'] and len(sg['candidates']) == 20,
@@ -257,6 +261,8 @@ def main():
         ok = wait_js(pw, "() => CROSSWORD_APP.state().stageId === 'ancient-1' && !document.getElementById('scr-play').classList.contains('hidden')", 8000)
         pw.wait_for_timeout(800)
         ck('관전자 입장 → 1판 화면·격자 표시', ok and pw.locator('.cell.word').count() >= 8, pw.evaluate("() => CROSSWORD_APP.state()"))
+        bg_w = pw.evaluate("() => getComputedStyle(document.getElementById('playBg')).backgroundImage")
+        ck('관전 — 관전자 화면에도 1판 일러스트 배경(ancient-1) 적용', 'bg/ancient-1.webp' in bg_w, bg_w[:80])
         ck('관전 — body.watch · scr-play.watchmode', pw.evaluate("() => document.body.classList.contains('watch') && document.getElementById('scr-play').classList.contains('watchmode')"))
         ban = pw.inner_text('#watchBanner')
         ck('관전 바 — "석호 님 플레이 관전 중 (관전자 1명)"', '석호' in ban and '님 플레이 관전 중' in ban and '관전자' in ban, ban)

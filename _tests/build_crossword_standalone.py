@@ -8,11 +8,16 @@ work/gh_games/crossword/index.html 의 바깥 스크립트(portal_fullscreen.js 
 모두 안으로 넣어 documents/한판_한국사_낱말퍼즐.html 파일 하나로 만든다.
 구글 드라이브에 올려 폰에서 바로 열 수 있는 판본이다(포털 접속표시는 넣지 않는다).
 """
-import os, re, sys
+import base64, os, re, sys
 
 SRC = '/workspace/work/gh_games/crossword'
 ROOT = '/workspace/work/gh_games'
 OUT = '/workspace/documents/한판_한국사_낱말퍼즐.html'
+BG_IDS = ['ancient-1', 'ancient-2', 'ancient-3',
+          'goryeo-1', 'goryeo-2', 'goryeo-3',
+          'joseon-early-1', 'joseon-early-2', 'joseon-early-3',
+          'joseon-late-1', 'joseon-late-2', 'joseon-late-3',
+          'modern-1', 'modern-2', 'modern-3']
 
 
 def read(p):
@@ -47,6 +52,17 @@ def main():
         print('  !! portal_presence 블록을 찾지 못함'); sys.exit(1)
     html = html.replace(old_cfg, '')
 
+    # 스테이지 애니 배경 15장 — 단독본은 파일 하나로 열리므로 WebP 를 base64 data URI 로 안에 넣는다
+    for sid in BG_IDS:
+        rel = 'bg/%s.webp' % sid
+        ap = os.path.join(SRC, 'bg', sid + '.webp')
+        if rel not in html:
+            print('  !! HTML 에 배경 참조 없음:', rel); sys.exit(1)
+        with open(ap, 'rb') as f:
+            uri = 'data:image/webp;base64,' + base64.b64encode(f.read()).decode('ascii')
+        html = html.replace(rel, uri)
+    left_bg = re.findall(r'bg/[a-z0-9-]+\.webp', html)
+
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w', encoding='utf-8') as f:
         f.write(html)
@@ -55,7 +71,8 @@ def main():
     print('  단독본:', OUT, '(%.0f KB)' % (size / 1024.0))
     print('  바깥 스크립트 참조:', left if left else '없음(모두 안에 넣음)')
     print('  portal_presence 제거:', 'portal_presence.js' not in html)
-    if left or 'portal_presence.js' in html:
+    print('  배경 %d장 data URI 인라인: %s' % (len(BG_IDS), '완료' if not left_bg else ('남음 ' + str(left_bg))))
+    if left or 'portal_presence.js' in html or left_bg:
         sys.exit(1)
 
 

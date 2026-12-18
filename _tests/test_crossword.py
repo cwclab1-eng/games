@@ -202,7 +202,9 @@ def main():
         pg = ctx.new_page()
         page_errs = []
         console_errs = []
+        http_errs = []
         pg.on('pageerror', lambda e: page_errs.append(str(e)))
+        pg.on('response', lambda r: http_errs.append((r.status, r.url)) if r.status >= 400 else None)
         def on_console(m):
             if m.type != 'error':
                 return
@@ -234,6 +236,50 @@ def main():
         sel_b = pg.evaluate("() => ({sw:document.documentElement.scrollWidth, iw:innerWidth, sh:document.documentElement.scrollHeight, ih:innerHeight})")
         ck('스테이지 선택 화면 가로 넘침 없음', sel_b['sw'] <= sel_b['iw'] + 1, sel_b)
         pg.screenshot(path=SHOT + '/01-스테이지-선택.png')
+
+        # ── 스테이지 애니 배경 15장 ──
+        print('\n[2b] 스테이지 애니 배경 15장 — 파일·로드·카드 썸네일')
+        bg_ids = [st['id'] for st in j['stages']]
+        bg_bad = []
+        bg_sizes = {}
+        for sid in bg_ids:
+            pth = os.path.join(GH, 'crossword', 'bg', sid + '.webp')
+            if not os.path.exists(pth):
+                bg_bad.append(sid + ':missing'); continue
+            sz = os.path.getsize(pth)
+            bg_sizes[sid] = sz
+            with open(pth, 'rb') as f:
+                head = f.read(12)
+            if head[:4] != b'RIFF' or head[8:12] != b'WEBP':
+                bg_bad.append(sid + ':not-webp')
+            if not (40 * 1024 <= sz <= 80 * 1024):
+                bg_bad.append('%s:%dKB' % (sid, sz // 1024))
+        ck('배경 WebP 15장 존재 · 장당 40~80KB · 합계 1MB 안팎',
+           not bg_bad and len(bg_sizes) == 15 and sum(bg_sizes.values()) <= 1120 * 1024,
+           (bg_bad[:4], round(sum(bg_sizes.values()) / 1024)))
+        bg_load = pg.evaluate("""() => Promise.all(CROSSWORD_DATA.stages.map(s => new Promise(res => {
+            const u = CROSSWORD_APP.bgOf(s.id); const im = new Image();
+            if (!u) return res({id:s.id, ok:false, w:0, h:0});
+            im.onload = () => res({id:s.id, ok:true, w:im.naturalWidth, h:im.naturalHeight});
+            im.onerror = () => res({id:s.id, ok:false, w:0, h:0});
+            im.src = u;
+        })))""")
+        ck('배경 15장 브라우저 로드 성공 — 깨진 이미지 0 · 720×1280',
+           len(bg_load) == 15 and all(b['ok'] and b['w'] == 720 and b['h'] == 1280 for b in bg_load),
+           [b for b in bg_load if not (b['ok'] and b['w'] == 720)])
+        cards_bg = pg.evaluate("""() => [...document.querySelectorAll('.stage-btn')].map(b => ({
+            id: b.getAttribute('data-stage'),
+            v: b.style.getPropertyValue('--stbg'),
+            pseudo: getComputedStyle(b, '::before').backgroundImage
+        }))""")
+        ck('스테이지 선택 카드 15개 — 각자 일러스트 썸네일(--stbg · ::before)',
+           len(cards_bg) == 15 and all(('bg/%s.webp' % c['id']) in c['v'] and ('bg/%s.webp' % c['id']) in c['pseudo'] for c in cards_bg),
+           [c for c in cards_bg if ('bg/%s.webp' % c['id']) not in c['v']][:3])
+        pg.evaluate("document.getElementById('selScroll').scrollTop = 560")
+        pg.wait_for_timeout(300)
+        pg.screenshot(path=SHOT + '/16-배경-스테이지-선택-썸네일.png')
+        pg.evaluate("document.getElementById('selScroll').scrollTop = 0")
+        pg.wait_for_timeout(200)
 
         # ── 엔진 퍼즈(브라우저의 실제 engine.js) ──
         print('\n[3] 엔진 — validateStage · candidateSet 2,500회 퍼즈')
@@ -274,6 +320,23 @@ def main():
         pg.locator('.stage-btn[data-stage="ancient-1"]').click()
         pg.wait_for_timeout(500)
         ck('1판 시작 — 플레이 화면 표시', pg.locator('#scr-play').is_visible())
+        lay = pg.evaluate("""() => {
+          const bg = document.getElementById('playBg'), cs = getComputedStyle(bg);
+          const cell = document.querySelector('.cell.word'), cand = document.querySelector('.cand');
+          const rc = cell.getBoundingClientRect(), rb = cand.getBoundingClientRect();
+          const hc = document.elementFromPoint(rc.left + rc.width/2, rc.top + rc.height/2);
+          const hb = document.elementFromPoint(rb.left + rb.width/2, rb.top + rb.height/2);
+          return { img: cs.backgroundImage, z: cs.zIndex, pe: cs.pointerEvents,
+            veil: getComputedStyle(bg, '::after').backgroundImage,
+            cellBg: getComputedStyle(cell).backgroundColor, candBg: getComputedStyle(cand).backgroundColor,
+            hitCell: hc === cell || cell.contains(hc), hitCand: hb === cand || cand.contains(hb) };
+        }""")
+        ck('플레이 배경 — 현재 스테이지(ancient-1) 일러스트가 배경 레이어에 표시',
+           'bg/ancient-1.webp' in lay['img'] and lay['z'] == '0', lay['img'][:120])
+        ck('가독성 — 한지 톤 오버레이 있고 배경은 칸·보기 아래(pointer-events:none · 클릭 통과 · 칸/보기 불투명)',
+           lay['pe'] == 'none' and 'gradient' in lay['veil'] and lay['hitCell'] and lay['hitCand']
+           and lay['cellBg'].startswith('rgb(') and lay['candBg'].startswith('rgb('), lay)
+        pg.screenshot(path=SHOT + '/17-배경-플레이-ancient-1.png')
         ck('20개 보기 버튼 표시', pg.locator('.cand').count() == 20, pg.locator('.cand').count())
         ck('첫 문제 — 가로/세로 열쇠·번호·글자 수 표시', pg.locator('#clueText').inner_text().strip() != '' and pg.locator('#dirBadge').inner_text() in ('가로 열쇠', '세로 열쇠'))
         pg.screenshot(path=SHOT + '/02-플레이-중.png')
@@ -406,15 +469,25 @@ def main():
         # ── 15판 모두 시작 가능 + 보드/보기 정상 ──
         print('\n[6] 15판 시작·렌더 확인')
         bad_stages = []
+        bad_bg = []
         for st in j['stages']:
             pg.evaluate("id => CROSSWORD_APP.start(id)", st['id'])
             pg.wait_for_timeout(140)
             r = pg.evaluate("""() => { const i=CROSSWORD_APP.info(), s=CROSSWORD_APP.state();
+              const bg = document.getElementById('playBg');
               return {cells:document.querySelectorAll('.cell.word').length, filled:i.words.reduce((a,w)=>a+w.len,0), cands:document.querySelectorAll('.cand').length,
-                selected:s.selected, solved:s.solved.length, title:document.getElementById('playTitle').textContent}; }""")
+                selected:s.selected, solved:s.solved.length, title:document.getElementById('playTitle').textContent,
+                bgImg: getComputedStyle(bg).backgroundImage, bgOn: bg.classList.contains('has-bg')}; }""")
             if r['cands'] != 20 or r['selected'] < 0 or r['solved'] != 0 or r['cells'] < 8:
                 bad_stages.append((st['id'], r))
+            if ('bg/%s.webp' % st['id']) not in r['bgImg'] or not r['bgOn']:
+                bad_bg.append((st['id'], r['bgImg'][:100]))
         ck('15판 모두 정상 시작 — 보기 20개·첫 문제 선택·진행 0', not bad_stages, bad_stages[:3])
+        ck('15판 모두 — 플레이 배경 레이어가 그 판 일러스트(bg/{id}.webp)로 바뀜', not bad_bg, bad_bg[:3])
+        for sid_shot in ('goryeo-2', 'joseon-early-2', 'modern-3'):
+            pg.evaluate("id => CROSSWORD_APP.start(id)", sid_shot)
+            pg.wait_for_timeout(320)
+            pg.screenshot(path=SHOT + '/17-배경-플레이-%s.png' % sid_shot)
         pg.evaluate("() => { document.getElementById('btnBack').click(); }")
         pg.wait_for_timeout(250)
 
@@ -438,6 +511,9 @@ def main():
 
         # ── 콘솔/페이지 오류 ──
         print('\n[8] 오류 확인')
+        bg_http_errs = [u for s, u in http_errs if '/crossword/bg/' in u]
+        ck('배경 이미지 요청 404/오류 0건', len(bg_http_errs) == 0, bg_http_errs[:5])
+        ck('로컬 자원 HTTP 오류 0건', len(http_errs) == 0, http_errs[:5])
         ck('페이지 오류(pageerror) 0건', len(page_errs) == 0, page_errs[:4])
         ck('콘솔 오류 0건 (외부 MQTT 연결 실패 제외)', len(console_errs) == 0, console_errs[:4])
         br.close()

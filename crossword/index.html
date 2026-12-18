@@ -90,9 +90,23 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
   position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;
   border:1.5px solid var(--line2);border-radius:13px;padding:8px 7px 7px;background:#fffdf7;
   min-height:86px;box-shadow:0 2px 0 rgba(84,58,24,.12);transition:transform .1s ease,box-shadow .1s ease;
+  overflow:hidden;isolation:isolate;
 }
+/* 스테이지별 애니 배경 썸네일 — 한지 오버레이 너머로 은은하게 비친다 */
+.stage-btn::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-image:var(--stbg,none);background-size:cover;background-position:center 24%;background-repeat:no-repeat;
+  opacity:.66;transition:transform .25s ease;
+}
+.stage-btn::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,252,244,.30) 0%, rgba(255,250,238,.50) 46%, rgba(252,244,226,.84) 100%);
+}
+.stage-btn > span{position:relative;z-index:1;text-shadow:0 1px 0 rgba(255,253,247,.85)}
+.stage-btn:active::before{transform:scale(1.04)}
 .stage-btn:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(84,58,24,.12)}
 .stage-btn.cleared{background:linear-gradient(180deg,#f7fff7,#e9f6ea);border-color:rgba(46,125,85,.55)}
+.stage-btn.cleared::after{background:linear-gradient(180deg, rgba(238,252,240,.34) 0%, rgba(232,248,235,.58) 50%, rgba(222,244,227,.86) 100%)}
 .st-no{font-size:10.5px;font-weight:900;color:#a5541f;letter-spacing:.02em}
 .stage-btn.cleared .st-no{color:var(--green)}
 .st-title{flex:1;font-size:12px;font-weight:800;line-height:1.24;word-break:keep-all;letter-spacing:-.03em;color:#2b2216}
@@ -102,6 +116,24 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 .sel-foot{font-size:11px;color:var(--dim);text-align:center;line-height:1.5;padding:2px 8px 6px}
 
 /* ── 플레이 화면 ── */
+/* 스테이지 애니 일러스트 배경 레이어 + 한지 톤 반투명 오버레이(칸·열쇠·보기 글자 가독성 유지) */
+.play-bg{
+  position:absolute;inset:0;z-index:0;pointer-events:none;
+  background-color:#f3e8d2;background-position:center 24%;background-size:cover;background-repeat:no-repeat;
+}
+.play-bg::after{
+  content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(180deg, rgba(248,241,225,.46) 0%, rgba(248,241,225,.28) 20%, rgba(248,241,225,.24) 46%, rgba(246,237,219,.62) 74%, rgba(244,233,211,.86) 100%),
+    radial-gradient(120% 80% at 50% 38%, rgba(255,251,240,.10), rgba(246,238,220,.42) 72%);
+}
+#scr-play > *:not(.play-bg){position:relative;z-index:1}
+#scr-play .topbar{
+  background:linear-gradient(180deg, rgba(250,244,232,.92) 0%, rgba(250,244,232,.70) 68%, rgba(250,244,232,0) 100%);
+  border-radius:0 0 16px 16px;padding-bottom:9px;
+}
+#scr-play .iconbtn{background:rgba(255,252,244,.90)}
+.play-title b,.play-title span{text-shadow:0 1px 2px rgba(255,250,238,.95)}
 .play-bar{gap:6px}
 .play-title{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.12}
 .play-title span{font-size:10.5px;font-weight:800;color:#8a5a2a;letter-spacing:.01em}
@@ -341,6 +373,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
 
   <!-- ② 플레이 -->
   <section id="scr-play" class="screen hidden">
+    <div class="play-bg" id="playBg" aria-hidden="true"></div>
     <header class="topbar play-bar">
       <button class="iconbtn" id="btnBack" aria-label="스테이지 선택으로" title="뒤로">←</button>
       <div class="play-title"><span id="playEra"></span><b id="playTitle"></b></div>
@@ -409,6 +442,32 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
   'use strict';
   var DATA = root.CROSSWORD_DATA, E = root.CROSSWORD_ENGINE;
   if (!DATA || !E) { window.alert('게임 데이터를 불러오지 못했습니다.'); return; }
+
+  /* ── 스테이지별 애니풍 배경 (bg/{id}.webp · 단독본에서는 data URI 로 안에 넣는다) ── */
+  var STAGE_BG = {
+    'ancient-1': 'bg/ancient-1.webp',
+    'ancient-2': 'bg/ancient-2.webp',
+    'ancient-3': 'bg/ancient-3.webp',
+    'goryeo-1': 'bg/goryeo-1.webp',
+    'goryeo-2': 'bg/goryeo-2.webp',
+    'goryeo-3': 'bg/goryeo-3.webp',
+    'joseon-early-1': 'bg/joseon-early-1.webp',
+    'joseon-early-2': 'bg/joseon-early-2.webp',
+    'joseon-early-3': 'bg/joseon-early-3.webp',
+    'joseon-late-1': 'bg/joseon-late-1.webp',
+    'joseon-late-2': 'bg/joseon-late-2.webp',
+    'joseon-late-3': 'bg/joseon-late-3.webp',
+    'modern-1': 'bg/modern-1.webp',
+    'modern-2': 'bg/modern-2.webp',
+    'modern-3': 'bg/modern-3.webp'
+  };
+  function bgUrl(id) { return STAGE_BG[id] || ''; }
+  function setPlayBg(id) {
+    var el = $('playBg'); if (!el) return;
+    var u = bgUrl(id);
+    if (u) { el.style.backgroundImage = "url('" + u + "')"; el.classList.add('has-bg'); }
+    else { el.style.backgroundImage = ''; el.classList.remove('has-bg'); }
+  }
 
   /* ── 저장 ── */
   var STORE_KEY = 'gamezone.crossword.v1';
@@ -516,7 +575,9 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       list.forEach(function (s) {
         var p = stageRate(s.id) || {};
         var st = p.stars || 0;
-        html += '<button class="stage-btn' + (st ? ' cleared' : '') + '" type="button" data-stage="' + esc(s.id) + '" aria-label="' + s.no + '판 ' + esc(s.title) + ' 시작">' +
+        var bgu = bgUrl(s.id);
+        html += '<button class="stage-btn' + (st ? ' cleared' : '') + '" type="button" data-stage="' + esc(s.id) + '"' +
+          (bgu ? ' style="--stbg:url(\'' + bgu + '\')"' : '') + ' aria-label="' + s.no + '판 ' + esc(s.title) + ' 시작">' +
           '<span class="st-no">' + s.no + '판' + (st ? ' ✓' : '') + '</span>' +
           '<span class="st-title">' + esc(s.title) + '</span>' +
           '<span class="st-stars" aria-label="별 ' + st + '개">' + starHTML(st, 3) + '</span>' +
@@ -573,6 +634,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     // 화면 준비
     $('playEra').textContent = (DATA.eras.filter(function (e) { return e.id === st.era; })[0] || {}).name || '';
     $('playTitle').textContent = st.title;
+    setPlayBg(id);
     $('scr-select').classList.add('hidden');
     $('scr-play').classList.remove('hidden');
     $('mClear').classList.add('hidden');
@@ -952,6 +1014,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     $('mClear').classList.add('hidden');
     $('scr-play').classList.add('hidden');
     $('scr-select').classList.remove('hidden');
+    setPlayBg(null);
     G.finished = false; G.busy = false; G.stageId = null;
     renderSelect();
     renderOnlineBar();
@@ -1127,6 +1190,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
       if (!d.stageId) {
         if (ON.watch) {
           G.stageId = null; G.info = null; G.selected = -1; G.finished = false;
+          setPlayBg(null);
           $('board').innerHTML = ''; $('candGrid').innerHTML = ''; $('playTitle').textContent = '관전 대기 중…';
           $('clueText').textContent = '방장이 스테이지를 고르면 같이 보여 드립니다';
           renderOnlineBar();
@@ -1342,6 +1406,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
     $('playEra').textContent = '👀 관전';
     $('playTitle').textContent = '관전 연결 중…';
     $('playProg').textContent = '0/8';
+    setPlayBg(null);
     $('board').innerHTML = '';
     $('clueText').textContent = '방의 퍼즐을 불러오는 중…';
     $('candGrid').innerHTML = '';
@@ -1513,6 +1578,7 @@ html.pfs-off #app{inset:8px 0;height:calc(100% - 16px);height:calc(100dvh - 16px
   root.CROSSWORD_APP = {
     state: function () { return { stageId: G.stageId, selected: G.selected, solved: Object.keys(G.solved).map(Number), solvedBy: JSON.parse(JSON.stringify(G.solvedBy || {})), mistakes: G.mistakes, hints: G.hints, finished: G.finished, candidates: G.candidates.slice(), revealed: Object.keys(G.revealed) }; },
     start: startStage, select: selectWord, hint: useHint,
+    bgs: STAGE_BG, bgOf: bgUrl,
     info: function () { return G.info; },
     progressKey: STORE_KEY,
     online: function () {
