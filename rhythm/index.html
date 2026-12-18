@@ -121,6 +121,80 @@ button{font-family:inherit}
 .home-actions .btn{min-height:44px}
 .home-note{grid-column:1 / -1;text-align:center;color:#6f7b99;font-size:10.5px;line-height:1.5;margin:2px 0 0}
 
+/* ── 홈 · 📡 방 만들기 / 열린 방 패널(방 코드·공유·관전 초대) ─────────────
+   시험용 2×2 그리드(.home-actions > .btn)와 섞이지 않게 .btn 클래스를 쓰지 않는다. */
+.homeRoom{grid-column:1 / -1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.homeRoom.hidden{display:none}
+.roombtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;
+  min-height:38px;padding:8px 12px;border-radius:12px;cursor:pointer;white-space:nowrap;
+  border:1px solid rgba(255,214,90,.5);
+  background:linear-gradient(180deg,rgba(255,231,154,.24),rgba(255,210,87,.10));
+  color:#ffe9a8;font:900 13.5px/1.1 inherit;
+  transition:transform .1s ease,filter .1s ease;
+}
+.roombtn:active{transform:scale(.98);filter:brightness(1.08)}
+.roompanel{
+  display:flex;flex-direction:column;gap:4px;padding:5px 6px;border-radius:13px;
+  border:1px solid rgba(255,214,90,.5);background:rgba(8,12,26,.66);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+}
+.roompanel.hidden{display:none}
+.rp-top,.rp-bot{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
+.rp-code{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;white-space:nowrap;
+  font:900 11.5px/1 inherit;color:#ffe79a;background:rgba(255,214,90,.15);border:1px solid rgba(255,214,90,.45);
+}
+.rp-code b{letter-spacing:.14em;font-size:14px;color:#fff}
+.rp-watch{font-size:10.5px;font-weight:900;color:#a9d8ff;white-space:nowrap}
+.rpbtn{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;text-decoration:none;
+  min-height:28px;padding:5px 8px;border-radius:9px;cursor:pointer;
+  border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.09);
+  color:#eef3ff;font:800 11px/1.05 inherit;
+}
+.rpbtn:active{transform:scale(.97);filter:brightness(1.08)}
+.rpbtn.gold{background:linear-gradient(180deg,#ffe79a,#ffd257);color:#2b1c04;border-color:rgba(255,255,255,.55);font-weight:900}
+.rpbtn.ghost{background:rgba(255,255,255,.03);color:#95a2c4}
+/* 관전 초대 모달 — 접속 중인 사람 목록 */
+.inv-list{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+.inv-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12)}
+.inv-who{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.inv-who b{font-size:13px;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inv-who i{font-style:normal;font-size:10px;font-weight:700;color:#9fb0d6}
+.inv-btn{
+  border:1px solid rgba(255,214,90,.6);border-radius:999px;padding:6px 10px;cursor:pointer;white-space:nowrap;
+  font:900 11px/1 inherit;color:#2b1c04;background:linear-gradient(180deg,#ffe79a,#ffd257);
+}
+.inv-btn:active{transform:scale(.97)}
+.inv-btn.sent{background:rgba(63,240,168,.16);border-color:rgba(63,240,168,.5);color:#9ff5d0}
+.inv-btn:disabled{cursor:default}
+/* 홈 아래쪽 — 열린 방 목록과 방 코드 입력이 겹치지 않게 홈 내용의 아래 여백을 비워 둔다 */
+#scr-home .wrap{padding-bottom:calc(78px + var(--safe-b))}
+
+/* 낮은 가로 화면(폰 가로 844×390·892×412) — 방 패널·열린 방 목록이 열려도 다섯 줄과 안내가
+   잘리거나 겹치지 않게 컴팩트하게 줄인다 */
+@media (max-height:430px){
+  .home-actions{gap:5px}
+  .home-actions #btnPlay{min-height:46px;font-size:15.5px}
+  .home-actions .btn{min-height:38px;font-size:13px}
+  .home-note{font-size:9.5px;line-height:1.3;margin:0}
+  .roombtn{min-height:32px;padding:5px 10px;font-size:12px}
+  .roompanel{padding:4px 5px;gap:3px}
+  .rpbtn{min-height:24px;padding:4px 7px;font-size:10.5px;border-radius:8px}
+  .rp-code{font-size:10.5px;padding:3px 7px}
+  .rp-code b{font-size:13px}
+  .watchnow{bottom:calc(3px + var(--safe-b));gap:3px}
+  .wn-chip{font-size:10px;padding:3px 4px 3px 8px;gap:4px}
+  .wn-chip .rc-w{font-size:9px}
+  .wn-chip .rc-go{font-size:9px;padding:3px 6px}
+  .wn-row{padding:3px 5px 3px 9px}
+  .wn-ttl{font-size:10px}
+  .wn-in{height:24px}
+  .wn-empty{font-size:9.5px;padding:3px 8px}
+  #scr-home .wrap{padding-top:4px;padding-bottom:calc(64px + var(--safe-b))}
+}
+
 /* ── 화면 모드 고르기 (홈) — 🖥️ 가로모드 / 👍 엄지 세로모드 ── */
 .modeSel{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .modeBtn{
@@ -147,8 +221,14 @@ button{font-family:inherit}
 /* 홈 — 히어로 위, 버튼 아래(한 손 엄지) */
 #app.thumbapp #scr-home .wrap{
   flex-direction:column;justify-content:center;align-items:center;gap:clamp(8px,calc(var(--ch) * .014),18px);
-  padding:calc(8px + var(--safe-t)) 18px calc(14px + var(--safe-b));max-width:520px;
+  padding:calc(8px + var(--safe-t)) 18px calc(82px + var(--safe-b));max-width:520px;
 }
+#app.thumbapp .roombtn{min-height:44px;font-size:14.5px;border-radius:13px}
+#app.thumbapp .roompanel{padding:7px 8px;gap:5px}
+#app.thumbapp .rp-code{font-size:13px;padding:6px 10px}
+#app.thumbapp .rp-code b{font-size:16px}
+#app.thumbapp .rpbtn{min-height:36px;padding:7px 10px;font-size:12px;border-radius:11px}
+#app.thumbapp .wn-chip{font-size:11.5px;padding:5px 6px 5px 11px}
 #app.thumbapp .hero{flex:0 0 auto;gap:3px}
 #app.thumbapp .jacket{width:clamp(82px,calc(var(--ch) * .125),124px);height:clamp(82px,calc(var(--ch) * .125),124px);border-radius:22px}
 #app.thumbapp .logo{font-size:clamp(30px,calc(var(--cw) * .085),44px)}
@@ -754,6 +834,9 @@ button{font-family:inherit}
   transition:opacity .18s ease,transform .18s ease;max-width:84%;text-align:center;
 }
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* 홈에서는 아래쪽 열린 방 목록·방 코드 입력을 가리지 않게 토스트를 그 위로 */
+body.on-home #toast{bottom:calc(84px + var(--safe-b))}
+@media (max-height:430px){ body.on-home #toast{bottom:calc(70px + var(--safe-b))} }
 #modal{position:absolute;inset:0;z-index:80;display:grid;place-items:center;padding:12px;background:rgba(3,5,12,.7);
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #modalCard{width:100%;max-width:430px;max-height:90%;overflow:auto;border-radius:17px;padding:14px;
@@ -800,17 +883,25 @@ button{font-family:inherit}
    ═══════════════════════════════════════════════════════════════════════════ */
 .watchnow{
   position:absolute;left:50%;bottom:calc(6px + var(--safe-b));transform:translateX(-50%);z-index:6;
-  width:min(94%,470px);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;
+  width:min(96%,640px);display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none;
 }
 .watchnow>*{pointer-events:auto}
 .wn-list{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;max-width:100%}
+/* 열린 방 한 줄 — 닉네임 · 상태 · 코드 · 👀 N명 · [👀 관전] */
 .wn-chip{
-  display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:6px 11px;
-  font:900 11.5px/1 inherit;color:#2b1c04;background:linear-gradient(180deg,#ffe79a,#ffd257);
-  border:1px solid rgba(255,255,255,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 5px 4px 10px;
+  font:900 11px/1 inherit;color:#eef3ff;background:rgba(8,12,26,.74);
+  border:1px solid rgba(255,214,90,.55);box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;white-space:nowrap;max-width:100%;
 }
 .wn-chip:active{transform:scale(.97)}
-.wn-empty{font-size:10px;color:#7f8cab;font-weight:700}
+.wn-chip .rc-nick{color:#fff}
+.wn-chip .rc-state{color:#ffd257;font-weight:800}
+.wn-chip.waiting .rc-state{color:#a9d8ff}
+.wn-chip .rc-code{letter-spacing:.12em;color:#ffe79a;background:rgba(255,214,90,.16);padding:2px 5px;border-radius:6px}
+.wn-chip .rc-w{font-size:10px;color:#9fb0d6;font-weight:800}
+.wn-chip .rc-go{font:900 10px/1 inherit;color:#2b1c04;background:linear-gradient(180deg,#ffe79a,#ffd257);padding:4px 7px;border-radius:999px;margin-left:2px}
+.wn-empty{font-size:10.5px;color:#7f8cab;font-weight:700;background:rgba(8,12,26,.55);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.wn-empty.hidden{display:none}
 .wn-row{
   display:flex;align-items:center;gap:5px;background:rgba(8,12,26,.66);
   border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:4px 6px 4px 11px;
@@ -903,6 +994,23 @@ body.watch #scr-play .pause-hint{display:none}
       </div>
       <div class="home-actions">
         <button class="btn primary wide" id="btnPlay">▶ 플레이 시작</button>
+        <div class="homeRoom" id="homeRoom">
+          <button type="button" class="roombtn" id="btnRoomMake">📡 방 만들기</button>
+          <div class="roompanel hidden" id="roomPanel" aria-label="내 방 — 방 코드·관전 공유">
+            <div class="rp-top">
+              <span class="rp-code">📡 방 코드 <b id="roomCode">····</b></span>
+              <span class="rp-watch" id="roomWatch">👀 0명</span>
+              <button type="button" class="rpbtn" id="btnRoomCopy">🔗 링크 복사</button>
+              <a class="rpbtn" id="btnRoomSms" href="#">📱 문자</a>
+              <button type="button" class="rpbtn" id="btnRoomShare">💬 공유</button>
+            </div>
+            <div class="rp-bot">
+              <button type="button" class="rpbtn gold" id="btnRoomPick">🎵 곡 고르기 →</button>
+              <button type="button" class="rpbtn" id="btnRoomInvite">👥 관전 초대</button>
+              <button type="button" class="rpbtn ghost" id="btnRoomClose">방 닫기</button>
+            </div>
+          </div>
+        </div>
         <div class="modeSel" id="modeSel" role="group" aria-label="화면 모드 — 기기 회전과 상관없이 고른 모드로 고정">
           <button class="modeBtn" id="modeLand" data-mode="land" type="button" aria-pressed="true"><span>🖥️ 가로모드</span><small>폰을 눕혀 넓게</small></button>
           <button class="modeBtn" id="modeThumb" data-mode="thumb" type="button" aria-pressed="false"><span>👍 엄지 세로모드</span><small>세로 화면 · 한 손</small></button>

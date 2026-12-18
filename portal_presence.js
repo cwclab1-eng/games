@@ -542,8 +542,8 @@
       p.st = m.st === 'playing' ? 'playing' : 'online';
       p.ts = m.ts || Date.now();
       p.seen = Date.now();
-      /* 관전할 방 코드 — 4자리만 받는다 */
-      p.code = (p.st === 'playing' && /^[A-Za-z0-9]{4}$/.test(String(m.c || ''))) ? String(m.c).toUpperCase() : '';
+      /* 관전할 방 코드 — 4자리만 받는다. 대기 중인 방(한판 리듬 방 만들기)도 코드를 싣는다 */
+      p.code = /^[A-Za-z0-9]{4}$/.test(String(m.c || '')) ? String(m.c).toUpperCase() : '';
       PEERS[m.uid] = p;
       paint();
       return;
@@ -596,8 +596,9 @@
   function sendBeat() {
     if (!ME) return;
     var m = { t: 'beat', uid: ME.uid, nick: ME.nick, loc: LOC, st: STATUS, ts: Date.now() };
-    /* 대전 중이면 방 코드를 같이 보낸다 — 포털의 [👀 관전] 버튼이 이 코드로 바로 들어간다 */
-    if (STATUS === 'playing' && ROOM) m.c = ROOM;
+    /* 방을 연 사람이면 방 코드를 같이 보낸다 — 포털의 [👀 관전] 버튼과 리듬 열린 방 목록이 이 코드를 쓴다.
+       대기 중(온라인)인 방도 코드가 있어야 관전 목록에 뜨므로 st 와 상관없이 싣는다. */
+    if (ROOM) m.c = ROOM;
     publish(m);
   }
 
@@ -1191,6 +1192,22 @@
     startPending({ uid: uid, nick: p.nick, game: gameId, code: code });
   }
 
+  /* ── 👀 관전 초대 — 지금 접속 중인 사람에게 방 코드로 관전 링크를 보낸다 ─────
+     ① 보낸 사람: 게임이 inviteWatch(uid, 'rhythm', 방코드) 를 부른다(수락을 기다리지 않는다).
+     ② 받은 사람: “○○ 님이 《한판 리듬》 관전에 초대했습니다” 팝업 → [👀 관전 참여] → ?watch=방코드 */
+  function inviteWatch(uid, gameId, code, opt) {
+    opt = opt || {};
+    var p = PEERS[uid];
+    var gid = gameId || GAME_ID;
+    var g = GAMES[gid];
+    var c = String(code || '').toUpperCase();
+    if (!p || !g || !/^[A-Za-z0-9]{4}$/.test(c)) return false;
+    var from = ME ? { uid: ME.uid, nick: ME.nick } : (opt.from || null);
+    if (!from) return false;
+    publish({ t: 'invite', kind: 'watch', to: uid, from: from, game: gid, code: c, title: String(opt.title || '').slice(0, 40), ts: Date.now() });
+    return true;
+  }
+
   /* 신청을 받은 화면: 모달 팝업 */
   function showInvite(m) {
     if (!m.code || !GAMES[m.game]) return;
@@ -1216,20 +1233,37 @@
     CURRENT = m;
     var g = GAMES[m.game];
     var nick = (m.from && m.from.nick) || '친구';
+    var isWatch = m.kind === 'watch';
     var w = document.createElement('div');
     w.className = 'gzwrap';
     w.id = 'gzInvite';
-    w.innerHTML = '<div class="gzcard">'
-      + '<div class="gzemoji">' + g.icon + '</div>'
-      + '<h3><b>' + esc(nick) + '</b> 님의 대전 신청</h3>'
-      + '<p><b>' + esc(g.name) + '</b> 한 판 하실래요?<br>참여를 누르면 두 사람 모두 같은 방으로 들어갑니다.<br>방 코드 <b>' + esc(m.code) + '</b></p>'
-      + '<button class="gzgo" type="button" id="gzJoin">참여</button>'
-      + '<button class="gzskip" type="button" id="gzDecline">거절</button>'
-      + '</div>';
+    if (isWatch) {
+      w.innerHTML = '<div class="gzcard">'
+        + '<div class="gzemoji">' + g.icon + '</div>'
+        + '<h3><b>' + esc(nick) + '</b> 님이 《' + esc(g.name) + '》 관전에 초대했습니다</h3>'
+        + '<p>방 코드 <b>' + esc(m.code) + '</b>' + (m.title ? ' · 🎵 ' + esc(m.title) : '') + '<br>관전 참여를 누르면 바로 관전 화면으로 들어갑니다.</p>'
+        + '<button class="gzgo" type="button" id="gzJoin">👀 관전 참여</button>'
+        + '<button class="gzskip" type="button" id="gzDecline">거절</button>'
+        + '</div>';
+    } else {
+      w.innerHTML = '<div class="gzcard">'
+        + '<div class="gzemoji">' + g.icon + '</div>'
+        + '<h3><b>' + esc(nick) + '</b> 님의 대전 신청</h3>'
+        + '<p><b>' + esc(g.name) + '</b> 한 판 하실래요?<br>참여를 누르면 두 사람 모두 같은 방으로 들어갑니다.<br>방 코드 <b>' + esc(m.code) + '</b></p>'
+        + '<button class="gzgo" type="button" id="gzJoin">참여</button>'
+        + '<button class="gzskip" type="button" id="gzDecline">거절</button>'
+        + '</div>';
+    }
     document.body.appendChild(w);
     $('#gzJoin', w).addEventListener('click', function () {
       if (w.parentNode) w.parentNode.removeChild(w);
       INVITE_OPEN = false; CURRENT = null;
+      if (isWatch) {
+        /* 관전 초대 — 방장의 수락을 기다리지 않고 바로 그 방의 관전 화면(?watch=방코드)으로 간다 */
+        INBOX = [];
+        go(gameUrl(m.game, '?watch=' + encodeURIComponent(String(m.code).toUpperCase())));
+        return;
+      }
       publish({ t: 'invite-yes', to: m.from && m.from.uid, from: { uid: ME.uid, nick: ME.nick }, game: m.game, code: m.code });
       INBOX = [];
       go(enterUrl(m.game, m.code, false));
@@ -1238,7 +1272,7 @@
       if (w.parentNode) w.parentNode.removeChild(w);
       INVITE_OPEN = false; CURRENT = null;
       DECLINED[m.code] = Date.now();
-      publish({ t: 'invite-no', to: m.from && m.from.uid, from: { uid: ME.uid, nick: ME.nick }, code: m.code });
+      if (!isWatch) publish({ t: 'invite-no', to: m.from && m.from.uid, from: { uid: ME.uid, nick: ME.nick }, code: m.code });
       nextInvite();
     });
   }
@@ -1438,6 +1472,7 @@
       };
     },
     invite: inviteUser,
+    inviteWatch: inviteWatch,
     gameUrl: gameUrl,
     login: function (nick) {
       var v = cleanNick(nick);

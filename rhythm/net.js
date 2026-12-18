@@ -336,7 +336,8 @@
     this.role = opt.role === 'guest' ? 'guest' : (opt.role === 'watch' ? 'watch' : 'host');
     this.name = String(opt.name || '').slice(0, 10);
     this.forceBc = !!opt.forceBc;
-    this.topic = NET.topicBase + this.code;
+    /* opt.topic — 로비처럼 정해진 주제를 함께 쓰는 버스(방 코드 대신 주제를 직접 준다) */
+    this.topic = opt.topic || (NET.topicBase + this.code);
     this.mode = null;
     this.connected = false;
     this.clients = [];

@@ -85,6 +85,8 @@
     if (App.screen === 'result' && name !== 'result') stopResultFx();
     App.screen = name;
     show('scr-' + name);
+    try { document.body.classList.toggle('on-home', name === 'home'); } catch (e) { }
+    if (name === 'home') { try { renderHomeRoom(); } catch (e) { } }
   }
 
   /* ── 설정 ─────────────────────────────────────────────────────────────── */
@@ -2538,8 +2540,24 @@
   var STREAM = {
     on: false, code: '', sid: '', nick: '', bus: null, timer: 0, resTimer: 0, stopT: 0,
     seq: 0, frameN: 0, evQ: [], skillNew: null, noteArr: null, noteCursor: 0, result: null,
-    watchSeen: {}, lastPkt: null, kind: '', pingNote: false, metaEvery: 8
+    lastPkt: null, kind: '', pingNote: false, metaEvery: 8
   };
+  /* 📡 방 — 홈의 ‘📡 방 만들기’로 미리 열어 두거나, 곡을 시작할 때 함께 열리는 4자리 코드 방.
+     premade=true(홈에서 만든 방)이면 곡이 끝나도 방을 유지하고 ‘대기 중’으로 돌아간다. */
+  var ROOM = {
+    on: false, premade: false, code: '', sid: '', nick: '', bus: null, seen: {},
+    lobbyTimer: 0, openedAt: 0, invited: {}
+  };
+  /* 리듬 로비 — 열린 방 소식을 공개 MQTT(rhythm/v1/lobby…)로 주고받는다.
+     포털을 거치지 않고 직접 들어온 사람의 방도 홈 목록에 뜨게 한다. */
+  var NS_SUF = '';
+  try {
+    var nsm0 = /[?&]pans=([A-Za-z0-9]{1,12})/.exec(location.search || '');
+    if (nsm0) { NS_SUF = '-' + nsm0[1].toLowerCase(); try { sessionStorage.setItem('gz.ns', NS_SUF); } catch (e) { } }
+    else { try { NS_SUF = sessionStorage.getItem('gz.ns') || ''; } catch (e) { NS_SUF = ''; } }
+  } catch (e) { NS_SUF = ''; }
+  var LOBBY_TOPIC = 'rhythm/v1/lobby' + NS_SUF;
+  var LOBBY = { mode: '', bus: null, rooms: {}, renderT: 0 };
   var WATCH = {
     on: false, code: '', sid: '', nick: '', bus: null, connected: false,
     meta: null, pendingMeta: null, songId: '', songObj: null, kind: '', songReady: false,
@@ -2552,14 +2570,15 @@
   var WMAP = { P: 'perfect', G: 'great', O: 'good', B: 'bad', M: 'miss' };
   var EVMAP = { perfect: 'P', great: 'G', good: 'O', bad: 'B', miss: 'M' };
 
-  function streamWatchCount() {
+  function roomWatchCount() {
     var now = Date.now(), n = 0;
-    for (var k in STREAM.watchSeen) {
-      if (now - STREAM.watchSeen[k] > 7000) { delete STREAM.watchSeen[k]; continue; }
+    for (var k in ROOM.seen) {
+      if (now - ROOM.seen[k] > 7000) { delete ROOM.seen[k]; continue; }
       n++;
     }
     return n;
   }
+  function streamWatchCount() { return roomWatchCount(); }
   function renderWatchPill() {
     var el = $('watchPill'); if (!el) return;
     if (!STREAM.on || !STREAM.code) { el.classList.add('hidden'); return; }
@@ -2602,34 +2621,300 @@
       n: STREAM.nick, m: (root.RHYTHM_LAND ? root.RHYTHM_LAND.mode() : 'land'), at: Date.now()
     };
   }
+  /* ── 📡 방 하나 — 만들기 · 공유 · 관전 초대 · 방 버스 ──────────────────────── */
+  function roomShareUrl(code) {
+    var base = location.href.split('#')[0].split('?')[0];
+    return base + '?watch=' + code;
+  }
+  function roomInviteText() {
+    return '《한판 리듬》 관전에 초대합니다 — 방 코드 ' + ROOM.code + '\n' + roomShareUrl(ROOM.code);
+  }
+  function fallbackCopyText(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyRawText(text, cb) {
+    var done = function (ok) { try { cb(ok); } catch (e) { } };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopyText(text)); });
+        return;
+      }
+    } catch (e) { }
+    done(fallbackCopyText(text));
+  }
+  function copyRoomLink() {
+    if (!ROOM.on || !ROOM.code) return;
+    copyRawText(roomInviteText(), function (ok) {
+      toast(ok ? '🔗 관전 링크를 복사했어요' : '링크를 길게 눌러 복사해 주세요', ok ? 2000 : 3000);
+    });
+  }
+  function shareRoom() {
+    if (!ROOM.on || !ROOM.code) return;
+    var url = roomShareUrl(ROOM.code), text = roomInviteText();
+    if (navigator.share) {
+      try {
+        var pr = navigator.share({ title: '한판 리듬 관전 초대', text: text, url: url });
+        if (pr && pr.catch) pr.catch(function () { });
+        return;
+      } catch (e) { }
+    }
+    copyRawText(text, function (ok) {
+      toast(ok ? '💬 초대 문구를 복사했어요 — 카톡·문자에 붙여넣어 보내세요' : '공유를 준비하지 못했어요', ok ? 3000 : 2200);
+    });
+  }
+  function roomSendWait() {
+    if (!ROOM.on || !ROOM.bus || STREAM.on) return;
+    try { ROOM.bus.send({ t: 'wait', code: ROOM.code, n: ROOM.nick || playerNick() }); } catch (e) { }
+  }
+  function roomBusOnPresence(p) {
+    if (!p || p.kind !== 'w') return;
+    ROOM.seen[p.sid] = Date.now();
+    if (STREAM.on) {
+      renderWatchPill();
+      if (STREAM.frameN % 4 === 0) { renderHomeRoom(); renderOpenRooms(); }
+    } else {
+      roomSendWait();
+      if (App.screen === 'home') renderHomeRoom();
+      renderOpenRooms();
+    }
+  }
+  function roomBusOnData(d) {
+    if (!d || d.t !== 'ping') return;
+    if (STREAM.on && App.P) {
+      STREAM.pingNote = true;
+      if (ROOM.bus) { ROOM.bus.send(streamMetaPacket(App.P)); STREAM.noteCursor = 0; }
+    } else {
+      roomSendWait();
+    }
+  }
+  function roomEnsureBus() {
+    if (ROOM.bus) return ROOM.bus;
+    ROOM.sid = ROOM.sid || root.RHNET.uid();
+    ROOM.nick = ROOM.nick || playerNick();
+    var bus = root.RHNET.Bus({
+      code: ROOM.code, role: 'host', sid: ROOM.sid, name: ROOM.nick,
+      forceBc: /[?&]test=bc/.test(location.search || ''),
+      onPresence: function (p) { roomBusOnPresence(p); },
+      onData: function (d, sid) { roomBusOnData(d); },
+      onUp: function () {
+        if (STREAM.on && App.P) { try { ROOM.bus.send(streamMetaPacket(App.P)); } catch (e) { } renderWatchPill(); }
+        else roomSendWait();
+        lobbyPublish();
+      },
+      onDown: function () { }
+    });
+    ROOM.bus = bus;
+    bus.open();
+    return bus;
+  }
+  function roomCreate() {
+    if (ROOM.on && ROOM.code) return ROOM.code;
+    if (!root.RHNET) { toast('방 만들기를 준비하지 못했습니다', 1800); return ''; }
+    var used = {}, cur = openRoomList();
+    for (var i = 0; i < cur.length; i++) used[cur[i].code] = 1;
+    var code = '';
+    for (var k = 0; k < 16; k++) { code = root.RHNET.newCode(); if (!used[code]) break; }
+    ROOM.on = true; ROOM.premade = true; ROOM.code = code; ROOM.sid = root.RHNET.uid();
+    ROOM.nick = playerNick(); ROOM.seen = {}; ROOM.invited = {}; ROOM.openedAt = Date.now();
+    roomEnsureBus();
+    try {
+      if (root.PortalPresence) {
+        root.PortalPresence.setRoom(code);
+        root.PortalPresence.setStatus('online');        /* 대기 중인 방 — 방 코드는 하트비트에 실려 나간다 */
+      }
+    } catch (e) { }
+    roomLobbyStart();
+    lobbyPublish();
+    renderHomeRoom(); renderOpenRooms();
+    toast('📡 방을 열었어요 — 방 코드 ' + code, 2000);
+    return code;
+  }
+  function roomClose(silent) {
+    if (!ROOM.on) return;
+    ROOM.on = false; ROOM.premade = false;
+    ROOM.code = ''; ROOM.seen = {}; ROOM.invited = {};
+    roomLobbyStop();
+    if (STREAM.on) streamStop();
+    if (ROOM.bus) { try { ROOM.bus.close(); } catch (e) { } ROOM.bus = null; }
+    ROOM.sid = ''; ROOM.nick = '';
+    try {
+      if (root.PortalPresence) { root.PortalPresence.setRoom(''); root.PortalPresence.setStatus('online'); }
+    } catch (e) { }
+    renderHomeRoom(); renderOpenRooms();
+    if (!silent) toast('방을 닫았어요', 1600);
+  }
+  function onlinePeers() {
+    var out = [], me = null;
+    try { if (root.PortalPresence && root.PortalPresence.me) me = root.PortalPresence.me(); } catch (e) { me = null; }
+    try {
+      if (root.PortalPresence && root.PortalPresence.peers) {
+        var list = root.PortalPresence.peers() || [];
+        for (var i = 0; i < list.length; i++) {
+          var p = list[i];
+          if (!p || !p.uid) continue;
+          if (me && p.uid === me.uid) continue;
+          out.push(p);
+        }
+      }
+    } catch (e) { }
+    return out;
+  }
+  function renderHomeRoom() {
+    var make = $('btnRoomMake'), panel = $('roomPanel');
+    if (!make || !panel) return;
+    if (ROOM.on && ROOM.code) {
+      make.classList.add('hidden');
+      panel.classList.remove('hidden');
+      if ($('roomCode')) $('roomCode').textContent = ROOM.code;
+      var msg = roomInviteText();
+      var sms = $('btnRoomSms');
+      if (sms) sms.setAttribute('href', 'sms:?body=' + encodeURIComponent(msg));
+      if ($('roomWatch')) $('roomWatch').textContent = '👀 ' + roomWatchCount() + '명';
+      if ($('btnRoomInvite')) {
+        var peers = onlinePeers();
+        $('btnRoomInvite').textContent = '👥 관전 초대' + (peers.length ? ' (' + peers.length + ')' : '');
+      }
+    } else {
+      make.classList.remove('hidden');
+      panel.classList.add('hidden');
+    }
+  }
+  function openInviteModal() {
+    if (!ROOM.on || !ROOM.code) return;
+    if (!root.PortalPresence || !root.PortalPresence.inviteWatch) {
+      toast('관전 초대를 준비하지 못했습니다', 1800); return;
+    }
+    renderInviteModal();
+  }
+  function renderInviteModal() {
+    if (!ROOM.on || !ROOM.code) return;
+    var peers = onlinePeers();
+    var rows = peers.length ? peers.map(function (p) {
+      var tag = p.st === 'playing' ? (p.loc === 'rhythm' ? '🎵 리듬 플레이 중' : '🎮 플레이 중') : '🟢 접속 중';
+      var sent = ROOM.invited && ROOM.invited[p.uid] && (Date.now() - ROOM.invited[p.uid] < 15000);
+      return '<div class="inv-row"><span class="inv-who"><b>' + esc(p.nick) + '</b><i>' + tag + '</i></span>'
+        + '<button type="button" class="inv-btn' + (sent ? ' sent' : '') + '" data-inv-uid="' + esc(p.uid) + '"' + (sent ? ' disabled' : '') + '>'
+        + (sent ? '✓ 보냄' : '👀 관전 초대') + '</button></div>';
+    }).join('') : '<p class="muted">지금 접속 중인 다른 사람이 없어요.<br>🔗 링크 복사 · 📱 문자 · 💬 공유로 초대해 보세요.</p>';
+    var card = modalOpen(
+      '<h3>👥 관전 초대 — 접속 중인 사람</h3>' +
+      '<p class="muted">《한판 리듬》 방 코드 <b>' + esc(ROOM.code) + '</b> 관전에 초대합니다.<br>받은 분 화면에 “관전 초대” 팝업이 뜨고 [👀 관전 참여]를 누르면 바로 관전 화면으로 들어갑니다.</p>' +
+      '<div class="inv-list" id="invList">' + rows + '</div>'
+    );
+    card.querySelectorAll('[data-inv-uid]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var uid = b.getAttribute('data-inv-uid');
+        var ok = false;
+        try { ok = root.PortalPresence.inviteWatch(uid, 'rhythm', ROOM.code, { title: '' }); } catch (e) { ok = false; }
+        if (ok) {
+          ROOM.invited = ROOM.invited || {};
+          ROOM.invited[uid] = Date.now();
+          b.classList.add('sent'); b.disabled = true; b.textContent = '✓ 보냄';
+          toast('👀 관전 초대를 보냈어요', 1600);
+        } else {
+          toast('초대를 보내지 못했습니다', 1800);
+        }
+      });
+    });
+  }
+  /* ── 리듬 로비 — 열린 방 목록 ────────────────────────────────────────────── */
+  function lobbyOnMsg(text) {
+    var m = null;
+    try { m = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return; }
+    if (!m || m.t !== 'room' || !m.code) return;
+    var c = String(m.code).toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(c)) return;
+    var at = +m.at || Date.now();
+    if (Date.now() - at > 12000) return;                                  /* 오래된 소식 */
+    if (ROOM.on && (c === ROOM.code || (m.sid && m.sid === ROOM.sid))) return;   /* 내 방은 뺀다 */
+    LOBBY.rooms[c] = {
+      code: c, nick: cleanNick(m.nick) || '이름없음',
+      st: m.st === 'playing' ? 'playing' : 'waiting',
+      title: String(m.title || '').slice(0, 40), w: Math.max(0, (m.w | 0)),
+      kind: String(m.kind || ''), sid: String(m.sid || ''), at: at, seen: Date.now()
+    };
+    scheduleRoomsRender();
+  }
+  function lobbyBoot() {
+    try {
+      if (root.PortalPresence && root.PortalPresence.bus && root.PortalPresence.bus.watch) {
+        root.PortalPresence.bus.watch(LOBBY_TOPIC, lobbyOnMsg);
+        LOBBY.mode = 'portal';
+        return;
+      }
+    } catch (e) { }
+    try {
+      if (root.RHNET) {
+        var b = root.RHNET.Bus({
+          code: 'lobby' + NS_SUF, topic: LOBBY_TOPIC, role: 'guest',
+          sid: root.RHNET.uid(), name: playerNick(),
+          onData: function (d) { if (d) lobbyOnMsg(d); }
+        });
+        LOBBY.bus = b; b.open(); LOBBY.mode = 'net';
+      }
+    } catch (e) { }
+  }
+  function lobbyPublish() {
+    if (!ROOM.on || !ROOM.code) return;
+    var pkt = {
+      t: 'room', v: 1, code: ROOM.code, nick: ROOM.nick || playerNick(),
+      st: STREAM.on ? 'playing' : 'waiting',
+      title: (STREAM.on && App.P && App.P.song) ? (App.P.song.title || '') : '',
+      w: roomWatchCount(), kind: STREAM.on ? STREAM.kind : '',
+      sid: ROOM.sid, at: Date.now()
+    };
+    try {
+      if (root.PortalPresence && root.PortalPresence.bus && root.PortalPresence.bus.publish) {
+        root.PortalPresence.bus.publish(LOBBY_TOPIC, pkt);
+        return;
+      }
+    } catch (e) { }
+    if (LOBBY.bus) { try { LOBBY.bus.send(pkt); } catch (e) { } }
+  }
+  function roomLobbyStart() {
+    if (ROOM.lobbyTimer) return;
+    ROOM.lobbyTimer = setInterval(function () { if (ROOM.on) lobbyPublish(); }, 2000);
+  }
+  function roomLobbyStop() {
+    if (ROOM.lobbyTimer) { clearInterval(ROOM.lobbyTimer); ROOM.lobbyTimer = 0; }
+  }
+  function scheduleRoomsRender() {
+    if (LOBBY.renderT) return;
+    LOBBY.renderT = setTimeout(function () {
+      LOBBY.renderT = 0;
+      if (App.screen === 'home' || App.screen === 'songs') renderOpenRooms();
+    }, 160);
+  }
+  function renderOpenRooms() { renderWatchNow(); }
+
   function streamStart(P) {
     try { streamStop(); } catch (e) { }
     if (!root.RHNET) return;
     if (!P || !P.song || P.preview || P.fromEditor || P.autoplayRun) return;
     var kind = songKind(P.song);
+    if (!(ROOM.on && ROOM.code)) {
+      /* 곡과 함께 여는 임시 방 — 새 4자리 코드. 곡이 끝나면 방도 닫힌다 */
+      ROOM.on = true; ROOM.premade = false; ROOM.code = root.RHNET.newCode();
+      ROOM.sid = root.RHNET.uid(); ROOM.nick = playerNick(); ROOM.seen = {}; ROOM.invited = {}; ROOM.openedAt = Date.now();
+    }
+    /* 미리 만들어 둔 방(📡 방 만들기)이 있으면 그 코드·그 연결을 그대로 쓴다 */
     STREAM.on = true; STREAM.kind = kind;
-    STREAM.sid = root.RHNET.uid();
-    STREAM.code = root.RHNET.newCode();
+    STREAM.sid = ROOM.sid;
+    STREAM.code = ROOM.code;
     STREAM.nick = playerNick();
     STREAM.seq = 0; STREAM.frameN = 0; STREAM.evQ = []; STREAM.skillNew = null;
     STREAM.noteArr = kind === 'builtin' ? null : buildNoteArr(P.chart);
     STREAM.noteCursor = 0; STREAM.result = null; STREAM.lastPkt = null; STREAM.pingNote = false;
-    STREAM.watchSeen = {};
-    var bus = root.RHNET.Bus({
-      code: STREAM.code, role: 'host', sid: STREAM.sid, name: STREAM.nick,
-      forceBc: /[?&]test=bc/.test(location.search || ''),
-      onPresence: function (p) { if (p && p.kind === 'w') { STREAM.watchSeen[p.sid] = Date.now(); renderWatchPill(); } },
-      onData: function (d, sid) {
-        if (d && d.t === 'ping' && App.P) {
-          STREAM.pingNote = true;
-          if (STREAM.bus) { STREAM.bus.send(streamMetaPacket(App.P)); STREAM.noteCursor = 0; }
-        }
-      },
-      onUp: function () { if (App.P) { STREAM.bus.send(streamMetaPacket(App.P)); } renderWatchPill(); },
-      onDown: function () { }
-    });
+    var bus = roomEnsureBus();
     STREAM.bus = bus;
-    bus.open();
     try {
       if (root.PortalPresence) {
         root.PortalPresence.setRoom(STREAM.code);
@@ -2641,6 +2926,10 @@
     clearInterval(STREAM.timer);
     STREAM.timer = setInterval(function () { streamFrame(P); }, 250);
     P.streamCode = STREAM.code;
+    roomLobbyStart();
+    lobbyPublish();
+    renderHomeRoom(); renderOpenRooms();
+    try { bus.send(streamMetaPacket(P)); } catch (e) { }
   }
   function streamFrame(P) {
     if (!STREAM.on || !STREAM.bus) return;
@@ -2698,14 +2987,34 @@
     clearInterval(STREAM.resTimer); STREAM.resTimer = 0;
     clearTimeout(STREAM.stopT); STREAM.stopT = 0;
     var was = STREAM.on;
-    if (STREAM.bus) { try { STREAM.bus.close(); } catch (e) { } STREAM.bus = null; }
-    STREAM.on = false; STREAM.code = ''; STREAM.evQ = []; STREAM.noteArr = null; STREAM.noteCursor = 0;
-    STREAM.result = null; STREAM.skillNew = null; STREAM.lastPkt = null; STREAM.watchSeen = {};
+    STREAM.on = false; STREAM.code = ''; STREAM.sid = ''; STREAM.bus = null;
+    STREAM.evQ = []; STREAM.noteArr = null; STREAM.noteCursor = 0;
+    STREAM.result = null; STREAM.skillNew = null; STREAM.lastPkt = null;
     document.body.classList.remove('streaming');
-    try {
-      if (was && root.PortalPresence) { root.PortalPresence.setRoom(''); root.PortalPresence.setStatus('online'); }
-    } catch (e) { }
     var pill = $('watchPill'); if (pill) pill.classList.add('hidden');
+    /* 미리 만들어 둔 방이면 곡이 끝나도 방은 그대로 — ‘대기 중’으로 돌아간다 */
+    if (ROOM.on && ROOM.premade) {
+      try {
+        if (root.PortalPresence) { root.PortalPresence.setRoom(ROOM.code); root.PortalPresence.setStatus('online'); }
+      } catch (e) { }
+      lobbyPublish();
+      roomSendWait();
+      renderHomeRoom(); renderOpenRooms();
+      return;
+    }
+    if (ROOM.on) {
+      /* 곡과 함께 열린 임시 방이면 곡이 끝날 때 방을 닫는다(예전 송출 동작 그대로) */
+      ROOM.on = false; ROOM.premade = false; ROOM.code = ''; ROOM.seen = {}; ROOM.invited = {};
+      roomLobbyStop();
+      if (ROOM.bus) { try { ROOM.bus.close(); } catch (e) { } ROOM.bus = null; }
+      ROOM.sid = ''; ROOM.nick = '';
+      if (was) {
+        try {
+          if (root.PortalPresence) { root.PortalPresence.setRoom(''); root.PortalPresence.setStatus('online'); }
+        } catch (e) { }
+      }
+      renderHomeRoom(); renderOpenRooms();
+    }
   }
 
   /* ══════════════ 관전자 ══════════════ */
@@ -2823,6 +3132,14 @@
     if (d.t === 'nt') { onWatchNt(d); return; }
     if (d.t === 'f') { if (!WATCH.resultShown) onWatchFrame(d); return; }
     if (d.t === 'res') { if (!WATCH.resultShown) onWatchResult(d); return; }
+    if (d.t === 'wait' && !WATCH.meta) {
+      /* 대기 중인 방(📡 방 만들기 직후) — 방장이 곡을 고르고 있다 */
+      if (d.n) WATCH.hostName = d.n;
+      $('watchText').textContent = '👀 ' + (WATCH.hostName || '플레이어') + ' 님 방 — 곡을 고르는 중… (방 ' + WATCH.code + ')';
+      $('hudTitle').textContent = '관전 대기 중…';
+      $('hudDiff').textContent = '👀 방 ' + WATCH.code + ' · 대기 중';
+      return;
+    }
   }
   function onWatchMeta(d) {
     WATCH.meta = d;
@@ -3031,17 +3348,55 @@
     WATCH.raf = requestAnimationFrame(watchLoop);
   }
 
-  /* ══════════════ 홈·곡 선택 — 지금 플레이 중인 사람 · 방 코드 관전 ══════════════ */
-  function watchPeersNow() {
+  /* ══════════════ 홈·곡 선택 — 열린 방 목록(대기 중·플레이 중) · 방 코드 관전 ══════════════ */
+  function openRoomList() {
+    var now = Date.now(), map = {};
+    /* ① 리듬 로비 MQTT — 포털을 거치지 않고 직접 들어온 사람의 방도 보인다 */
+    for (var c in LOBBY.rooms) {
+      var r = LOBBY.rooms[c];
+      if (!r || now - (r.seen || 0) > 9000 || now - (r.at || 0) > 12000) { delete LOBBY.rooms[c]; continue; }
+      if (ROOM.on && (r.code === ROOM.code || (r.sid && r.sid === ROOM.sid))) continue;
+      map[r.code] = { code: r.code, nick: r.nick, st: r.st, title: r.title, w: r.w || 0, at: r.at, src: 'lobby' };
+    }
+    /* ② 포털 접속 표시 — rhythm 방 코드를 가진 사람(대기 중인 방 포함) */
     var peers = [];
     try { if (root.PortalPresence && root.PortalPresence.peers) peers = root.PortalPresence.peers() || []; } catch (e) { peers = []; }
-    return peers.filter(function (p) { return p && p.loc === 'rhythm' && p.st === 'playing' && p.code; });
+    for (var i = 0; i < peers.length; i++) {
+      var p = peers[i];
+      if (!p || p.loc !== 'rhythm' || !p.code) continue;
+      var pc = String(p.code).toUpperCase();
+      if (!/^[A-Z0-9]{4}$/.test(pc)) continue;
+      if (ROOM.on && pc === ROOM.code) continue;
+      var cur = map[pc];
+      if (!cur) {
+        map[pc] = { code: pc, nick: cleanNick(p.nick) || '이름없음', st: p.st === 'playing' ? 'playing' : 'waiting', title: '', w: 0, at: now, src: 'portal' };
+      } else if (!cur.nick || cur.nick === '이름없음') {
+        cur.nick = cleanNick(p.nick) || cur.nick;
+      }
+    }
+    var out = [];
+    for (var k in map) out.push(map[k]);
+    out.sort(function (a, b) {
+      if (a.st !== b.st) return a.st === 'playing' ? -1 : 1;
+      return String(a.nick).localeCompare(String(b.nick));
+    });
+    return out;
+  }
+  function roomChipHtml(r) {
+    var playing = r.st === 'playing';
+    var state = playing ? ('🎵 ' + (r.title || '플레이 중')) : '⏳ 대기 중';
+    return '<button type="button" class="wn-chip' + (playing ? ' playing' : ' waiting') + '" data-wn-code="' + esc(r.code)
+      + '" title="' + esc(r.nick) + ' 님 방 관전">'
+      + '<span class="rc-nick">👤 ' + esc(r.nick) + '</span>'
+      + '<span class="rc-state">' + esc(state) + '</span>'
+      + '<span class="rc-code">' + esc(r.code) + '</span>'
+      + '<span class="rc-w">👀 ' + (r.w | 0) + '명</span>'
+      + '<span class="rc-go">👀 관전</span></button>';
   }
   function renderWatchNow() {
-    var list = watchPeersNow();
-    var html = list.map(function (p) {
-      return '<button type="button" class="wn-chip" data-wn-code="' + esc(p.code) + '">👀 ' + esc(p.nick) + ' 님 플레이 관전 · ' + esc(p.code) + '</button>';
-    }).join('');
+    var list = openRoomList();
+    var html = list.length ? list.map(roomChipHtml).join('')
+      : '<div class="wn-empty">아직 열린 방이 없어요 — 📡 방 만들기로 방을 열어 보세요</div>';
     ['wnList', 'wnListS'].forEach(function (id) {
       var el = $(id); if (!el) return;
       el.innerHTML = html;
@@ -3052,11 +3407,15 @@
       $('wnOpenS').classList.toggle('has', !!list.length);
     }
     if ($('watchNow')) $('watchNow').classList.toggle('watching-now', !!list.length);
+    renderHomeRoom();
   }
   function watchBoot() {
     var code = watchCodeFromUrl();
     renderWatchNow();
-    setInterval(function () { if (App.screen === 'home' || App.screen === 'songs') renderWatchNow(); }, 2500);
+    setInterval(function () {
+      if (App.screen === 'home' || App.screen === 'songs') renderWatchNow();
+      if (ROOM.on && $('invList') && $('modal') && !$('modal').classList.contains('hidden')) renderInviteModal();
+    }, 2500);
     root.addEventListener('gz-nick', function () { renderWatchNow(); });
     ['wnCode', 'wnCodeS'].forEach(function (id) {
       var el = $(id); if (!el) return;
@@ -3087,6 +3446,19 @@
       }
     });
     if (code) enterWatch(code);
+  }
+
+  /* ── 📡 방 UI 연결 (홈) ──────────────────────────────────────────────────── */
+  function roomBoot() {
+    if ($('btnRoomMake')) $('btnRoomMake').addEventListener('click', function () { audioContext(); roomCreate(); });
+    if ($('btnRoomClose')) $('btnRoomClose').addEventListener('click', function () { roomClose(); });
+    if ($('btnRoomPick')) $('btnRoomPick').addEventListener('click', function () { audioContext(); setScreen('songs'); renderSongs(); });
+    if ($('btnRoomCopy')) $('btnRoomCopy').addEventListener('click', function () { copyRoomLink(); });
+    if ($('btnRoomShare')) $('btnRoomShare').addEventListener('click', function () { shareRoom(); });
+    if ($('btnRoomInvite')) $('btnRoomInvite').addEventListener('click', function () { audioContext(); openInviteModal(); });
+    lobbyBoot();
+    root.addEventListener('gz-nick', function () { if (ROOM.on) { ROOM.nick = playerNick(); renderHomeRoom(); } });
+    renderHomeRoom();
   }
 
   /* ── 시작 ─────────────────────────────────────────────────────────────── */
@@ -3134,6 +3506,7 @@
     window.addEventListener('rhythm:landscape', function () { if (FX.on) setTimeout(fxResize, 90); });
     App.renderer = root.RHYTHM_RENDER.create($('playCv'));
     bind();
+    try { roomBoot(); } catch (e) { console.warn('[room] boot', e); }
     try { watchBoot(); } catch (e) { console.warn('[watch] boot', e); }
     root.RHYTHM_EDITOR.init();
     loadSongs().then(function () {
@@ -3330,10 +3703,21 @@
       var s = App.songs.filter(function (x) { return x.id === songId; })[0];
       if (s) retractPublic(s);
     },
+    /* 📡 방 만들기 · 열린 방 목록 · 관전 초대 (확인용) */
+    room: function () {
+      return {
+        on: ROOM.on, premade: ROOM.premade, code: ROOM.code, sid: ROOM.sid, watchers: roomWatchCount(),
+        lobbyMode: LOBBY.mode, lobbyCount: Object.keys(LOBBY.rooms).length
+      };
+    },
+    openRooms: function () { return openRoomList(); },
+    createRoom: roomCreate, closeRoom: roomClose,
+    inviteOpen: function () { openInviteModal(); return true; },
     /* 👀 관전 모드 — 송출(스트림) 상태·관전 상태(확인용) */
     stream: function () {
       return {
         on: STREAM.on, code: STREAM.code, nick: STREAM.nick, kind: STREAM.kind,
+        premade: ROOM.on && ROOM.premade,
         connected: !!(STREAM.bus && STREAM.bus.clients && STREAM.bus.clients.some(function (c) { return c && c.ready; })),
         watchers: streamWatchCount(), frames: STREAM.frameN, seq: STREAM.seq,
         notes: STREAM.noteArr ? STREAM.noteArr.length : 0, last: STREAM.lastPkt ? JSON.parse(JSON.stringify(STREAM.lastPkt)) : null,
