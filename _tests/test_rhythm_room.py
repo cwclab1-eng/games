@@ -513,8 +513,18 @@ def main():
            and ph.evaluate(GEOM_SONGS_JS)['cards'] >= 4, ph.inner_text('#roomBadgeS'))
         ph.screenshot(path=SHOT + '/106-곡선택-방코드-유지.png')
 
-        # ── 8. ← 홈으로 → 방 닫힘 · 목록에서 사라짐 · ▶ 플레이 시작 → 새 방 코드 ──
-        print('\n[8] ← 홈으로 → 방 닫힘(코드 해제) · 열린 방 목록에서 사라짐', flush=True)
+        # ── 8. 관전자 이탈 → 7초 무응답 자동 제거 · ← 홈으로 → 방 닫힘 · 목록에서 사라짐 ──
+        print('\n[8] 관전자 이탈 → 7초 무응답 자동 제거 · ← 홈으로 → 방 닫힘(코드 해제) · 열린 방 목록에서 사라짐', flush=True)
+        pv.click('#btnWatchExit'); pv.wait_for_timeout(400)
+        pruned = poll(lambda: '관전러' not in ph.evaluate("() => RHYTHM_APP.api.room().watcherList.map(w => w.nick)"), 14, 0.5)
+        ph.wait_for_timeout(300)
+        ph.click('#roomBadgeS'); ph.wait_for_timeout(400)
+        ck('관전러 [나가기] 하트비트 중단 → 7초 뒤 방장 관전자 리스트에서 자동 제거(👀 2명)',
+           pruned and ph.evaluate("() => RHYTHM_APP.api.room().watchers") == 2
+           and '👀 2명' in ph.inner_text('#roomBadgeS') and '관전러' not in ph.inner_text('#roomWatchers')
+           and '게스트' in ph.inner_text('#roomWatchers') and '포털러' in ph.inner_text('#roomWatchers'),
+           (ph.evaluate("() => RHYTHM_APP.api.room().watcherList"), ph.inner_text('#roomBadgeS'), ph.inner_text('#roomWatchers')))
+        ph.click('#roomPopClose'); ph.wait_for_timeout(200)
         ph.click('#btnSongBack'); ph.wait_for_timeout(700)
         ck('← 홈으로 → 방 닫힘 · PortalPresence 방 코드 해제 · 배지 숨김',
            ph.locator('#scr-home').is_visible()
@@ -523,8 +533,8 @@ def main():
            ph.evaluate("() => [RHYTHM_APP.api.room(), PortalPresence.room(), PortalPresence.status()]"))
         ck('홈 — 방 만들기 버튼·패널 여전히 없음 · 관전 입력 그대로', ph.locator('#btnRoomMake').count() == 0
            and ph.locator('#wnCode').is_visible() and ph.locator('#wnGo').is_visible())
-        # 관전 중이던 세 사람 나가기
-        for pgx in (pv, pg, pp):
+        # 관전 중이던 나머지 두 사람 나가기
+        for pgx in (pg, pp):
             try:
                 if pgx.evaluate("() => !!(window.RHYTHM_APP && RHYTHM_APP.api && RHYTHM_APP.api.watch().on)"):
                     pgx.click('#btnWatchExit'); pgx.wait_for_timeout(300)
