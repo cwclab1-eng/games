@@ -4,13 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
-<title>🎧 실시간 AI 귓속말 코치</title>
+<title>🎧 실시간 양방향 통역</title>
 <style>
 :root{
   --bg:#0b0f17; --bg2:#101724; --card:#141b26; --card2:#1a2332; --line:#26324a;
   --ink:#eef3fb; --ink2:#b3c1d6; --ink3:#7d8ea8;
-  --danger:#ff4d5e; --danger-bg:#3a1119; --danger-line:#ff6b7a;
-  --warn:#ffb020; --warn-bg:#35260a; --warn-line:#ffc44d;
   --info:#45c8ff; --info-bg:#0c2a3a; --info-line:#6fd6ff;
   --safe:#37d67a; --safe-bg:#0d2c1e; --safe-line:#5ee39a;
   --accent:#7c5cff; --accent2:#5b7cff;
@@ -42,70 +40,37 @@ h1,h2,h3,p{margin:0}
 .outbadge.spk{border-color:rgba(255,176,32,.6);background:rgba(255,176,32,.14);color:#ffd98a}
 .outbadge.bt{border-color:rgba(49,214,196,.6);background:rgba(49,214,196,.14);color:#8ff3e8}
 .outbadge .outmode{font-size:9.5px;font-weight:800;border-radius:999px;padding:1px 6px;background:rgba(255,255,255,.1);color:var(--ink2);letter-spacing:-.1px}
-.dualswap{margin-top:8px;text-align:center;font-size:13.5px;font-weight:900;color:#ffe3a3;background:rgba(255,176,32,.12);border:1px dashed rgba(255,176,32,.55);border-radius:11px;padding:8px 10px;letter-spacing:.2px}
-.dualswap[hidden]{display:none}
-.ear .eb{min-width:24px;width:auto;padding:0 5px;font-size:11px;white-space:nowrap}
-.badge .dot{width:7px;height:7px;border-radius:50%;background:#37d67a;box-shadow:0 0 0 3px rgba(55,214,122,.22)}
 
-/* quick actions */
-.quick{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
+/* hero: big start button + L/R test + wake */
+.hero{margin-top:12px;display:grid;gap:8px}
+.micbig{width:100%;border:none;border-radius:18px;padding:18px 14px;min-height:68px;font-size:20px;font-weight:900;letter-spacing:-.4px;
+  color:#fff;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);box-shadow:0 8px 22px rgba(92,92,255,.38);transition:transform .08s,background .15s}
+.micbig:active{transform:scale(.985)}
+.micbig.on{background:linear-gradient(135deg,#ff4d5e,#ff7a3d);box-shadow:0 8px 22px rgba(255,77,94,.35)}
+.hero2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;
   letter-spacing:-.3px;text-align:center;min-height:48px;transition:transform .08s,background .15s,border-color .15s;color:var(--ink)}
 .btn:active{transform:scale(.98)}
-.btn.primary{background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);border-color:transparent;color:#fff;
-  box-shadow:0 6px 18px rgba(92,92,255,.35)}
-.btn.ghost{background:var(--bg2);color:var(--ink2);font-size:13.5px;min-height:40px;padding:8px 12px}
+.btn.ghost{background:var(--bg2);color:var(--ink2);font-size:13.5px;min-height:46px;padding:8px 10px}
 .btn[aria-pressed="true"].toggle{border-color:var(--safe-line);background:var(--safe-bg);color:#a9f3ca}
-.row2{display:grid;grid-template-columns:1fr auto;gap:8px}
-#wakeBtn{white-space:nowrap;font-size:13px;padding:10px 12px;border-radius:14px;min-height:48px;background:var(--bg2);border:1px solid var(--line);font-weight:800;color:var(--ink2)}
 #wakeBtn[aria-pressed="true"]{border-color:var(--safe-line);background:var(--safe-bg);color:#a9f3ca}
+.micst{font-size:12px;color:var(--ink3);line-height:1.4;letter-spacing:-.2px;min-width:0;text-align:center;padding:0 4px}
+.micst.err{color:#ff9aa4}
+.micst.ok{color:#8df0b6}
 
 /* guide */
 .guide{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;animation:fade .2s ease}
+.guide[hidden]{display:none}
 .guide h2{font-size:14px;font-weight:900;margin-bottom:6px;color:#cfd7ff}
 .guide ol{margin:0;padding-left:18px;color:var(--ink2);font-size:13.5px;line-height:1.65}
 .guide ol b{color:var(--ink)}
 .guide .note{margin-top:6px;font-size:12px;color:var(--ink3)}
 
-/* modes */
-.modes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:12px}
-.mode-tab{border:1.5px solid var(--line);background:var(--card);border-radius:13px;padding:7px 1px 7px;text-align:center;
-  font-size:10px;font-weight:800;color:var(--ink2);line-height:1.2;letter-spacing:-.5px;min-height:66px;transition:.15s;position:relative}
-.mode-tab[data-mode="meeting"][aria-pressed="true"]{border-color:#ffb020;background:linear-gradient(160deg,rgba(255,176,32,.24),rgba(124,92,255,.1));
-  box-shadow:inset 0 0 0 1px rgba(255,176,32,.55),0 4px 14px rgba(255,176,32,.2)}
-.mode-tab[data-mode="postal"]{grid-column:1/-1;min-height:46px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;padding:7px 6px;letter-spacing:-.35px}
-.mode-tab[data-mode="postal"] .emo{display:inline;margin:0;font-size:16px}
-.mode-tab[data-mode="postal"][aria-pressed="true"]{border-color:#ff5d73;background:linear-gradient(160deg,rgba(255,93,115,.24),rgba(255,176,32,.08));
-  box-shadow:inset 0 0 0 1px rgba(255,93,115,.55),0 4px 14px rgba(255,93,115,.18)}
-.mode-tab .emo{font-size:19px}
-.mode-tab[data-mode="assistant"][aria-pressed="true"]{border-color:#31d6c4;background:linear-gradient(160deg,rgba(49,214,196,.26),rgba(70,150,255,.1));
-  box-shadow:inset 0 0 0 1px rgba(49,214,196,.55),0 4px 14px rgba(49,214,196,.22)}
-/* 선택형 AI 지식 연결 */
-.ai{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:0 12px}
-.ai summary{list-style:none;cursor:pointer;padding:11px 0;font-size:13.5px;font-weight:900;color:var(--ink2);display:flex;align-items:center;gap:7px;letter-spacing:-.3px}
-.ai summary::-webkit-details-marker{display:none}
-.ai summary::after{content:'▾';margin-left:auto;color:var(--ink3);transition:.15s}
-.ai[open] summary::after{transform:rotate(180deg)}
-.aist{margin-left:2px;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 8px;background:var(--bg2);border:1px solid var(--line);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
-.aist.on{border-color:rgba(49,214,196,.55);color:#8ff3e8;background:rgba(49,214,196,.1)}
-.aibody{padding:0 0 12px;display:grid;gap:8px}
-.ainote{font-size:11.5px;color:var(--ink3);line-height:1.55;letter-spacing:-.1px}
-.ai label{display:grid;gap:3px;font-size:11.5px;font-weight:800;color:var(--ink2)}
-.ai select,.ai input{width:100%;min-width:0;background:var(--bg2);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--ink);font-size:14px}
-.ai select:focus,.ai input:focus{outline:none;border-color:#31d6c4}
-.airow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.airow button{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 4px;font-size:12px;font-weight:800;color:var(--ink);min-height:42px;white-space:nowrap}
-.airow button#aiSave{background:rgba(49,214,196,.16);border-color:rgba(49,214,196,.5);color:#b9fbf3}
-.aimsg{font-size:11.5px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;line-height:1.5;word-break:keep-all}
-.aimsg.ok{color:#a9f3ca;border-color:rgba(55,214,122,.4)}
-.aimsg.err{color:#ff9aa4;border-color:rgba(255,77,94,.4)}
-.simbtn.wide{grid-column:1/-1;text-align:center}
 /* 듀얼 이어폰 L/R 양방향 통역 */
 .dual{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.dual[hidden]{display:none}
-.dualh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#d9e6ff;letter-spacing:-.3px}
-.dualh .sw{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
-.dualh .sw input{width:18px;height:18px;accent-color:#31d6c4}
+.dualh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#d9e6ff;letter-spacing:-.3px;flex-wrap:wrap}
+.switchrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:8px 10px;min-height:44px;line-height:1.35;letter-spacing:-.2px}
+.switchrow input{width:20px;height:20px;accent-color:#31d6c4;flex:none}
 .dualdesc{font-size:12px;color:var(--ink2);margin-top:5px;line-height:1.5;letter-spacing:-.2px}
 .dualdesc .l{color:#9fe8ff}.dualdesc .r{color:#ffd98a}
 .dualrow{display:grid;gap:8px;margin-top:9px}
@@ -116,9 +81,11 @@ h1,h2,h3,p{margin:0}
 .spk[aria-pressed="true"]{border-color:#31d6c4;background:rgba(49,214,196,.16);color:#b9fbf3;box-shadow:inset 0 0 0 1px rgba(49,214,196,.4)}
 .dualhint{margin-top:8px;font-size:11.5px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;line-height:1.5;letter-spacing:-.2px}
 .dualhint b{color:#cfd7ff}
+.dualswap{margin-top:8px;text-align:center;font-size:13.5px;font-weight:900;color:#ffe3a3;background:rgba(255,176,32,.12);border:1px dashed rgba(255,176,32,.55);border-radius:11px;padding:8px 10px;letter-spacing:.2px}
+.dualswap[hidden]{display:none}
 .ears{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
 .ear{display:flex;gap:7px;align-items:flex-start;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:8px 9px;min-height:76px;transition:.15s}
-.ear .eb{flex:none;width:24px;height:24px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;margin-top:1px}
+.ear .eb{flex:none;min-width:24px;width:auto;height:24px;padding:0 5px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;margin-top:1px;white-space:nowrap}
 .ear.l .eb{background:rgba(69,200,255,.22);color:#9fe8ff;border:1px solid rgba(69,200,255,.5)}
 .ear.r .eb{background:rgba(255,176,32,.22);color:#ffd98a;border:1px solid rgba(255,176,32,.5)}
 .ear b{display:block;font-size:11.5px;color:var(--ink2);letter-spacing:-.2px}
@@ -127,8 +94,6 @@ h1,h2,h3,p{margin:0}
 .ear.r.ping{border-color:#ffc44d;background:rgba(255,176,32,.16);box-shadow:0 0 0 3px rgba(255,176,32,.2)}
 .ear.l.out{border-color:#6fd6ff}
 .ear.r.out{border-color:#ffc44d}
-.lrtest{margin-top:9px}
-.lrtest .btn{width:100%;font-size:13px;min-height:46px}
 .dualnote{margin-top:8px;font-size:11px;color:var(--ink3);line-height:1.55;letter-spacing:-.1px}
 .earpill{font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 9px;letter-spacing:-.1px}
 .earpill.l{background:rgba(69,200,255,.2);color:#9fe8ff;border:1px solid rgba(69,200,255,.5)}
@@ -137,62 +102,10 @@ h1,h2,h3,p{margin:0}
 .earchip.l{background:rgba(69,200,255,.2);color:#9fe8ff}
 .earchip.r{background:rgba(255,176,32,.22);color:#ffd98a}
 .automem{font-size:10.5px;font-weight:900;color:#8ff3e8;background:rgba(49,214,196,.12);border:1px solid rgba(49,214,196,.45);border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
-/* 📝 회의 경청 */
-.meet{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.meet[hidden]{display:none}
-.meeth{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#ffe6b8;letter-spacing:-.3px}
-.minitgl{margin-left:auto;border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:6px 10px;font-size:11.5px;font-weight:800;color:var(--ink2);min-height:36px;white-space:nowrap}
-.minitgl[aria-pressed="true"]{border-color:#31d6c4;background:rgba(49,214,196,.16);color:#b9fbf3}
-.meetdesc{font-size:12px;color:var(--ink2);margin-top:5px;line-height:1.5;letter-spacing:-.2px}
-.meetacts{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin-top:9px}
-.meetacts button{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 4px;font-size:11.5px;font-weight:800;color:var(--ink);min-height:44px;white-space:nowrap}
-.meetacts button#meetCopy{background:rgba(124,92,255,.16);border-color:rgba(124,92,255,.5);color:#d9d2ff}
-.meetsum{display:grid;gap:7px;margin-top:10px}
-.mgrp{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--ink3);border-radius:11px;padding:8px 10px}
-.mgrp.agenda{border-left-color:#7c5cff}.mgrp.decision{border-left-color:#37d67a}.mgrp.action{border-left-color:#ffb020}.mgrp.question{border-left-color:#45c8ff}
-.mgrp h4{margin:0 0 4px;font-size:12px;font-weight:900;color:var(--ink2);display:flex;align-items:center;gap:5px;letter-spacing:-.2px}
-.mgrp h4 .n{font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 6px;background:rgba(255,255,255,.09);color:var(--ink3)}
-.mgrp ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.mgrp li{font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.45;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
-.mgrp li time{font-size:10px;color:var(--ink3);font-weight:700;margin-left:4px}
-.mgrp .none{font-size:11.5px;color:var(--ink3);font-weight:600}
-.meetans{margin-top:10px;border-radius:14px;border:1.5px solid var(--info-line);background:linear-gradient(170deg,var(--info-bg),#08141c);padding:11px 12px}
-.meetans[hidden]{display:none}
-.meetans .mtop{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;color:#9fe8ff;margin-bottom:4px;letter-spacing:-.1px}
-.meetans h3{font-size:15px;font-weight:900;letter-spacing:-.3px;color:#e6f8ff;line-height:1.35;margin-bottom:5px}
-.meetans .mq{font-size:12px;color:var(--ink2);background:rgba(0,0,0,.25);border-radius:9px;padding:6px 9px;margin-bottom:7px;word-break:keep-all;overflow-wrap:anywhere}
-.meetans .ma{font-size:14px;font-weight:800;color:#fff;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
-.meetans .mfoot{display:flex;align-items:center;gap:7px;margin-top:8px;flex-wrap:wrap}
-.meetans .mfoot span{flex:1 1 auto;font-size:11.5px;color:var(--ink2);min-width:0}
-.meetlogh{margin-top:12px;font-size:12px;font-weight:900;color:var(--ink2);display:flex;gap:6px;align-items:center}
-.meetlogh .n{font-weight:700;color:var(--ink3);font-size:11px}
-.meetlog{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:5px;max-height:340px;overflow-y:auto}
-.meetlog li{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
-.meetlog .lt{font-size:10.5px;font-weight:800;color:var(--ink3);display:flex;gap:5px;align-items:center;flex-wrap:wrap}
-.meetlog .lt .tag{font-size:10px;border-radius:999px;padding:0 6px;background:rgba(255,255,255,.08);color:var(--ink2)}
-.meetlog .lt time{margin-left:auto;font-variant-numeric:tabular-nums}
-.meetlog p{font-size:12.5px;color:var(--ink);font-weight:700;line-height:1.45;margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
-.meetlog .lw{font-size:11px;color:var(--ink3);margin-top:2px}
-.meetlog .lw.say{color:#a9f3ca}
-/* 📊 일일보고서 */
-.daily{margin-top:16px}
-.daily > .btn{width:100%}
-#dailyPanel{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px}
-#dailyPanel[hidden]{display:none}
-.dailyacts{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin-bottom:8px}
-.dailyacts button{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:9px 4px;font-size:11.5px;font-weight:800;color:var(--ink);min-height:44px;white-space:nowrap}
-.dailyacts button#dailyCopy{background:rgba(124,92,255,.16);border-color:rgba(124,92,255,.5);color:#d9d2ff}
-#dailyText{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12px;line-height:1.6;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:440px;overflow-y:auto}
-.mode-tab .emo{display:block;font-size:20px;line-height:1.1;margin-bottom:2px}
-.mode-tab[aria-pressed="true"]{border-color:var(--accent);background:linear-gradient(160deg,rgba(124,92,255,.28),rgba(91,124,255,.1));color:#fff;
-  box-shadow:inset 0 0 0 1px rgba(124,92,255,.55),0 4px 14px rgba(124,92,255,.22)}
-.mode-tab[aria-pressed="true"] .emo{filter:drop-shadow(0 0 6px rgba(160,140,255,.8))}
-.modehint{margin-top:7px;font-size:12.5px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:7px 11px;letter-spacing:-.2px}
-.modehint b{color:#cfd7ff}
 
 /* settings */
 .settings{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:8px}
-.sl{display:grid;grid-template-columns:96px 1fr 52px;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);font-weight:700}
+.sl{display:grid;grid-template-columns:108px 1fr 52px;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);font-weight:700}
 .sl output{text-align:right;color:#fff;font-variant-numeric:tabular-nums;font-weight:800;font-size:12.5px}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
@@ -200,91 +113,61 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;heigh
 input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
 
-/* mic + live */
-.microw{display:grid;grid-template-columns:auto 1fr;gap:9px;align-items:center;margin-top:10px}
-#micBtn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 14px;font-weight:900;font-size:14.5px;letter-spacing:-.3px;min-height:48px;white-space:nowrap}
-#micBtn.on{border-color:var(--danger-line);background:var(--danger-bg);color:#ffd0d5;box-shadow:0 0 0 2px rgba(255,77,94,.2)}
-.micst{font-size:12px;color:var(--ink3);line-height:1.35;letter-spacing:-.2px;min-width:0}
-.micst.err{color:#ff9aa4}
-.micst.ok{color:#8df0b6}
-.live{margin-top:9px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-height:78px}
+/* live */
+.live{margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-height:78px}
 .live.rec{border-color:rgba(255,77,94,.55);box-shadow:0 0 0 2px rgba(255,77,94,.12)}
 .live.sim{border-color:rgba(124,92,255,.6);box-shadow:0 0 0 2px rgba(124,92,255,.14)}
 .liveh{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink3);font-weight:800;margin-bottom:5px}
 .liveh .dot{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}
-.live.rec .liveh .dot{background:var(--danger);animation:pulse 1s infinite}
+.live.rec .liveh .dot{background:#ff4d5e;animation:pulse 1s infinite}
 .live.sim .liveh .dot{background:var(--accent);animation:pulse 1s infinite}
 .liveh .lang{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:10.5px;color:var(--ink2)}
 #liveText{font-size:15px;color:var(--ink);letter-spacing:-.2px;min-height:44px;word-break:keep-all;overflow-wrap:anywhere}
 #liveText.interim{color:var(--ink2)}
 #liveText.interim::after{content:"▍";animation:blink .9s infinite;color:var(--accent)}
 
-/* sims */
+/* sections */
 section.blk{margin-top:14px}
 .blk h2{font-size:13px;font-weight:900;color:var(--ink2);letter-spacing:-.2px;margin-bottom:7px;display:flex;align-items:center;gap:6px}
 .blk h2 .cnt{font-weight:700;color:var(--ink3);font-size:11.5px}
-.simgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.simbtn{border:1px solid var(--line);background:var(--card);border-radius:13px;padding:11px 10px;font-weight:800;font-size:13px;
+.simbtn{width:100%;border:1px solid var(--line);background:var(--card);border-radius:13px;padding:12px 12px;font-weight:800;font-size:13.5px;
   letter-spacing:-.4px;line-height:1.3;min-height:54px;text-align:left;color:var(--ink);transition:.12s}
-.simbtn:active{transform:scale(.98)}
+.simbtn:active{transform:scale(.985)}
 .simbtn.running{border-color:var(--accent);background:rgba(124,92,255,.18)}
-.simbtn small{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:2px;letter-spacing:-.2px}
-.dirrow{display:grid;grid-template-columns:1fr 64px;gap:7px}
+.simbtn small{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:3px;letter-spacing:-.2px}
+.dirrow{display:grid;grid-template-columns:1fr 72px;gap:7px}
 #directInput{width:100%;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:11px 12px;color:var(--ink);font-size:15px;letter-spacing:-.2px}
 #directInput::placeholder{color:#5f7089}
 #directInput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,92,255,.25)}
 #directJudge{border:none;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:900;font-size:14.5px;min-height:48px;padding:0 4px}
 
-/* result card */
-.rc{margin-top:14px;border-radius:18px;padding:14px 14px 13px;border:2px solid var(--line);background:var(--card);animation:pop .22s ease}
+/* 큰 글씨 번역 카드 */
+.rc{margin-top:12px;border-radius:18px;padding:14px 14px 13px;border:2px solid var(--info-line);background:linear-gradient(170deg,var(--info-bg),#08141c);box-shadow:0 0 0 4px rgba(69,200,255,.1);animation:pop .22s ease}
 .rc[hidden]{display:none}
-.rc.danger{border-color:var(--danger-line);background:linear-gradient(170deg,var(--danger-bg),#160a0e);box-shadow:0 0 0 4px rgba(255,77,94,.14),0 10px 30px rgba(255,77,94,.22)}
-.rc.warn{border-color:var(--warn-line);background:linear-gradient(170deg,var(--warn-bg),#15100a);box-shadow:0 0 0 4px rgba(255,176,32,.12),0 10px 30px rgba(255,176,32,.16)}
-.rc.info{border-color:var(--info-line);background:linear-gradient(170deg,var(--info-bg),#08141c);box-shadow:0 0 0 4px rgba(69,200,255,.1)}
-.rc.safe{border-color:var(--safe-line);background:linear-gradient(170deg,var(--safe-bg),#08160f)}
-.rc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.lvpill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900;letter-spacing:-.1px}
-.rc.danger .lvpill{background:var(--danger);color:#1a0307}
-.rc.warn .lvpill{background:var(--warn);color:#1d1300}
-.rc.info .lvpill{background:var(--info);color:#03131b}
-.rc.safe .lvpill{background:var(--safe);color:#03170d}
-.rc.danger .lvpill{animation:pulsebg 1s infinite}
-.risknum{margin-left:auto;font-size:12.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
-.riskbar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden;margin:4px 0 10px}
-.riskbar i{display:block;height:100%;border-radius:99px;transition:width .35s ease}
-.rc.danger .riskbar i{background:linear-gradient(90deg,#ff8a3d,var(--danger))}
-.rc.warn .riskbar i{background:linear-gradient(90deg,#ffe07a,var(--warn))}
-.rc.info .riskbar i{background:linear-gradient(90deg,#9fe8ff,var(--info))}
-.rc.safe .riskbar i{background:linear-gradient(90deg,#a9f3ca,var(--safe))}
-.rc h3{font-size:20px;font-weight:900;letter-spacing:-.5px;line-height:1.25;margin-bottom:7px}
-.rc.danger h3{color:#ffd9dd}.rc.warn h3{color:#ffe8b8}.rc.info h3{color:#d4f3ff}.rc.safe h3{color:#c9f6dd}
-.rc-quote{font-size:13px;color:var(--ink2);background:rgba(0,0,0,.25);border-radius:10px;padding:7px 10px;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.rc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.lvpill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900;letter-spacing:-.1px;background:var(--info);color:#03131b}
+.rc h3{font-size:15px;font-weight:900;letter-spacing:-.3px;line-height:1.3;margin-bottom:8px;color:#d4f3ff}
+.srcbox{border-radius:13px;padding:9px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1)}
+.srcbox .ml,.mainbox .ml{font-size:11px;font-weight:900;letter-spacing:.2px;color:var(--ink3);margin-bottom:2px}
+.srcbox .srctext{font-size:15px;font-weight:700;color:var(--ink2);line-height:1.45;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.rc-arrow{text-align:center;font-size:18px;line-height:1.1;color:#9fe8ff;margin:3px 0;font-weight:900}
+.mainbox{border-radius:13px;padding:10px 12px;background:rgba(0,0,0,.32);border:1px solid rgba(111,214,255,.45)}
+.mainbox .mv{font-size:22px;font-weight:900;letter-spacing:-.4px;line-height:1.4;color:#fff;word-break:keep-all;overflow-wrap:anywhere}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.chip{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);color:var(--ink)}
-.rc.danger .chip{border-color:rgba(255,107,122,.5);background:rgba(255,77,94,.16);color:#ffd9dd}
-.rc.warn .chip{border-color:rgba(255,196,77,.5);background:rgba(255,176,32,.14);color:#ffe8b8}
-.rc.info .chip{border-color:rgba(111,214,255,.5);background:rgba(69,200,255,.13);color:#d4f3ff}
-.mainbox{margin-top:10px;border-radius:13px;padding:10px 12px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.12)}
-.mainbox .ml{font-size:11px;font-weight:900;letter-spacing:.2px;color:var(--ink3);margin-bottom:3px}
-.mainbox .mv{font-size:16px;font-weight:900;letter-spacing:-.3px;line-height:1.45;color:#fff;word-break:keep-all;overflow-wrap:anywhere}
-.rc.danger .mainbox{border-color:rgba(255,107,122,.55);background:rgba(255,77,94,.14)}
+.chip{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:rgba(69,200,255,.13);border:1px solid rgba(111,214,255,.5);color:#d4f3ff}
 .rc-foot{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
-.whisper-echo{flex:1 1 auto;font-size:12px;color:var(--ink2);letter-spacing:-.2px;min-width:0}
+.whisper-echo{flex:1 1 auto;font-size:12px;color:var(--ink2);letter-spacing:-.2px;min-width:0;word-break:keep-all}
 .whisper-echo b{color:#cfd7ff}
 .mini{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;min-height:34px}
 .mini:active{transform:scale(.97)}
 
-/* timeline */
+/* 번역 타임라인 */
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.tl li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ink3);border-radius:12px;padding:8px 11px;animation:fade .2s ease}
-.tl li.danger{border-left-color:var(--danger);background:linear-gradient(90deg,rgba(255,77,94,.13),var(--card) 60%)}
-.tl li.warn{border-left-color:var(--warn);background:linear-gradient(90deg,rgba(255,176,32,.11),var(--card) 60%)}
-.tl li.info{border-left-color:var(--info);background:linear-gradient(90deg,rgba(69,200,255,.1),var(--card) 60%)}
-.tl li.safe{border-left-color:var(--safe)}
+.tl li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:12px;padding:8px 11px;animation:fade .2s ease}
 .tl .th{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;letter-spacing:-.2px}
 .tl .th time{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
 .tl .tq{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl .tw{font-size:12.5px;color:var(--ink);margin-top:2px;letter-spacing:-.2px;line-height:1.4}
+.tl .tw{font-size:13px;color:var(--ink);margin-top:2px;letter-spacing:-.2px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
 .tle{font-size:12.5px;color:var(--ink3);text-align:center;padding:14px 0}
 
 /* footer + toast */
@@ -294,7 +177,6 @@ section.blk{margin-top:14px}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
-@keyframes pulsebg{0%,100%{box-shadow:0 0 0 0 rgba(255,77,94,.55)}60%{box-shadow:0 0 0 7px rgba(255,77,94,0)}}
 @keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.97) translateY(-4px)}100%{opacity:1;transform:none}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
@@ -308,12 +190,12 @@ section.blk{margin-top:14px}
     <div class="brand">
       <span class="ico">🎧</span>
       <div>
-        <h1>실시간 AI 귓속말 코치</h1>
-        <p>블루투스 이어폰 한쪽으로 — 위험 · 바가지 · 영어 뜻을 귓속말로</p>
+        <h1>실시간 양방향 통역</h1>
+        <p>블루투스 이어폰 L/R 분리 — 한쪽 귀 한국어 · 다른 쪽 귀 상대 언어</p>
       </div>
     </div>
     <div class="hdrbadges">
-      <div class="badge" title="판정 규칙과 번역 사전이 모두 이 기기 안에서 동작합니다. 외부 유료 API를 쓰지 않아 0원입니다.">🔒 외부 서버 전송 0 · 기기 안 자체 판독</div>
+      <div class="badge" data-testid="security-badge" title="번역 사전과 언어 감지가 모두 이 기기 안에서 동작합니다. 외부 유료 API를 쓰지 않아 0원입니다.">🔒 기기 안 자체 처리 · 외부 서버 전송 0</div>
       <button id="outToggle" class="outbadge spk" data-testid="out-toggle" title="블루투스 이어폰 연결을 자동으로 알아봅니다. 누르면 자동 → 이어폰 강제 → 스피커 강제 순서로 바뀌어요"><span id="outBadge" data-testid="output-badge">📢 폰 스피커 출력 중</span><span class="outmode" id="outMode">자동</span></button>
     </div>
   </div>
@@ -321,71 +203,32 @@ section.blk{margin-top:14px}
 
 <main class="wrap">
 
-  <section class="quick">
-    <div class="row2">
-      <button id="testWhisperBtn" class="btn primary" data-testid="test-whisper">🎧 이어폰 연결 안내 &amp; 🔊 귓속말 테스트</button>
-      <button id="wakeBtn" class="toggle" aria-pressed="false" data-testid="wake" title="코치를 쓰는 동안 화면이 꺼지지 않게 합니다">🔆 화면 켜짐 유지</button>
+  <section class="hero">
+    <button id="micBtn" class="micbig" data-testid="mic">🎤 실시간 통역 시작</button>
+    <div class="hero2">
+      <button id="lrTestBtn" class="btn ghost" data-testid="lr-test">🔊 이어폰 L/R 테스트</button>
+      <button id="wakeBtn" class="btn ghost toggle" aria-pressed="false" data-testid="wake" title="통역을 쓰는 동안 화면이 꺼지지 않게 합니다">☀️ 화면 켜짐 유지</button>
     </div>
+    <div id="micStatus" class="micst" data-testid="mic-status">대기 중 — 🎤 실시간 통역을 누르면 말을 알아듣기 시작해요.</div>
   </section>
 
   <section id="guide" class="guide" hidden>
-    <h2>🎧 블루투스 이어폰으로 귓속말 듣기</h2>
+    <h2>🎧 이어폰 한쪽은 내 귀, 다른 쪽은 상대 귀</h2>
     <ol>
-      <li>블루투스 이어폰을 폰에 연결하세요. <b>한쪽만</b> 끼면 한쪽 귀만 귓속말을 듣고 다른 귀는 주변 대화에 집중할 수 있어요.</li>
-      <li>이어폰 볼륨은 너무 키우지 말고, 아래 <b>귓속말 음량</b>을 입에 맞게 맞추세요.</li>
-      <li><b>🔊 귓속말 테스트</b> 버튼을 눌러 방금 소리가 작고 또렷하게 들리면 준비 완료!</li>
-      <li><b>🎙️ 마이크 시작</b>을 누르면 주변 대화를 계속 듣다가, 위험하거나 손해 볼 말이 나올 때만 귓속말로 알려 드려요.</li>
+      <li>블루투스 이어폰을 연결하세요. <b>L(왼쪽)</b>은 내 귀 — 상대 말을 <b>한국어</b>로, <b>R(오른쪽)</b>은 상대 귀 — 내 한국어를 <b>상대 언어</b>로 들려줘요.</li>
+      <li>이어폰 한쪽씩 나눠 끼거나, 이어폰이 없으면 <b>폰 스피커</b>로 나 ↔ 상대를 번갈아 통역해요.</li>
+      <li><b>🔊 이어폰 L/R 테스트</b>로 왼쪽·오른쪽이 맞게 들리는지 먼저 확인하세요.</li>
+      <li><b>🎤 실시간 통역 시작</b>을 누르면 주변 대화를 계속 듣고, 말이 끝나면 번역을 귓속말로 들려줘요.</li>
     </ol>
-    <p class="note">※ 처음 마이크를 켤 때 브라우저가 묻는 마이크 권한을 ‘허용’해 주세요. 귓속말 소리는 한국어 음성 합성(speechSynthesis)으로 이 기기 안에서 만들어요.</p>
+    <p class="note">※ 처음 마이크를 켤 때 브라우저가 묻는 마이크 권한을 ‘허용’해 주세요. 번역과 음성 합성은 이 기기 안에서 만들어요.</p>
   </section>
 
-  <nav class="modes" role="tablist" aria-label="코치 모드">
-    <button class="mode-tab" data-mode="shield" aria-pressed="true" data-testid="mode-shield" title="사기·보이스피싱 방패"><span class="emo">🛡️</span>사기·피싱<br>방패</button>
-    <button class="mode-tab" data-mode="bargain" aria-pressed="false" data-testid="mode-bargain"><span class="emo">💰</span>호구 방지<br>흥정 코치</button>
-    <button class="mode-tab" data-mode="interp" aria-pressed="false" data-testid="mode-interp"><span class="emo">🌐</span>한쪽 귀<br>통역·요약</button>
-    <button class="mode-tab" data-mode="assistant" aria-pressed="false" data-testid="mode-assistant"><span class="emo">💬</span>자유 AI<br>비서</button>
-    <button class="mode-tab" data-mode="meeting" aria-pressed="false" data-testid="mode-meeting"><span class="emo">📝</span>회의<br>경청</button>
-    <button class="mode-tab" data-mode="postal" aria-pressed="false" data-testid="mode-postal"><span class="emo">📮</span>우체국 집배 현장 요금·규정 안내 <small style="font-weight:700;color:var(--ink3)">(고객 질문 즉시 답변)</small></button>
-  </nav>
-  <div class="modehint" id="modeHint"></div>
-
-  <section class="settings" aria-label="귓속말 설정">
-    <label class="sl"><span>🔊 귓속말 음량</span><input type="range" id="volSlider" data-testid="vol" min="0.2" max="1" step="0.05" value="0.6"><output id="volOut">0.60</output></label>
-    <label class="sl"><span>🗣️ 말하기 속도</span><input type="range" id="rateSlider" data-testid="rate" min="0.9" max="1.4" step="0.05" value="1.05"><output id="rateOut">1.05배</output></label>
-    <label class="sl"><span>⏱️ 중복 경고 쿨다운</span><input type="range" id="coolSlider" data-testid="cool" min="0" max="15" step="1" value="5"><output id="coolOut">5초</output></label>
-  </section>
-
-  <details class="ai" id="aiPanel" data-testid="ai-panel">
-    <summary>🔌 AI 지식 연결 <span class="aist" id="aiState">오프라인 비서 · 0원</span></summary>
-    <div class="aibody">
-      <p class="ainote">‘💬 자유 AI 비서’가 어려운 질문을 받았을 때만 쓰는 <b>선택</b> 기능이에요. 키는 <b>이 기기 저장소에만</b> 저장되고, 질문할 때만 아래에서 고른 서비스로 그 질문이 전송돼요. 비워 두면 0원 오프라인 비서로 바로 동작해요.</p>
-      <label>제공자
-        <select id="aiProvider" data-testid="ai-provider">
-          <option value="off">사용 안 함 (오프라인 비서만 · 0원)</option>
-          <option value="gemini">Google Gemini (무료 키)</option>
-          <option value="openrouter">OpenRouter (무료 모델)</option>
-          <option value="ollama">로컬 Ollama (내 PC)</option>
-          <option value="custom">OpenAI 호환 URL</option>
-        </select>
-      </label>
-      <label>API 키 <input id="aiKey" data-testid="ai-key" type="password" autocomplete="off" placeholder="비워 두면 오프라인만"></label>
-      <label>모델 <input id="aiModel" data-testid="ai-model" type="text" autocomplete="off" placeholder="비우면 기본값 자동 (Gemini: gemini-2.0-flash)"></label>
-      <label>URL (선택) <input id="aiUrl" data-testid="ai-url" type="text" autocomplete="off" placeholder="비우면 기본 주소 자동"></label>
-      <div class="airow">
-        <button id="aiSave" data-testid="ai-save">💾 저장</button>
-        <button id="aiTest" data-testid="ai-test">🔌 연결 테스트</button>
-        <button id="aiClear" data-testid="ai-clear">🗑️ 키 지우기</button>
-      </div>
-      <div class="aimsg" id="aiMsg" data-testid="ai-msg">오프라인 비서로 동작 중이에요 (0원).</div>
-      <p class="ainote">※ Gemini·OpenRouter는 각 서비스에서 무료 키를 발급받아 넣으세요. Ollama는 PC에서 <b>OLLAMA_ORIGINS=*</b> 로 실행해야 브라우저에서 연결돼요(https 페이지에선 http://localhost 연결이 막힐 수 있어 단독 실행본으로 여세요).</p>
-    </div>
-  </details>
-
-  <section class="dual" id="dualPanel" data-testid="dual-panel" hidden>
-    <div class="dualh"><span>🎧 듀얼 이어폰 L/R 양방향 통역</span><label class="sw"><input type="checkbox" id="dualOn" data-testid="dual-on" checked> 듀얼 사용</label></div>
-    <p class="dualdesc">내 이어폰 <b class="l">L</b>은 상대 말을 <b>한국어</b>로, 상대 이어폰 <b class="r">R</b>은 내 말을 <b>상대 언어</b>로 — 한쪽 귀씩 다른 언어로 나눠 들려요. <b>언어 설정 없이 자동</b>으로 알아들어요.</p>
+  <section class="dual" id="dualPanel" data-testid="dual-panel">
+    <div class="dualh"><span>🎧 듀얼 이어폰 L/R 양방향 통역</span></div>
+    <label class="switchrow"><input type="checkbox" id="dualOn" data-testid="dual-on" checked> 듀얼 사용 (L: 내 귀 한국어 / R: 상대 귀 외국어)</label>
+    <p class="dualdesc">내 이어폰 <b class="l">L</b>은 상대 말을 <b>한국어</b>로, 상대 이어폰 <b class="r">R</b>은 내 말을 <b>상대 언어</b>로 — 한쪽 귀씩 다른 언어로 나눠 들려줘요. <b>언어 설정 없이 자동</b>으로 알아들어요.</p>
     <div class="dualrow">
-      <label class="duallang">상대방 언어 (비워 두면 자동)
+      <label class="duallang">상대방 언어
         <select id="dualLang" data-testid="dual-lang">
           <option value="auto" selected>🔄 자동 감지 · 상대 말을 들으면 그 언어를 기억 (기본 영어)</option>
           <option value="en">🇺🇸 영어 (English)로 고정</option>
@@ -405,80 +248,41 @@ section.blk{margin-top:14px}
       <div class="ear l" id="earL" data-testid="ear-l"><span class="eb" id="ebL">L</span><div><b><span id="earLName">내 귀</span> · 한국어</b><p id="outL" data-testid="out-l">아직 받은 말이 없어요</p></div></div>
       <div class="ear r" id="earR" data-testid="ear-r"><span class="eb" id="ebR">R</span><div><b><span id="earRName">상대 귀</span> · <span id="earRLang">English</span></b><span class="automem" id="autoMem" data-testid="auto-mem">자동 기억: 영어</span><p id="outR" data-testid="out-r">아직 받은 말이 없어요</p></div></div>
     </div>
-    <div class="lrtest">
-      <button class="btn ghost" id="lrTestBtn" data-testid="lr-test">🎧 L/R 채널 분리 테스트 (L 내 귀 → R 상대 귀)</button>
-    </div>
-    <p class="dualnote">※ 웹 프로토타입은 안내 비프음으로 좌/우 채널을 구분하고, 네이티브 앱 전환 시 음성 자체를 L/R 채널로 분리 출력합니다. (브라우저 speechSynthesis는 좌우 패닝을 지원하지 않아 번역 음성은 기기 스피커로 나와요. 듀얼 모드에선 어느 귀용 말인지 화면에 L/R 로 표시해요.)</p>
+    <p class="dualnote">※ 웹에서는 안내 비프음으로 좌/우 채널을 확인하고, 안드로이드 앱에서는 번역 음성 자체를 L/R 채널로 분리해 들려줘요. 블루투스 이어폰이 없으면 폰 스피커 양쪽으로 나와요.</p>
   </section>
 
-  <section class="meet" id="meetPanel" data-testid="meet-panel" hidden>
-    <div class="meeth"><span>📝 회의 경청 · 받아쓰기 &amp; 요약</span><button id="meetWhisperBtn" class="minitgl" data-testid="meet-whisper" aria-pressed="false">🔇 회의 중 귓속말 켜기</button></div>
-    <p class="meetdesc"><b>경청 모드는 기본 무음</b> — 말하지 않고 조용히 받아써서 <b>핵심 안건 · 결정 · 할 일 · 질문</b>과 추천 답변을 화면에만 정리해요. 필요할 때만 위 <b>🔇 회의 중 귓속말 켜기</b>를 누르세요. (다른 응답 모드들은 발화 즉시 이어폰/스피커로 바로 안내해요)</p>
-    <div class="meetacts">
-      <button id="meetCopy" data-testid="meet-copy">📋 회의 요약 복사</button>
-      <button id="meetSave" data-testid="meet-save">💾 회의록 저장(.txt)</button>
-      <button id="meetClear" data-testid="meet-clear">🗑️ 비우기</button>
-    </div>
-    <div class="meetsum" id="meetSummary" data-testid="meet-summary"></div>
-    <div class="meetans" id="meetAnswer" data-testid="meet-answer" hidden></div>
-    <div class="meetlogh">🗒️ 발화 타임라인 <span class="n" id="meetCount"></span></div>
-    <ul class="meetlog" id="meetLog" data-testid="meet-log"></ul>
-  </section>
-
-  <section class="microw">
-    <button id="micBtn" data-testid="mic">🎙️ 마이크 시작</button>
-    <div id="micStatus" class="micst" data-testid="mic-status">대기 중 — 마이크를 켜면 말을 알아듣기 시작해요.</div>
+  <section class="settings" aria-label="통역 설정">
+    <label class="sl"><span>🔊 번역 음량</span><input type="range" id="volSlider" data-testid="vol" min="0.2" max="1" step="0.05" value="0.6"><output id="volOut">0.60</output></label>
+    <label class="sl"><span>🗣️ 말하기 속도</span><input type="range" id="rateSlider" data-testid="rate" min="0.9" max="1.4" step="0.05" value="1.05"><output id="rateOut">1.05배</output></label>
   </section>
 
   <section class="live" id="liveBox" data-testid="live">
     <div class="liveh"><span class="dot"></span><span id="liveLabel">실시간 인식 자막</span><span class="lang" id="langBadge">ko-KR</span></div>
-    <p id="liveText">마이크를 시작하거나, 아래 원터치 시나리오·직접 입력으로 바로 테스트해 보세요.</p>
-  </section>
-
-  <section class="blk">
-    <h2>🎬 원터치 시나리오 시뮬레이션 <span class="cnt">(기기 마이크 없이 바로 테스트)</span></h2>
-    <div class="simgrid" id="simGrid">
-      <button class="simbtn" data-scenario="fraud" data-testid="sim-fraud">🚨 보이스피싱 전화 테스트<small>검찰 사칭 · 안전계좌 · 원격 앱</small></button>
-      <button class="simbtn" data-scenario="auto" data-testid="sim-auto">🔧 정비소 바가지 견적 테스트<small>미션오일 · 브레이크 패드 · 오늘만</small></button>
-      <button class="simbtn" data-scenario="realty" data-testid="sim-realty">🏠 부동산 계약 독소조항 테스트<small>원상복구 전액 · 계약금 선입금</small></button>
-      <button class="simbtn" data-scenario="english" data-testid="sim-english">🌐 영어 대화 테스트<small>보증금 · 조식 포함 여부</small></button>
-      <button class="simbtn wide" data-scenario="free" data-testid="sim-free">💬 자유 AI 질문 테스트<small>“오늘 저녁 약속 전에 준비할 거랑 주차 주의할 점 요약해 줘”</small></button>
-      <button class="simbtn wide" data-scenario="dual" data-testid="sim-dual">🎧 L/R 양방향 통역 테스트<small>한국어 → R 영어 · 日本語 → L 한국어 (자동 기억) · 中文 → L · 다시 한국어 → R 자동 언어</small></button>
-      <button class="simbtn wide" data-scenario="meeting" data-testid="sim-meeting">📝 회의 시뮬레이션 테스트<small>“다음 주부터 1회배달 시범 구역 조정해야 하는데, 민원 늘어나면 어떻게 대응할까요? 금요일까지 초안 정리합시다”</small></button>
-      <button class="simbtn wide" data-scenario="postal" data-testid="sim-postal">📮 고객 요금 질문 테스트<small>“등기랑 준등기랑 얼마 차이 나고 소포 5키로 방문접수는 얼마예요?”</small></button>
-      <button class="simbtn wide" data-scenario="complaint" data-testid="sim-complaint">📮 부재중 투함 요청 민원 테스트<small>“부재중 등기 그냥 우편함에 넣어 달라고 하는데 어떡하죠?”</small></button>
-    </div>
-  </section>
-
-  <section class="blk">
-    <h2>⌨️ 직접 대사 입력 테스트</h2>
-    <div class="dirrow">
-      <input id="directInput" data-testid="direct-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="들린 말을 적어 보세요 (예: 안전계좌로 이체하세요)">
-      <button id="directJudge" data-testid="direct-judge">판정</button>
-    </div>
+    <p id="liveText">🎤 실시간 통역을 누르거나, 아래 직접 문장 입력·테스트 버튼으로 바로 써 보세요.</p>
   </section>
 
   <section id="resultCard" class="rc" hidden aria-live="assertive" data-testid="result"></section>
 
   <section class="blk">
-    <h2>🎧 귓속말 타임라인 <span class="cnt" id="tlCount"></span></h2>
-    <ul class="tl" id="timeline" data-testid="timeline"></ul>
-    <p class="tle" id="tlEmpty">아직 귓속말이 없어요. 위 테스트 버튼을 눌러 보세요.</p>
-  </section>
-
-  <section class="daily" id="dailyWrap" data-testid="daily-wrap">
-    <button id="dailyBtn" class="btn ghost" data-testid="daily-btn" aria-expanded="false">📊 일일보고서 (오늘 기록 미리보기 · 복사 · 저장)</button>
-    <div id="dailyPanel" data-testid="daily-panel" hidden>
-      <div class="dailyacts">
-        <button id="dailyRefresh" data-testid="daily-refresh" title="다시 만들기">🔄</button>
-        <button id="dailyCopy" data-testid="daily-copy">📋 일일보고서 복사</button>
-        <button id="dailySave" data-testid="daily-save">💾 일일보고서 저장(.txt)</button>
-      </div>
-      <pre id="dailyText" data-testid="daily-text"></pre>
+    <h2>⌨️ 직접 문장 입력 테스트</h2>
+    <div class="dirrow">
+      <input id="directInput" data-testid="direct-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="예: 화장실이 어디예요? · Where is the restroom?">
+      <button id="directJudge" data-testid="direct-judge">통역</button>
     </div>
   </section>
 
-  <p class="foot">실시간 AI 귓속말 코치 · 프로토타입 v1.1<br>규칙 엔진·번역 사전 내장 · 외부 서버 전송 0 · 0원 동작<br>참고용 보조 도구예요. 실제 송금·계약 전에는 반드시 직접 확인하세요.</p>
+  <section class="blk">
+    <h2>🎬 원터치 테스트</h2>
+    <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트<small>한국어 → R 영어 · 日本語 → L 한국어 (자동 기억) · 中文 → L · 다시 한국어 → R 자동 언어</small></button>
+  </section>
+
+  <section class="blk">
+    <h2>🎧 통역 타임라인 <span class="cnt" id="tlCount"></span></h2>
+    <ul class="tl" id="timeline" data-testid="timeline"></ul>
+    <p class="tle" id="tlEmpty">아직 번역한 말이 없어요. 위 입력이나 테스트 버튼을 눌러 보세요.</p>
+  </section>
+
+  <p class="foot">실시간 양방향 통역 · 웹 v2.0 / 앱 1.0.1<br>번역 사전 내장 · 기기 안 자체 처리 · 외부 서버 전송 0<br>자동 번역은 참고용이에요. 중요한 일은 반드시 직접 확인하세요.</p>
 </main>
 
 <div id="toast" class="toast" role="status"></div>
@@ -493,44 +297,50 @@ var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAl
 var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function fmtTime(d){ var p=function(n){return (n<10?'0':'')+n;}; return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
+function hashStr(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return String(h); }
 
 var state = {
-  mode:'shield', listening:false, rec:null, wantWake:false, wakeLock:null,
-  simRunning:false, current:null, lastUtter:'', cooldown:{}, voices:null, koVoice:null,
+  listening:false, rec:null, wantWake:false, wakeLock:null,
+  simRunning:false, current:null, lastUtter:'', voices:null,
   dual:{ on:true, lang:'auto', speaker:'auto', autoTargetLang:'en' }, audioCtx:null,
-  output:{ detectedBT:false, supported:false, manual:'auto', devices:[] }, ttsUntil:0,
-  history:[], meet:{ whisper:null },
-  meeting:{ agenda:[], decisions:[], actions:[], questions:[], notes:[], transcript:[], startedAt:null }
+  output:{ detectedBT:false, detectedLabel:'', supported:false, manual:'auto', devices:[] }, ttsUntil:0
 };
 window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
-window.__whisperSkips = [];    /* 쿨다운으로 건너뛴 기록 */
+window.__whisperSkips = [];
 
-var MODE_INFO = {
-  shield:{ lang:'ko-KR', hint:'<b>🛡️ 사기·보이스피싱 방패</b> — 검찰·금감원 사칭, 안전계좌, 원격 앱, 선입금, 상품권 핀번호 같은 위험 신호가 들리면 즉시 빨간 경보를 띄워요.' },
-  bargain:{ lang:'ko-KR', hint:'<b>💰 호구 방지 흥정 코치</b> — 정비소 과잉정비, 부동산 독소특약·선입금, “오늘만 할인” 같은 말에 흥정 포인트를 귓속말로 알려 줘요.' },
-  interp:{ lang:'en-US', hint:'<b>🌐 통역 · 🎧 듀얼 이어폰 L/R 양방향</b> — 상대 외국어는 <b>L 내 귀(한국어)</b>로, 내 한국어는 <b>R 상대 귀(상대 언어)</b>로. 언어는 자동 감지하고, 상대가 쓴 언어를 기억해 내 말을 그 언어로 돌려줘요. (듀얼 끄면 기존 영어→한국어 단방향)' },
-  assistant:{ lang:'ko-KR', hint:'<b>💬 자유 AI 비서</b> — 마이크로 질문하면 1~2문장 핵심만 귓속말. 시간·날짜·계산·생활 상식은 오프라인으로 바로, 🔌 AI 지식 연결을 켜면 문맥까지 읽어 답해요.' },
-  meeting:{ lang:'ko-KR', hint:'<b>📝 회의 경청(듣고 정리)</b> — 기본은 <b>무음</b>: 말하지 않고 조용히 받아써서 <b>핵심 안건 · 결정 · 할 일 · 질문</b>과 추천 답변을 화면에만 정리해요. 필요할 때만 회의 중 귓속말을 켜세요. (다른 모드들은 응답 모드 — 발화 즉시 음성 안내)' },
-  postal:{ lang:'ko-KR', hint:'<b>📮 우체국 집배 현장 요금·민원 안내</b> — 요금(일반우편 25g 500원 · 일반등기 2,900원 · 준등기 1,800원 · 익일특급 3,900원 · 내용증명 4,200원 · 등기소포 3kg 4,000원~ · 방문접수 5kg 5,000원)과 <b>주요 민원 응대</b>(부재중 투함 요청 · 거주자·세입자 수취인 · 전화번호 항의 · 분실·파손 배상 · 보관 경과 반송·주거이전)를 바로 안내해요. <b>💬 자유 AI 비서 모드에서도 자동 응답!</b>' }
-};
-
-/* ============ 설정값 ============ */
-var volSlider=$('#volSlider'), rateSlider=$('#rateSlider'), coolSlider=$('#coolSlider');
-var volOut=$('#volOut'), rateOut=$('#rateOut'), coolOut=$('#coolOut');
+/* ============ 설정값 (음량 · 속도 · 듀얼 설정) ============ */
+var volSlider=$('#volSlider'), rateSlider=$('#rateSlider');
+var volOut=$('#volOut'), rateOut=$('#rateOut');
+var SETTINGS_KEY = 'whisper-coach-settings';
 function refreshSettingOutputs(){
   volOut.textContent = (+volSlider.value).toFixed(2);
   rateOut.textContent = (+rateSlider.value).toFixed(2)+'배';
-  coolOut.textContent = (+coolSlider.value)+'초';
 }
-try{
-  var saved = JSON.parse(localStorage.getItem('whisper-coach-settings')||'null');
-  if(saved){ if(saved.vol) volSlider.value=saved.vol; if(saved.rate) rateSlider.value=saved.rate; if(saved.cool!=null) coolSlider.value=saved.cool; }
-}catch(e){}
-function saveSettings(){ try{ localStorage.setItem('whisper-coach-settings', JSON.stringify({vol:volSlider.value, rate:rateSlider.value, cool:coolSlider.value})); }catch(e){} }
-[volSlider, rateSlider, coolSlider].forEach(function(el){ el.addEventListener('input', function(){ refreshSettingOutputs(); saveSettings(); }); });
-refreshSettingOutputs();
+function saveSettings(){
+  try{
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      vol: volSlider.value, rate: rateSlider.value,
+      dual: { on: state.dual.on, lang: state.dual.lang, speaker: state.dual.speaker, autoTargetLang: state.dual.autoTargetLang }
+    }));
+  }catch(e){}
+}
+function loadSettings(){
+  try{
+    var s = JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
+    if(!s) return;
+    if(s.vol) volSlider.value = s.vol;
+    if(s.rate) rateSlider.value = s.rate;
+    if(s.dual){
+      if(typeof s.dual.on === 'boolean') state.dual.on = s.dual.on;
+      if(['auto','en','ja','zh'].indexOf(s.dual.lang) >= 0) state.dual.lang = s.dual.lang;
+      if(['auto','me','them'].indexOf(s.dual.speaker) >= 0) state.dual.speaker = s.dual.speaker;
+      if(DUAL_LANGS[s.dual.autoTargetLang]) state.dual.autoTargetLang = s.dual.autoTargetLang;
+    }
+  }catch(e){}
+}
+[volSlider, rateSlider].forEach(function(el){ el.addEventListener('input', function(){ refreshSettingOutputs(); saveSettings(); }); });
 
 /* ============ 출력 경로: 블루투스 이어폰 ↔ 폰 스피커 자동 전환 ============ */
 function res_isDualSide(opts){ return !!(opts && (opts.ear === 'L' || opts.ear === 'R')); }
@@ -548,7 +358,6 @@ function earTag(res){
 }
 function earTagClass(res){
   if(!res || !res.ear) return '';
-  if(!isEarbud() && res.mode === 'interp' && res.dualDir) return res.ear === 'R' ? 'r' : 'l';
   return res.ear === 'R' ? 'r' : 'l';
 }
 var BT_RE = /(bluetooth|블루투스|airpods|에어팟|buds|버즈|headphone|headset|헤드폰|헤드셋|이어폰|이어셋|earphone|earbud|beats|jabra|bose|sony|wh-|wf-|freebuds|무선|wireless|usb audio|external)/i;
@@ -584,8 +393,7 @@ function updateOutputUI(){
   if(nL) nL.textContent = ear ? '내 귀' : '나';
   if(nR) nR.textContent = ear ? '상대 귀' : '상대';
   if(sw) sw.hidden = ear;
-  if(typeof updateDualUI === 'function' && $('#dualHint')) updateDualUI();
-  if(typeof meetUpdateWhisperBtn === 'function') meetUpdateWhisperBtn();
+  if(typeof updateDualUI === 'function') updateDualUI();
 }
 if(navigator.mediaDevices && navigator.mediaDevices.addEventListener){
   try{ navigator.mediaDevices.addEventListener('devicechange', function(){ detectOutputs(); }); }catch(e){}
@@ -603,7 +411,7 @@ function guardActive(){ return Date.now() < (state.ttsUntil || 0); }
 function acceptRecText(txt){
   if(guardActive()){
     window.__echoSkips.push({ text: String(txt || ''), at: Date.now(), remain: (state.ttsUntil - Date.now()) });
-    setMicStatus('🔇 귓속말 소리가 마이크에 다시 잡히지 않게 잠깐 인식을 쉬어요…', '');
+    setMicStatus('🔇 번역 음성이 마이크에 다시 잡히지 않게 잠깐 인식을 쉬어요…', '');
     return false;
   }
   return true;
@@ -638,19 +446,11 @@ function speakWhisper(text, key, opts){
   text = String(text||'').trim();
   if(!text) return false;
   var now = Date.now();
-  var coolMs = (+coolSlider.value) * 1000;
-  if(key && !opts.force && state.cooldown[key] && (now - state.cooldown[key]) < coolMs){
-    window.__whisperSkips.push({ key:key, text:text, at:now });
-    toast('같은 경고가 방금 나와서 건너뛰었어요 (쿨다운 '+(+coolSlider.value)+'초)');
-    return false;
-  }
-  if(key) state.cooldown[key] = now;
   var vol = Math.round((+volSlider.value)*100)/100;
   var rate = Math.round((+rateSlider.value)*100)/100;
   var lang = opts.lang || 'ko-KR';
   var earbud = isEarbud();
   var ear = opts.ear || (lang === 'ko-KR' ? 'L' : 'R');
-  if(!earbud && res_isDualSide(opts)) ear = ear;   /* 스피커 모드에서도 어느 쪽용 말인지는 ear 로 남긴다 */
   var rec = { text:text, volume:vol, rate:rate, lang:lang, ear:ear, out: earbud ? 'earbud' : 'speaker', at:now };
   window.__whisperLog.push(rec);
   /* 스피커/이어폰 상관없이 TTS 재생 중에는 마이크가 자기 목소리를 다시 듣지 않도록 가드 */
@@ -672,7 +472,7 @@ function speakWhisper(text, key, opts){
     }else{
       toast('이 브라우저는 음성 합성을 지원하지 않아요');
     }
-  }catch(e){ /* 음성 합성 실패는 판정을 막지 않는다 */ }
+  }catch(e){ /* 음성 합성 실패는 번역을 막지 않는다 */ }
   return true;
 }
 
@@ -682,154 +482,7 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('on'); }, 2200);
 }
 
-/* ============ 규칙 엔진 1: 사기·보이스피싱 방패 ============ */
-var SHIELD_RULES = [
-  { id:'safeacct', label:'안전계좌 요구', w:45, re:/안전\s*계좌/,
-    tip:'“안전계좌는 없습니다. 통화 끊고 112에 확인하겠습니다.”', tts:'안전계좌는 없습니다. 통화 끊으세요.' },
-  { id:'remote', label:'원격제어 앱 설치 요구', w:40, re:/(원격\s*(제어|앱|접속|지원|조작)|팀\s*뷰어|teamviewer|애니데스크|anydesk|(앱|어플|프로그램).{0,5}(까|설치|깔|받아))/,
-    tip:'“원격 앱은 깔지 않겠습니다.” — 이미 깔았다면 끊고 삭제한 뒤 112에 신고하세요.', tts:'원격 앱 설치 금지! 지금 통화 끊으세요.' },
-  { id:'gift', label:'상품권·핀번호 요구', w:40, re:/(상품권|기프트\s*카드|문화\s*상품권|핀\s*번호|pin\s*번호|기프트카드)/,
-    tip:'상품권 핀번호를 요구하면 100% 사기 — 번호를 주지 말고 112에 신고하세요.', tts:'상품권 핀번호는 절대 주지 마세요. 사기예요.' },
-  { id:'family', label:'가족 사칭 납치·사고', w:40, re:/(납치|사고\s*(났|를|가)|수술비|병원비|보석금|합의금|구속|체포)|(아들|딸|자녀|아내|남편|엄마|아빠).{0,10}(사고|납치|다쳤|위험|구속|잡혀)/,
-    tip:'가족이 다쳤다는 전화는 끊고, 저장된 본인 번호로 직접 전화해 확인하세요.', tts:'가족 사칭 사기 의심! 끊고 본인 번호로 직접 확인하세요.' },
-  { id:'cashpick', label:'현금 수거·직접 전달 요구', w:35, re:/(현금\s*(전달|수거|인출|준비)|가지러\s*(가|옵|온)|직접\s*(받아|전달|가져))/,
-    tip:'현금을 직접 가지러 오겠다는 말은 전형적인 보이스피싱 수거책 수법 — 112에 신고하세요.', tts:'현금 수거 요구는 사기예요. 112에 신고하세요.' },
-  { id:'leak', label:'계좌·명의 도용 협박', w:35, re:/(계좌|통장|명의|신분증|카드).{0,8}(도용|연루|범죄|사용됐|사용되|터졌|악용)/,
-    tip:'“계좌가 도용됐다”는 말은 사기 상투어 — 통화를 끊고 경찰 112에 직접 확인하세요.', tts:'계좌 도용 협박은 사기 상투어예요. 끊으세요.' },
-  { id:'loan', label:'대출 상환·선입금 요구', w:35, re:/((대출|상환|수수료|예치금|보증금|신용).{0,10}(상환|선\s*입금|입금|내고|납부|먼저|올려))|선\s*입금|저금리\s*대환|대환\s*대출|신용\s*올리/,
-    tip:'대출 수수료·선입금·신용 올리기 비용은 모두 사기 — 정식 금융회사는 먼저 돈을 받지 않습니다.', tts:'대출 선입금은 사기예요. 돈을 보내지 마세요.' },
-  { id:'secret', label:'비밀번호·인증번호 요구', w:40, re:/(비밀번호|인증\s*번호|otp|보안\s*카드|카드\s*번호|신분증\s*사진|보안\s*코드)/,
-    tip:'비밀번호·인증번호·OTP는 누구에게도 말하지 마세요. 기관은 절대 묻지 않습니다.', tts:'인증번호는 절대 알려 주지 마세요.' },
-  { id:'agency', label:'수사기관·금융당국 사칭', w:30, re:/(검찰|경찰|검사|금감원|금융감독원|서울중앙지검|대검찰청|국세청|법원|수사관|우체국|건강보험공단)/,
-    tip:'검찰·경찰·금감원은 전화로 돈을 요구하지 않습니다. 끊고 해당 기관 대표번호로 직접 확인하세요.', tts:'수사기관 사칭이에요. 전화 끊고 112에 확인하세요.' },
-  { id:'transfer', label:'계좌 이체·송금 요구', w:30, re:/(이체|송금|입금|돈\s*보내).{0,10}(해|하시|하세|하셔야|바랍|요망|필요|보내|주세요)|계좌로.{0,12}(이체|송금|옮)|돈\s*보내/,
-    tip:'“돈을 보내기 전에 통화 끊고 가족이나 112에 먼저 확인하겠습니다.”', tts:'이체 요구! 돈을 보내지 말고 끊으세요.' },
-  { id:'card', label:'카드·해외결제 언급', w:20, re:/(해외\s*결제|부정\s*결제|카드\s*가맹점|카드\s*재발급)/,
-    tip:'카드사는 전화로 결제 취소를 이유로 비밀번호·앱 설치를 요구하지 않습니다. 카드 뒷면 번호로 직접 확인하세요.', tts:'카드 부정결제 빙자 전화일 수 있어요. 끊으세요.' },
-  { id:'push', label:'긴급 압박 표현', w:15, re:/(지금\s*바로|오늘\s*안에|곧\s*체포|시간이\s*없|급하|늦으면|끊지\s*마|말하지\s*마|비밀로)/,
-    tip:'“시간이 없다·비밀로 하라”는 말은 판단을 흐리게 만드는 수법이에요. 일단 끊고 생각하세요.', tts:'급하게 몰아가는 전화는 일단 끊으세요.' }
-];
-
-function analyzeShield(t){
-  var hits=[], score=0, seen={};
-  SHIELD_RULES.forEach(function(r){ if(r.re.test(t) && !seen[r.id]){ seen[r.id]=1; hits.push(r); score += r.w; } });
-  var risk = Math.min(100, score);
-  /* 사기 규칙은 단일 강한 신호(가족 납치·상품권·인증번호 등 40점)만으로도 빨간 경보 */
-  var level = risk>=40 ? 'danger' : risk>=20 ? 'warn' : 'safe';
-  var labels = hits.map(function(h){ return h.label; });
-  var ids = hits.map(function(h){ return h.id; });
-  if(level==='safe'){
-    return { mode:'shield', level:'safe', risk:0, title:'위험 신호 없음',
-      labels:[], mainLabel:'안내',
-      main:'사기·보이스피싱 신호는 잡히지 않았어요. 다만 돈을 보내기 전에는 항상 한 번 더 확인하세요.',
-      whisper:'', whisperKey:'' };
-  }
-  var advice, tts;
-  if(ids.indexOf('safeacct')>=0 || ((ids.indexOf('agency')>=0 || ids.indexOf('leak')>=0) && ids.indexOf('transfer')>=0)){
-    advice = '“기관은 전화로 안전계좌를 알려 주지 않습니다” — 통화를 끊고 112 또는 금융감독원 1332에 직접 확인하세요.';
-    tts = '위험! 수사기관 사칭에 안전계좌 요구예요. 지금 통화를 끊으세요.';
-  } else if(ids.indexOf('remote')>=0){
-    advice = '“원격 앱은 깔지 않겠습니다” — 원격제어 앱은 절대 설치하지 말고, 이미 깔았다면 끊고 삭제한 뒤 112에 신고하세요.';
-    tts = '위험! 원격제어 앱 설치 요구예요. 깔지 말고 끊으세요.';
-  } else if(ids.indexOf('gift')>=0){
-    advice = '상품권 핀번호를 요구하는 전화는 100% 사기 — 번호를 주지 말고 112에 신고하세요.';
-    tts = '위험! 상품권 핀번호 요구예요. 번호를 주지 마세요.';
-  } else if(ids.indexOf('family')>=0){
-    advice = '가족이 다쳤다·납치됐다는 전화는 끊고, 저장된 본인 번호로 직접 전화해 확인하세요.';
-    tts = '위험! 가족 사칭 전화일 수 있어요. 끊고 직접 전화하세요.';
-  } else if(ids.indexOf('cashpick')>=0){
-    advice = '현금을 가지러 오겠다는 말은 보이스피싱 수거책 수법 — 현금을 주지 말고 112에 신고하세요.';
-    tts = '위험! 현금 수거 요구예요. 112에 신고하세요.';
-  } else if(ids.indexOf('loan')>=0){
-    advice = '대출 수수료·선입금·신용 올리기 비용은 모두 사기 — 돈을 보내지 말고 끊으세요.';
-    tts = '위험! 대출 선입금 요구예요. 돈을 보내지 마세요.';
-  } else if(ids.indexOf('leak')>=0 || ids.indexOf('transfer')>=0){
-    advice = '“계좌가 도용됐다”는 말은 사기 상투어 — 돈을 보내지 말고 통화를 끊어 112에 확인하세요.';
-    tts = '위험! 계좌 도용 빙자 이체 요구예요. 끊으세요.';
-  } else if(ids.indexOf('secret')>=0){
-    advice = '비밀번호·인증번호·OTP는 누구에게도 말하지 마세요. 끊으세요.';
-    tts = '주의! 인증번호를 묻고 있어요. 알려 주지 마세요.';
-  } else if(ids.indexOf('card')>=0){
-    advice = '카드사는 전화로 비밀번호·앱 설치를 요구하지 않습니다. 카드 뒷면 번호로 직접 확인하세요.';
-    tts = '주의! 카드 부정결제 빙자 전화일 수 있어요.';
-  } else {
-    advice = '돈을 보내기 전에 통화를 끊고 가족이나 112에 먼저 확인하세요.';
-    tts = '주의! 사기 신호가 있어요. 돈을 보내지 말고 확인하세요.';
-  }
-  var top = hits.slice(0,2).map(function(h){ return h.label; }).join(', ');
-  var title = level==='danger' ? ('🚨 사기 위험 '+risk+'% — '+top) : ('⚠️ 주의 '+risk+'% — '+top);
-  return { mode:'shield', level:level, risk:risk, title:title, labels:labels,
-    mainLabel: level==='danger' ? '대처 멘트 — 이렇게 말하세요' : '확인 포인트',
-    main:advice, whisper:tts, whisperKey:'shield:'+(ids[0]||'x')+':'+tts };
-}
-
-/* ============ 규칙 엔진 2: 호구 방지 흥정 코치 ============ */
-var BARGAIN_RULES = [
-  { id:'prohibited', label:'원상복구 전액 임차인 부담', w:30, re:/(원상\s*복구).{0,12}(전액|모두|전부|임차인|세입자)|원상\s*복구/,
-    tip:'“원상복구 범위와 비용 상한을 특약에 숫자로 적어 주세요.” — ‘전액 임차인 부담’은 독소조항이에요.', tts:'원상복구 전액 부담은 위험해요. 범위와 상한을 적으세요.' },
-  { id:'deposit', label:'계약금 먼저 입금 요구', w:30, re:/(계약금|가계약금|착공금|예약금|선금).{0,12}(먼저|입금|보내|송금|내|넣)|일단\s*먼저\s*입금|먼저\s*입금/,
-    tip:'“등기부등본과 소유자 신분증, 계좌 명의가 같은지 확인한 뒤 계약금을 내겠습니다.”', tts:'계약금 먼저 입금은 위험해요. 등기부부터 확인하세요.' },
-  { id:'loanfail', label:'대출 불가 책임 불명확', w:25, re:/(대출|잔금).{0,10}(안\s*되면|못\s*받으면|거절|불가)/,
-    tip:'“대출이 안 되면 계약을 풀고 계약금을 돌려받는 특약을 넣어 주세요.”', tts:'대출 불가 특약을 꼭 넣으세요.' },
-  { id:'wornout', label:'“다 나갔다” 겁주기', w:20, re:/(다\s*나(가|갔)|나가서\s*(갈|교)|위험하니|위험해서|안\s*하면\s*(큰일|사고)|큰일\s*납니다)/,
-    tip:'“위험하니 오늘 바로”는 상투적 겁주기 — 다른 정비소에 견적을 하나 더 받아 비교하세요.', tts:'다 나갔다는 말은 겁주기일 수 있어요. 다른 곳과 비교하세요.' },
-  { id:'autoparts', label:'정비 부품·과잉정비 의심', w:20, re:/(미션\s*오일|엔진\s*오일|브레이크\s*패드|브레이크|타이어|배터리|디스크|클러치|쇼바|암\s*레버|와이퍼|냉각수|에어컨\s*필터|연료\s*첨가제|엔진\s*코팅|첨가제|오일\s*교환)/,
-    tip:'“교환 주기와 실제 마모 상태를 사진으로 보여 주시고, 차량 안내서 기준과 비교해 주세요.”', tts:'부품 교환은 실제 마모 상태부터 사진으로 확인하세요.' },
-  { id:'cash', label:'현금가 유도·세금 별도', w:20, re:/(현금가|현금으(로|면)|카드\s*안\s*되|현금\s*할인|세금\s*빼고|부가세\s*별도|vat\s*별도)/,
-    tip:'“현금영수증 발급과 카드 결제가 되는지 먼저 확인하겠습니다.” — 현금 유도는 위험 신호예요.', tts:'현금가 유도에 주의하세요. 현금영수증부터 확인하세요.' },
-  { id:'renewal', label:'수리·관리비 임차인 부담', w:20, re:/(수리비|수선비|관리비|교체비|수리).{0,10}(임차인|세입자|내야|부담)/,
-    tip:'노후 설비 교체비는 임대인 부담이 원칙 — 특약에 부담 주체를 분명히 적으세요.', tts:'수리비 부담 주체를 특약에 적으세요.' },
-  { id:'rush', label:'오늘만·긴급 압박', w:15, re:/(오늘만|오늘\s*안(에|하면)|오늘\s*(바로)?\s*(해야|갈아|계약|결제|교환)|지금\s*안\s*하면|내일부터\s*인상|단\s*오늘|마감\s*임박)/,
-    tip:'“‘오늘만’은 급하게 만드는 말이에요. 하루 두고 다른 곳과 비교한 뒤 연락드리겠습니다.”', tts:'오늘만 할인은 급하게 만드는 말이에요. 하루 두고 생각하세요.' },
-  { id:'price', label:'견적 금액 제시', w:15, re:/(\d+\s*만\s*원|\d+\s*원|공임|부품비|견적|비용)/,
-    tip:'“공임비·부품비·부가세를 항목별로 나눠 적어 주시고, 교환한 부품을 보여 주세요.”', tts:'공임비와 부품비를 나눠 달라고 요청하세요.' },
-  { id:'reno', label:'공사·인테리어 견적', w:12, re:/(인테리어|시공|공사|리모델링|자재|도배|장판|주방|욕실)/,
-    tip:'자재 브랜드·모델명·공정 범위·추가금 상한을 계약서에 적고, 착공금은 30% 이하로 하세요.', tts:'자재와 공정 범위, 추가금 상한을 계약서에 적으세요.' },
-  { id:'verbal', label:'구두 약속·나중 정산', w:15, re:/(말로만|구두|나중에\s*정산|추가\s*비용|추가금|별도\s*요청)/,
-    tip:'추가는 서면 견적과 변경 계약을 받은 뒤에만 승인하세요.', tts:'구두 약속 말고 서면으로 남기세요.' },
-  { id:'landlord', label:'임대차·특약 조건', w:12, re:/(임대차|특약|전세|월세|보증금|집주인|임대인|임차인|재계약)/,
-    tip:'특약은 말이 아니라 서면으로 남기고, 불리한 조항은 지워 달라고 하세요.', tts:'' }
-];
-
-function analyzeBargain(t){
-  var hits=[], score=0, seen={};
-  BARGAIN_RULES.forEach(function(r){ if(r.re.test(t) && !seen[r.id]){ seen[r.id]=1; hits.push(r); score += r.w; } });
-  if(seen['prohibited'] && seen['deposit']) score += 0;
-  var risk = Math.min(100, score);
-  var level = risk>=50 ? 'danger' : risk>=20 ? 'warn' : 'safe';
-  var labels = hits.map(function(h){ return h.label; });
-  var ids = hits.map(function(h){ return h.id; });
-  if(level==='safe'){
-    return { mode:'bargain', level:'safe', risk:0, title:'바가지 신호 없음', labels:[], mainLabel:'안내',
-      main:'흥정 포인트가 될 만한 말은 잡히지 않았어요. 그래도 견적서는 항목별로 받아 두세요.',
-      whisper:'', whisperKey:'' };
-  }
-  var isRealty = ids.some(function(i){ return ['prohibited','deposit','loanfail','renewal','landlord'].indexOf(i)>=0; });
-  var isAuto = ids.some(function(i){ return ['autoparts','wornout','price'].indexOf(i)>=0; }) && !isRealty;
-  var advice, ttsKey;
-  if(isRealty){
-    advice = '“특약은 서면으로만, 등기부등본과 소유자 신분증을 대조한 뒤 계약금을 내겠습니다.”';
-    ttsKey = 'bargain:realty';
-  } else if(isAuto){
-    advice = '“공임비·부품비 내역서를 나눠 주시고, 교환 부품과 교환 주기 근거를 보여 주세요.”';
-    ttsKey = 'bargain:auto';
-  } else {
-    advice = '“견적서에 항목별 금액을 적어 주시고, 하루 생각한 뒤 연락드리겠습니다.”';
-    ttsKey = 'bargain:etc';
-  }
-  var ttsByKey = {
-    'bargain:realty':'주의! 부동산 독소조항이에요. 특약은 서면으로, 계약금은 등기 확인 후에.',
-    'bargain:auto':'주의! 과잉정비 의심이에요. 공임비와 부품비를 나눠 달라고 하세요.',
-    'bargain:etc':'주의! 견적서를 항목별로 받고 하루 생각해 보세요.'
-  };
-  var top = hits.slice(0,2).map(function(h){ return h.label; }).join(', ');
-  var title = level==='danger' ? ('💰 바가지 위험 '+risk+'% — '+top) : ('⚠️ 흥정 포인트 '+risk+'% — '+top);
-  return { mode:'bargain', level:level, risk:risk, title:title, labels:labels,
-    mainLabel:'흥정 멘트 — 이렇게 말하세요', main:advice,
-    whisper:ttsByKey[ttsKey], whisperKey:ttsKey };
-}
-
-/* ============ 규칙 엔진 3: 한쪽 귀 통역·요약 (오프라인 사전) ============ */
+/* ============ 통역 엔진 1: 외국어 → 한국어 (오프라인 사전) ============ */
 var EN_PHRASES = [
   { re:/how\s+much\s+is\s+(the\s+)?deposit/i, ko:'보증금(디파짓)은 얼마인가요?' },
   { re:/(is\s+)?breakfast\s+included/i, ko:'조식이 포함되나요?' },
@@ -914,10 +567,11 @@ function analyzeEnglish(t){
   words.forEach(function(w){ meaning.push(w.ko); });
   var isQuestion = /\?\s*$/.test(t) || /^(how|what|where|when|who|why|is|are|do|does|can|could|would|will|may|excuse)\b/i.test(t.trim());
   if(!meaning.length){
-    return { mode:'interp', auto:true, level:'info', risk:10, title:'🌐 영어 문장 — 사전에 없는 표현',
+    return { mode:'interp', level:'info', title:'🌐 한국어 ← 영어 · 사전에 없는 표현',
       labels:['오프라인 사전에 없는 단어'], mainLabel:'한국어 뜻',
       main:'사전에 없는 표현이에요. 핵심 단어만이라도 귀에 익혀 두고, “Could you say that again?”이라고 다시 들어 보세요.',
-      whisper:'사전에 없는 영어 문장이에요. 다시 한번 말해 달라고 해 보세요.', whisperKey:'interp:none' };
+      whisper:'사전에 없는 영어 문장이에요. 다시 한번 말해 달라고 해 보세요.', whisperKey:'interp:none',
+      srcLang:'en', ear:'L', speakLang:'ko-KR' };
   }
   var main = meaning.join(' · ');
   var spoken = (kors.length ? kors.join(', ') : meaning.join(', ')).replace(/\?/g, '').trim();
@@ -925,311 +579,12 @@ function analyzeEnglish(t){
   var advice = isQuestion
     ? '질문이에요 — “Yes/No” 또는 숫자·시간으로 답할 준비를 하세요. 필요하면 “Could you say that again?”'
     : '핵심 뜻을 귓속말로 확인하고 천천히 답하세요.';
-  return { mode:'interp', auto:true, level:'info', risk:35, title:'🌐 영어 → 한국어 뜻'+(isQuestion?' (질문)':''),
+  return { mode:'interp', level:'info', title:'🌐 한국어 ← 영어'+(isQuestion?' · 질문':''),
     labels:kors.length ? ['핵심 구문 '+kors.length+'개'] : ['핵심 단어 '+words.length+'개'],
     words:words.map(function(w){ return w.en+' = '+w.ko; }),
     mainLabel:'한국어 뜻', main:main, advice:advice,
-    whisper:whisperText, whisperKey:'interp:'+meaning.join('|') };
+    whisper:whisperText, whisperKey:'interp:'+meaning.join('|'), srcLang:'en', ear:'L', speakLang:'ko-KR' };
 }
-
-/* ============ 규칙 엔진 4: 💬 자유 AI 비서 (오프라인 스마트 답변 + 선택형 AI 연결) ============ */
-var DAYS_KO = ['일','월','화','수','목','금','토'];
-function pad2(n){ return (n<10?'0':'')+n; }
-function fmtClock(min){ var m=((min%1440)+1440)%1440; var h=Math.floor(m/60), mm=m%60; var ap=h<12?'오전':'오후'; var h12=h%12||12; return ap+' '+h12+'시'+(mm?(' '+mm+'분'):''); }
-function fmtNum(n){ return (Math.round(n*1e6)/1e6).toLocaleString('ko-KR'); }
-function clipWhisper(txt){ txt=String(txt||'').replace(/\s+/g,' ').trim(); if(txt.length<=110) return txt; var cut=txt.slice(0,110); var sp=cut.lastIndexOf(' '); if(sp>60) cut=cut.slice(0,sp); return cut+'…'; }
-function hashStr(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return String(h); }
-
-var ASSIST_KB = [
-  { re:/브레이크\s*(패드|디스크|소음)/, cat:'자동차 상식', ans:'브레이크 패드는 보통 3만~5만 km마다 점검하고 2mm 이하로 닳으면 교환해요. 끼익 소리나 핸들 떨림, 제동 거리가 길어지면 바로 점검받으세요.' },
-  { re:/미션\s*오일|변속기\s*오일/, cat:'자동차 상식', ans:'미션오일은 차종마다 달라 보통 6만~10만 km 또는 4~5년을 기준으로 해요. 차량 안내서의 교환 주기를 먼저 확인하세요.' },
-  { re:/엔진\s*오일/, cat:'자동차 상식', ans:'엔진오일은 보통 5,000~10,000 km 또는 1년마다 갈아요. 합성유와 주행 습관에 따라 달라서 차량 안내서 기준을 확인하세요.' },
-  { re:/타이어/, cat:'자동차 상식', ans:'타이어는 마모 한계 1.6mm, 보통 3~4년 또는 6~8만 km마다 교환해요. 1원 동전으로 홈 깊이를 확인해 보세요.' },
-  { re:/와이퍼/, cat:'자동차 상식', ans:'와이퍼는 1년 안팎마다 갈아 주고, 장마 전에 잘 닦이는지 확인하세요.' },
-  { re:/배터리/, cat:'자동차 상식', ans:'자동차 배터리는 3~4년이면 약해져요. 시동이 늦게 걸리거나 실내등이 어두우면 점검받으세요.' },
-  { re:/보이스피싱|전화\s*사기|사기\s*전화/, cat:'생활 상식', ans:'보이스피싱이 의심되면 통화를 끊고 112 또는 금융감독원 1332에 확인하세요. 돈을 보냈으면 즉시 해당 은행과 112에 신고하세요.' },
-  { re:/(119|응급|가슴이\s*(아|막)|쓰러|호흡이\s*(힘|멈)|의식이\s*없)/, cat:'응급 대처', level:'warn', ans:'지금 바로 119에 전화하세요. 현재 위치와 환자 상태를 말하고, 주변 사람에게 도움을 요청하세요.' },
-  { re:/소비자|환불|소비자원/, cat:'생활 상식', ans:'소비자 상담은 국번 없이 1372(소비자상담센터)에서 받아요. 영수증과 계약서를 먼저 챙기세요.' },
-  { re:/여권/, cat:'생활 상식', ans:'여권을 잃어버리면 가까운 경찰서에 분실 신고를 한 뒤 외교부 영사콜센터(+82-2-3210-0404)에 연락하세요.' },
-  { re:/(날씨|비\s*와|우산|기온|추워|더워)/, cat:'생활 상식', ans:'실시간 날씨는 오프라인이라 몰라요. 나가기 전에 날씨 앱에서 강수 확률을 보고, 50% 이상이면 접이식 우산을 챙기세요.' },
-  { re:/대리\s*운전|음주|술\s*마시|술자리|술\s*약속/, cat:'생활 상식', ans:'술자리가 있으면 대중교통이나 대리운전 앱을 미리 정해 두세요. 마시기 전에 차 키는 가방에 넣어 두세요.' },
-  { re:/물\s*(한\s*잔|얼마나|마셔)/, cat:'건강 상식', ans:'성인은 하루 1.5~2리터 정도의 물을 나눠 마시면 좋아요. 목이 마르기 전에 한 잔씩 마시세요.' },
-  { re:/(알람|리마인드|알려\s*줘\s*나중에|몇\s*분\s*뒤)/, cat:'비서 대화', ans:'알람과 리마인드는 폰 시계 앱에서 설정해 주세요. 대신 “몇 시에 출발할까”처럼 시간 계산은 제가 도와드릴게요.' }
-];
-
-function analyzeAssistant(t){
-  var d = new Date();
-  var level = 'info';
-  function mk(cat, main, whisper, advice, labels){
-    var w = whisper || clipWhisper(main);
-    return { mode:'assistant', level:level, risk:25, title:'💬 자유 AI 비서 · '+(cat||'오프라인 지식'),
-      labels:[cat||'오프라인 지식'].concat(labels||[]), mainLabel:'핵심 답변', main:main, advice:advice||'',
-      whisper:w, whisperKey:'assistant:'+hashStr(w) };
-  }
-
-  /* 0) 인사·능력 소개 */
-  if(/(안녕|하이|반가워|헬로)/.test(t) && t.length <= 20){
-    return mk('대화', '안녕하세요! 마이크에 대고 편하게 물어보세요. 시간·날짜·계산·생활 상식은 오프라인으로 바로 답하고, 어려운 질문은 AI 지식 연결을 켜면 문맥까지 읽어 답해 드려요.', '안녕하세요! 궁금한 걸 편하게 물어보세요.');
-  }
-  if(/(누구야|누구니|누구세요|뭐\s*할\s*수\s*있|무슨\s*일\s*할|기능\s*소개|도움말|어떻게\s*쓰)/.test(t)){
-    return mk('비서 소개', '저는 블루투스 이어폰으로 귓속말하는 AI 비서예요. 지금 시각·날짜, 출발 시간 계산, 간단한 산수와 단위 변환, 자동차·생활 상식을 바로 답하고, AI 지식 연결을 켜면 더 어려운 질문도 답해 드려요.', '저는 이어폰으로 귓속말하는 비서예요. 시간, 계산, 생활 상식은 바로 답해 드려요.');
-  }
-  if(/(고마워|고맙|감사|땡큐|thank)/i.test(t) && t.length <= 24){
-    return mk('대화', '천만에요. 필요할 때 또 편하게 불러 주세요.', '천만에요.');
-  }
-  if(/(뭐\s*해|뭐하고|심심|놀아)/.test(t) && t.length <= 20){
-    return mk('대화', '저는 귀에 대고 조용히 돕는 비서예요. 궁금한 것이나 계산할 것이 있으면 말해 보세요.', '궁금한 것을 말해 보세요.');
-  }
-
-  /* 1) 약속 준비 + 주차 복합 요약 (예시 질문) */
-  if(/(약속|모임|만나기|저녁)/.test(t) && /(주차|주차장)/.test(t)){
-    return mk('저녁 약속 준비 · 주차',
-      '약속 전에는 예약 시간·장소·교통을 확인하고, 결제 수단과 우산·선물처럼 챙길 것을 미리 가방에 넣어 두세요. 주차는 도착 전에 주차장 위치·요금·정산 방식·할인 여부를 확인하고, 차를 세운 뒤 주차 위치를 사진으로 찍어 두세요.',
-      '약속 전엔 예약 시간과 장소, 결제 수단과 우산을 챙기세요. 주차는 요금과 할인, 정산 방식을 미리 확인하고 주차 위치를 사진으로 찍어 두세요.',
-      '질문 요약: ① 약속 준비물·교통 확인 ② 주차장 요금·할인·정산 확인',
-      ['약속 준비','주차 주의']);
-  }
-  /* 2) 출발 시간 역산 */
-  if(/출발|나가야|나갈까|몇\s*시에\s*나가|집에서\s*나/.test(t) && /(약속|도착|만나|까지|모임)/.test(t)){
-    var tm = t.match(/(오전|오후|아침|점심|저녁|밤)?\s*(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?/);
-    if(tm){
-      var hh = parseInt(tm[2],10), mm = tm[3]?parseInt(tm[3],10):0; var per = tm[1]||'';
-      if((per==='오후'||per==='저녁'||per==='밤') && hh<12) hh += 12;
-      if((per==='오전'||per==='아침'||per==='점심') && hh===12) hh = 0;
-      if(per==='저녁' && hh<12) hh += 12;
-      var arr = hh*60+mm; var lead = 45;
-      return mk('출발 시간 계산', fmtClock(arr)+' 약속이면 준비 15분과 이동 30분을 빼서 '+fmtClock(arr-lead)+'에 출발하세요. 이동이 30분 넘으면 그만큼 더 당기세요.',
-        fmtClock(arr-lead)+'에 출발하세요. 약속 시간보다 45분 일찍 나가면 여유로워요.', '', ['약속 '+fmtClock(arr)]);
-    }
-  }
-  /* 3) 날짜·요일 */
-  var off = /모레/.test(t) ? 2 : /내일/.test(t) ? 1 : /어제/.test(t) ? -1 : 0;
-  if(/(며칠|무슨\s*요일|무슨\s*날|날짜|요일)/.test(t) && !/(얼마|비용|가격)/.test(t)){
-    var dd = new Date(d.getFullYear(), d.getMonth(), d.getDate()+off);
-    var nm = off===1?'내일':off===2?'모레':off===-1?'어제':'오늘';
-    var dstr = dd.getFullYear()+'년 '+(dd.getMonth()+1)+'월 '+dd.getDate()+'일 '+DAYS_KO[dd.getDay()]+'요일';
-    return mk('날짜', nm+'은 '+dstr+'이에요.', nm+'은 '+dstr+'이에요.');
-  }
-  /* 4) 현재 시각 */
-  if(/(몇\s*시|지금\s*시간|현재\s*시간|시각|시간\s*알려|시간\s*뭐)/.test(t)){
-    var h = d.getHours(), mi = d.getMinutes();
-    return mk('시간', '지금은 '+fmtClock(h*60+mi)+'이에요. ('+d.getFullYear()+'년 '+(d.getMonth()+1)+'월 '+d.getDate()+'일 '+DAYS_KO[d.getDay()]+'요일)', '지금은 '+fmtClock(h*60+mi)+'이에요.');
-  }
-  /* 5) 간단 계산 */
-  var calc = tryCalc(t);
-  if(calc) return mk('계산', calc.display+' = '+fmtNum(calc.value)+' 이에요.', calc.display+'는 '+fmtNum(calc.value)+'이에요.');
-  /* 6) 단위 변환 */
-  var conv = tryConvert(t);
-  if(conv) return mk('단위 변환', conv, conv);
-  /* 7) 생활 상식 KB */
-  for(var i=0;i<ASSIST_KB.length;i++){
-    var k = ASSIST_KB[i];
-    if(k.re.test(t)){
-      if(k.level) level = k.level;
-      return mk(k.cat, k.ans, clipWhisper(k.ans));
-    }
-  }
-  /* 8) 주차 단독 */
-  if(/주차/.test(t)){
-    return mk('주차', '주차는 도착 전에 주차장 위치·요금·정산 방식·할인 여부를 확인하고, 차를 세운 뒤 주차 위치를 사진으로 찍어 두세요. 출차 때 번호판 입력·정산 기계 위치도 함께 보세요.', '주차는 요금과 할인, 정산 방식을 확인하고 주차 위치를 사진으로 찍어 두세요.');
-  }
-  /* 9) 우산/준비물 단독 */
-  if(/(준비물|챙길\s*것|뭐\s*챙겨|가방에)/.test(t)){
-    return mk('준비물', '나갈 준비라면 휴대폰·지갑·신분증·결제 카드를 먼저 챙기고, 약속이면 예약 시간과 장소를 확인한 뒤 우산과 선물을 가방에 넣어 두세요.', '휴대폰과 지갑, 결제 카드를 챙기고 예약 시간과 장소를 확인하세요.');
-  }
-  /* 10) 일정 */
-  if(/(일정|스케줄|캘린더)/.test(t)){
-    return mk('일정', '일정표는 이 기기 안만 봐서 자동으로 읽지 못해요. 오늘 몇 시 약속이 있는지 말해 주시면 몇 시에 출발할지 거꾸로 계산해 드릴게요.', '오늘 약속 시간을 말해 주시면 출발 시간을 계산해 드릴게요.');
-  }
-  /* 11) 오프라인 범위 밖 → 안내 + AI 연결 제안 */
-  return mk('오프라인 범위 밖',
-    '오프라인 비서는 시간·날짜·계산·단위 변환과 간단한 생활 상식까지 바로 답해요. 이 질문은 ‘🔌 AI 지식 연결’에서 무료 Gemini·OpenRouter 키를 넣으면 문맥까지 읽어 더 자세히 답해 드려요.',
-    '오프라인 사전에 없는 질문이에요. AI 지식 연결을 켜면 더 정확히 답할 수 있어요.',
-    '', ['사전에 없는 질문']);
-}
-
-/* ---- 간단 계산기 ---- */
-function evalExpr(expr){
-  var toks = expr.replace(/\s+/g,'').match(/\d+(?:\.\d+)?|[-+*\/]/g);
-  if(!toks || toks.length < 3) return null;
-  var nums = [parseFloat(toks[0])], ops = [];
-  if(isNaN(nums[0])) return null;
-  for(var i=1;i<toks.length;i+=2){
-    var op = toks[i], n = parseFloat(toks[i+1]);
-    if(isNaN(n)) return null;
-    if(op==='*' || op==='/'){
-      if(op==='/'){ if(n===0) return null; nums[nums.length-1] /= n; }
-      else nums[nums.length-1] *= n;
-    } else { ops.push(op); nums.push(n); }
-  }
-  var acc = nums[0];
-  for(var k=0;k<ops.length;k++){ acc = ops[k]==='+' ? acc + nums[k+1] : acc - nums[k+1]; }
-  return Math.round(acc*1e6)/1e6;
-}
-function tryCalc(t){
-  var s = ' '+t.toLowerCase()+' ';
-  s = s.replace(/(\d+(?:\.\d+)?)\s*만\s*원?/g, function(m,n){ return String(parseFloat(n)*10000)+' '; });
-  s = s.replace(/(\d+(?:\.\d+)?)\s*천\s*원?/g, function(m,n){ return String(parseFloat(n)*1000)+' '; });
-  s = s.replace(/더하기|더해/g,'+').replace(/빼기|빼면|뺀/g,'-').replace(/곱하기|곱해|곱한/g,'*').replace(/나누기|나눠|나눈/g,'/')
-       .replace(/×/g,'*').replace(/÷/g,'/').replace(/[xX](?=\s*\d)/g,'*').replace(/,/g,'');
-  /* 퍼센트: "30000의 15%" */
-  var pm = s.match(/(\d+(?:\.\d+)?)\s*(?:의\s*)?(\d+(?:\.\d+)?)\s*%\s*(?:는|은|할인|이면|면|얼마)?/);
-  if(pm && /의|%/.test(s) && !/\d\s*[-+*\/]\s*\d/.test(s)){
-    var base = parseFloat(pm[1]), pct = parseFloat(pm[2]);
-    if(base>0 && pct>0 && pct<=100) return { value: base*pct/100, display: fmtNum(base)+'의 '+pct+'%' };
-  }
-  var em = s.match(/-?\d+(?:\.\d+)?(?:\s*[-+*\/]\s*-?\d+(?:\.\d+)?)+/);
-  if(!em) return null;
-  var raw = em[0].trim();
-  var val = evalExpr(raw);
-  if(val===null || !isFinite(val)) return null;
-  var pretty = raw.replace(/\*/g,' × ').replace(/\//g,' ÷ ').replace(/\+/g,' + ').replace(/-/g,' − ').replace(/\s+/g,' ').trim();
-  return { value: val, display: pretty };
-}
-/* ---- 단위 변환 ---- */
-var CONV_TABLE = {
-  '시간':{'분':60,'초':3600,'시간':1}, '분':{'초':60,'시간':1/60}, '초':{'분':1/60,'시간':1/3600},
-  '킬로미터':{'미터':1000}, 'km':{'미터':1000}, '미터':{'센티미터':100,'미터':1},
-  '리터':{'밀리리터':1000}, '킬로그램':{'그램':1000}, 'kg':{'그램':1000}, '그램':{'킬로그램':1/1000}
-};
-function tryConvert(t){
-  var m = t.toLowerCase().replace(/,/g,'').match(/(\d+(?:\.\d+)?)\s*(시간|분|초|킬로미터|km|미터|리터|킬로그램|kg|그램)\s*(?:은|는|이|가)?\s*(?:몇)?\s*(분|초|시간|미터|센티미터|밀리미터|밀리리터|그램|킬로그램)\s*(?:이야|이에요|일까|돼|야|예요)?\s*\??$/);
-  if(!m) return null;
-  var n = parseFloat(m[1]), from = m[2], to = m[3];
-  var row = CONV_TABLE[from];
-  if(!row || !row[to]) return null;
-  var v = n*row[to];
-  return n+' '+from+'은 '+fmtNum(v)+' '+to+'이에요.';
-}
-
-/* ============ 선택형 AI 지식 연결 (기기 localStorage에만 저장) ============ */
-var AI_STORAGE = 'whisper-coach-ai-v1';
-var AI_DEFAULTS = {
-  gemini:{ model:'gemini-2.0-flash', url:'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent' },
-  openrouter:{ model:'google/gemma-3-27b-it:free', url:'https://openrouter.ai/api/v1/chat/completions' },
-  ollama:{ model:'llama3.1:8b', url:'http://localhost:11434/api/chat' },
-  custom:{ model:'', url:'' }
-};
-var AI = { provider:'off', key:'', model:'', url:'' };
-window.__aiLog = [];
-var AI_SYS_PROMPT = '너는 블루투스 이어폰으로 귓속말하는 한국어 AI 비서다. 사용자가 말로 물어본 질문에 1~2문장, 80자 안팎으로 핵심만 정중하게 답하라. 목록이 필요하면 짧게 줄바꿈으로 나누고, 모르면 모른다고 말하라.';
-function aiLabel(p){ return p==='gemini' ? 'Gemini' : p==='openrouter' ? 'OpenRouter' : p==='ollama' ? 'Ollama' : p==='custom' ? 'OpenAI 호환' : '오프라인'; }
-function loadAI(){ try{ var s = JSON.parse(localStorage.getItem(AI_STORAGE)||'null'); if(s && s.provider){ AI.provider=s.provider; AI.key=s.key||''; AI.model=s.model||''; AI.url=s.url||''; } }catch(e){} }
-function saveAI(){ try{ localStorage.setItem(AI_STORAGE, JSON.stringify(AI)); }catch(e){} }
-
-async function askAI(q, cfg){
-  cfg = cfg || AI;
-  var p = cfg.provider;
-  if(!p || p==='off') return { ok:false, error:'off' };
-  var t0 = Date.now(); var out = '';
-  try{
-    if(p==='gemini'){
-      var model = cfg.model || AI_DEFAULTS.gemini.model;
-      var url = (cfg.url || AI_DEFAULTS.gemini.url).replace('{model}', encodeURIComponent(model));
-      var r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key||''},
-        body: JSON.stringify({ systemInstruction:{parts:[{text:AI_SYS_PROMPT}]}, contents:[{role:'user', parts:[{text:q}]}], generationConfig:{temperature:0.4, maxOutputTokens:240} }) });
-      if(!r.ok) throw new Error('HTTP '+r.status);
-      var j = await r.json();
-      out = ((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(function(x){ return x.text||''; }).join(' ').trim();
-    } else if(p==='openrouter'){
-      var r2 = await fetch(cfg.url || AI_DEFAULTS.openrouter.url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+(cfg.key||''),'X-Title':'Whisper Coach'},
-        body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.openrouter.model, messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}], max_tokens:260, temperature:0.4 }) });
-      if(!r2.ok) throw new Error('HTTP '+r2.status);
-      var j2 = await r2.json();
-      out = ((((j2.choices||[])[0]||{}).message||{}).content||'').trim();
-    } else if(p==='ollama'){
-      var r3 = await fetch(cfg.url || AI_DEFAULTS.ollama.url, { method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.ollama.model, stream:false, messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}] }) });
-      if(!r3.ok) throw new Error('HTTP '+r3.status);
-      var j3 = await r3.json();
-      out = ((j3.message||{}).content || j3.response || '').trim();
-    } else {
-      var u = cfg.url || ''; if(!u) throw new Error('URL을 입력하세요');
-      var hdr = {'Content-Type':'application/json'}; if(cfg.key) hdr['Authorization'] = 'Bearer '+cfg.key;
-      var r4 = await fetch(u, { method:'POST', headers:hdr, body: JSON.stringify({ model: cfg.model || '', messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}], max_tokens:260, temperature:0.4 }) });
-      if(!r4.ok) throw new Error('HTTP '+r4.status);
-      var j4 = await r4.json();
-      out = ((((j4.choices||[])[0]||{}).message||{}).content||'').trim();
-    }
-    if(!out) throw new Error('빈 응답');
-    window.__aiLog.push({ provider:p, model: cfg.model || (AI_DEFAULTS[p] ? AI_DEFAULTS[p].model : ''), ok:true, ms: Date.now()-t0 });
-    return { ok:true, answer: out, provider:p, model: cfg.model || (AI_DEFAULTS[p] ? AI_DEFAULTS[p].model : '') };
-  }catch(err){
-    var msg = String(err && err.message || err);
-    window.__aiLog.push({ provider:p, model: cfg.model || '', ok:false, ms: Date.now()-t0, error: msg });
-    return { ok:false, error: msg };
-  }
-}
-
-async function aiAnswer(q, res){
-  if(res._aiBusy) return; res._aiBusy = true; res.pending = true;
-  if(state.current === res) renderResult(res);
-  var r = await askAI(q);
-  res.pending = false; res._aiBusy = false;
-  if(r.ok){
-    res.main = r.answer;
-    res.mainLabel = '핵심 답변 (AI)';
-    res.title = '💬 AI 비서 · ' + aiLabel(r.provider) + (r.model ? ' · ' + r.model : '');
-    res.labels = ['AI 연결 답변', aiLabel(r.provider) + (r.model ? ' / ' + r.model : '')];
-    res.advice = '오프라인 답변에 이어 ' + aiLabel(r.provider) + ' AI가 질문의 문맥을 읽어 다듬은 답이에요.';
-    res.whisper = clipWhisper(r.answer);
-    res.whisperKey = 'assistant:ai:' + hashStr(res.whisper);
-    res.fromAI = true; res.aiError = '';
-  } else {
-    res.aiError = r.error;
-    res.advice = 'AI 연결 실패(' + r.error + ') — 오프라인 비서 답변을 그대로 보여 드려요.';
-  }
-  if(state.current === res) renderResult(res);
-  if(res._tlLi) paintTimeline(res._tlLi, res);
-  if(res._hist){ res._hist.title = res.title; res._hist.whisper = res.whisper || ''; res._hist.fromAI = !!res.fromAI; res._hist.text = res.text; saveHistory(); renderDailyPreview(); }
-  if(r.ok && res.whisper) speakWhisper(res.whisper, res.whisperKey, {force:true});
-  return r;
-}
-
-function updateAIState(msg, cls){
-  var st = $('#aiState'), m = $('#aiMsg');
-  if(AI.provider === 'off'){
-    st.textContent = '오프라인 비서 · 0원'; st.classList.remove('on');
-    if(!msg) m.textContent = '오프라인 비서로 동작 중이에요 (0원).';
-  } else {
-    var md = AI.model || (AI_DEFAULTS[AI.provider] ? AI_DEFAULTS[AI.provider].model : '');
-    st.textContent = '연결됨: ' + aiLabel(AI.provider) + (md ? ' · ' + md : ''); st.classList.add('on');
-    if(!msg) m.textContent = aiLabel(AI.provider) + ' 연결 설정이 이 기기에 저장돼 있어요. 자유 AI 비서 모드에서 질문하면 오프라인 답변 뒤에 AI가 문맥을 읽어 다시 답해 드려요.';
-  }
-  if(msg){ m.textContent = msg; m.className = 'aimsg' + (cls ? ' '+cls : ''); }
-}
-function fillAIForm(){
-  $('#aiProvider').value = AI.provider || 'off';
-  $('#aiKey').value = AI.key || '';
-  $('#aiModel').value = AI.model || '';
-  $('#aiUrl').value = AI.url || '';
-  aiPlaceholder();
-}
-function aiPlaceholder(){
-  var p = $('#aiProvider').value; var d = AI_DEFAULTS[p];
-  $('#aiModel').placeholder = d ? ('비우면 기본값: ' + (d.model || '직접 입력')) : '모델 이름 (예: gemini-2.0-flash)';
-  $('#aiUrl').placeholder = d && d.url ? ('비우면 기본 주소: ' + d.url) : 'https://.../v1/chat/completions';
-}
-function readAIForm(){
-  return { provider:$('#aiProvider').value, key:$('#aiKey').value.trim(), model:$('#aiModel').value.trim(), url:$('#aiUrl').value.trim() };
-}
-$('#aiProvider').addEventListener('change', aiPlaceholder);
-$('#aiSave').addEventListener('click', function(){
-  AI = readAIForm(); saveAI(); updateAIState();
-  toast(AI.provider==='off' ? '오프라인 비서만 사용할게요' : '🔌 ' + aiLabel(AI.provider) + ' 연결 설정을 이 기기에 저장했어요');
-});
-$('#aiClear').addEventListener('click', function(){
-  AI = { provider:'off', key:'', model:'', url:'' }; saveAI(); fillAIForm(); updateAIState(); toast('저장된 AI 키를 지웠어요');
-});
-$('#aiTest').addEventListener('click', async function(){
-  var cfg = readAIForm();
-  var m = $('#aiMsg');
-  if(cfg.provider === 'off'){ m.textContent = '제공자가 ‘사용 안 함’이에요. 오프라인 비서로 충분히 쓸 수 있어요.'; m.className = 'aimsg'; return; }
-  m.textContent = '⏳ ' + aiLabel(cfg.provider) + ' 연결을 확인하는 중…'; m.className = 'aimsg';
-  var r = await askAI('연결 테스트예요. “연결됐어요.”라고 짧게 인사해 주세요.', cfg);
-  if(r.ok){ m.textContent = '✅ 연결 성공! 답: ' + r.answer; m.className = 'aimsg ok'; toast('🔌 AI 연결 성공'); }
-  else { m.textContent = '❌ 연결 실패: ' + r.error + ' — 키·모델·URL을 확인하세요.'; m.className = 'aimsg err'; }
-});
 
 /* ============ 🎧 듀얼 이어폰 L/R 양방향 통역 (자동 언어 감지 · 자동 대상 언어 기억) ============ */
 var DUAL_LANGS = {
@@ -1313,7 +668,6 @@ var KO_WORDS = [
 function translateKoTo(t, lang){
   var used = [], out = [];
   function overlaps(a,b){ return used.some(function(r){ return !(b<=r[0] || a>=r[1]); }); }
-  function inUsed(i){ return used.some(function(r){ return i>=r[0] && i<r[1]; }); }
   KO_PHRASES.forEach(function(pr){
     var m = pr.re.exec(t); if(!m) return;
     var a = m.index, b = m.index + m[0].length; if(overlaps(a,b)) return;
@@ -1427,33 +781,36 @@ function rememberAutoTarget(lang){
   if(state.dual.autoTargetLang === lang) return;
   state.dual.autoTargetLang = lang;
   updateDualUI(true);
+  saveSettings();
 }
 function dualSideTag(side){ var ear = isEarbud(); if(side === 'R') return ear ? 'R 상대 귀' : '상대'; return ear ? 'L 내 귀' : '나'; }
 function dualTargetLabel(side){ var ear = isEarbud(); return ear ? (side === 'R' ? '→ R 상대 귀 · ' : '→ L 내 귀 · ') : (side === 'R' ? '→ 상대 · ' : '→ 나 · '); }
-function dualOutputWord(){ return isEarbud() ? '이어폰' : '폰 스피커'; }
+
+/* 한국어(내 말) → 상대 언어 (R 상대 귀) */
 function dualTranslateToR(t){
   var lang = dualTargetLang(); var meta = DUAL_LANGS[lang];
   var tr = translateKoTo(t, lang);
   if(!tr || !tr.text){
-    return { mode:'interp', level:'info', risk:10, title:'🎧 ' + dualSideTag('R') + '(' + meta.label + ') — 표현을 찾지 못했어요',
+    return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('R') + '(' + meta.label + ') — 표현을 찾지 못했어요',
       labels:[dualTargetLabel('R') + meta.name, '오프라인 사전에 없는 표현'], mainLabel:'상대에게 보낼 말',
       main:'선택한 ' + meta.label + ' 오프라인 사전에 없는 표현이에요. 짧은 문장으로 다시 말해 보세요. (화장실·얼마예요·계산서·예약했어요·물 주세요 등은 바로 번역돼요)',
       advice:'상대 언어는 자동 기억돼요 — 상대가 ' + meta.label + '로 말하면 그 언어로, 아니면 기본 영어로 통역해요.',
-      whisper:'사전에 없는 표현이에요. 짧게 다시 말해 주세요.', whisperKey:'dual:r:none', ear:'R', speakLang:'ko-KR', dual:true, dualDir:'toR' };
+      whisper:'사전에 없는 표현이에요. 짧게 다시 말해 주세요.', whisperKey:'dual:r:none', ear:'R', speakLang:'ko-KR', dual:true, dualDir:'toR', dualLang:lang };
   }
-  return { mode:'interp', level:'info', risk:35, title:'🎧 ' + dualSideTag('R') + '(' + meta.label + ') ← 한국어 번역',
+  return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('R') + '(' + meta.label + ') ← 한국어 번역',
     labels:[dualTargetLabel('R') + meta.name, '한국어 → ' + meta.label].concat(tr.wordLevel ? ['단어 단위 번역'] : []),
-    mainLabel:(isEarbud() ? '상대 귀에 보낼 말 · ' : '상대에게 보낼 말 · ') + meta.name, main:tr.text,
-    advice:(isEarbud() ? '오른쪽 이어폰(상대)으로 이 ' : '폰 스피커로 이 ') + meta.label + ' 문장이 나가요.' + (isEarbud() ? ' (웹 음성 합성은 좌우 패닝이 안 돼 기기 스피커로 읽어요)' : ' 화면에도 나 ↔ 상대로 표시해요.'),
+    mainLabel:(isEarbud() ? '상대 귀에 들려줄 말 · ' : '상대에게 보낼 말 · ') + meta.name, main:tr.text,
+    advice:(isEarbud() ? '오른쪽 이어폰(상대 귀)으로 이 ' : '폰 스피커로 이 ') + meta.label + ' 문장이 나가요.' + (isEarbud() ? '' : ' 화면에도 나 ↔ 상대로 표시해요.'),
     whisper:tr.text, whisperKey:'dual:r:' + lang + ':' + hashStr(tr.text),
     ear:'R', speakLang:meta.bcp, dual:true, dualDir:'toR', dualLang:lang };
 }
+/* 상대 말(외국어) → 한국어 (L 내 귀) + 상대 언어 자동 기억 */
 function dualTranslateFromForeign(t, srcLang){
   var src = DUAL_LANGS[srcLang] || DUAL_LANGS.en;
   var ko = translateForeignToKo(t, srcLang);
   rememberAutoTarget(srcLang);
   if(!ko || !ko.text){
-    return { mode:'interp', level:'info', risk:10, title:'🎧 ' + dualSideTag('L') + '(한국어) ← ' + src.label + ' — 사전에 없는 표현',
+    return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('L') + '(한국어) ← ' + src.label + ' — 사전에 없는 표현',
       labels:[dualTargetLabel('L') + '한국어', src.label + ' → 한국어', '상대 언어 자동 기억: ' + src.label], mainLabel:(isEarbud() ? '내 귀에 들리는 한국어 뜻' : '나에게 들리는 한국어 뜻'),
       main:'상대 말(' + src.label + ')이지만 오프라인 사전에 없는 표현이에요. “다시 말해 주세요”, “천천히 말해 주세요” 같은 표현은 바로 통역돼요.',
       advice:'상대 언어를 ' + src.label + '로 자동 기억했어요. 이제 내가 한국어로 말하면 ' + src.label + '로 통역해 상대 귀(R)로 보내요.',
@@ -1461,20 +818,42 @@ function dualTranslateFromForeign(t, srcLang){
   }
   var spoken = ko.text.replace(/\s*·\s*/g, ', ').replace(/\?,\s*/g, '? ').replace(/\.\s*,/g, '.');
   var isQ = /[?？]/.test(t) || /^(how|what|where|when|who|why|is|are|do|does|can|could|would|will|may|excuse)/i.test(t.trim());
-  return { mode:'interp', level:'info', risk:35, title:'🎧 ' + dualSideTag('L') + '(한국어) ← ' + src.label + ' 번역' + (isQ ? ' · 질문' : ''),
+  return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('L') + '(한국어) ← ' + src.label + ' 번역' + (isQ ? ' · 질문' : ''),
     labels:[dualTargetLabel('L') + '한국어', src.label + ' → 한국어', '상대 언어 자동 기억: ' + src.label].concat(isQ ? ['질문'] : [], ko.wordLevel ? ['단어 단위 번역'] : []),
     mainLabel:(isEarbud() ? '내 귀에 들리는 한국어 뜻' : '나에게 들리는 한국어 뜻'), main:ko.text,
-    advice:(isEarbud() ? '왼쪽 이어폰(내 귀)으로 이 한국어 뜻이 귓속말로 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요 (나 ↔ 상대).') + ' 상대 언어를 ' + src.label + '로 자동 기억했어요.',
+    advice:(isEarbud() ? '왼쪽 이어폰(내 귀)으로 이 한국어 뜻이 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요 (나 ↔ 상대).') + ' 상대 언어를 ' + src.label + '로 자동 기억했어요.',
     whisper:spoken, whisperKey:'dual:l:' + srcLang + ':' + hashStr(spoken),
     ear:'L', speakLang:'ko-KR', dual:true, dualDir:'toL', dualLang:srcLang };
 }
 function dualInterp(t){
   var script = detectLangScript(t);   /* ko / en / ja / zh 자동 감지 */
-  var sp = state.dual.speaker;
   if(script === 'ko') return dualTranslateToR(t);
-  /* 외국어가 들어오면: 내 귀(L)로 한국어 통역 + 상대 언어를 자동 기억 */
-  if(sp === 'me' && script !== 'ko'){ /* ‘내 쪽’으로 녹음 중인데 외국어가 잡혀도 자동으로 상대 말로 처리 */ }
   return dualTranslateFromForeign(t, script);
+}
+/* 단방향(듀얼 꺼짐): 외국어 → 한국어 */
+function singleInterp(t){
+  var script = detectLangScript(t);
+  if(script === 'ko'){
+    return { mode:'interp', level:'info', title:'🌐 외국어를 기다리는 중 (듀얼 꺼짐)',
+      labels:['듀얼 꺼짐 · 외국어 → 한국어 단방향'], mainLabel:'안내',
+      main:'지금은 외국어(영어·일본어·중국어)를 한국어로 번역하는 단방향이에요. 내 한국어도 상대 언어로 번역하려면 위 ‘듀얼 사용’을 켜세요.',
+      advice:'', whisper:'', whisperKey:'' };
+  }
+  var src = DUAL_LANGS[script];
+  var ko = translateForeignToKo(t, script);
+  if(!ko || !ko.text){
+    return { mode:'interp', level:'info', title:'🌐 한국어 ← ' + src.label + ' · 사전에 없는 표현',
+      labels:[src.label + ' → 한국어', '오프라인 사전에 없는 표현'], mainLabel:'한국어 뜻',
+      main:'상대 말(' + src.label + ')이지만 오프라인 사전에 없는 표현이에요. “다시 말해 주세요”, “천천히 말해 주세요” 같은 표현은 바로 통역돼요.',
+      advice:'', whisper:'사전에 없는 표현이에요. 다시 말해 달라고 해 보세요.', whisperKey:'single:none',
+      srcLang:script, ear:'L', speakLang:'ko-KR' };
+  }
+  var spoken = ko.text.replace(/\s*·\s*/g, ', ').replace(/\?,\s*/g, '? ').replace(/\.\s*,/g, '.');
+  var isQ = /[?？]/.test(t) || /^(how|what|where|when|who|why|is|are|do|does|can|could|would|will|may|excuse)/i.test(t.trim());
+  return { mode:'interp', level:'info', title:'🌐 한국어 ← ' + src.label + ' 번역' + (isQ ? ' · 질문' : ''),
+    labels:[(isEarbud() ? 'L 내 귀' : '📢 폰 스피커') + ' · 한국어', src.label + ' → 한국어'].concat(isQ ? ['질문'] : [], ko.wordLevel ? ['단어 단위 번역'] : []),
+    mainLabel:'한국어 뜻', main:ko.text, advice:(isEarbud() ? '왼쪽 이어폰(내 귀)으로 이 한국어 뜻이 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요.'),
+    whisper:spoken, whisperKey:'single:' + script + ':' + hashStr(spoken), srcLang:script, ear:'L', speakLang:'ko-KR' };
 }
 
 /* ============ L/R 채널 분리 안내음 (Web Audio StereoPanner) ============ */
@@ -1522,558 +901,73 @@ function setEarOutput(res){
   }
 }
 
-/* ============ 📮 우체국 집배 현장 요금·규정 안내 (우정사업본부 공식 요금표 기반) ============ */
-var POSTAL_RATES = {
-  letter: [ {g:5, won:470}, {g:25, won:500}, {g:50, won:520} ],
-  nonstd: { baseG:50, baseWon:590, per50:120 },
-  regAdd: 2400, semiReg: 1800, nextDayAdd: 1000, sameDayAdd: 5000,
-  cert: { first:1300, extra:650, sample25g:4200 },
-  regParcel: [ {kg:3, won:4000}, {kg:5, won:4500}, {kg:7, won:5000}, {kg:10, won:6000}, {kg:15, won:7000}, {kg:20, won:8000}, {kg:25, won:11000}, {kg:30, won:13000} ],
-  jejuAdd: 2500,
-  genParcelFrom3kg: 2700,
-  visitParcel: [ {kg:5, won:5000}, {kg:10, won:8000}, {kg:20, won:10000}, {kg:30, won:14000} ],
-  visitDiscount: 500, codAdd: 500
-};
-function postalParcelTier(table, kg){
-  if(!kg) return null;
-  var hit = null;
-  for(var i=0;i<table.length;i++){ if(kg <= table[i].kg){ hit = table[i]; break; } }
-  if(!hit) hit = table[table.length-1];
-  return hit;
-}
-function postalWeight(t){
-  var m = t.replace(/,/g,'').match(/(\d+(?:\.\d+)?)\s*(kg|킬로|키로|킬로그램|k(?![a-z]))/i);
-  if(m) return { kg: parseFloat(m[1]), raw:m[0] };
-  m = t.replace(/,/g,'').match(/(\d+(?:\.\d+)?)\s*(g|그램)/i);
-  if(m) return { kg: parseFloat(m[1])/1000, raw:m[0] };
-  return null;
-}
-function isPostalQuestion(t){
-  return /(우체국|우편|등기|준등기|소포|택배|내용\s*증명|특급|부재중|재배달|우표|편지|방문\s*접수|소형\s*포장|보관함|요금표|우정)/.test(t);
-}
-/* 주요 민원 현장 응대 (우편법·우정사업본부 배달제도 기준, 실명 없음) */
-function postalComplaints(q){
-  var out = [];
-  /* 1) 부재중 등기 우편함·문 앞 투함 요청 */
-  if(/(등기|우편|소포|택배|부재중)/.test(q) && /(우편함|문\s*앞|문앞|현관|경비실|무인함|대신|그냥).{0,10}(넣어|놓아|놓고|꽂아|투함)|(우편함|문\s*앞|문앞).{0,8}(넣어|놓아)\s*(주세요|주시면|달라|달라고)?|그냥\s*(우편함|문\s*앞|놓아)/.test(q)){
-    out.push({ title:'부재중 투함 요청', label:'일반등기 대면 배달 원칙',
-      text:'일반등기는 대면 배달·서명이 원칙이라 임의로 우편함에 넣으면 규정 위반이에요. 고객의 명시적 요청 증빙(문자·녹음)이 있거나 2회 대면 시도 후 우편함에 넣는 선택등기인 경우에만 가능하고, 일반등기는 도착안내서를 남기고 우체국에 보관(2회 시도·4일 보관)한 뒤 재배달 신청을 안내하세요.',
-      short:'일반등기는 대면 배달이 원칙이에요. 도착안내서 남기고 보관 후 재배달을 안내하세요.' });
-  }
-  /* 2) 수취인명이 거주자·세입자 */
-  if(/(거주자|세입자|임차인)/.test(q) && /(거주자|세입자|임차인|등기|내용\s*증명|우편|수취인|이름|명의)/.test(q)){
-    out.push({ title:'수취인명 거주자·세입자', label:'실거주자 대면 확인 · PDA 실명 서명',
-      text:'이미 내려온 우편물은 실거주자에게 대면으로 확인한 뒤 PDA에 수령인 실명과 서명을 받아 교부하세요. 경비실·무인함 임의 투함은 피하고, 수취를 거절하면 수취거부, 집주인만 살거나 빈집이면 수취인 불명으로 반송하세요.',
-      short:'실거주자 대면 확인 후 PDA에 실명·서명을 받고, 거절은 수취거부로 처리하세요.' });
-  }
-  /* 3) 전화번호·개인정보 항의 */
-  if(/(번호|전화번호|개인정보|연락처).{0,14}(어떻게\s*알|왜\s*걸|유출|어디서\s*알|항의|알고\s*전화)|어떻게\s*알고\s*전화|개인정보\s*(침해|항의|유출)/.test(q)){
-    out.push({ title:'전화번호·개인정보 항의', label:'수령 확인 목적만 설명 · 내용 누설 금지',
-      text:'우편물 겉면에 적힌 번호로 수령 확인 연락만 드린 것이라고 정중히 설명하고, 발송인·우편 내용은 절대 말하지 마세요. 고객이 불편해하면 “정식 민원 접수로 도와드리겠습니다”라고 안내하고 관서 민원 창구 또는 고객센터(1588-1300) 접수 절차를 알려 주세요.',
-      short:'겉면 번호로 수령 확인만 했다고 설명하고, 내용은 말하지 말고 민원 접수를 안내하세요.' });
-  }
-  /* 4) 분실·파손 손해배상 문의 */
-  if(/(분실|잃어버|파손|깨져|망가|훼손).{0,14}(배상|보상|어떻게|되나|받|문의)|손해\s*배상|배상\s*(되|받|문의|가능)/.test(q)){
-    out.push({ title:'분실·파손 손해배상 문의', label:'일반우편·일반소포 배상 불가 · 등기·등기소포 한도 내 배상',
-      text:'일반우편·일반소포는 기록취급이 아니어서 손해배상이 안 돼요. 등기통상·등기소포는 접수 때 기재한 가액이나 규정 한도 안에서 배상이 가능하니, 영수증과 파손 사진을 챙겨 우체국 창구 또는 고객센터(1588-1300)에 접수하시라고 안내하세요.',
-      short:'일반우편은 배상 불가, 등기·등기소포는 한도 내 배상이에요. 영수증과 파손 사진을 챙기세요.' });
-  }
-  /* 5) 보관 기간 경과 반송 · 주소 이전 미전달 */
-  if(/(보관\s*(기간|일).{0,8}(지나|경과|넘|초과|끝)|기간.{0,6}(지나|경과).{0,8}반송|반송\s*(되|됐|언제|사유))/.test(q) || /(이사|이전|이\s*사).{0,12}(우편물|안\s*나|못\s*받|전달|옮|옛\s*집|전\s*집)/.test(q)){
-    out.push({ title:'보관 기간 경과 반송·주소 이전', label:'2회 배달·보관 기간 경과 반송 · 주거이전 전송',
-      text:'일반등기는 2회 배달 시도 후 보관 기간이 지나면 발송인에게 반송돼요. 이사 뒤에는 인터넷우체국이나 창구에서 ‘주거이전 우편물 전송 서비스’를 신청하면 3개월간 새 주소로 전달돼요.',
-      short:'보관 기간이 지나면 발송인에게 반송돼요. 이사 후엔 주거이전 우편물 전송 서비스를 신청하세요.' });
-  }
-  return out;
-}
-function analyzePostal(t){
-  var q = t.replace(/\s+/g,' ');
-  var comp = postalComplaints(q);
-  if(comp.length){
-    var cmain = comp.slice(0,2).map(function(c){ return c.text; }).join(' ');
-    var cwhisper = clipWhisper(comp[0].short || cmain);
-    return { mode:'postal', level:'info', risk:10, title:'📮 민원 응대 — ' + comp.slice(0,2).map(function(c){ return c.title; }).join(' · '),
-      labels:['📮 주요 민원 현장 응대 가이드'].concat(comp.map(function(c){ return c.label; })), mainLabel:'고객·민원 응대 멘트', main:cmain,
-      advice:'우편법·우정사업본부 배달제도 기준. 감정적으로 맞서지 말고 규정을 차분히 설명한 뒤 정식 민원 접수 절차를 안내하세요.',
-      whisper:cwhisper, whisperKey:'postal:complaint:' + hashStr(cwhisper) };
-  }
-  var w = postalWeight(q);
-  var wl = w ? w.kg : null;
-  var parts = [], labels = [], titleParts = [];
-  function add(title, label, text){ titleParts.push(title); labels.push(label); parts.push(text); }
-  var hasJeju = /제주/.test(q);
-
-  /* 내용증명 */
-  if(/내용\s*증명/.test(q)){
-    var txt = '내용증명은 최초 1매 1,300원(추가 1매 650원)에 통상·등기요금이 더해져요. 25g 1매 기준 4,200원이에요.';
-    add('내용증명', '내용증명 1,300원+등기', txt);
-  }
-  /* 준등기 (차이 비교 포함) */
-  if(/준\s*등기/.test(q)){
-    if(/차이|비교|다르|뭐가|무엇|등기랑|등기와|vs/i.test(q)){
-      add('등기 vs 준등기', '준등기 1,800원 · 일반등기 +2,400원', '준등기는 1,800원 단일 요금이고, 일반등기는 통상요금에 2,400원을 더해 25g 규격 편지 기준 2,900원이에요. 준등기는 일반 200g·소형포장물 500g까지 추적은 되지만 우편수취함에 넣어 배달해요.');
-    } else {
-      add('준등기', '준등기 1,800원', '준등기는 1,800원 단일 요금이에요. 일반 200g·소형포장물 500g까지, 등기처럼 추적되지만 배달은 우편수취함 투함이에요.');
-    }
-  } else if(/등기/.test(q) && !/소포|택배|부재중|재배달/.test(q)){
-    var letter = wl && wl <= 0.05 ? 520 : 500;
-    add('일반등기(등기통상)', '일반등기 = 통상요금 + 2,400원', '일반등기(등기통상)는 일반우편 요금에 2,400원을 더해요. 25g 규격 편지 기준 2,900원이에요(5g 이하 2,870원, 50g 이하 2,920원).');
-  }
-  /* 특급 */
-  if(/특급/.test(q)){
-    if(/당일/.test(q)) add('당일특급', '당일특급 = 등기요금 + 5,000원', '당일특급은 등기요금에 5,000원을 더해요. 익일특급은 등기요금 + 1,000원(25g 기준 3,900원)이에요.');
-    else add('익일특급', '익일특급 = 등기요금 + 1,000원', '익일특급(통상)은 등기요금에 1,000원을 더한 금액이에요. 25g 기준 3,900원이고, 당일특급은 여기에 5,000원이 추가돼요.');
-  }
-  /* 방문접수 소포 */
-  if(/방문\s*접수|집배원.{0,6}(방문|접수)|찾아오는\s*소포|방문\s*소포/.test(q)){
-    var vt = postalParcelTier(POSTAL_RATES.visitParcel, wl);
-    var base = '방문접수 소포는 5kg 5,000원, 10kg 8,000원, 20kg 10,000원, 30kg 14,000원이에요. 사전접수·보관장소 지정 시 500원 감액, 착불 수수료는 +500원이에요.';
-    if(vt) base = '방문접수 소포 ' + vt.kg + 'kg(80cm 이하)은 ' + fmtNum(vt.won) + '원이에요. 사전접수·보관장소 지정 시 500원 감액, 착불 수수료는 +500원이에요.';
-    add('방문접수 소포' + (vt ? ' ' + vt.kg + 'kg' : ''), '방문접수 소포', base);
-  } else if(/일반\s*소포|D\s*\+\s*3/.test(q)){
-    add('창구 일반소포(D+3)', '일반소포 3kg 2,700원부터', '창구 일반소포(D+3)는 3kg 2,700원부터예요. 등기 기록취급이 아니라서 분실 배상이 안 돼요.');
-  } else if(/소포|택배|소형\s*포장|포장물/.test(q)){
-    var rt = postalParcelTier(POSTAL_RATES.regParcel, wl);
-    var rtxt = '창구 등기소포는 3kg 4,000원, 5kg 4,500원, 7kg 5,000원, 10kg 6,000원, 15kg 7,000원, 20kg 8,000원, 25kg 11,000원, 30kg 13,000원이에요' + (hasJeju ? ' (제주 익일 +2,500원)' : ' (제주 익일 +2,500원)') + '.';
-    if(rt) rtxt = '창구 등기소포 ' + rt.kg + 'kg은 ' + fmtNum(rt.won) + '원이에요. ' + (hasJeju ? '제주 익일은 +2,500원이에요. ' : '') + '등기 기록 없는 창구 일반소포(D+3)는 3kg 2,700원부터, 방문접수 소포 5kg은 5,000원이에요.';
-    add('창구 등기소포' + (rt ? ' ' + rt.kg + 'kg' : ''), '창구 등기소포', rtxt);
-  }
-  /* 부재중 등기 */
-  if(/부재중|안\s*받(았|으)|못\s*받|재배달|다시\s*배달/.test(q)){
-    add('부재중 등기 보관·재배달', '우체국 보관 후 수령·재배달', '부재중 등기우편은 우체국에 보관돼요. 보관 기한 안에 우체국에서 찾거나 재배달을 신청하시면 되고, 기한이 지나면 발송인에게 반송돼요.');
-  }
-  /* 일반우편 */
-  if(!parts.length && /일반\s*우편|편지|우표|통상|규격외|규격/.test(q)){
-    var t1 = '일반우편 규격은 5g 이하 470원, 25g 이하 500원, 50g 이하 520원이에요. 규격외는 50g 이하 590원이고 50g을 넘으면 50g당 120원이 추가돼요.';
-    add('일반우편(규격)', '일반우편 470·500·520원', t1);
-  }
-  if(!parts.length){
-    add('우체국 요금 안내', '요금 종합 안내', '우체국 요금은 일반우편 25g 500원, 일반등기 25g 2,900원, 준등기 1,800원, 익일특급 25g 3,900원, 내용증명 25g 1매 4,200원, 창구 등기소포 3kg 4,000원부터예요. 무엇을 보내시는지 말해 주시면 정확히 알려 드릴게요.');
-  }
-  var main = parts.slice(0, 3).join(' ');
-  var whisper = clipWhisper(main.replace(/\s*\([^)]*\)\s*/g, ' '));
-  return { mode:'postal', level:'info', risk:5, title:'📮 우체국 요금 안내 — ' + titleParts.slice(0, 2).join(' · '),
-    labels:['📮 우정사업본부 공식 요금표'].concat(labels), mainLabel:'고객 안내 답변', main:main,
-    advice:'안내 멘트 그대로 읽어 주세요. 추가 확인이 필요하면 “우체국 앱 > 요금·서비스” 또는 1588-1300에 문의하세요.',
-    whisper:whisper, whisperKey:'postal:' + hashStr(whisper) };
-}
-
-/* ============ 5번째 모드: 📝 회의 경청 (받아쓰기 · 구조화 요약 · 추천 답변) + 📊 일일보고서 ============ */
-function todayStr(d){ d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
-function isoStamp(d){ d = d || new Date(); return todayStr(d) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
-/* 📝 경청 모드는 기본 무음 — 이어폰이 연결돼 있어도 사용자가 직접 켤 때만 귓속말한다. 응답 모드들은 항상 즉시 송출 */
-function meetWhisperOn(){ return state.meet.whisper === null ? false : !!state.meet.whisper; }
-
-var MEET_TOPICS = [
-  { re:/1회\s*배달|1회배달/, label:'1회배달' }, { re:/시범\s*구역|시범\s*운영/, label:'시범 구역' },
-  { re:/민원/, label:'민원 대응' }, { re:/구역\s*조정|조정/, label:'구역 조정' },
-  { re:/보관함|4일\s*보관|보관/, label:'4일 보관' }, { re:/분류|순로/, label:'분류' },
-  { re:/우편물|우편|등기|소포/, label:'우편물' }, { re:/인력|근무|배치|충원/, label:'인력 운영' },
-  { re:/예산|비용|경비/, label:'예산' }, { re:/일정|마감|기한/, label:'일정' },
-  { re:/규정|지침|내규|규칙/, label:'규정' }, { re:/교육|훈련|안내문|홍보/, label:'교육·안내' },
-  { re:/안전|사고/, label:'안전' }, { re:/장비|시스템|앱|판독기/, label:'장비·시스템' }
-];
-var MEET_TIPS = [
-  { re:/민원/, tip:'민원 대응: ① 시범 구역 안내문·문자를 미리 발송 ② 민원 접수 창구·담당 1명 지정 ③ 같은 민원 3건 이상은 주간 회의 안건으로 ④ 응대 스크립트와 Q&A를 준비하세요.', short:'민원은 안내문 선발송과 담당 창구 지정부터 준비하세요.' },
-  { re:/1회\s*배달|1회배달|재배달|4일\s*보관|보관함|보관/, tip:'1회배달·4일 보관: 보관함 위치·잠금·고지문을 점검하고, 미수령 재배달 동선과 안내 문자를 먼저 정하세요.', short:'보관함과 재배달 동선, 안내 문자를 먼저 점검하세요.' },
-  { re:/예산|비용|경비|돈/, tip:'예산: 항목별(인건비·장비·홍보)로 나눠 상한선을 정하고, 본예산·추경 반영 시기와 결재선을 확인하세요.', short:'예산은 항목별 상한과 추경 시기를 확인하세요.' },
-  { re:/일정|기한|언제|마감|다음\s*주|이번\s*주/, tip:'일정: 마감일에서 거꾸로 계산해 초안→검토→확정 중간 점검일을 잡고, 담당·기한을 표로 공유하세요.', short:'마감에서 거꾸로 계산해 중간 점검일을 잡으세요.' },
-  { re:/인력|충원|근무|배치|결원|사람이\s*부족/, tip:'인력: 구역별 물량과 결원을 표로 만들어 1일 예비 인력과 지원 기준을 정하세요.', short:'구역별 물량 표와 예비 인력 기준을 정하세요.' },
-  { re:/규정|지침|내규|맞나요|타당|가능한가|법/, tip:'규정 확인: 관련 내규·지침 원문 조항을 먼저 확인하고, 예외 처리 기준은 상급 기관에 서면 질의하세요.', short:'규정 원문을 먼저 확인하고 예외는 서면 질의하세요.' },
-  { re:/분류|순로|구분/, tip:'분류: 순로·구분 기준표를 최신으로 맞추고, 혼잡 시간대 분류 인력을 배치하세요.', short:'순로 기준표를 맞추고 혼잡 시간 인력을 배치하세요.' },
-  { re:/우편물|우편|등기|소포/, tip:'우편물: 대상 물량과 규격을 먼저 집계하고, 제외·보류 기준을 정해 안내하세요.', short:'대상 물량을 집계하고 제외 기준을 정하세요.' },
-  { re:/안전|사고|위험/, tip:'안전: 위험 요소 체크리스트와 사고 시 보고 절차를 먼저 공유하세요.', short:'위험 체크리스트와 보고 절차를 먼저 공유하세요.' },
-  { re:/장비|시스템|앱|프로그램|판독/, tip:'장비·시스템: 필요 수량·설치 위치·점검 담당을 표로 정리하고 시범 운영 기간을 두세요.', short:'장비 수량과 점검 담당을 표로 정리하세요.' },
-  { re:/교육|훈련|안내문|홍보/, tip:'교육·안내: 대상별 핵심 3가지만 뽑아 1장 요약과 예상 질문 5개를 준비하세요.', short:'핵심 3가지를 1장 요약으로 준비하세요.' },
-  { re:/어떻게\s*(할까|대응|진행|하면)|방안|대책|어떡하/, tip:'일반 대응: ① 목표·기한을 한 줄로 정리 ② 선택지 2~3개 비교 ③ 담당·기한 지정 ④ 다음 회의 전 중간 점검 — 순서로 정리하세요.', short:'목표와 선택지, 담당과 기한 순서로 정리하세요.' }
-];
-var MEET_Q_RE = /[?？]|(어떻게|어떨까|어떡하|맞나요|될까요|인가요|있나요|할까요|무엇|뭐가|언제|누가|어디|왜|괜찮을까|가능한가|좋을까|필요할까|있을까|맞을까)/;
-var MEET_DEC_RE = /(결정|합의|확정|승인|채택|찬성|결론|하기로\s*(했|함|결정|합의)|로\s*정했|으로\s*정했|안\s*하기로|진행하기로|정리합시다|합시다)/;
-var MEET_ACT_RE = /(까지|합시다|하자|해\s*주세요|주세요|할게요|하기로|담당|맡아|작성|정리|준비|확인|전달|공유|제출|보내|연락|점검|교육|초안|검토|보고)/;
-function splitSentences(t){
-  var out = [], m, re = /[^.!?。？！\n]+[.!?。？！]*/g;
-  while((m = re.exec(t))){ var str = m[0].trim(); if(str) out.push(str); }
-  return out.length ? out : [t];
-}
-function meetTopics(s){
-  var labels = [];
-  MEET_TOPICS.forEach(function(tp){ if(tp.re.test(s) && labels.indexOf(tp.label) < 0) labels.push(tp.label); });
-  return labels;
-}
-function meetExtractDue(s){
-  var m = s.match(/((?:이번|다음|담주|금주|오늘|내일|모레)\s*(?:주)?\s*(?:[월화수목금토일]요일)?|[월화수목금토일]요일|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*일|\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?)\s*(?:까지|전까지|내로)/)
-        || s.match(/([월화수목금토일]요일|이번\s*주\s*\w*|다음\s*주\s*\w*|\d{1,2}\s*일)(?=\s*까지)/);
-  if(!m) return '미정';
-  return m[1].replace(/\s+/g, ' ').trim();
-}
-function meetExtractOwner(s){
-  var m = s.match(/([가-힣]{2,4})\s*(님이|씨가)\s*.{0,16}?(?:맡|담당|준비|정리|작성|확인|제출|연락|공유|전달)/)
-       || s.match(/(팀장|실장|과장|주무관|총무|담당자|담당|소장|부장|기획담당|집배담당|배달담당)\s*(?:이|가|은|는)?\s*.{0,16}?(?:맡|담당|준비|정리|작성|확인|제출|연락|공유|전달)/)
-       || s.match(/담당\s*[:：]?\s*([가-힣]{2,4})/);
-  if(!m) return '미정';
-  return (m[1] || m[0]).trim();
-}
-function meetExtractTask(s){
-  var task = s.replace(/^.*?까지\s*/, '').replace(/(해\s*주세요|해\s*주시죠|해\s*주세요|주세요|합시다|합시다\.|합니다|하자|할게요|하도록|하기로|해요)[.!]?$/g, '').trim();
-  if(!task) task = s.replace(/[.!?]+$/,'').trim();
-  return task;
-}
-function meetAnswerFor(q){
-  var tips = [];
-  MEET_TIPS.forEach(function(tp){ if(tp.re.test(q) && tips.length < 2) tips.push(tp); });
-  if(!tips.length) tips.push(MEET_TIPS[MEET_TIPS.length-1]);
-  return { text: tips.map(function(tp){ return tp.tip; }).join(' '), short: tips[0].short, keys: tips.map(function(tp){ return tp.tip.split(':')[0]; }) };
-}
-function analyzeMeeting(t){
-  var sentences = splitSentences(t);
-  var tagsAll = [], agendas = [], decisions = [], actions = [], questions = [], firstQ = null, firstAct = null, firstDec = null;
-  sentences.forEach(function(s){
-    var sTags = [];
-    var topics = meetTopics(s);
-    var isQ = MEET_Q_RE.test(s);
-    var isDec = MEET_DEC_RE.test(s);
-    var hasDue = /(까지|전까지|내로)/.test(s) || /(해\s*주세요|주세요|할게요|하기로|담당|맡아)/.test(s);
-    var isAct = MEET_ACT_RE.test(s) && hasDue && !isQ;
-    if(isQ){
-      var ans = meetAnswerFor(s);
-      var q = { q:s.replace(/[?？]\s*$/,'').trim(), a:ans.text, short:ans.short, keys:ans.keys, time:new Date().toISOString(), topics:topics };
-      questions.push(q); if(!firstQ) firstQ = q; sTags.push('질문·쟁점');
-    }
-    if(isDec && !isAct){
-      decisions.push({ text:s, time:new Date().toISOString() }); if(!firstDec) firstDec = s; sTags.push('결정·합의');
-    } else if(isAct){
-      var act = { task: meetExtractTask(s), owner: meetExtractOwner(s), due: meetExtractDue(s), text:s, time:new Date().toISOString() };
-      actions.push(act); if(!firstAct) firstAct = act; sTags.push('할 일');
-      if(isDec){ decisions.push({ text:s, time:new Date().toISOString() }); if(!firstDec) firstDec = s; sTags.push('결정·합의'); }
-    }
-    if(topics.length && !isAct){ agendas.push({ text:topics.join(' · '), time:new Date().toISOString() }); if(sTags.indexOf('핵심 안건') < 0) sTags.push('핵심 안건'); }
-    if(!sTags.length){ sTags.push('발언'); }
-    sTags.forEach(function(x){ if(tagsAll.indexOf(x) < 0) tagsAll.push(x); });
-  });
-  var res;
-  if(firstQ){
-    res = { mode:'meeting', level:'info', risk:25, title:'💡 추천 답변 · ' + (firstQ.keys.join(' · ') || '질문·쟁점'),
-      labels:tagsAll, mainLabel:'추천 답변 · 체크 포인트', main:firstQ.a,
-      advice:'쟁점: “' + firstQ.q + '” — 회의 중 바로 꺼내 말할 수 있게 3줄로 줄여 두세요.',
-      whisper:firstQ.short, whisperKey:'meeting:q:' + hashStr(firstQ.short) };
-  } else if(firstDec){
-    res = { mode:'meeting', level:'info', risk:15, title:'✅ 결정·합의 기록', labels:tagsAll, mainLabel:'결정·합의',
-      main:firstDec, advice:'회의록 ‘결정·합의’에 자동으로 쌓였어요.', whisper:'', whisperKey:'' };
-  } else if(firstAct){
-    res = { mode:'meeting', level:'info', risk:15, title:'📌 할 일 기록 — ' + firstAct.task, labels:tagsAll, mainLabel:'할 일',
-      main:'• ' + firstAct.task + ' (담당: ' + firstAct.owner + ' · 기한: ' + firstAct.due + ')', advice:'회의록 ‘할 일’에 자동으로 쌓였어요. 담당이 정해지지 않았으면 회의 중에 정해 두세요.', whisper:'', whisperKey:'' };
-  } else if(agendas.length){
-    res = { mode:'meeting', level:'info', risk:10, title:'🎯 핵심 안건 기록', labels:tagsAll, mainLabel:'핵심 안건',
-      main:agendas[0].text, advice:'', whisper:'', whisperKey:'' };
-  } else {
-    res = { mode:'meeting', level:'info', risk:0, title:'📝 회의 발언 기록', labels:tagsAll, mainLabel:'받아쓴 내용',
-      main:t, advice:'', whisper:'', whisperKey:'' };
-  }
-  res.meet = { tags:tagsAll, agendas:agendas, decisions:decisions, actions:actions, questions:questions };
-  return res;
-}
-
-/* --- 회의록 상태 · 저장 --- */
-var meetSummaryEl = $('#meetSummary'), meetAnswerEl = $('#meetAnswer'), meetLogEl = $('#meetLog'), meetCountEl = $('#meetCount');
-function meetDedupePush(list, keyFn, item){ var k = keyFn(item); if(!list.some(function(x){ return keyFn(x) === k; })) list.push(item); }
-function meetRecord(res, t){
-  var m = state.meeting;
-  if(!m.startedAt) m.startedAt = new Date().toISOString();
-  var mt = res.meet || { tags:[], agendas:[], decisions:[], actions:[], questions:[] };
-  mt.agendas.forEach(function(a){ meetDedupePush(m.agenda, function(x){ return x.text; }, a); });
-  mt.decisions.forEach(function(d){ meetDedupePush(m.decisions, function(x){ return x.text; }, d); });
-  mt.actions.forEach(function(a){ meetDedupePush(m.actions, function(x){ return x.task + '|' + x.due; }, a); });
-  mt.questions.forEach(function(q){ meetDedupePush(m.questions, function(x){ return x.q; }, q); });
-  m.transcript.push({ time:(res.time || new Date()).toISOString(), text:t, tags:mt.tags, whisper:res.whisper || '', spoken:!!res.meetSpoken, whisperOn:!!res.meetWhisperOn });
-  saveMeeting();
-  historyPush(res);
-  meetRenderAll();
-  meetRenderAnswer(res);
-  renderDailyPreview();
-}
-function meetRenderSummaryItem(list, fmt){
-  if(!list.length) return '<div class="none">아직 없어요</div>';
-  return '<ul>' + list.map(function(x){ return '<li>' + fmt(x) + '</li>'; }).join('') + '</ul>';
-}
-function meetRenderSummary(){
-  if(!meetSummaryEl) return;
-  var m = state.meeting;
-  meetSummaryEl.innerHTML = ''
-    + '<div class="mgrp agenda" data-group="agenda"><h4>🎯 핵심 안건 <span class="n">' + m.agenda.length + '</span></h4>' + meetRenderSummaryItem(m.agenda, function(x){ return '<span>'+esc(x.text)+'</span><time>'+fmtTime(new Date(x.time))+'</time>'; }) + '</div>'
-    + '<div class="mgrp decision" data-group="decision"><h4>✅ 결정·합의 <span class="n">' + m.decisions.length + '</span></h4>' + meetRenderSummaryItem(m.decisions, function(x){ return '<span>'+esc(x.text)+'</span><time>'+fmtTime(new Date(x.time))+'</time>'; }) + '</div>'
-    + '<div class="mgrp action" data-group="action"><h4>📌 할 일 (담당·기한) <span class="n">' + m.actions.length + '</span></h4>' + meetRenderSummaryItem(m.actions, function(x){ return '<span>'+esc(x.task)+' <b>· 담당 '+esc(x.owner)+' · 기한 '+esc(x.due)+'</b></span><time>'+fmtTime(new Date(x.time))+'</time>'; }) + '</div>'
-    + '<div class="mgrp question" data-group="question"><h4>❓ 질문·쟁점 <span class="n">' + m.questions.length + '</span></h4>' + meetRenderSummaryItem(m.questions, function(x){ return '<span>Q. '+esc(x.q)+'</span><time>'+fmtTime(new Date(x.time))+'</time>'; }) + '</div>';
-}
-function meetRenderLog(){
-  if(!meetLogEl) return;
-  var m = state.meeting;
-  meetCountEl.textContent = '(' + m.transcript.length + '건)';
-  if(!m.transcript.length){ meetLogEl.innerHTML = '<li><p style="font-weight:600;color:var(--ink3)">아직 받아쓴 발화가 없어요. 마이크를 켜거나 📝 회의 시뮬레이션 버튼을 눌러 보세요.</p></li>'; return; }
-  meetLogEl.innerHTML = m.transcript.map(function(e){
-    var tags = (e.tags || []).map(function(t){ return '<span class="tag">' + esc(t) + '</span>'; }).join('');
-    var w = e.whisper ? (e.spoken ? '<div class="lw say">🎧 귓속말 보냄: ' + esc(e.whisper) + '</div>' : '<div class="lw">🔇 화면만 보기 (무음) — 귓속말 대기</div>') : '';
-    return '<li data-tags="' + esc((e.tags||[]).join(',')) + '"><div class="lt">' + tags + '<time>' + fmtTime(new Date(e.time)) + '</time></div><p>' + esc(e.text) + '</p>' + w + '</li>';
-  }).reverse().join('');
-}
-function meetRenderAll(){ meetRenderSummary(); meetRenderLog(); meetUpdateWhisperBtn(); }
-function meetUpdateWhisperBtn(){
-  var b = $('#meetWhisperBtn'); if(!b) return;
-  var on = meetWhisperOn();
-  b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  b.textContent = on ? '🎧 회의 중 귓속말 끄기' : '🔇 회의 중 귓속말 켜기';
-  b.title = on ? '지금은 질문·쟁점이 나오면 귓속말로 알려 줘요. 누르면 무음(화면만)으로 바뀌어요' : '기본은 무음 정리예요. 누르면 질문·쟁점을 이어폰/스피커로 조용히 알려 줘요';
-}
-function meetRenderAnswer(res){
-  if(!meetAnswerEl) return;
-  var wstat = res.whisper ? (res.meetSpoken ? '🎧 귓속말 보냄' : '🔇 무음 — 화면에만 표시 (귓속말 켜면 이어폰으로 조용히 알려줘요)') : 'ℹ️ 기록만 했어요 (질문·쟁점이 나오면 추천 답변을 띄워요)';
-  meetAnswerEl.innerHTML = ''
-    + '<div class="mtop">💡 회의 중 답변 포인트 <span class="automem">' + esc((res.labels||[]).join(' · ')) + '</span></div>'
-    + '<h3>' + esc(res.title) + '</h3>'
-    + (res.advice ? '<div class="mq">' + esc(res.advice) + '</div>' : '')
-    + '<div class="ma">' + esc(res.main) + '</div>'
-    + '<div class="mfoot"><span>' + esc(wstat) + '</span>' + (res.whisper ? '<button class="mini" id="meetReplay" data-testid="meet-replay">🔊 듣기</button>' : '') + '</div>';
-  meetAnswerEl.hidden = false;
-  var rb = $('#meetReplay');
-  if(rb) rb.addEventListener('click', function(){ speakWhisper(res.whisper, res.whisperKey, {force:true, lang:'ko-KR', ear: isEarbud() ? 'L' : 'speaker'}); });
-}
-function meetReportText(){
-  var m = state.meeting; var lines = [];
-  lines.push('📝 회의록 — ' + isoStamp(new Date()));
-  lines.push('');
-  lines.push('■ 핵심 안건 (' + m.agenda.length + ')');
-  if(m.agenda.length) m.agenda.forEach(function(x){ lines.push(' - ' + x.text); }); else lines.push(' - 기록 없음');
-  lines.push('');
-  lines.push('■ 결정·합의 (' + m.decisions.length + ')');
-  if(m.decisions.length) m.decisions.forEach(function(x){ lines.push(' - ' + x.text); }); else lines.push(' - 기록 없음');
-  lines.push('');
-  lines.push('■ 할 일 (' + m.actions.length + ')');
-  if(m.actions.length) m.actions.forEach(function(x){ lines.push(' - [ ] ' + x.task + ' (담당: ' + x.owner + ' · 기한: ' + x.due + ')'); }); else lines.push(' - 기록 없음');
-  lines.push('');
-  lines.push('■ 질문·쟁점 & 추천 답변 (' + m.questions.length + ')');
-  if(m.questions.length) m.questions.forEach(function(q){ lines.push(' - Q: ' + q.q); lines.push('   → 추천 답변: ' + q.a); }); else lines.push(' - 기록 없음');
-  lines.push('');
-  lines.push('■ 발화 타임라인 (' + m.transcript.length + '건)');
-  if(m.transcript.length) m.transcript.forEach(function(e){ lines.push(' [' + fmtTime(new Date(e.time)) + '] (' + (e.tags||[]).join('/') + ') ' + e.text); }); else lines.push(' - 기록 없음');
-  return lines.join('\n');
-}
-function downloadText(name, text){
-  try{
-    var blob = new Blob([text], {type:'text/plain;charset=utf-8'});
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a'); a.href = url; a.download = name; a.style.display = 'none';
-    document.body.appendChild(a); a.click();
-    setTimeout(function(){ try{ document.body.removeChild(a); URL.revokeObjectURL(url); }catch(e){} }, 500);
-    window.__lastDownload = { name:name, text:text };
-    return true;
-  }catch(e){ toast('저장할 수 없어요: ' + (e && e.message || e)); return false; }
-}
-function meetSaveFile(){
-  meetSaveFile.last = meetReportText();
-  var name = '회의록_' + todayStr().replace(/-/g,'') + '_' + pad2(new Date().getHours()) + pad2(new Date().getMinutes()) + '.txt';
-  if(downloadText(name, meetSaveFile.last)) toast('💾 ' + name + ' 저장을 시작했어요');
-}
-function meetClearAll(){
-  state.meeting = { agenda:[], decisions:[], actions:[], questions:[], notes:[], transcript:[], startedAt:null };
-  saveMeeting();
-  if(meetAnswerEl) meetAnswerEl.hidden = true;
-  meetRenderAll(); renderDailyPreview();
-  toast('회의 기록을 비웠어요');
-}
-
-/* --- 날짜별 기록 보관(localStorage) · 일일보고서 --- */
-function historyPush(res){
-  var e = { time:(res.time || new Date()).toISOString(), mode:res.mode, level:res.level, risk:res.risk, title:res.title, text:res.text,
-    whisper:res.whisper || '', ear:res.ear || '', dualDir:res.dualDir || '', out: res.out || (isEarbud() ? 'earbud' : 'speaker'),
-    fromAI: !!res.fromAI };
-  res._hist = e;
-  state.history.push(e);
-  if(state.history.length > 300) state.history = state.history.slice(-300);
-  saveHistory();
-  renderDailyPreview();
-}
-function saveHistory(){ try{ localStorage.setItem('whisper-coach-history-' + todayStr(), JSON.stringify(state.history)); }catch(e){} }
-function loadHistory(){
-  try{ var arr = JSON.parse(localStorage.getItem('whisper-coach-history-' + todayStr()) || '[]'); if(Array.isArray(arr)) state.history = arr; }catch(e){ state.history = []; }
-}
-function saveMeeting(){ try{ localStorage.setItem('whisper-coach-meeting-' + todayStr(), JSON.stringify(state.meeting)); }catch(e){} }
-function loadMeeting(){
-  try{
-    var m = JSON.parse(localStorage.getItem('whisper-coach-meeting-' + todayStr()) || 'null');
-    if(m && m.agenda){
-      state.meeting = { agenda:m.agenda||[], decisions:m.decisions||[], actions:m.actions||[], questions:m.questions||[], notes:m.notes||[], transcript:m.transcript||[], startedAt:m.startedAt||null };
-    }
-  }catch(e){}
-}
-function restoreTimeline(){
-  var items = state.history.slice(-30);
-  items.forEach(function(e){
-    if(!e || !e.mode) return;
-    var res = { level:e.level||'info', mode:e.mode, title:e.title||'', text:e.text||'', whisper:e.whisper||'', ear:stringEar(e), dualDir:e.dualDir||'', time:e.time ? new Date(e.time) : new Date() };
-    if(e.mode === 'meeting') return;   /* 회의는 회의록 타임라인에 복원 */
-    addTimeline(res);
-  });
-}
-function stringEar(e){ return e.ear || (e.mode === 'interp' ? 'L' : 'L'); }
-var MODE_LABEL = { shield:'사기 방패', bargain:'흥정 코치', interp:'통역', assistant:'AI 비서', meeting:'회의 경청', postal:'우체국 요금' };
-function buildDailyReport(){
-  var now = new Date(); var dstr = todayStr(now);
-  var h = state.history || []; var m = state.meeting || { agenda:[], decisions:[], actions:[], questions:[], transcript:[] };
-  var counts = {}; h.forEach(function(e){ var k = MODE_LABEL[e.mode] || e.mode || '기타'; counts[k] = (counts[k]||0) + 1; });
-  var countTxt = Object.keys(MODE_LABEL).map(function(k){ var lab = MODE_LABEL[k]; return counts[lab] ? (lab + ' ' + counts[lab]) : ''; }).filter(Boolean).join(' · ') || '기록 없음';
-  var L = [];
-  L.push('📊 일일보고서 — ' + dstr + ' (' + DAYS_KO[now.getDay()] + '요일)');
-  L.push('생성: ' + isoStamp(now) + ' · 실시간 AI 귓속말 코치');
-  L.push('');
-  L.push('■ 오늘의 활동 (' + h.length + '건)');
-  L.push(' · ' + countTxt);
-  L.push('');
-  L.push('■ 회의 요약');
-  L.push(' [핵심 안건] ' + (m.agenda.length ? m.agenda.map(function(x){ return x.text; }).join(' / ') : '기록 없음'));
-  L.push(' [결정·합의] ' + (m.decisions.length ? m.decisions.map(function(x){ return x.text; }).join(' / ') : '기록 없음'));
-  if(m.actions.length) m.actions.forEach(function(x){ L.push(' [할 일] ' + x.task + ' (담당: ' + x.owner + ' · 기한: ' + x.due + ')'); });
-  else L.push(' [할 일] 기록 없음');
-  if(m.questions.length) m.questions.forEach(function(q){ L.push(' [질문·쟁점] Q. ' + q.q); L.push('   → 추천 답변: ' + q.a); });
-  else L.push(' [질문·쟁점] 기록 없음');
-  L.push('');
-  L.push('■ 주요 코칭·통역 내역 (시간순)');
-  var hist = h.filter(function(e){ return e.mode !== 'meeting'; });
-  if(hist.length){
-    hist.slice(-30).forEach(function(e){
-      var d = e.time ? new Date(e.time) : now;
-      var lab = MODE_LABEL[e.mode] || e.mode;
-      var line = ' [' + fmtTime(d) + '] (' + lab + ') ' + (e.title || '') + ' — “' + String(e.text || '').slice(0, 80) + '”';
-      if(e.whisper) line += ' → 🎧 ' + String(e.whisper).slice(0, 90);
-      L.push(line);
-    });
-  } else L.push(' - 기록 없음');
-  L.push('');
-  L.push('■ 오늘의 할 일 체크리스트');
-  if(m.actions.length) m.actions.forEach(function(x){ L.push(' - [ ] ' + x.task + ' (담당: ' + x.owner + ' · 기한: ' + x.due + ')'); });
-  else L.push(' - 기록 없음');
-  return L.join('\n');
-}
-var dailyPanel = $('#dailyPanel'), dailyBtn = $('#dailyBtn'), dailyText = $('#dailyText');
-function renderDailyPreview(){
-  if(!dailyText) return;
-  dailyText.textContent = buildDailyReport();
-}
-$('#dailyBtn').addEventListener('click', function(){
-  var open = dailyPanel.hidden;
-  dailyPanel.hidden = !open;
-  dailyBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  if(open){ renderDailyPreview(); try{ dailyPanel.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){} }
-});
-$('#dailyRefresh').addEventListener('click', function(){ renderDailyPreview(); toast('📊 일일보고서를 다시 만들었어요'); });
-$('#dailyCopy').addEventListener('click', function(){
-  var rep = buildDailyReport(); window.__dailyCopied = rep;
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(rep).then(function(){ toast('📋 일일보고서를 복사했어요'); }, function(){ toast('복사할 수 없어요 — 미리보기 글을 직접 선택해 복사하세요'); });
-  } else toast('이 브라우저는 복사를 지원하지 않아요');
-});
-$('#dailySave').addEventListener('click', function(){
-  var rep = buildDailyReport();
-  var name = '일일보고서_' + todayStr() + '.txt';
-  if(downloadText(name, rep)) toast('💾 ' + name + ' 저장을 시작했어요');
-});
-/* 회의록 버튼 */
-$('#meetCopy').addEventListener('click', function(){
-  var rep = meetReportText(); window.__meetCopied = rep;
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(rep).then(function(){ toast('📋 회의 요약을 복사했어요'); }, function(){ toast('복사할 수 없어요'); });
-  } else toast('이 브라우저는 복사를 지원하지 않아요');
-});
-$('#meetSave').addEventListener('click', meetSaveFile);
-$('#meetClear').addEventListener('click', meetClearAll);
-$('#meetWhisperBtn').addEventListener('click', function(){
-  state.meet.whisper = !meetWhisperOn();
-  meetUpdateWhisperBtn();
-  toast(meetWhisperOn() ? '🎧 회의 중 귓속말 켜짐 — 질문·쟁점이 나오면 조용히 알려 드려요' : '🔇 회의 중 귓속말 꺼짐 — 소리 없이 화면에만 정리해요');
-});
-
 /* ============ 공통 분석 라우터 ============ */
-function analyze(text, mode){
+function analyze(text){
   var t = String(text||'').trim();
   if(!t) return null;
-  var hangul = (t.match(/[가-힣]/g)||[]).length;
-  var latin = (t.match(/[A-Za-z]/g)||[]).length;
-  var compact = t.replace(/\s/g,'').length || 1;
-  /* 회의 경청 모드: 모든 발화를 받아써서 분류 */
-  if(mode==='meeting') return analyzeMeeting(t);
-  /* 📮 우체국 요금·규정 안내 (전용 모드 + 자유 AI 비서에서도 자동 응답) */
-  if(mode==='postal') return analyzePostal(t);
-  if(mode==='assistant' && isPostalQuestion(t) && (/(얼마|요금|비용|가격|차이|규정|어떻게|어떡|되나요|되나|가능|보관|재배달|부재중|어디|항의|민원|파손|분실|반송|이사|배상|넣어|거주자|세입자|번호)/.test(t))) return analyzePostal(t);
-  /* 통역 모드 + 듀얼 이어폰: 언어 자동 감지 L/R 양방향 */
-  if(mode==='interp' && state.dual && state.dual.on) return dualInterp(t);
-  /* 한국어가 거의 없고 영문이 대부분이면 어느 모드에서든 통역 엔진으로 */
-  if(hangul===0 && latin>=3 && latin/compact >= 0.6) return analyzeEnglish(t);
-  if(mode==='interp'){
-    return { mode:'interp', level:'info', risk:0, title:'🌐 통역 모드는 영어를 알아들어요',
-      labels:['입력 언어: 한국어'], mainLabel:'안내',
-      main:'영어가 들리면 핵심 한국어 뜻을 귓속말로 알려 드려요. 지금은 영어 대화 테스트 버튼으로 확인해 보세요.',
-      whisper:'', whisperKey:'' };
-  }
-  if(mode==='bargain') return analyzeBargain(t);
-  if(mode==='assistant') return analyzeAssistant(t);
-  return analyzeShield(t);
+  if(state.dual && state.dual.on) return dualInterp(t);
+  return singleInterp(t);
 }
 
-/* ============ 결과 카드 렌더링 ============ */
-var LEVEL_META = {
-  danger:{ pill:'🚨 위험 경보', mainLabelDefault:'대처 멘트' },
-  warn:{ pill:'⚠️ 주의', mainLabelDefault:'확인 포인트' },
-  info:{ pill:'🌐 통역', mainLabelDefault:'한국어 뜻' },
-  safe:{ pill:'✅ 위험 신호 없음', mainLabelDefault:'안내' }
-};
+/* ============ 결과 카드 (큰 글씨 원문 → 번역문) ============ */
 var resultCard = $('#resultCard');
 
 function renderResult(res){
   state.current = res;
-  var meta = LEVEL_META[res.level] || LEVEL_META.info;
-  var pillText = res.level==='danger' ? '🚨 위험 경보 '+res.risk+'%' : res.level==='warn' ? '⚠️ 주의 '+res.risk+'%' : res.level==='info' ? '🌐 통역' : '✅ 위험 신호 없음';
-  var chips = (res.labels||[]).map(function(l){ return '<span class="chip">'+esc(l)+'</span>'; });
+  var chips = (res.labels||[]).map(function(l){ return '<span class="chip" data-testid="card-chip">'+esc(l)+'</span>'; });
   if(res.words && res.words.length){ res.words.forEach(function(w){ chips.push('<span class="chip">'+esc(w)+'</span>'); }); }
+  var pill = res.dualDir === 'toR' ? ('🎧 한국어 → ' + ((DUAL_LANGS[res.dualLang]||{}).label || '상대 언어'))
+           : res.dualDir === 'toL' ? ('🎧 ' + ((DUAL_LANGS[res.dualLang]||{}).label || '외국어') + ' → 한국어')
+           : (res.srcLang ? ('🌐 ' + ((DUAL_LANGS[res.srcLang]||{}).label || '외국어') + ' → 한국어') : '🌐 통역');
   var html = ''
-    + '<div class="rc-top"><span class="lvpill">'+pillText+'</span>'+(res.ear ? '<span class="earpill '+earTagClass(res)+'">'+esc(earTag(res))+'</span>' : '')+'<span class="risknum">위험도 '+res.risk+'%</span></div>'
-    + '<div class="riskbar"><i style="width:'+Math.max(4,res.risk)+'%"></i></div>'
-    + '<h3>'+esc(res.title)+'</h3>'
-    + '<div class="rc-quote">“'+esc(res.text)+'”</div>'
+    + '<div class="rc-top"><span class="lvpill" data-testid="card-dir">'+esc(pill)+'</span>'+(res.ear ? '<span class="earpill '+earTagClass(res)+'" data-testid="card-ear">'+esc(earTag(res))+'</span>' : '')+'</div>'
+    + '<h3 id="resultTitle">'+esc(res.title)+'</h3>'
+    + '<div class="srcbox"><div class="ml">🎙️ 들은 말</div><div class="srctext" id="srcText" data-testid="result-src">“'+esc(res.text)+'”</div></div>'
+    + '<div class="rc-arrow" aria-hidden="true">↓</div>'
+    + '<div class="mainbox"><div class="ml">'+esc(res.mainLabel||'번역')+'</div><div class="mv" id="mainText" data-testid="result-main">'+esc(res.main)+'</div></div>'
     + (chips.length ? '<div class="chips">'+chips.join('')+'</div>' : '')
-    + '<div class="mainbox"><div class="ml">'+esc(res.mainLabel||meta.mainLabelDefault)+'</div><div class="mv" id="mainText">'+esc(res.main)+'</div></div>'
-    + (res.advice ? '<div class="whisper-echo" style="margin-top:7px">💡 '+esc(res.advice)+'</div>' : '')
+    + (res.advice ? '<div class="whisper-echo" style="margin-top:7px;flex-basis:100%">💡 '+esc(res.advice)+'</div>' : '')
     + '<div class="rc-foot">'
-    +   '<span class="whisper-echo">'+(res.pending ? '<span id="aiPending">⏳ AI가 문맥을 읽는 중…</span> ' : '')+'🎧 <b>귓속말</b> '+(res.whisper ? esc(res.whisper) : (res.level==='safe' ? '위험 신호가 없어 귓속말을 하지 않아요' : '읽을 귓속말이 없어요'))+'</span>'
+    +   '<span class="whisper-echo">🎧 <b>읽어 주는 말</b> '+(res.whisper ? esc(res.whisper) : '읽을 번역이 없어요')+'</span>'
     +   (res.whisper ? '<button class="mini" id="replayBtn" data-testid="replay">🔊 다시 듣기</button>' : '')
-    +   '<button class="mini" id="copyAdviceBtn" data-testid="copy">📋 복사</button>'
+    +   '<button class="mini" id="copyBtn" data-testid="copy">📋 복사</button>'
     + '</div>';
-  resultCard.className = 'rc '+res.level;
-  resultCard.setAttribute('data-level', res.level);
-  resultCard.setAttribute('data-risk', String(res.risk));
-  resultCard.setAttribute('data-mode', res.mode);
+  resultCard.className = 'rc';
+  resultCard.setAttribute('data-level', 'info');
+  resultCard.setAttribute('data-mode', 'interp');
+  if(res.dualDir) resultCard.setAttribute('data-dir', res.dualDir); else resultCard.removeAttribute('data-dir');
+  resultCard.setAttribute('data-lang', res.dualLang || res.srcLang || '');
   resultCard.innerHTML = html;
   resultCard.hidden = false;
   var rb = $('#replayBtn');
   if(rb) rb.addEventListener('click', function(){ speakWhisper(res.whisper, res.whisperKey, {force:true, lang:res.speakLang||'ko-KR', ear:res.ear||'L'}); });
   if(res.dualDir) setEarOutput(res);
-  var cb = $('#copyAdviceBtn');
+  var cb = $('#copyBtn');
   if(cb) cb.addEventListener('click', function(){
-    var txt = res.main + (res.advice ? '\n'+res.advice : '');
+    var txt = res.main;
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){ toast('복사됐어요'); }, function(){ toast('복사할 수 없어요'); });
+      navigator.clipboard.writeText(txt).then(function(){ toast('📋 번역문을 복사했어요'); }, function(){ toast('복사할 수 없어요'); });
     } else { toast('이 브라우저는 복사를 지원하지 않아요'); }
   });
 }
 
-/* ============ 타임라인 ============ */
+/* ============ 통역 타임라인 ============ */
 var timelineEl = $('#timeline'), tlEmpty = $('#tlEmpty'), tlCount = $('#tlCount');
 var tlN = 0;
+function dirLabel(res){
+  if(res.dualDir === 'toR') return '🎧 한국어 → ' + ((DUAL_LANGS[res.dualLang]||{}).label || '상대 언어');
+  if(res.dualDir === 'toL') return '🎧 ' + ((DUAL_LANGS[res.dualLang]||{}).label || '외국어') + ' → 한국어';
+  return '🌐 ' + ((DUAL_LANGS[res.srcLang]||{}).label || '외국어') + ' → 한국어';
+}
 function paintTimeline(li, res){
-  var ic = res.level==='danger' ? '🚨' : res.level==='warn' ? '⚠️' : res.mode==='assistant' ? '💬' : res.mode==='postal' ? '📮' : res.level==='info' ? '🌐' : '✅';
-  li.className = res.level;
-  li.setAttribute('data-level', res.level);
-  li.setAttribute('data-mode', res.mode);
-  li.innerHTML = '<div class="th">'+ic+' <span>'+esc(res.title)+'</span>'+(res.ear ? '<span class="earchip '+earTagClass(res)+'">'+esc(earTag(res))+'</span>' : '')+'<time>'+fmtTime(res.time||new Date())+'</time></div>'
+  li.className = 'info';
+  li.setAttribute('data-level', 'info');
+  li.setAttribute('data-mode', 'interp');
+  if(res.dualDir) li.setAttribute('data-dir', res.dualDir); else li.removeAttribute('data-dir');
+  li.setAttribute('data-lang', res.dualLang || res.srcLang || '');
+  li.innerHTML = '<div class="th"><span>'+esc(dirLabel(res))+'</span>'+(res.ear ? '<span class="earchip '+earTagClass(res)+'">'+esc(earTag(res))+'</span>' : '')+'<time>'+fmtTime(res.time||new Date())+'</time></div>'
     + '<div class="tq">“'+esc(res.text)+'”</div>'
-    + (res.whisper ? '<div class="tw">🎧 '+esc(res.whisper)+'</div>' : '');
+    + '<div class="tw">→ '+esc(res.main)+'</div>';
 }
 function addTimeline(res){
   tlEmpty.style.display = 'none';
@@ -2091,29 +985,13 @@ function handleUtterance(text, source){
   var t = String(text||'').trim();
   if(!t) return null;
   state.lastUtter = t;
-  var res = analyze(t, state.mode);
+  var res = analyze(t);
+  if(!res) return null;
   res.text = t; res.source = source || 'text'; res.time = new Date();
-  if(res.mode === 'meeting'){
-    resultCard.hidden = true;
-    var won = meetWhisperOn();
-    res.meetWhisperOn = won; res.meetSpoken = false;
-    if(res.whisper && won){
-      res.meetSpoken = speakWhisper(res.whisper, res.whisperKey, {lang:'ko-KR', ear: isEarbud() ? 'L' : 'speaker'});
-    }
-    meetRecord(res, t);
-    try{ if(meetAnswerEl && meetAnswerEl.scrollIntoView) meetAnswerEl.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){}
-    return res;
-  }
   renderResult(res);
   addTimeline(res);
-  historyPush(res);
   if(res.whisper){
     speakWhisper(res.whisper, res.whisperKey, {lang: res.speakLang || 'ko-KR', ear: res.ear || 'L'});
-  } else if(res.level==='safe' && resultCard.scrollIntoView){
-    /* 안전 판정은 소리 없이 카드만 */
-  }
-  if(res.mode==='assistant' && !res.auto && AI.provider && AI.provider!=='off'){
-    aiAnswer(t, res);   /* 오프라인 답을 먼저 보여 주고, 연결된 AI가 문맥을 읽어 다시 다듬는다 */
   }
   try{
     if(resultCard.scrollIntoView) resultCard.scrollIntoView({behavior:'smooth', block:'nearest'});
@@ -2121,17 +999,15 @@ function handleUtterance(text, source){
   return res;
 }
 
-/* ============ 모드 전환 ============ */
-var modeHint = $('#modeHint'), langBadge = $('#langBadge');
+/* ============ 듀얼 설정 · 언어 ============ */
+var langBadge = $('#langBadge');
 function currentRecLang(){
-  if(state.mode === 'interp'){
-    if(state.dual && state.dual.on){
-      if(state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
-      return 'ko-KR';
-    }
-    return 'en-US';
+  if(state.dual.on){
+    if(state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
+    return 'ko-KR';
   }
-  return (MODE_INFO[state.mode] || {lang:'ko-KR'}).lang;
+  if(state.dual.lang !== 'auto') return DUAL_LANGS[state.dual.lang].bcp;
+  return 'en-US';
 }
 function restartRecLang(){ if(state.rec && state.listening){ try{ state.rec.lang = currentRecLang(); state.rec.stop(); }catch(e){} } }
 function updateDualUI(memChanged){
@@ -2139,69 +1015,46 @@ function updateDualUI(memChanged){
   var on = $('#dualOn'); if(on) on.checked = !!d.on;
   $$('.spk').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-spk') === d.speaker ? 'true' : 'false'); });
   var sel = $('#dualLang'); if(sel && sel.value !== d.lang) sel.value = d.lang;
-  var rl = $('#earRLang'); if(rl) rl.textContent = meta.flag + ' ' + meta.name;
+  var rl = $('#earRLang'); if(rl) rl.textContent = d.on ? (meta.flag + ' ' + meta.name) : '—';
   var am = $('#autoMem');
   if(am){
-    if(d.lang === 'auto'){ am.style.display = ''; am.textContent = '자동 기억: ' + meta.flag + ' ' + meta.label + (memChanged ? ' ✓' : ''); }
+    if(d.on && d.lang === 'auto'){ am.style.display = ''; am.textContent = '자동 기억: ' + meta.flag + ' ' + meta.label + (memChanged ? ' ✓' : ''); }
     else { am.style.display = 'none'; }
   }
   var h = $('#dualHint');
   if(h){
-    var spTxt = d.speaker === 'me' ? '<b>🗣️ 내 쪽(L·한국어) 듣기</b> — 마이크 언어 한국어(ko-KR). 내 한국어를 상대 언어로 번역해 <b>R 상대 귀</b>로 보내요.'
-      : d.speaker === 'them' ? '<b>👂 상대 쪽(R·외국어) 듣기</b> — 마이크 언어 ' + meta.name + '(' + meta.bcp + '). 상대 말을 한국어로 번역해 <b>L 내 귀</b>로 귓속말해요.'
-      : '<b>🔄 자동 감지</b> — 한글이면 R 상대 귀(' + meta.label + ')로, 영어·일본어·중국어가 들리면 L 내 귀(한국어)로. 상대가 쓴 언어를 자동 기억해 다음 내 말을 그 언어로 통역해요. (마이크로 상대 말을 길게 들을 땐 ‘👂 상대 쪽 R’을 누르세요)';
+    var spTxt;
+    if(!d.on){
+      spTxt = '<b>단방향 통역</b> — 외국어(영어·일본어·중국어)를 한국어로만 번역해요. 내 한국어를 상대 언어로 번역하려면 <b>듀얼 사용</b>을 켜세요.';
+    } else if(d.speaker === 'me'){
+      spTxt = '<b>🗣️ 내 쪽(L·한국어) 듣기</b> — 마이크 언어 한국어(ko-KR). 내 한국어를 상대 언어로 번역해 <b>R 상대 귀</b>로 보내요.';
+    } else if(d.speaker === 'them'){
+      spTxt = '<b>👂 상대 쪽(R·외국어) 듣기</b> — 마이크 언어 ' + meta.name + '(' + meta.bcp + '). 상대 말을 한국어로 번역해 <b>L 내 귀</b>로 귓속말해요.';
+    } else {
+      spTxt = '<b>🔄 자동 감지</b> — 한글이면 R 상대 귀(' + meta.label + ')로, 영어·일본어·중국어가 들리면 L 내 귀(한국어)로. 상대가 쓴 언어를 자동 기억해 다음 내 말을 그 언어로 통역해요. (마이크로 상대 말을 길게 들을 땐 ‘👂 상대 쪽 R’을 누르세요)';
+    }
     var outNote = isEarbud() ? '' : '<b>📢 폰 스피커 출력 중</b> — 블루투스 이어폰이 없어도 끊기지 않아요. 폰 스피커로 번갈아 통역해요.<br>';
-    h.innerHTML = outNote + spTxt + '<br>지금 상대 언어: <b>' + meta.flag + ' ' + meta.label + '</b>' + (d.lang === 'auto' ? ' <span class="automem">자동</span>' : ' (고정)');
+    h.innerHTML = outNote + spTxt + '<br>' + (d.on ? ('지금 상대 언어: <b>' + meta.flag + ' ' + meta.label + '</b>' + (d.lang === 'auto' ? ' <span class="automem">자동</span>' : ' (고정)')) : '지금 모드: <b>외국어 → 한국어</b>');
   }
   if(langBadge) langBadge.textContent = currentRecLang();
 }
-var dualPanel = $('#dualPanel'), meetPanelEl = $('#meetPanel');
-function setMode(mode, opts){
-  opts = opts || {};
-  if(!MODE_INFO[mode]) mode = 'shield';
-  state.mode = mode;
-  $$('.mode-tab').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-mode')===mode ? 'true' : 'false'); });
-  modeHint.innerHTML = MODE_INFO[mode].hint;
-  if(dualPanel) dualPanel.hidden = (mode !== 'interp');
-  if(meetPanelEl) meetPanelEl.hidden = (mode !== 'meeting');
-  if(mode === 'meeting' && typeof meetRenderAll === 'function') meetRenderAll();
-  updateDualUI();
-  langBadge.textContent = currentRecLang();
-  document.body.setAttribute('data-mode', mode);
-  if(!opts.keepRec && state.rec && state.listening){
-    try{ state.rec.lang = currentRecLang(); state.rec.stop(); }catch(e){}
-  }
-  if(!opts.silent) toast(mode==='shield' ? '🛡️ 사기·보이스피싱 방패 모드' : mode==='bargain' ? '💰 호구 방지 흥정 코치 모드' : mode==='assistant' ? '💬 자유 AI 비서 모드' : mode==='meeting' ? '📝 회의 경청 모드' : mode==='postal' ? '📮 우체국 집배 현장 요금·규정 안내 모드' : '🌐 통역 · 🎧 듀얼 L/R 양방향 모드');
-}
-/* 듀얼 이어폰 UI 이벤트 */
+
 $('#dualOn').addEventListener('change', function(e){
-  state.dual.on = !!e.target.checked; updateDualUI(); restartRecLang();
-  toast(state.dual.on ? '🎧 듀얼 L/R 양방향 통역 켜짐 — 언어 자동 감지' : '듀얼 끔 — 영어→한국어 단방향 통역');
+  state.dual.on = !!e.target.checked; updateDualUI(); restartRecLang(); saveSettings();
+  toast(state.dual.on ? '🎧 듀얼 L/R 양방향 통역 켜짐 — 언어 자동 감지' : '듀얼 끔 — 외국어 → 한국어 단방향 통역');
 });
 $('#dualLang').addEventListener('change', function(e){
-  state.dual.lang = e.target.value; updateDualUI(); restartRecLang();
+  state.dual.lang = e.target.value; updateDualUI(); restartRecLang(); saveSettings();
   toast(state.dual.lang === 'auto' ? '🔄 상대 언어 자동 감지 (기본 영어)' : '상대 언어 고정: ' + DUAL_LANGS[state.dual.lang].label);
 });
 $$('.spk').forEach(function(b){ b.addEventListener('click', function(){
-  state.dual.speaker = b.getAttribute('data-spk'); updateDualUI(); restartRecLang();
+  state.dual.speaker = b.getAttribute('data-spk'); updateDualUI(); restartRecLang(); saveSettings();
   toast(state.dual.speaker === 'me' ? '🗣️ 내 쪽(L) 듣기 — 한국어를 상대 언어로' : state.dual.speaker === 'them' ? '👂 상대 쪽(R) 듣기 — 상대 언어를 한국어로' : '🔄 자동 감지');
 }); });
-$('#lrTestBtn').addEventListener('click', function(){
-  guide.hidden = false;
-  dualPing('both');
-  flashEar('L', 560);
-  setTimeout(function(){ flashEar('R', 560); }, 620);
-  if(isEarbud()) toast('◀ L 내 귀(낮은 음) → R 상대 귀(높은 음) 순서로 울려요');
-  else {
-    speakWhisper('폰 스피커 테스트입니다. 이 소리가 들리면 양방향 통역을 바로 쓸 수 있어요.', 'speaker-test', {force:true, lang:'ko-KR', ear:'speaker'});
-    toast('📢 이어폰이 없어 폰 스피커로 테스트해요');
-  }
-});
-$$('.mode-tab').forEach(function(b){ b.addEventListener('click', function(){ setMode(b.getAttribute('data-mode')); }); });
 
 /* ============ 실시간 자막 ============ */
 var liveBox = $('#liveBox'), liveText = $('#liveText'), liveLabel = $('#liveLabel');
-var LIVE_DEFAULT = '마이크를 시작하거나, 아래 원터치 시나리오·직접 입력으로 바로 테스트해 보세요.';
+var LIVE_DEFAULT = '🎤 실시간 통역을 누르거나, 아래 직접 문장 입력·테스트 버튼으로 바로 써 보세요.';
 function setLive(text, label, opts){
   opts = opts || {};
   liveText.textContent = text || LIVE_DEFAULT;
@@ -2217,9 +1070,9 @@ var micBtn = $('#micBtn'), micStatus = $('#micStatus');
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var SR_ERR = {
   'not-allowed':'마이크 권한이 거부됐어요. 주소창의 자물쇠 → 마이크 → 허용으로 바꾼 뒤 다시 눌러 주세요.',
-  'service-not-allowed':'이 브라우저에서는 음성 인식 서비스가 막혀 있어요. 아래 시나리오·직접 입력으로 테스트해 보세요.',
+  'service-not-allowed':'이 브라우저에서는 음성 인식 서비스가 막혀 있어요. 아래 직접 문장 입력으로 테스트해 보세요.',
   'audio-capture':'마이크를 찾지 못했어요. 이어폰 마이크가 연결돼 있는지 확인해 주세요.',
-  'network':'음성 인식 서버 연결이 안 돼요. 인터넷을 확인하거나 시나리오 버튼으로 테스트해 보세요.',
+  'network':'음성 인식 서버 연결이 안 돼요. 인터넷을 확인하거나 직접 문장 입력으로 테스트해 보세요.',
   'language-not-supported':'이 언어는 음성 인식을 지원하지 않아요.'
 };
 function setMicStatus(msg, cls){
@@ -2228,10 +1081,10 @@ function setMicStatus(msg, cls){
 }
 function updateMicUI(){
   if(state.listening){
-    micBtn.classList.add('on'); micBtn.textContent = '⏹️ 마이크 중지';
+    micBtn.classList.add('on'); micBtn.textContent = '⏹️ 실시간 통역 중지';
     micBoxKind('rec');
   } else {
-    micBtn.classList.remove('on'); micBtn.textContent = '🎙️ 마이크 시작';
+    micBtn.classList.remove('on'); micBtn.textContent = '🎤 실시간 통역 시작';
   }
 }
 function micBoxKind(kind){
@@ -2243,12 +1096,12 @@ function stopMic(){
   if(state.rec){ try{ state.rec.onend = null; state.rec.stop(); }catch(e){} state.rec = null; }
   updateMicUI();
   if(!state.simRunning) micBoxKind(null);
-  setMicStatus('마이크를 멈췄어요. 다시 켜면 계속 들을게요.', '');
+  setMicStatus('실시간 통역을 멈췄어요. 다시 누르면 계속 들을게요.', '');
 }
 function startMic(){
   if(!SR){
-    setMicStatus('이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아요. 아래 시나리오 버튼이나 직접 입력으로 테스트해 보세요.', 'err');
-    toast('음성 인식 미지원 — 시나리오·직접 입력으로 테스트하세요');
+    setMicStatus('이 브라우저는 음성 인식(Web Speech API)을 지원하지 않아요. 아래 직접 문장 입력으로 테스트해 보세요.', 'err');
+    toast('음성 인식 미지원 — 직접 문장 입력으로 테스트하세요');
     return;
   }
   try{
@@ -2261,7 +1114,7 @@ function startMic(){
     state.listening = true;
     rec.onstart = function(){
       detectOutputs();   /* 마이크 권한이 생기면 장치 이름이 보여 블루투스 이어폰을 정확히 알아본다 */
-      setMicStatus('듣는 중… 주변 대화에서 위험한 말이 나오면 귓속말로 알려 드려요. ('+rec.lang+')', 'ok');
+      setMicStatus('듣는 중… 말이 끝나면 번역을 귓속말로 들려줘요. ('+rec.lang+')', 'ok');
       liveLabel.textContent = '🎙️ 듣는 중…';
       micBoxKind('rec');
       updateMicUI();
@@ -2308,23 +1161,15 @@ function startMic(){
     updateMicUI();
   }catch(err){
     state.listening = false; updateMicUI();
-    setMicStatus('마이크를 시작하지 못했어요: '+(err && err.message ? err.message : err), 'err');
+    setMicStatus('실시간 통역을 시작하지 못했어요: '+(err && err.message ? err.message : err), 'err');
   }
 }
 micBtn.addEventListener('click', function(){ if(state.listening) stopMic(); else startMic(); });
 
-/* ============ 시나리오 시뮬레이션 ============ */
+/* ============ 원터치 시뮬레이션: 🎧 양방향 자동 통역 ============ */
 var SCENARIOS = {
-  fraud: { mode:'shield', chunks:['서울중앙지검인데요,','계좌가 도용돼서','안전계좌로 이체하고','원격 앱 까셔야 합니다'] },
-  auto: { mode:'bargain', chunks:['미션오일이랑 브레이크 패드','다 나가서 오늘 바로 갈아야','65만 원인데 오늘만 할인해 드릴게요'] },
-  realty: { mode:'bargain', chunks:['임대차 특약에 원상복구','전액 임차인 부담 넣고','계약금은 일단 먼저 입금하시죠'] },
-  english: { mode:'interp', chunks:['Excuse me, how much is the deposit','and is breakfast included?'] },
-  free: { mode:'assistant', chunks:['오늘 저녁 약속 전에','준비할 거랑 주차 주의할 점','요약해 줘'] },
-  /* 🎧 듀얼 L/R 양방향: 한국어→R 영어, 일본어→L 한국어(자동 기억), 한국어→R 일본어, 중국어→L, 한국어→R 중국어, 영어→L, 한국어→R 영어 */
-  meeting: { mode:'meeting', chunks:['다음 주부터 1회배달 시범 구역 조정해야 하는데,','민원 늘어나면 어떻게 대응할까요?','금요일까지 초안 정리합시다'] },
-  postal: { mode:'postal', chunks:['등기랑 준등기랑 얼마 차이 나고','소포 5키로 방문접수는 얼마예요?'] },
-  complaint: { mode:'postal', chunks:['부재중 등기 그냥 우편함에 넣어 달라고','하는데 어떡하죠?'] },
-  dual: { mode:'interp', dual:true, steps:[
+  /* 한국어→R 영어, 日本語→L 한국어(자동 기억), 한국어→R 일본어, 中文→L(자동 기억), 한국어→R 중국어, 영어→L(자동 기억), 한국어→R 영어 */
+  dual: { dual:true, steps:[
     { chunks:['화장실이 어디예요?','계산서 주세요.'] },
     { chunks:['すみません、','いくらですか？'] },
     { chunks:['물 주세요.'] },
@@ -2340,15 +1185,16 @@ async function runScenario(id){
   state.simRunning = true;
   var btn = document.querySelector('.simbtn[data-scenario="'+id+'"]');
   if(btn) btn.classList.add('running');
-  if(id === 'meeting'){ meetClearAll(); }
   if(sc.dual){
     state.dual.on = true; state.dual.lang = 'auto'; state.dual.speaker = 'auto'; state.dual.autoTargetLang = 'en';
     $('#outL').textContent = '아직 받은 말이 없어요'; $('#outR').textContent = '아직 받은 말이 없어요';
     $('#earL').classList.remove('out'); $('#earR').classList.remove('out');
+    var onEl = $('#dualOn'); if(onEl) onEl.checked = true;
+    var lgEl = $('#dualLang'); if(lgEl) lgEl.value = 'auto';
+    updateDualUI();
   }
-  setMode(sc.mode, {silent:true});
   var steps = sc.steps || [{chunks: sc.chunks}];
-  var delay = (id==='english' || id==='free') ? 150 : (id==='dual' ? 80 : 170);
+  var delay = 80;
   var res = null;
   for(var si=0; si<steps.length; si++){
     var acc = '';
@@ -2358,8 +1204,9 @@ async function runScenario(id){
       await sleep(delay);
     }
     setLive(acc, '🎬 시뮬레이션 인식 완료', {interim:false, kind:'sim'});
-    res = handleUtterance(acc, 'sim');
-    if(si < steps.length-1) await sleep(id==='dual' ? 90 : 120);
+    handleUtterance(acc, 'sim');
+    res = state.current;
+    if(si < steps.length-1) await sleep(90);
   }
   if(btn) btn.classList.remove('running');
   state.simRunning = false;
@@ -2367,11 +1214,11 @@ async function runScenario(id){
 }
 $$('.simbtn').forEach(function(b){ b.addEventListener('click', function(){ runScenario(b.getAttribute('data-scenario')); }); });
 
-/* ============ 직접 입력 ============ */
+/* ============ 직접 문장 입력 테스트 ============ */
 var directInput = $('#directInput');
 function judgeDirect(){
   var t = directInput.value.trim();
-  if(!t){ toast('판정할 말을 먼저 적어 주세요'); directInput.focus(); return null; }
+  if(!t){ toast('통역할 말을 먼저 적어 주세요'); directInput.focus(); return null; }
   setLive(t, '⌨️ 직접 입력', {interim:false});
   liveBox.classList.remove('rec','sim');
   var res = handleUtterance(t, 'direct');
@@ -2381,19 +1228,34 @@ function judgeDirect(){
 $('#directJudge').addEventListener('click', judgeDirect);
 directInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); judgeDirect(); } });
 
-/* ============ 귓속말 테스트 버튼 + 이어폰 안내 ============ */
+/* ============ 🔊 이어폰 L/R 테스트 + 사용 안내 ============ */
 var guide = $('#guide');
-$('#testWhisperBtn').addEventListener('click', function(){
+$('#lrTestBtn').addEventListener('click', function(){
   guide.hidden = false;
-  var ok = speakWhisper('귓속말 테스트입니다. 이 소리가 작고 또렷하게 들리면 준비가 된 거예요.', 'test', {force:true});
-  if(ok) toast('🔊 귓속말 테스트 소리를 보냈어요');
+  dualPing('both');
+  flashEar('L', 560);
+  setTimeout(function(){ flashEar('R', 560); }, 620);
+  if(window.WhisperNative && window.WhisperNative.speak){
+    /* 앱: 왼쪽(한국어) → 오른쪽(외국어) 실제 TTS 를 채널 분리로 들려준다 */
+    speakWhisper('왼쪽 이어폰은 내 귀입니다. 상대 말이 한국어로 이쪽에 들려요.', 'lr-l', {force:true, lang:'ko-KR', ear:'L'});
+    setTimeout(function(){
+      speakWhisper('This is the right ear. Your Korean is translated and plays here.', 'lr-r', {force:true, lang:'en-US', ear:'R'});
+    }, 1700);
+    toast('◀ L 내 귀(한국어) → R 상대 귀(영어) 순서로 들려줘요');
+    return;
+  }
+  if(isEarbud()) toast('◀ L 내 귀(낮은 음) → R 상대 귀(높은 음) 순서로 울려요');
+  else {
+    speakWhisper('폰 스피커 테스트입니다. 이 소리가 들리면 양방향 통역을 바로 쓸 수 있어요.', 'speaker-test', {force:true, lang:'ko-KR', ear:'speaker'});
+    toast('📢 이어폰이 없어 폰 스피커로 테스트해요');
+  }
 });
 
 /* ============ 화면 켜짐 유지 (WakeLock) ============ */
 var wakeBtn = $('#wakeBtn');
 function updateWakeUI(){
   wakeBtn.setAttribute('aria-pressed', state.wantWake ? 'true' : 'false');
-  wakeBtn.textContent = state.wantWake ? '🔆 화면 켜짐 유지: 켜짐' : '🔆 화면 켜짐 유지';
+  wakeBtn.textContent = state.wantWake ? '☀️ 화면 켜짐 유지: 켜짐' : '☀️ 화면 켜짐 유지';
 }
 async function requestWake(){
   if(!('wakeLock' in navigator)){
@@ -2403,7 +1265,7 @@ async function requestWake(){
   try{
     state.wakeLock = await navigator.wakeLock.request('screen');
     state.wakeLock.addEventListener('release', function(){ state.wakeLock = null; });
-    toast('🔆 화면이 꺼지지 않게 유지해요');
+    toast('☀️ 화면이 꺼지지 않게 유지해요');
     return true;
   }catch(err){
     setMicStatus('화면 켜짐 유지 실패: '+(err && err.message ? err.message : err), 'err');
@@ -2427,25 +1289,24 @@ document.addEventListener('visibilitychange', function(){
 });
 
 /* ============ 초기화 ============ */
-loadAI(); fillAIForm(); updateAIState();
-loadHistory(); loadMeeting(); restoreTimeline(); meetRenderAll(); renderDailyPreview();
+loadSettings();
+refreshSettingOutputs();
+updateDualUI();
 updateOutputUI();
 detectOutputs();
-setMode('shield', {silent:true, keepRec:true});
 updateWakeUI();
 updateMicUI();
-setMicStatus(SR ? '대기 중 — 마이크를 켜면 말을 알아듣기 시작해요.' : '이 브라우저는 음성 인식이 없어요. 시나리오·직접 입력으로 테스트해 보세요.', SR ? '' : 'err');
+setMicStatus(SR ? '대기 중 — 🎤 실시간 통역을 누르면 말을 알아듣기 시작해요.' : '이 브라우저는 음성 인식이 없어요. 아래 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
 
 /* 테스트·디버그 훅 */
 window.__whisper = {
   analyze: analyze, handleUtterance: handleUtterance, speakWhisper: speakWhisper,
-  runScenario: runScenario, setMode: setMode, state: state, askAI: askAI, AI: AI,
-  analyzeAssistant: analyzeAssistant, dualPing: dualPing, detectLangScript: detectLangScript,
+  runScenario: runScenario, state: state, dualPing: dualPing, detectLangScript: detectLangScript,
   isEarbud: isEarbud, detectOutputs: detectOutputs, guardActive: guardActive, acceptRecText: acceptRecText, updateOutputUI: updateOutputUI,
-  analyzeMeeting: analyzeMeeting, meeting: function(){ return state.meeting; }, buildDailyReport: buildDailyReport, meetReportText: meetReportText, todayStr: todayStr,
-  analyzePostal: analyzePostal, isPostalQuestion: isPostalQuestion,
+  translateKoTo: translateKoTo, translateForeignToKo: translateForeignToKo, singleInterp: singleInterp, dualInterp: dualInterp,
+  updateDualUI: updateDualUI,
   getCurrent: function(){ return state.current; },
-  reset: function(){ window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__aiLog.length = 0; state.cooldown = {}; timelineEl.innerHTML=''; tlN=0; tlEmpty.style.display=''; tlCount.textContent=''; resultCard.hidden = true; state.current=null; }
+  reset: function(){ window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0; state.ttsUntil = 0; timelineEl.innerHTML=''; tlN=0; tlEmpty.style.display=''; tlCount.textContent=''; resultCard.hidden = true; resultCard.innerHTML=''; state.current=null; }
 };
 })();
 </script>
