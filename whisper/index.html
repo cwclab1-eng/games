@@ -323,6 +323,32 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .updbtns{display:flex;gap:8px;flex-wrap:wrap}
 .updbtns .btn{flex:1;min-width:130px}
 .updbtns .btn[hidden]{display:none}
+
+/* v1.1.7 🛠️ 코딩 요청 — 작업 진행 배너 · 코드 보기/복사/바로 실행(미리보기) */
+.codeprog{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:rgba(124,108,255,.12);border:1px solid rgba(124,108,255,.45);border-radius:14px;padding:8px 10px;font-size:12px;font-weight:800;color:#cfc4ff;animation:fade .2s ease}
+.codeprog[hidden]{display:none}
+.codeprog .cstep{padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.05);color:var(--ink3);white-space:nowrap;letter-spacing:-.1px}
+.codeprog .cstep.active{background:rgba(124,108,255,.38);color:#fff;animation:cstepPulse 1.1s ease-in-out infinite}
+.codeprog .cstep.done{background:rgba(55,214,122,.2);color:#8df0b6}
+.codeprog .carrow{color:var(--ink3);font-size:11px;flex:none}
+@keyframes cstepPulse{0%,100%{opacity:1}50%{opacity:.6}}
+.act.hascode{border-color:rgba(124,108,255,.5);background:rgba(124,108,255,.1);max-width:100%;min-width:0}
+.acts{grid-template-columns:minmax(0,1fr)}
+.act{min-width:0}
+.codebox{margin-top:8px;border:1px solid rgba(124,108,255,.4);border-radius:12px;background:rgba(10,15,28,.75);padding:8px 9px;min-width:0;max-width:100%;overflow:hidden}
+.code-view{min-width:0;max-width:100%}
+.code-head{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.code-done{font-size:11.5px;font-weight:900;color:#8df0b6;background:rgba(55,214,122,.15);border:1px solid rgba(55,214,122,.45);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.code-lang{font-size:11px;font-weight:800;color:var(--ink3);white-space:nowrap}
+.code-view summary{font-size:12.5px;font-weight:800;color:var(--ink2);cursor:pointer;min-height:30px;display:flex;align-items:center}
+.code-pre{display:block;width:100%;max-width:100%;box-sizing:border-box;margin:6px 0 0;max-height:220px;overflow:auto;-webkit-overflow-scrolling:touch;background:#0b111c;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.45;color:#cfe3ff;white-space:pre;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;-webkit-user-select:text;user-select:text}
+.code-pre code{display:block;font:inherit}
+.code-actions{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
+.code-actions .mini{flex:1 1 auto;min-height:34px}
+.codeprev-sheet{max-width:560px;height:86vh;max-height:86dvh}
+.codeprev-b{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow-y:hidden}
+.codeprev-bar{display:flex;align-items:center;gap:8px;justify-content:space-between;flex:none}
+.codeprev-frame{flex:1;width:100%;min-height:0;border:1px solid var(--line);border-radius:12px;background:#fff}
 </style>
 </head>
 <body>
@@ -365,6 +391,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     </div>
 
     <div class="coachrow" id="coachRow" data-testid="coach-row" hidden></div>
+    <div class="codeprog" id="codeProgress" data-testid="code-progress" hidden></div>
     <ul class="acts" id="actionList" data-testid="action-list"></ul>
 
     <section id="resultCard" class="rc" hidden aria-live="assertive" data-testid="result"></section>
@@ -388,7 +415,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.1.6 · 빌드 12</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.1.7 · 빌드 13</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <div class="updbtns">
           <button type="button" id="updateCheckBtn" class="btn ghost" data-testid="update-check">🔄 업데이트 확인</button>
@@ -600,6 +627,19 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </div>
 </div>
 
+<!-- ▶️ v1.1.7 코드 미리보기 — sandboxed iframe 으로 AI 가 만든 웹앱을 앱 안에서 바로 실행 -->
+<div class="modal" id="codePreviewModal" hidden data-testid="code-preview-modal">
+  <div class="modal-back" data-close></div>
+  <div class="sheet codeprev-sheet" role="dialog" aria-modal="true" aria-labelledby="codePrevTitle">
+    <div class="sheet-h"><h2 id="codePrevTitle">▶️ 코드 미리보기</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-b codeprev-b">
+      <div class="codeprev-bar"><span id="codePrevInfo" class="sect-note" data-testid="code-prev-info">실행 결과</span>
+        <button type="button" class="mini" id="codePrevReplay" data-testid="code-prev-replay">🔄 다시 실행</button></div>
+      <iframe id="codePrevFrame" class="codeprev-frame" data-testid="code-preview-frame" title="코드 실행 미리보기" sandbox="allow-scripts"></iframe>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -620,6 +660,10 @@ var state = {
   dual:{ on:true, lang:'auto', speaker:'auto', autoTargetLang:'en' }, audioCtx:null,
   output:{ detectedBT:false, detectedLabel:'', supported:false, manual:'auto', devices:[] }, ttsUntil:0,
   playingUntil:0, speakTimer:null, coachTimer:null, coachOn:true,
+  /* v1.1.7 🛑 스피커 모드 자기 답변 무한 루프 차단 — 최근 TTS 문장(12초·5개) · AI 답변 쿨다운(3초) */
+  recentTtsTexts:[], answerCooldownUntil:0, lastAnswerQuestion:'', lastAnswerText:'',
+  /* v1.1.7 🛠️ 코딩 작업 진행 배너 */
+  codeProgressOn:false, codeProgressStep:-1,
   /* v1.1.3 🎧 동작 방식(첫 화면 3단 버튼 🎧 AI 비서 / 🔄 자동 / 🌐 번역):
      mode 'listen'(기본) = 🎧 AI 비서 — 번역·통역 없이 받아적기·메모·대화 요약 + 질문·대화에 AI 응답(양쪽 귀 L+R)
      mode 'assistant' = 🔄 자동 — 외국어가 실제로 들어오면 자동 통역(사용자가 직접 고른 선택 모드)
@@ -639,6 +683,10 @@ window.__chartLog = [];  /* v1.1.6 📊 답변 카드에 그린 차트·표 기�
 window.__appControlLog = []; /* v1.1.6 🎛️ 말로 앱 조종 실행 기록(테스트 훅) */
 window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
+window.__answerCooldownLog = []; /* v1.1.7 AI 답변 연쇄 루프 방지 쿨다운으로 차단한 발화 기록(테스트 훅) */
+window.__codeProgressLog = []; /* v1.1.7 🛠️ 코딩 작업 진행 단계(🧠→💻→✅) 기록(테스트 훅) */
+window.__codeLog = [];         /* v1.1.7 AI 코드 답변 기록(테스트 훅) */
+window.__codePreviewLog = [];  /* v1.1.7 ▶️ 코드 미리보기 실행 기록(테스트 훅) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
 window.__actionCards = []; /* 메모 저장 작은 결과 카드 */
@@ -787,14 +835,118 @@ $('#outToggle').addEventListener('click', function(){
   toast(state.output.manual === 'auto' ? ((state.output.detectedBT ? '🎧 이어폰 감지됨 — 자동' : '📢 폰 스피커 — 자동 감지')) : ear ? '🎧 이어폰 강제 출력' : '📢 폰 스피커 강제 출력');
 });
 
-/* TTS 자기 목소리 에코 방지: 재생 중(~종료 +500ms) 마이크 인식 무시
-   — 폰 스피커 출력일 때만. 블루투스 이어폰이면 귓속말이 마이크로 새지 않으므로 그대로 받아 쓴다. */
+/* TTS 자기 목소리 에코 방지: 재생 중 + 종료 후 잔향(스피커 모드 1500ms)까지 마이크 인식 무시
+   — 폰 스피커 출력일 때만 시간 가드를 건다. 블루투스 이어폰이면 귓속말이 마이크로 새지 않으므로 그대로 받아 쓴다.
+   v1.1.7 🛑 스피커 모드 자기 답변 무한 루프 차단:
+     ① TTS 재생 중 + 종료 후 1500ms 잔향 가드 (SPEAKER_ECHO_TAIL_MS)
+     ② 텍스트 유사도 기반 자기 목소리 필터 isSelfEcho (최근 12초·5개 TTS 문장, 스피커 35% · 이어폰 45%)
+     ③ AI 답변 연쇄 루프 방지 쿨다운 (스피커 모드에서 deliverAnswer 직후 3초, 진짜 새 질문만 허용) */
+var SPEAKER_ECHO_TAIL_MS = 1500;      /* v1.1.7: 스피커 모드 TTS 종료 후 잔향 가드 1.5초 */
+var RECENT_TTS_WINDOW_MS = 12000;      /* v1.1.7: 최근 TTS 문장 기억 12초 */
+var RECENT_TTS_MAX = 5;                /* v1.1.7: 최근 TTS 문장 최대 5개 */
+var SELF_ECHO_THRESHOLD_SPEAKER = 0.35;/* v1.1.7: 스피커 모드는 엄격히 35% 이상 겹치면 자기 목소리 */
+var SELF_ECHO_THRESHOLD_EARBUD = 0.45; /* v1.1.7: 이어폰 모드는 45% 이상 겹치면 자기 목소리 */
+var ANSWER_CHAIN_COOLDOWN_MS = 3000;   /* v1.1.7: AI 답변 직후 연쇄 호출 차단 쿨다운 3초 */
 function guardActive(){ return Date.now() < (state.ttsUntil || 0); }
 function echoBlocked(){ return guardActive() && !isEarbud(); }
+/* 텍스트 정규화 — 소문자 + 한글/영숫자만 남긴다(공백·문장부호·기호 제거) */
+function echoCompact(s){
+  return String(s == null ? '' : s).toLowerCase().replace(/[^0-9a-z\uac00-\ud7af\u3040-\u30ff\u4e00-\u9fff]/g, '');
+}
+function echoBigramSet(c){
+  var set = {};
+  for(var i = 0; i < c.length - 1; i++) set[c.slice(i, i + 2)] = 1;
+  return set;
+}
+/* 3글자 이상 공통 연속 구간(토막)이 인식 문장을 얼마나 덮는지 0~1 — 바이그램 묶음보다 '토막 에코'에 엄밀하다 */
+function echoCommonRunCoverage(u, t){
+  if(!u || !t) return 0;
+  var i = 0, covered = 0;
+  while(i < u.length){
+    var best = 0;
+    for(var j = 0; j < t.length; j++){
+      var k = 0;
+      while(i + k < u.length && j + k < t.length && u.charAt(i + k) === t.charAt(j + k)) k++;
+      if(k > best) best = k;
+    }
+    if(best >= 3){ covered += best; i += best; }
+    else i++;
+  }
+  return covered / u.length;
+}
+/* 두 문장의 겹침 비율(0~1) — 부분 문자열 포함, 3글자 이상 공통 연속 구간 비율, 2글자 이상 어절 겹침 비율 중 최댓값 */
+function echoTextSimilarity(utterance, ttsText){
+  var u = echoCompact(utterance), t = echoCompact(ttsText);
+  if(!u || !t) return 0;
+  if(u === t) return 1;
+  if(u.length >= 4 && t.indexOf(u) >= 0) return 1;   /* 인식 문장이 TTS 문장의 부분 문자열(토막 에코) */
+  if(t.length >= 4 && u.indexOf(t) >= 0) return 1;   /* 앞뒤 잡음이 섞여도 TTS 문장 전체를 포함 */
+  var best = echoCommonRunCoverage(u, t);
+  var uw = String(utterance == null ? '' : utterance).toLowerCase().replace(/[^0-9a-z\uac00-\ud7af\u3040-\u30ff\u4e00-\u9fff]+/g, ' ').trim().split(/\s+/).filter(function(w){ return w.length >= 2; });
+  var tw = String(ttsText == null ? '' : ttsText).toLowerCase().replace(/[^0-9a-z\uac00-\ud7af\u3040-\u30ff\u4e00-\u9fff]+/g, ' ').trim().split(/\s+/).filter(function(w){ return w.length >= 2; });
+  if(uw.length && tw.length){
+    var tset = {}; tw.forEach(function(w){ tset[w] = 1; });
+    var wh = 0; uw.forEach(function(w){ if(tset[w]) wh++; });
+    best = Math.max(best, wh / uw.length);
+  }
+  return best;
+}
+/* 최근 TTS 문장 목록(recent: [{text, at}])과 비교해 자기 목소리 에코인지 판정 — 순수 함수 */
+function isSelfEchoText(utterance, recent, speakerMode){
+  var u = echoCompact(utterance);
+  if(!u) return false;
+  var now = Date.now(), list = recent || [];
+  var threshold = speakerMode ? SELF_ECHO_THRESHOLD_SPEAKER : SELF_ECHO_THRESHOLD_EARBUD;
+  for(var i = 0; i < list.length; i++){
+    var it = list[i] || {};
+    var t = echoCompact(it.text || '');
+    if(!t) continue;
+    if(typeof it.at === 'number' && it.at > 0 && (now - it.at) > RECENT_TTS_WINDOW_MS) continue;
+    if(u.length < 4 && t.length < 4) continue;   /* 너무 짧은 발화·TTS 는 판정하지 않는다 */
+    if(echoTextSimilarity(utterance, it.text) >= threshold) return true;
+  }
+  return false;
+}
+/* 스피커 모드에서만 텍스트 필터를 켠다 — 블루투스 이어폰은 소리가 귀 안으로만 들어가 마이크 에코가 없으므로
+   번역을 듣고 따라 말하는 '화장실이 어디예요?' 같은 진짜 발화를 버리지 않는다(기존 입력 유지). */
+function isSelfEcho(utterance){ return !isEarbud() && isSelfEchoText(utterance, state.recentTtsTexts || [], true); }
+function rememberTtsText(text){
+  var t = String(text == null ? '' : text).trim();
+  if(!t) return;
+  var now = Date.now();
+  var arr = (state.recentTtsTexts || []).filter(function(x){ return x && (now - (x.at || 0)) <= RECENT_TTS_WINDOW_MS; });
+  arr.push({ text: t, at: now });
+  if(arr.length > RECENT_TTS_MAX) arr = arr.slice(arr.length - RECENT_TTS_MAX);
+  state.recentTtsTexts = arr;
+}
+/* ③ AI 답변 연쇄 루프 방지 쿨다운 — 스피커 모드에서 deliverAnswer 직후 3초 안에는
+   에코 필터를 통과한 '진짜 새 질문'(다른 질문 + 질문형)만 허용하고 연쇄 호출은 차단한다. */
+function answerChainGenuineNewQuestion(t){
+  var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  if(!s) return false;
+  if(isSelfEcho(s)) return false;
+  if(isShortFiller(s)) return false;
+  if(!detectQuestion(s)) return false;
+  var n = echoCompact(s);
+  if(state.lastAnswerQuestion && n === echoCompact(state.lastAnswerQuestion)) return false;
+  if(state.lastAnswerText && echoTextSimilarity(s, state.lastAnswerText) >= SELF_ECHO_THRESHOLD_SPEAKER) return false;
+  return true;
+}
+function shouldBlockAnswerChain(t){
+  if(isEarbud()) return false;
+  if(Date.now() >= (state.answerCooldownUntil || 0)) return false;
+  if(answerChainGenuineNewQuestion(t)) return false;
+  return true;
+}
 function acceptRecText(txt){
   if(echoBlocked()){
-    window.__echoSkips.push({ text: String(txt || ''), at: Date.now(), remain: (state.ttsUntil - Date.now()) });
+    window.__echoSkips.push({ text: String(txt || ''), at: Date.now(), remain: (state.ttsUntil - Date.now()), reason: 'guard' });
     setMicStatus('🔇 번역 음성이 마이크에 다시 잡히지 않게 잠깐 인식을 쉬어요…', '');
+    return false;
+  }
+  if(isSelfEcho(txt)){
+    window.__echoSkips.push({ text: String(txt || ''), at: Date.now(), remain: 0, reason: 'self-echo' });
+    setMicStatus('🔇 방금 들려준 제 목소리가 다시 잡혀서 버렸어요.', '');
     return false;
   }
   return true;
@@ -902,9 +1054,13 @@ function speakWhisper(text, key, opts){
   var rec = { text:text, volume:vol, rate:rate, lang:lang, ear:ear, out: earbud ? 'earbud' : 'speaker', at:now };
   if(opts.tag) rec.tag = opts.tag;   /* 'coach' | 'cmd' | 'test' — 번역 귓속말과 구분용 */
   window.__whisperLog.push(rec);
-  /* 스피커/이어폰 상관없이 TTS 재생 중에는 마이크가 자기 목소리를 다시 듣지 않도록 가드 */
+  /* v1.1.7: 최근 12초·최대 5개 TTS 문장 기억 — 늦게 올라오는 자기 목소리 에코를 텍스트 유사도로 차단 */
+  rememberTtsText(text);
+  /* 스피커/이어폰 상관없이 TTS 재생 중에는 마이크가 자기 목소리를 다시 듣지 않도록 가드
+     v1.1.7: 스피커 모드는 종료 후 1500ms 잔향까지(+1500ms), 이어폰은 추가 없음 */
   var estMs = estimateSpeechMs(text, rate);
-  state.ttsUntil = Math.max(state.ttsUntil || 0, now + estMs);
+  var echoTail = isEarbud() ? 0 : SPEAKER_ECHO_TAIL_MS;
+  state.ttsUntil = Math.max(state.ttsUntil || 0, now + estMs + echoTail);
   var delay = SPEAK_BREATH_MS;
   if(opts.after){
     /* 앞 귓속말(예: 통역 R)이 아직 재생 중이면 끝난 뒤 호흡을 두고 이어서 (코치 L) */
@@ -912,7 +1068,7 @@ function speakWhisper(text, key, opts){
     if(busyUntil > now + 40) delay = (busyUntil - now) + COACH_GAP_MS;
   }
   if(opts.noBreath) delay = 0;
-  if(delay > 0) state.ttsUntil = Math.max(state.ttsUntil || 0, now + delay + estMs);
+  if(delay > 0) state.ttsUntil = Math.max(state.ttsUntil || 0, now + delay + estMs + echoTail);
   if(!opts.after) state.playingUntil = Math.max(state.playingUntil || 0, now + delay + estMs);
   var run = function(){
     if(opts.after) state.coachTimer = null; else state.speakTimer = null;
@@ -931,8 +1087,9 @@ function speakWhisper(text, key, opts){
 
 function doSpeakWhisper(text, lang, vol, rate, ear, earbud, estMs){
   var now = Date.now();
+  var echoTail = isEarbud() ? 0 : SPEAKER_ECHO_TAIL_MS;
   state.playingUntil = Math.max(state.playingUntil || 0, now + (estMs || estimateSpeechMs(text, rate)));
-  state.ttsUntil = Math.max(state.ttsUntil || 0, now + (estMs || estimateSpeechMs(text, rate)));
+  state.ttsUntil = Math.max(state.ttsUntil || 0, now + (estMs || estimateSpeechMs(text, rate)) + echoTail);
   try{
     if('speechSynthesis' in window){
       window.speechSynthesis.cancel();
@@ -943,7 +1100,7 @@ function doSpeakWhisper(text, lang, vol, rate, ear, earbud, estMs){
       u.pitch = 0.95;
       var vv = lang === 'ko-KR' ? state.koVoice : pickVoiceFor(lang);
       if(vv){ try{ u.voice = vv; }catch(e){} }
-      u.onend = function(){ state.playingUntil = 0; state.ttsUntil = Math.max(state.ttsUntil || 0, Date.now() + 500); };
+      u.onend = function(){ state.playingUntil = 0; state.ttsUntil = Math.max(state.ttsUntil || 0, Date.now() + (isEarbud() ? 500 : SPEAKER_ECHO_TAIL_MS)); };
       u.onerror = u.onend;
       window.speechSynthesis.speak(u);
     }else{
@@ -1197,21 +1354,115 @@ function renderChartCard(chart){
     + inner + '</div>';
 }
 
-/* ============ 메인 대화창 작은 결과 카드 (메모 저장 · 답변 · 그래프 · 앱 조절) ============ */
+/* ============ v1.1.7 🛠️ 코딩 작업 진행 배너 · 코드 카드(보기/복사/바로 실행) ============ */
+var CODE_PROGRESS_STEPS = [
+  { key:'analyze', label:'🧠 요구사항 분석 중' },
+  { key:'write', label:'💻 코드 작성 중' },
+  { key:'done', label:'✅ 완성' }
+];
+var CODE_PROGRESS_ANALYZE_MS = 180;   /* 🧠 요구사항 분석 중을 눈에 보이게 보여 주는 최소 시간 */
+var codeSnippetSeq = 0;
+var codeSnippets = {};
+function renderCodeProgress(step){
+  var el = $('#codeProgress');
+  if(!el) return;
+  if(step == null || step < 0){ el.hidden = true; el.innerHTML = ''; el.removeAttribute('data-step'); el.removeAttribute('data-done'); return; }
+  el.hidden = false;
+  el.setAttribute('data-step', String(step));
+  el.setAttribute('data-done', step >= 2 ? '1' : '0');
+  var html = '';
+  for(var i = 0; i < CODE_PROGRESS_STEPS.length; i++){
+    var cls = i < step ? 'done' : (i === step ? 'active' : 'todo');
+    html += '<span class="cstep ' + cls + '" data-step="' + i + '" data-testid="code-step-' + i + '">' + CODE_PROGRESS_STEPS[i].label + '</span>';
+    if(i < CODE_PROGRESS_STEPS.length - 1) html += '<span class="carrow" aria-hidden="true">→</span>';
+  }
+  el.innerHTML = html;
+}
+function logCodeProgress(step, note, ok){
+  try{ window.__codeProgressLog.push({ step: step, label: (CODE_PROGRESS_STEPS[step] || {}).label || (ok === false ? '❌ 실패' : ''), note: note || '', at: Date.now() }); }catch(e){}
+}
+function setCodeProgressStep(step, note){
+  state.codeProgressStep = step;
+  state.codeProgressOn = (step >= 0 && step < 2);
+  renderCodeProgress(step);
+  logCodeProgress(step, note);
+}
+function startCodeProgress(q){ setCodeProgressStep(0, q); }
+function finishCodeProgress(ok){
+  state.codeProgressOn = false;
+  if(ok){ setCodeProgressStep(2, 'done'); }
+  else { state.codeProgressStep = -1; renderCodeProgress(-1); logCodeProgress(-1, 'error', false); }
+}
+function hideCodeProgress(){ state.codeProgressOn = false; state.codeProgressStep = -1; renderCodeProgress(-1); }
+function codeSnippetSummary(sn){
+  var lines = String((sn && sn.code) || '').split('\n').length;
+  return String((sn && sn.lang) || 'html').toUpperCase() + ' · ' + lines + '줄';
+}
+function renderCodeCard(code, titleHint){
+  if(!code || !code.code) return '';
+  var id = 'code' + (++codeSnippetSeq);
+  codeSnippets[id] = { id: id, lang: code.lang || 'html', code: String(code.code || ''), html: code.html || codeToRunnableHtml(code.code, code.lang), title: String(titleHint || '').slice(0, 40) };
+  return '<div class="codebox" data-testid="code-box" data-code-id="' + id + '">'
+    + '<div class="code-head"><span class="code-done" data-testid="code-done">✅ 완성</span><span class="code-lang">' + esc(codeSnippetSummary(codeSnippets[id])) + '</span></div>'
+    + '<details class="code-view" data-testid="code-view"><summary>📄 코드 보기 (' + String(code.code).split('\n').length + '줄)</summary>'
+    + '<pre class="code-pre"><code data-testid="code-text">' + esc(String(code.code)) + '</code></pre></details>'
+    + '<div class="code-actions">'
+    + '<button type="button" class="mini code-copy" data-testid="code-copy">📋 코드 복사</button>'
+    + '<button type="button" class="mini code-run" data-testid="code-run">▶️ 바로 실행</button>'
+    + '</div></div>';
+}
+function bindCodeCard(li, code){
+  if(!code || !li) return;
+  var box = li.querySelector('.codebox');
+  if(!box) return;
+  var id = box.getAttribute('data-code-id');
+  var cp = box.querySelector('[data-testid="code-copy"]'), run = box.querySelector('[data-testid="code-run"]');
+  if(cp) cp.addEventListener('click', function(ev){ ev.preventDefault(); var sn = codeSnippets[id]; if(sn) copyTextWithToast(sn.code, '📋 코드를 복사했어요'); });
+  if(run) run.addEventListener('click', function(ev){ ev.preventDefault(); var sn = codeSnippets[id]; if(sn) openCodePreview(sn); });
+}
+function openCodePreview(snippet){
+  if(!snippet || !snippet.html){ toast('실행할 코드가 없어요'); return null; }
+  var modal = $('#codePreviewModal'), frame = $('#codePrevFrame'), info = $('#codePrevInfo'), title = $('#codePrevTitle');
+  if(!modal || !frame) return null;
+  try{ frame.setAttribute('srcdoc', snippet.html); }catch(e){}
+  if(info) info.textContent = codeSnippetSummary(snippet) + (snippet.title ? ' · ' + snippet.title : '');
+  if(title) title.textContent = '▶️ 코드 미리보기' + (snippet.title ? ' — ' + snippet.title : '');
+  openModal(modal);
+  try{ window.__codePreviewLog.push({ html: snippet.html, length: snippet.html.length, title: snippet.title || '', at: Date.now() }); }catch(e){}
+  return modal;
+}
+function replayCodePreview(){
+  var frame = $('#codePrevFrame');
+  if(!frame) return false;
+  var src = frame.getAttribute('srcdoc') || '';
+  if(!src) return false;
+  frame.setAttribute('srcdoc', '');
+  setTimeout(function(){ try{ frame.setAttribute('srcdoc', src); }catch(e){} }, 30);
+  return true;
+}
+
+/* ============ 메인 대화창 작은 결과 카드 (메모 저장 · 답변 · 그래프 · 앱 조절 · 코드) ============ */
 var actionListEl = $('#actionList');
 function addActionCard(kind, title, body, opts){
   opts = opts || {};
   if(!actionListEl) return null;
   var li = document.createElement('li');
-  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '');
+  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (opts.code ? ' hascode' : '');
   li.setAttribute('data-testid', 'action-card');
   li.setAttribute('data-kind', kind);
   var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : '💡'));
   var chartHtml = opts.chart ? renderChartCard(opts.chart) : '';
-  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p>' + chartHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
-  actionListEl.insertBefore(li, actionListEl.firstChild);
-  while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.lastChild);
-  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, at: Date.now() });
+  var codeHtml = opts.code ? renderCodeCard(opts.code, body) : '';
+  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p>' + chartHtml + codeHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
+  /* v1.1.7: 메신저처럼 최신 카드를 아래(입력 영역 쪽)에 쌓고, 오래된 카드는 위에서 버린다 */
+  actionListEl.appendChild(li);
+  while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.firstChild);
+  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, at: Date.now() });
+  bindCodeCard(li, opts.code || null);
+  /* v1.1.7: 새 카드가 추가되면 즉시 화면 안에 들어오도록 자동 스크롤 — 답변이 많아도 최신 답변이 위로 밀리지 않는다 */
+  var scrollLatest = function(){ try{ if(li.scrollIntoView) li.scrollIntoView({ block:'nearest' }); }catch(e){} };
+  scrollLatest();
+  try{ setTimeout(scrollLatest, 0); }catch(e){}
   return li;
 }
 function announce(text, key){
@@ -1867,7 +2118,8 @@ function todayStampLine(now){
   return '오늘은 ' + d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + days[d.getDay()] + '요일이고 지금 시각은 ' + ap + ' ' + h12 + '시 ' + mi + '분이에요.';
 }
 /* v1.1.5: QA_SYS_PROMPT + 오늘 날짜·시각 + 기본 지역(AI.region, 기본 부천) + 실시간 구글 검색 안내 */
-function buildQASystemPrompt(now){
+function buildQASystemPrompt(now, opts){
+  opts = opts || {};
   var region = String(AI.region == null ? '' : AI.region).trim();
   var extra = '\n[참고 정보 — 기기 시계 기준] ' + todayStampLine(now)
     + ' 오늘 날씨, 최신 뉴스, 주가·환율·시세, 운영시간, 스포츠 결과처럼 실시간 정보가 필요하거나 잘 모르는 사실은 인터넷 검색으로 찾아서 답하라.'
@@ -1875,7 +2127,9 @@ function buildQASystemPrompt(now){
               : ' 사용자가 지역을 말하지 않은 날씨·주변 정보 질문은 한국 기준으로 답하고, 정확한 동네가 필요하면 지역을 짧게 되물어라.')
     + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.'
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.';
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[코딩 요청] 사용자가 코드·프로그램·게임·웹앱을 만들어 달라고 하면(예: “테트리스 코드 짜 줘”, “계산기 프로그램 만들어 줘”, “HTML 코드 작성해 줘”), 바깥 라이브러리나 인터넷 없이 한 파일로 바로 실행되는 완전한 HTML 문서(<!DOCTYPE html> 로 시작하고 <style> 과 <script> 를 포함)를 ```html 코드 블록 하나에 담아라. 키보드와 터치 조작이 모두 되게 하고, 코드 앞에 1~2문장 짧은 설명만 붙여라. 코드 블록 안에는 설명이나 머리말을 넣지 말라.'
+    + (opts.coding ? ' 지금 요청은 코딩 요청이 확실하니 반드시 ```html 블록에 실행 가능한 전체 코드를 넣어 답하라.' : '');
   return QA_SYS_PROMPT + extra;
 }
 /* v1.1.6 — Gemini 답변에서 앱 제어 블록과 chart-json 블록을 꺼낸다.
@@ -1922,15 +2176,59 @@ function extractChartBlock(text){
   stripped = stripped.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
   return { text: stripped, chartRaw: chartRaw };
 }
+/* ============ v1.1.7 🛠️ 코딩 요청 감지 · 코드 블록 추출(미리보기용 HTML) ============ */
+var CODING_REQUEST_RE = /(?:(?:코드|코딩|프로그램|프로그래밍|웹앱|웹\s*앱|스크립트|함수|클래스|html|css|javascript|js|파이썬|python)\s*(?:를|을|이|가|은|는|로|으로)?\s*(?:짜|작성|만들|구현|개발|코딩|짤)|(?:만들|짜|작성|구현|개발|코딩)\s*(?:어|아)?\s*(?:줘|주세요|줄래|줄래요|봐|봐요)?.*(?:게임|앱|프로그램|웹앱|웹\s*앱|사이트|페이지|코드|html|테트리스|퍼즐|계산기|타이머|시계|퀴즈|메모장|달력|todo|투두)|(?:게임|앱|프로그램|웹앱|웹\s*앱|사이트|페이지|테트리스|퍼즐|계산기|타이머|시계|퀴즈|메모장|달력|todo|투두)\s*(?:를|을|이|가|은|는)?\s*(?:만들|짜|작성|구현|개발|코딩))/i;
+function isCodingRequest(t){
+  var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  if(!s) return false;
+  return CODING_REQUEST_RE.test(s);
+}
+function codeLooksLikeHtmlDocument(s){
+  return /<!doctype\s+html|<html[\s>]|<body[\s>]|<canvas[\s>]|<script[\s>]/i.test(String(s || ''));
+}
+function codeToRunnableHtml(code, lang){
+  var c = String(code == null ? '' : code);
+  if(/<!doctype\s+html|<html[\s>]/i.test(c)) return c;
+  var l = String(lang || '').toLowerCase();
+  if(l === 'css') return '<!DOCTYPE html><html><head><meta charset="utf-8"><style>\n' + c + '\n</style></head><body></body></html>';
+  if(l === 'js' || l === 'javascript' || l === '') return '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n<script>\n' + c + '\n<' + '/script></body></html>';
+  return c;
+}
+function extractCodeBlock(text){
+  var raw = String(text == null ? '' : text), found = null;
+  var fenceRe = /```\s*([a-zA-Z0-9_+-]*)\s*\n([\s\S]*?)```/g;
+  var stripped = raw.replace(fenceRe, function(m, lang, body){
+    if(found) return m;
+    var l = String(lang || '').toLowerCase(), b = String(body || '');
+    var isHtml = (l === 'html' || l === 'htm' || l === 'html5' || l === 'xhtml');
+    if(isHtml || (codeLooksLikeHtmlDocument(b) && (l === '' || l === 'xml' || l === 'svg'))){
+      found = { lang: isHtml ? 'html' : (l || 'html'), code: b.replace(/\s+$/, ''), html: codeToRunnableHtml(b, 'html') };
+      return ' ';
+    }
+    if((l === 'js' || l === 'javascript') && /canvas|getContext|document\.|window\.|addEventListener/.test(b)){
+      found = { lang: 'js', code: b.replace(/\s+$/, ''), html: codeToRunnableHtml(b, 'js') };
+      return ' ';
+    }
+    return m;
+  });
+  if(!found){
+    var m2 = /(<!DOCTYPE\s+html[\s\S]*<\/html>)/i.exec(raw) || /(<html[\s>][\s\S]*<\/html>)/i.exec(raw);
+    if(m2){ found = { lang: 'html', code: m2[1].replace(/\s+$/, ''), html: m2[1] }; stripped = raw.replace(m2[1], ' '); }
+  }
+  stripped = stripped.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return { text: stripped, code: found };
+}
 function parseAIResponse(raw){
   var s = String(raw == null ? '' : raw);
   var ac = extractAppControl(s);
   var ch = extractChartBlock(ac.text);
   var chart = ch.chartRaw ? parseChartSpec(ch.chartRaw) : null;
-  var spoken = ch.text;
+  var cb = extractCodeBlock(ch.text);
+  var spoken = cb.text;
   if(!spoken && chart) spoken = '그래프로 정리해서 보여 드릴게요.';
+  if(!spoken && cb.code) spoken = '코드를 다 만들었어요. 화면에서 바로 실행해 볼 수 있어요.';
   if(!spoken && ac.control) spoken = '네, 그렇게 할게요.';
-  return { spoken: spoken, control: ac.control, chart: chart };
+  return { spoken: spoken, control: ac.control, chart: chart, code: cb.code };
 }
 /* 짧은 추임새·감탄사 — AI를 부르지 않는다(API 낭비·수다스러움 방지) */
 var FILLER_ONLY_RE = /^(?:음+|어+|아+|응+|네+|예+|그+|저+|뭐|잠깐만|잠시만|있잖아|그니까|그러니까|뭐라고|어어+|음음+|하아+|에이+|오+|와+|헐|아이고|진짜|맞아|그래|좋아|알았어|오케이|ok|ㅇ+|ㄴ+|ㅋ+|ㅎ+)[\s.?!~…,]*$/i;
@@ -2052,16 +2350,22 @@ function deliverAnswer(text, meta){
   /* AI·로컬 답변 모두 마크다운·특수기호를 걷어낸 구어체만 남긴다 */
   var ans = stripMarkdownForTts(String(text || '')).replace(/\s+/g, ' ').trim();
   if(!ans && !meta.chart) return false;
-  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, chart: meta.chart ? meta.chart.type : null, at: Date.now() });
-  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err, chart: meta.chart || null });
+  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, chart: meta.chart ? meta.chart.type : null, code: meta.code ? { lang: meta.code.lang || 'html', length: String(meta.code.code || '').length } : null, at: Date.now() });
+  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err, chart: meta.chart || null, code: meta.code || null });
+  if(meta.code){ try{ window.__codeLog.push({ lang: meta.code.lang || 'html', length: String(meta.code.code || '').length, at: Date.now() }); }catch(e){} }
   /* v1.1.4: AI 답변·기기 답변은 양쪽 귀(L+R 동일 음량)로 — 번역만 좌우 분리 */
   speakWhisper(ans, 'answer:' + hashStr(ans), { lang: 'ko-KR', ear: assistantEar(), after: true, tag: 'answer' });
+  /* v1.1.7 🛑 스피커 모드 AI 답변 연쇄 루프 방지 쿨다운 — 답변이 스피커로 나간 직후 3초 동안은 진짜 새 질문만 허용 */
+  if(!isEarbud()){
+    state.answerCooldownUntil = Date.now() + ANSWER_CHAIN_COOLDOWN_MS;
+    state.lastAnswerQuestion = String(meta.question || '').replace(/\s+/g, ' ').trim();
+    state.lastAnswerText = ans;
+  }
   return true;
 }
 async function answerQuestion(t, source){
   var q = String(t || '').replace(/\s+/g, ' ').trim();
   if(!q) return null;
-  /* (0) 기기 안에서 바로 답 — 시간·날짜·요일·계산 (AI 키가 있어도 항상 먼저) */
   var dev = localDeviceAnswer(q);
   if(dev){ deliverAnswer(dev.answer, { question: q, source: 'device' }); return dev; }
   var aiOn = aiConnected();
@@ -2071,8 +2375,18 @@ async function answerQuestion(t, source){
     var conv = answerFromConversation(q);
     if(conv){ deliverAnswer(conv.answer, { question: q, source: 'conversation' }); return conv; }
   }
+  /* v1.1.7 🛑 AI 답변 연쇄 루프 방지 쿨다운 — 스피커 모드에서 답변 직후 3초 안, 에코 필터를 통과한 진짜 새 질문이 아니면 AI 호출을 차단(기기·로컬 답은 쿨다운 없이) */
+  if(aiOn && shouldBlockAnswerChain(q)){
+    try{ window.__answerCooldownLog.push({ text: q, source: source || 'mic', at: Date.now(), remain: Math.max(0, (state.answerCooldownUntil || 0) - Date.now()) }); }catch(e){}
+    return null;
+  }
   /* (2) 세상 지식·요청·대화 — AI 키가 있으면 일반 질문·요청·대화는 로컬 검색을 건너뛰고 바로 Gemini 로 (멀티턴 맥락) */
   if(aiOn){
+    /* v1.1.7 🛠️ 코딩 지시 — 답변 영역에 단계별 작업 진행 배너(🧠 요구사항 분석 중 → 💻 코드 작성 중 → ✅ 완성) */
+    var coding = isCodingRequest(q);
+    if(coding) startCodeProgress(q);
+    if(coding && CODE_PROGRESS_ANALYZE_MS > 0){ await sleep(CODE_PROGRESS_ANALYZE_MS); }
+    if(coding) setCodeProgressStep(1, q);
     /* 직전 요약 기록 몇 줄을 함께 넘겨 방금 대화 흐름을 이어서 답하게 한다 */
     var ctxLines = [];
     summaryState.topics.slice(-4).forEach(function(x){ ctxLines.push('- ' + x.text); });
@@ -2080,17 +2394,19 @@ async function answerQuestion(t, source){
     var prompt = '사용자 발화: "' + q + '"' + (ctxLines.length ? '\n방금 나눈 대화:\n' + ctxLines.join('\n') : '')
       + '\n방금 나눈 대화 흐름을 이어서, 사용자의 개인 비서처럼 친근한 존댓말(~예요, ~해요)로 핵심만 대답해줘. 소설·설명·정리처럼 길이가 필요한 요청이면 듣기 편하게 3~5문장까지 자연스럽게. 마크다운 기호 없이 바로 귀로 듣기 좋은 구어체로만.';
     var r = null;
-    try{ r = await askAI(prompt, buildQASystemPrompt(), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: 700, temperature: 0.65 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+    try{ r = await askAI(prompt, buildQASystemPrompt(null, { coding: coding }), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: coding ? 3200 : 700, temperature: coding ? 0.5 : 0.65 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
     if(r && r.ok && r.answer){
       /* v1.1.6: Gemini 답변에서 앱 제어 JSON·chart-json 블록을 분리 — 제어는 즉시 실행하고 블록은 화면/TTS 에서 숨긴다 */
       var parsedAI = parseAIResponse(r.answer);
       if(parsedAI.control){
         try{ executeAppControl(parsedAI.control, { by: 'ai', quiet: true }); }catch(e){}
       }
+      if(coding || parsedAI.code){ finishCodeProgress(!!parsedAI.code); }
       pushAITurn(q, parsedAI.spoken);
-      deliverAnswer(parsedAI.spoken, { question: q, source: 'ai', ai: true, chart: parsedAI.chart });
-      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control };
+      deliverAnswer(parsedAI.spoken, { question: q, source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null });
+      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, code: parsedAI.code || null };
     }
+    if(coding) finishCodeProgress(false);
     /* AI 실패 → (1) 폴백: 대화에서도 못 찾았음을 솔직히 알린다 */
     var failMsg = '대화에서도 찾지 못했고 AI 연결에 실패했어요.';
     deliverAnswer(failMsg, { question: q, source: 'fallback', err: true });
@@ -3308,8 +3624,8 @@ function startMic(){
         else interim += txt;
       }
       if(interim){
-        if(echoBlocked()){
-          window.__echoSkips.push({ text: interim, at: Date.now(), remain: state.ttsUntil - Date.now() });
+        if(echoBlocked() || isSelfEcho(interim)){
+          window.__echoSkips.push({ text: interim, at: Date.now(), remain: state.ttsUntil - Date.now(), reason: echoBlocked() ? 'guard' : 'self-echo' });
         } else {
           /* 실시간 문장 확정: partial 에 문장 끝 구두점이 붙으면 그 즉시 확정해 번역·귓속말(구두점 없이 멈추면 1400ms 뒤 타이머가 확정) */
           var pieces = streamOnPartial(interim, Date.now());
@@ -3484,13 +3800,14 @@ document.addEventListener('visibilitychange', function(){
 });
 
 /* ============ ⚙️ 설정 · ❓ 도움말 · 📋 대화 요약 모달 ============ */
-var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal');
+var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal'), codePreviewModal = $('#codePreviewModal');
 function openSummarySheet(){ renderSummarySheet(); openModal(summaryModal); }
 function openModal(el){
   if(!el) return;
   if(settingsModal) settingsModal.hidden = (el !== settingsModal);
   if(helpModal) helpModal.hidden = (el !== helpModal);
   if(summaryModal) summaryModal.hidden = (el !== summaryModal);
+  if(codePreviewModal) codePreviewModal.hidden = (el !== codePreviewModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
   if(el === settingsModal){ renderMemoList(); renderSummarySheet(); updateCoachUI(); }
@@ -3500,8 +3817,11 @@ function closeModals(){
   if(settingsModal){ settingsModal.hidden = true; settingsModal.removeAttribute('data-open'); }
   if(helpModal){ helpModal.hidden = true; helpModal.removeAttribute('data-open'); }
   if(summaryModal){ summaryModal.hidden = true; summaryModal.removeAttribute('data-open'); }
+  if(codePreviewModal){ codePreviewModal.hidden = true; codePreviewModal.removeAttribute('data-open'); }
+  var fr = $('#codePrevFrame'); if(fr){ try{ fr.setAttribute('srcdoc', ''); }catch(e){} }
   document.body.classList.remove('modal-open');
 }
+if($('#codePrevReplay')) $('#codePrevReplay').addEventListener('click', function(){ replayCodePreview(); });
 if($('#settingsBtn')) $('#settingsBtn').addEventListener('click', function(){ openModal(settingsModal); });
 if($('#helpBtn')) $('#helpBtn').addEventListener('click', function(){ openModal(helpModal); });
 if($('#summaryBtn')) $('#summaryBtn').addEventListener('click', function(){ openSummarySheet(); });
@@ -3578,7 +3898,7 @@ function readAIForm(){
 var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 12, name: '1.1.6' };
+var APP_VERSION_FALLBACK = { code: 13, name: '1.1.7' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -3765,6 +4085,18 @@ window.__whisper = {
   analyze: analyze, handleUtterance: handleUtterance, speakWhisper: speakWhisper,
   runScenario: runScenario, state: state, dualPing: dualPing, detectLangScript: detectLangScript,
   isEarbud: isEarbud, detectOutputs: detectOutputs, guardActive: guardActive, acceptRecText: acceptRecText, updateOutputUI: updateOutputUI,
+  /* v1.1.7 🛑 스피커 모드 자기 답변 무한 루프 차단 — 텍스트 유사도 에코 필터 · AI 답변 쿨다운 */
+  isSelfEcho: isSelfEcho, isSelfEchoText: isSelfEchoText, echoTextSimilarity: echoTextSimilarity, rememberTtsText: rememberTtsText,
+  shouldBlockAnswerChain: shouldBlockAnswerChain, answerChainGenuineNewQuestion: answerChainGenuineNewQuestion,
+  SPEAKER_ECHO_TAIL_MS: SPEAKER_ECHO_TAIL_MS, RECENT_TTS_WINDOW_MS: RECENT_TTS_WINDOW_MS, RECENT_TTS_MAX: RECENT_TTS_MAX,
+  SELF_ECHO_THRESHOLD_SPEAKER: SELF_ECHO_THRESHOLD_SPEAKER, SELF_ECHO_THRESHOLD_EARBUD: SELF_ECHO_THRESHOLD_EARBUD, ANSWER_CHAIN_COOLDOWN_MS: ANSWER_CHAIN_COOLDOWN_MS,
+  getRecentTtsTexts: function(){ return state.recentTtsTexts || []; }, getAnswerCooldownLog: function(){ return window.__answerCooldownLog; },
+  /* v1.1.7 🛠️ 코딩 요청 — 진행 배너 · 코드 추출/카드 · ▶️ 미리보기 */
+  isCodingRequest: isCodingRequest, extractCodeBlock: extractCodeBlock, extractCodeBlocks: extractCodeBlock, codeToRunnableHtml: codeToRunnableHtml,
+  startCodeProgress: startCodeProgress, setCodeProgressStep: setCodeProgressStep, finishCodeProgress: finishCodeProgress, hideCodeProgress: hideCodeProgress,
+  renderCodeProgress: renderCodeProgress, openCodePreview: openCodePreview, replayCodePreview: replayCodePreview,
+  CODE_PROGRESS_STEPS: CODE_PROGRESS_STEPS, CODE_PROGRESS_ANALYZE_MS: CODE_PROGRESS_ANALYZE_MS,
+  getCodeProgressLog: function(){ return window.__codeProgressLog; }, getCodeLog: function(){ return window.__codeLog; }, getCodePreviewLog: function(){ return window.__codePreviewLog; },
   myEar: myEar, otherEar: otherEar, chanTitle: chanTitle, earTag: earTag,
   translateKoTo: translateKoTo, translateForeignToKo: translateForeignToKo, singleInterp: singleInterp, dualInterp: dualInterp,
   updateDualUI: updateDualUI,
@@ -3819,11 +4151,16 @@ window.__whisper = {
     window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0;
     window.__actionCards.length = 0; window.__coachLog.length = 0; window.__answerLog.length = 0; window.__summaryAiLog.length = 0;
     window.__chartLog.length = 0; window.__appControlLog.length = 0;
+    window.__codeProgressLog.length = 0; window.__codeLog.length = 0; window.__codePreviewLog.length = 0;
+    hideCodeProgress(); codeSnippets = {}; codeSnippetSeq = 0;
+    state.codeProgressOn = false; state.codeProgressStep = -1;
     fragmentBuf.text = ''; fragmentBuf.at = 0; fragmentBuf.source = 'mic'; if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
     state.mediaVolume = 60; state.mediaVolumeBeforeMute = 60; state.lastUtter = '';
     state.updateInfo = null; state.updateChecking = false; updateFinish = null; refreshUpdateUI();
     if(typeof clearAITurns === 'function') clearAITurns();
     state.ttsUntil = 0; state.playingUntil = 0;
+    state.recentTtsTexts = []; state.answerCooldownUntil = 0; state.lastAnswerQuestion = ''; state.lastAnswerText = '';
+    window.__answerCooldownLog.length = 0;
     if(state.speakTimer){ clearTimeout(state.speakTimer); state.speakTimer = null; }
     if(state.coachTimer){ clearTimeout(state.coachTimer); state.coachTimer = null; }
     if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
