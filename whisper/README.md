@@ -6,7 +6,7 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (1.0.1)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (1.0.2 — 음성 인식 '띠링' 소리 제거, 조용히 듣고 번역)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
 - 테스트: `python3 work/gh_games/_tests/test_whisper.py` (라이브 스모크: `--live`)
 
@@ -28,4 +28,5 @@
 - **외국어 → 한국어**: 영어 `EN_PHRASES`/`EN_WORDS`/`EN_STOP`, 일본어 `JA_KO_PHRASES`/`JA_WORDS`, 중국어 `ZH_KO_PHRASES`/`ZH_WORDS`
 - **자동 언어 기억**: 상대가 말한 언어(ja/zh/en)를 `state.dual.autoTargetLang` 에 기억 → 다음 내 한국어를 그 언어로
 - L/R 채널 안내음: Web Audio `StereoPanner`(L 660Hz −1 · R 880Hz +1). 웹의 TTS는 좌우 패닝이 안 돼 기기 스피커로 나가고, **APK에서는 실제 TTS를 L/R 채널로 분리 출력**한다.
+- **통역 중에는 안내 비프음을 울리지 않는다** — `dualPing` 은 `state.listening` 이면 무음이고, 사용자가 직접 누르는 `🔊 이어폰 L/R 테스트` 버튼(`force=true`)만 예외다. (APK는 SpeechRecognizer 시스템 비프음도 `SpeechAudioMuter` 로 음소거한다 — `work/whisper_apk/README.md` 2-1 참고)
 - TTS 재생 중(+종료 500ms) 마이크 인식 무시(에코 방지)

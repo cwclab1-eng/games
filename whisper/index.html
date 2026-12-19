@@ -857,7 +857,9 @@ function singleInterp(t){
 }
 
 /* ============ L/R 채널 분리 안내음 (Web Audio StereoPanner) ============ */
-function dualPing(side){
+/* 통역 중에는 어떠한 안내 비프음도 울리지 않는다 — 사용자가 직접 누르는 🔊 이어폰 L/R 테스트(force=true)만 예외 */
+function dualPing(side, force){
+  if(!force && state.listening) return false;
   var both = !side || side === 'both';
   window.__lrPings.push({ side: both ? 'both' : side, pans: both ? [-1, 1] : [side === 'L' ? -1 : 1], freqs: both ? [660, 880] : [side === 'L' ? 660 : 880], at: Date.now(), panner: !!(window.AudioContext || window.webkitAudioContext) });
   var Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1232,7 +1234,7 @@ directInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.prev
 var guide = $('#guide');
 $('#lrTestBtn').addEventListener('click', function(){
   guide.hidden = false;
-  dualPing('both');
+  dualPing('both', true);
   flashEar('L', 560);
   setTimeout(function(){ flashEar('R', 560); }, 620);
   if(window.WhisperNative && window.WhisperNative.speak){

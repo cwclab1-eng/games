@@ -375,6 +375,15 @@ def local_full(pg, url):
     else:
         ck('버튼 문구 그대로 🎤 실시간 통역 시작', st['txt'] == '🎤 실시간 통역 시작', st['txt'])
     pg.evaluate("window.__whisper.state.listening = false; window.__whisper.updateOutputUI && 0;")
+    # 통역 중에는 안내 비프음 금지 — 사용자가 직접 누르는 L/R 테스트 버튼만 예외
+    pg.evaluate("window.__lrPings.length = 0; window.__whisper.state.listening = true;")
+    silent = pg.evaluate("window.__whisper.dualPing('both')")
+    ck('통역 중(듣는 중)에는 안내 비프음이 울리지 않는다', silent is False and pg.evaluate("window.__lrPings.length") == 0, pg.evaluate("window.__lrPings"))
+    pg.evaluate("window.__whisper.state.listening = false")
+    pg.click('[data-testid="lr-test"]')
+    time.sleep(0.15)
+    ck('사용자가 직접 누른 🔊 L/R 테스트는 비프음 예외로 울림', pg.evaluate("window.__lrPings.length") >= 1, pg.evaluate("window.__lrPings"))
+    pg.evaluate("window.__whisper.reset()")
     pg.click('#wakeBtn')
     time.sleep(0.3)
     wp = pg.get_attribute('#wakeBtn', 'aria-pressed')
