@@ -140,6 +140,7 @@ def main():
             assistant_mode_context(br, url)
             v113_context(br, url)
             v114_context(br, url)
+            v115_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -1371,6 +1372,118 @@ def v114_context(br, url):
     ctx.close()
 
 
+def v115_context(br, url):
+    print('\n[18] 🎧 v1.1.5 — Gemini 실시간 구글 검색(google_search) · 안전 폴백 · 요청형 인식 · 날짜/지역 프롬프트 · 인용/URL 정제')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    # 1) ⚙️ 설정 › AI 연결 › 📍 기본 지역 입력칸 (기본값 부천)
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    if not pg.locator('#aiRegion').is_visible():
+        pg.click('#aiOpts summary'); time.sleep(0.1)
+    ck('[18] ⚙️ 설정 › AI 연결 › 📍 기본 지역 입력칸 (기본값 부천)', pg.locator('#aiRegion').is_visible() and pg.input_value('#aiRegion') == '부천', pg.input_value('#aiRegion') if pg.locator('#aiRegion').count() else None)
+    close_modals(pg)
+
+    # 2) 요청형 발화 — “~알아봐 줘 / ~찾아 줘 / ~검색해 줘 / ~봐 줘 / ~확인해 줘” 감지 100%
+    rq = pg.evaluate("""() => ['오늘 날씨 알아봐 줘','오늘 날씨 좀 알아봐 줘','내일 날씨 알려 줘','맛집 찾아 줘','뉴스 검색해 줘','환율 확인해 줘','주가 좀 봐 줘','날씨 봐 줘','날씨 어때','비 올까'].map(t => { var d = window.__whisper.detectQuestion(t); return { t: t, hit: !!d, by: d ? d.by : null }; })""")
+    ck('[18] 요청형·질문형 발화 10종 모두 인식', all(x['hit'] for x in rq), [x for x in rq if not x['hit']])
+    ck('[18] “~알아봐 줘 / ~확인해 줘 / ~봐 줘” → by=request', all(x['by'] == 'request' for x in rq if x['t'] in ('오늘 날씨 알아봐 줘', '오늘 날씨 좀 알아봐 줘', '환율 확인해 줘', '주가 좀 봐 줘', '날씨 봐 줘')), rq)
+    ck('[18] 추임새·평범한 진술은 요청형 아님', pg.evaluate("""() => ['음','어','잠깐만','오늘 날씨가 참 좋네요'].every(t => window.__whisper.detectQuestion(t) === null)"""))
+
+    # 3) AI 키 연결 — Gemini 요청 tools google_search + 날짜/지역 프롬프트 + 여러 파트 합침 + 인용/URL 정제
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset(); window.__aiSearchLog.length = 0")
+    pg.evaluate(r"""window.__fetchCalls = []; window.fetch = function(url, opts){
+      window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+      var res = { candidates: [ { content: { parts: [ {text:'오늘 부천 날씨는 맑고 추워요.[1]'}, {text:'최고 기온은 5도예요. 자세한 내용은 https://weather.go.kr 에서 확인하세요 [2][3].'} ] },
+        groundingMetadata: { webSearchQueries: ['부천 오늘 날씨'] } } ] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; 0""")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 날씨 알아봐 줘', 'direct')"); time.sleep(0.25)
+    fc = pg.evaluate("window.__fetchCalls")
+    ck('[18] “오늘 날씨 알아봐 줘” → Gemini 2.5 Flash 호출 1회', len(fc) == 1 and 'gemini-2.5-flash' in fc[0]['url'] and ':generateContent' in fc[0]['url'], [c['url'] for c in fc])
+    b1 = json.loads(fc[0]['opts']['body'])
+    ck('[18] Gemini 요청 본문에 tools: [{ google_search: {} }] 포함', b1.get('tools') == [{'google_search': {}}], b1.get('tools'))
+    sys1 = b1['systemInstruction']['parts'][0]['text']
+    ck('[18] 시스템 프롬프트에 기기 시계 기준 오늘 날짜·현재 시각', str(time.localtime().tm_year) + '년' in sys1 and '요일' in sys1 and ('오전' in sys1 or '오후' in sys1) and '분이에요' in sys1, sys1[-200:])
+    ck('[18] 시스템 프롬프트에 기본 지역(부천) · 실시간 검색 · 각주/URL 금지 안내', '사용자의 기본 지역은 "부천"' in sys1 and '인터넷 검색' in sys1 and '각주' in sys1, sys1[-260:])
+    ck('[18] 사용자 발화가 그대로 프롬프트에 전달', '오늘 날씨 알아봐 줘' in b1['contents'][-1]['parts'][0]['text'], b1['contents'][-1])
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[18] 여러 text 파트(검색 근거 포함 응답)를 합쳐 답변', len(al) == 1 and al[0]['source'] == 'ai' and '맑고 추워요' in al[0]['text'] and '5도' in al[0]['text'], al)
+    ck('[18] AI 답변에서 인용 번호 [1]·URL 제거', '[1]' not in al[0]['text'] and '[2]' not in al[0]['text'] and 'http' not in al[0]['text'] and 'weather.go.kr' not in al[0]['text'], al[0]['text'])
+    lg = pg.evaluate("window.__whisperLog")
+    ck('[18] 답변은 양쪽 귀(C) 귓속말 · tag answer', any(x.get('tag') == 'answer' and x['ear'] == 'C' and '5도' in x['text'] for x in lg), [(x.get('ear'), x.get('tag'), x['text'][:16]) for x in lg][-2:])
+    ck('[18] 구글 검색 그라운딩 성공 기록(__aiSearchLog)', any(x.get('grounded') is True and x.get('ok') is True for x in pg.evaluate("window.__aiSearchLog")), pg.evaluate("window.__aiSearchLog"))
+    ex = pg.evaluate("""() => window.__whisper.extractGeminiText({ candidates:[{ content:{ parts:[ { text:'생각', thought:true }, { text:'첫째 문장이에요.' }, { text:'둘째 문장이에요.' } ] } }] })""")
+    ck('[18] extractGeminiText: thought 파트 제외 + 여러 text 파트 합침', ex == '첫째 문장이에요. 둘째 문장이에요.', ex)
+
+    # 4) 안전 폴백 — tools 요청 HTTP 400 → tools 없는 일반 요청으로 1회 재시도
+    pg.evaluate("window.__whisper.reset(); window.__aiSearchLog.length = 0")
+    pg.evaluate(r"""window.__fetchCalls = []; window.fetch = function(url, opts){
+      window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+      var b = {}; try{ b = JSON.parse(opts.body); }catch(e){}
+      if(b.tools){ return Promise.resolve({ ok:false, status:400, json: function(){ return Promise.resolve({ error:{ code:400 } }); } }); }
+      var res = { candidates: [ { content: { parts: [ {text:'도쿄는 일본의 수도예요.'} ] } } ] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; 0""")
+    pg.evaluate("window.__whisper.handleUtterance('일본 수도가 어디야?', 'direct')"); time.sleep(0.3)
+    fc = pg.evaluate("window.__fetchCalls")
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[18] tools 요청 HTTP 400 → tools 없는 일반 Gemini 요청으로 1회 재시도 (fetch 2)', len(fc) == 2, len(fc))
+    ck('[18] 1차 요청 tools 포함 · 재시도 요청 tools 없음', json.loads(fc[0]['opts']['body']).get('tools') == [{'google_search': {}}] and 'tools' not in json.loads(fc[1]['opts']['body']), [list(json.loads(c['opts']['body']).keys()) for c in fc])
+    ck('[18] 폴백 재시도로 답변 자체가 끊기지 않음', len(al) == 1 and al[0]['source'] == 'ai' and '도쿄' in al[0]['text'], al)
+    ck('[18] __aiSearchLog에 그라운딩 실패·폴백 성공 기록', any(x.get('grounded') is True and x.get('ok') is False for x in pg.evaluate("window.__aiSearchLog")) and any(x.get('fallback') is True and x.get('grounded') is False and x.get('ok') is True for x in pg.evaluate("window.__aiSearchLog")), pg.evaluate("window.__aiSearchLog"))
+
+    # 5) 📍 기본 지역 변경(청주) → 프롬프트 반영 · 비우면 한국 기준
+    pg.evaluate("window.__whisper.reset()")
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    if not pg.locator('#aiRegion').is_visible():
+        pg.click('#aiOpts summary'); time.sleep(0.1)
+    pg.fill('#aiRegion', '청주')
+    pg.evaluate("document.querySelector('#aiRegion').dispatchEvent(new Event('change', { bubbles:true }))"); time.sleep(0.1)
+    ck('[18] 📍 기본 지역 변경 → localStorage 저장(청주)', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-ai-v2')||'{}').region") == '청주', pg.evaluate("localStorage.getItem('whisper-coach-ai-v2')"))
+    close_modals(pg)
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate(r"""window.__fetchCalls = []; window.fetch = function(url, opts){
+      window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+      var res = { candidates: [ { content: { parts: [ {text:'청주 날씨는 맑아요.'} ] } } ] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; 0""")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 날씨 알아봐 줘', 'direct')"); time.sleep(0.25)
+    sys2 = json.loads(pg.evaluate("window.__fetchCalls")[0]['opts']['body'])['systemInstruction']['parts'][0]['text']
+    ck('[18] 변경한 기본 지역(청주)이 Gemini 시스템 프롬프트에 반영', '"청주"' in sys2 and '부천' not in sys2, sys2[-200:])
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    if not pg.locator('#aiRegion').is_visible():
+        pg.click('#aiOpts summary'); time.sleep(0.1)
+    pg.fill('#aiRegion', '')
+    pg.evaluate("document.querySelector('#aiRegion').dispatchEvent(new Event('change', { bubbles:true }))"); time.sleep(0.1)
+    close_modals(pg)
+    pg.evaluate("window.__whisper.reset(); window.__fetchCalls = []")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 날씨 알아봐 줘', 'direct')"); time.sleep(0.25)
+    sys3 = json.loads(pg.evaluate("window.__fetchCalls")[0]['opts']['body'])['systemInstruction']['parts'][0]['text']
+    ck('[18] 기본 지역을 비우면 “한국 기준” 안내로 대체', '한국 기준' in sys3 and '부천' not in sys3 and '청주' not in sys3, sys3[-200:])
+
+    # 6) stripMarkdownForTts — 인용 번호 · URL · 출처 괄호 제거
+    md = pg.evaluate("window.__whisper.stripMarkdownForTts('오늘 날씨는 맑아요[1]. 자세한 내용은 https://weather.go.kr 참고 [2][3]. (출처: 기상청)')")
+    ck('[18] stripMarkdownForTts: [1] 인용 번호·URL·출처 괄호 제거', '[1]' not in md and '[2]' not in md and 'http' not in md and 'weather.go.kr' not in md and '출처' not in md and '맑아요' in md and '참고' in md, md)
+    md2 = pg.evaluate("window.__whisper.stripMarkdownForTts('기상청[날씨](https://www.kma.go.kr) 발표 [1, 2]')")
+    ck('[18] stripMarkdownForTts: 마크다운 링크는 글자만 · [1, 2] 인용 제거', '기상청날씨' in md2 and 'http' not in md2 and '1' not in md2, md2)
+    pg.evaluate("window.__whisper.speakWhisper('오늘 날씨는 맑아요[1]. https://weather.go.kr 참고 [2]', 'citeclean', {noBreath:true}); 0"); time.sleep(0.1)
+    lg2 = pg.evaluate("window.__whisperLog")
+    ck('[18] speakWhisper 직전 인용 번호·URL 정제되어 TTS로 소리 나지 않음', lg2[-1]['text'] == '오늘 날씨는 맑아요. 참고', lg2[-1]['text'])
+
+    ck('[18] v1.1.5 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -1453,6 +1566,7 @@ def live_smoke(pg, url):
     close_modals(pg)
     ck('라이브 언어 판단 훅 존재(v1.1.3)', pg.evaluate("!!(window.__whisper.langDetectAnalyze && window.__whisper.langDetectAnalyze('OK 알겠습니다').foreign === false && window.__whisper.langDetectAnalyze('How much is the deposit?').foreign === true)"))
     ck('라이브 v1.1.4 훅 존재(assistantEar/aiConnected/runAISummary)', pg.evaluate("!!(window.__whisper.assistantEar && window.__whisper.assistantEar() === 'C' && typeof window.__whisper.aiConnected === 'function' && typeof window.__whisper.runAISummary === 'function')"))
+    ck('라이브 v1.1.5 훅 존재(extractGeminiText/buildQASystemPrompt 기본 지역 부천·검색 안내)', pg.evaluate("!!(window.__whisper.extractGeminiText && window.__whisper.buildQASystemPrompt && window.__whisper.buildQASystemPrompt().indexOf('부천') >= 0 && window.__whisper.buildQASystemPrompt().indexOf('인터넷 검색') >= 0)"))
 
 
 if __name__ == '__main__':
