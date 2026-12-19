@@ -135,6 +135,7 @@ def main():
             local_full(pg, url)
             bt_context(br, url)
             stream_context(br, url)
+            assistant_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -233,7 +234,7 @@ def local_full(pg, url):
     ck('❓ 도움말 클릭 → 도움말 모달 열림', pg.locator('#helpModal').is_visible() and pg.locator('#settingsModal').is_hidden())
     htxt = pg.inner_text('#helpModal')
     ck('도움말: 이어폰 L(왼쪽)·R(오른쪽) 사용법', 'L(왼쪽)' in htxt and 'R(오른쪽)' in htxt and '블루투스' in htxt, htxt[:160])
-    ck('도움말: 듀얼 L/R 원리 설명', '듀얼 이어폰 L/R 양방향 통역' in htxt and '한쪽 귀씩 다른 언어' in htxt)
+    ck('도움말: 듀얼 L/R 원리 설명', '듀얼 이어폰 L/R 양방향 통역' in htxt and '한쪽 귀씩 역할을 나눠' in htxt)
     ck('도움말: 웹 비프음·안드로이드 앱 L/R 분리 솔직 안내', '비프음' in htxt and '안드로이드 앱' in htxt)
     ck('도움말: 블루투스·스피커 자동 전환 안내', '블루투스 · 스피커 자동 전환' in htxt and '이어폰 강제' in htxt)
     ck('도움말: 오프라인 ML Kit 언어팩 안내', 'ML Kit' in htxt and '언어팩' in htxt and '약 30MB' in htxt)
@@ -265,7 +266,7 @@ def local_full(pg, url):
     ck('상대방 언어 기본 = 🔄 자동 감지', pg.input_value('#dualLang') == 'auto')
     ck('듣는 쪽 기본 = 🔄 자동', pg.get_attribute('[data-testid=\"spk-auto\"]', 'aria-pressed') == 'true')
     hint = pg.inner_text('#dualHint')
-    ck('힌트에 🔄 자동 감지 · L/R 안내', '자동 감지' in hint and 'L 내 귀' in hint and 'R 상대 귀' in hint, hint[:160])
+    ck('힌트에 🔄 자동 감지 · 채널 안내(상대방 목소리/내 귀)', '자동 감지' in hint and '상대방 목소리' in hint and '내 귀' in hint, hint[:160])
     ck('힌트에 현재 상대 언어(영어·자동)', '영어' in hint and '자동' in hint, hint[-120:])
     ck('상대 귀 기본 English', 'English' in pg.inner_text('#earRLang') and '자동 기억:' in pg.inner_text('#autoMem') and '영어' in pg.inner_text('#autoMem'), pg.inner_text('#autoMem'))
     pg.select_option('#dualLang', 'ja')
@@ -293,6 +294,7 @@ def local_full(pg, url):
 
     print('\n[3b] 설정 › 🔊 귓속말 음성 — L/R 테스트 · 슬라이더')
     pg.evaluate("window.__whisper.reset()")
+    open_settings(pg)
     pg.click('[data-testid=\"lr-test\"]')
     time.sleep(0.2)
     gtxt = pg.inner_text('#helpModal')  # 도움말 모달 본문(숨김 상태에서도 텍스트 접근 가능하지만 여기선 안내 문구 존재 확인용)
@@ -331,15 +333,15 @@ def local_full(pg, url):
     fs = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#mainText')).fontSize)")
     ck('번역문 큰 글씨(20px 이상)', fs >= 20, fs)
     log = pg.evaluate("window.__whisperLog")
-    ck('TTS 1건: en-US · ear R · out speaker', len(log) == 1 and log[-1]['lang'] == 'en-US' and log[-1]['ear'] == 'R' and log[-1]['out'] == 'speaker' and log[-1]['text'] == 'Where is the restroom?', log)
+    ck('TTS 1건: en-US · ear L(상대방 목소리) · out speaker', len(log) == 1 and log[-1]['lang'] == 'en-US' and log[-1]['ear'] == 'L' and log[-1]['out'] == 'speaker' and log[-1]['text'] == 'Where is the restroom?', log)
     ck('통역 직후 실시간 자막은 초기 상태로 돌아옴(카드와 중복 없음)', '통역을 시작하면' in pg.inner_text('#liveText'), pg.inner_text('#liveText'))
     ck('이전 통역 기록은 아직 0건(최신은 큰 카드)', pg.evaluate("document.querySelectorAll('#timeline li').length") == 0)
-    ck('R 상대 상자에 번역문 · 강조', 'Where is the restroom?' in pg.inner_text('#outR') and pg.evaluate("document.querySelector('#earR').classList.contains('out')"))
+    ck('L 상대방 목소리 상자에 번역문 · 강조', 'Where is the restroom?' in pg.inner_text('#outL') and pg.evaluate("document.querySelector('#earL').classList.contains('out')"))
     close_modals(pg)
     pg.click('#replayBtn')
     time.sleep(0.1)
     log = pg.evaluate("window.__whisperLog")
-    ck('🔊 다시 듣기 → 같은 번역문 재생(2건)', len(log) == 2 and log[-1]['text'] == 'Where is the restroom?' and log[-1]['ear'] == 'R' and log[-1]['lang'] == 'en-US', log[-1])
+    ck('🔊 다시 듣기 → 같은 번역문 재생(2건)', len(log) == 2 and log[-1]['text'] == 'Where is the restroom?' and log[-1]['ear'] == 'L' and log[-1]['lang'] == 'en-US', log[-1])
     pg.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){ window.__copied=t; return Promise.resolve(); }},configurable:true});")
     pg.click('#copyBtn')
     time.sleep(0.15)
@@ -365,14 +367,14 @@ def local_full(pg, url):
     r = ask(pg, '물 주세요.')
     ck('기억한 일본어로 번역: 水をください。 (toR · ja)', r['main'] == '水をください。' and r['dir'] == 'toR' and r['lang'] == 'ja', (r['dir'], r['lang'], r['main']))
     log = pg.evaluate("window.__whisperLog")
-    ck('TTS: ja-JP · ear R', log[-1]['lang'] == 'ja-JP' and log[-1]['ear'] == 'R', log[-1])
+    ck('TTS: ja-JP · ear L(상대방 목소리)', log[-1]['lang'] == 'ja-JP' and log[-1]['ear'] == 'L', log[-1])
     r = ask(pg, '多少钱？')
     ck('중국어 자동 감지 → toL · zh · 얼마예요', r['dir'] == 'toL' and r['lang'] == 'zh' and '얼마예요' in r['main'], (r['dir'], r['lang'], r['main']))
     ck('상대 언어 중국어 자동 기억', pg.evaluate("window.__whisper.state.dual.autoTargetLang") == 'zh' and '中文' in pg.inner_text('#earRLang'))
     r = ask(pg, '감사합니다.')
     ck('기억한 중국어로 번역: 谢谢。 (toR · zh)', r['main'] == '谢谢。' and r['dir'] == 'toR' and r['lang'] == 'zh', (r['dir'], r['lang'], r['main']))
     log = pg.evaluate("window.__whisperLog")
-    ck('TTS: zh-CN · ear R', log[-1]['lang'] == 'zh-CN' and log[-1]['ear'] == 'R', log[-1])
+    ck('TTS: zh-CN · ear L(상대방 목소리)', log[-1]['lang'] == 'zh-CN' and log[-1]['ear'] == 'L', log[-1])
     r = ask(pg, 'Excuse me, how much is the deposit?')
     ck('영어 자동 감지 → toL · en · 보증금', r['dir'] == 'toL' and r['lang'] == 'en' and '보증금' in r['main'], (r['dir'], r['lang'], r['main']))
     ck('상대 언어 영어로 자동 기억 복귀', pg.evaluate("window.__whisper.state.dual.autoTargetLang") == 'en' and 'English' in pg.inner_text('#earRLang'))
@@ -389,17 +391,20 @@ def local_full(pg, url):
     pg.click('[data-testid=\"sim-dual\"]')
     pg.wait_for_function("() => document.querySelectorAll('#timeline li').length >= 6", timeout=20000)
     time.sleep(0.25)
-    log = pg.evaluate("window.__whisperLog")
-    ck('양방향 시뮬레이션 7발화 모두 귓속말 발화', len(log) == 7, len(log))
+    log_all = pg.evaluate("window.__whisperLog")
+    log = [x for x in log_all if not x.get('tag')]   # 번역 귓속말만 (코치 tag:'coach' 제외)
+    ck('양방향 시뮬레이션 7발화 모두 귓속말 발화', len(log) == 7, len(log_all))
     def has(i, ear, lang, *keys):
         return i < len(log) and log[i].get('ear') == ear and log[i].get('lang') == lang and all(k in log[i]['text'] for k in keys)
-    ck('① 한국어 → R 상대 귀 영어 (restroom·check)', has(0, 'R', 'en-US', 'restroom', 'check'), log[0] if log else None)
-    ck('② 일본어 자동 감지 → L 내 귀 한국어 (얼마)', has(1, 'L', 'ko-KR', '얼마'), log[1] if log else None)
-    ck('③ 자동 기억된 일본어로 → R 상대 귀 (水をください)', has(2, 'R', 'ja-JP', '水'), log[2] if log else None)
-    ck('④ 중국어 자동 감지 → L 내 귀 한국어 (얼마)', has(3, 'L', 'ko-KR', '얼마'), log[3] if log else None)
-    ck('⑤ 자동 기억된 중국어로 → R 상대 귀 (谢谢)', has(4, 'R', 'zh-CN', '谢谢'), log[4] if log else None)
-    ck('⑥ 영어 자동 감지 → L 내 귀 한국어 (보증금)', has(5, 'L', 'ko-KR', '보증금'), log[5] if log else None)
-    ck('⑦ 자동 기억이 영어로 돌아와 → R 상대 귀 (restroom)', has(6, 'R', 'en-US', 'restroom'), log[6] if log else None)
+    ck('① 한국어 → L 상대방 목소리 영어 (restroom·check)', has(0, 'L', 'en-US', 'restroom', 'check'), log[0] if log else None)
+    ck('② 일본어 자동 감지 → L 상대방 목소리 한국어 (얼마)', has(1, 'L', 'ko-KR', '얼마'), log[1] if log else None)
+    ck('③ 자동 기억된 일본어로 → L 상대방 목소리 (水をください)', has(2, 'L', 'ja-JP', '水'), log[2] if log else None)
+    ck('④ 중국어 자동 감지 → L 상대방 목소리 한국어 (얼마)', has(3, 'L', 'ko-KR', '얼마'), log[3] if log else None)
+    ck('⑤ 자동 기억된 중국어로 → L 상대방 목소리 (谢谢)', has(4, 'L', 'zh-CN', '谢谢'), log[4] if log else None)
+    ck('⑥ 영어 자동 감지 → L 상대방 목소리 한국어 (보증금)', has(5, 'L', 'ko-KR', '보증금'), log[5] if log else None)
+    ck('⑦ 자동 기억이 영어로 돌아와 → L 상대방 목소리 (restroom)', has(6, 'L', 'en-US', 'restroom'), log[6] if log else None)
+    coachs = [x for x in log_all if x.get('tag') == 'coach']
+    ck('💡 대화 코치 귓속말은 내 귀(R) 채널', len(coachs) >= 1 and all(x.get('ear') == 'R' and x.get('lang') == 'ko-KR' for x in coachs), coachs[:2])
     ck('마지막 자동 기억 상대 언어 = 영어 · 자동 선택 유지', pg.evaluate("window.__whisper.state.dual.autoTargetLang") == 'en' and pg.input_value('#dualLang') == 'auto')
     cur = pg.evaluate("window.__whisper.getCurrent()")
     ck('최신 통역은 큰 카드에 표시', cur and 'restroom' in cur['main'], cur and cur.get('main'))
@@ -436,10 +441,10 @@ def local_full(pg, url):
     ck('이어폰 모드: L/R 표시 · 나↔상대 숨김', pg.inner_text('#ebL') == 'L' and pg.inner_text('#ebR') == 'R' and pg.evaluate("document.querySelector('#dualSwap').hidden") is True)
     r = ask(pg, '물 주세요')
     log = pg.evaluate("window.__whisperLog")
-    ck('이어폰 모드: R 상대 귀(영어) · Water, please · out=earbud', 'R 상대 귀' in r['earText'] and 'Water, please' in r['main'] and log and log[-1].get('out') == 'earbud' and log[-1].get('ear') == 'R', (r['earText'][:80], r['main'], log[-1] if log else None))
+    ck('이어폰 모드: L 상대방 목소리(영어) · Water, please · out=earbud', 'L 상대방 목소리' in r['earText'] and 'Water, please' in r['main'] and log and log[-1].get('out') == 'earbud' and log[-1].get('ear') == 'L', (r['earText'][:80], r['main'], log[-1] if log else None))
     pg.evaluate("document.querySelector('#outToggle').click()")
     ck('수동 2: 📢 스피커 · 스피커 강제', '스피커' in pg.inner_text('#outBadge') and pg.evaluate("window.__whisper.state.output.manual") == 'speaker', pg.inner_text('#outBadge'))
-    ck('스피커 모드: 나 ↔ 상대 표시', pg.is_visible('#dualSwap') and pg.inner_text('#ebL') == '나' and pg.inner_text('#ebR') == '상대')
+    ck('스피커 모드: 상대↔나 표시(L=상대, R=나)', pg.is_visible('#dualSwap') and pg.inner_text('#ebL') == '상대' and pg.inner_text('#ebR') == '나')
     r = ask(pg, '물 주세요')
     log = pg.evaluate("window.__whisperLog")
     ck('스피커 강제: 상대에게 · out=speaker', '상대에게' in r['earText'] and log and log[-1].get('out') == 'speaker' and 'Water, please' in r['main'], log[-1] if log else None)
@@ -480,11 +485,11 @@ def local_full(pg, url):
     silent = pg.evaluate("window.__whisper.dualPing('both')")
     ck('통역 중(듣는 중)에는 안내 비프음이 울리지 않는다', silent is False and pg.evaluate("window.__lrPings.length") == 0, pg.evaluate("window.__lrPings"))
     pg.evaluate("window.__whisper.state.listening = false")
+    pg.evaluate("window.__whisper.reset()")
     open_settings(pg)
     pg.click('[data-testid=\"lr-test\"]')
     time.sleep(0.15)
     ck('사용자가 직접 누른 🔊 L/R 테스트는 비프음 예외로 울림', pg.evaluate("window.__lrPings.length") >= 1, pg.evaluate("window.__lrPings"))
-    pg.evaluate("window.__whisper.reset()")
     pg.click('#wakeBtn')
     time.sleep(0.3)
     wp = pg.get_attribute('#wakeBtn', 'aria-pressed')
@@ -567,8 +572,9 @@ def bt_context(br, url):
     pg.evaluate("window.__whisper.reset()")
     r = ask(pg, '계산서 주세요')
     lg = pg.evaluate("window.__whisperLog")
-    ck('이어폰 모드 양방향: R 상대 귀(영어) · Can I get the check', 'R 상대 귀' in r['earText'] and 'Can I get the check?' in r['main'] and lg and lg[-1].get('out') == 'earbud' and lg[-1].get('ear') == 'R', (r['earText'][:80], lg[-1] if lg else None))
+    ck('이어폰 모드 양방향: L 상대방 목소리(영어) · Can I get the check', 'L 상대방 목소리' in r['earText'] and 'Can I get the check?' in r['main'] and lg and [x for x in lg if not x.get('tag')][-1].get('out') == 'earbud' and [x for x in lg if not x.get('tag')][-1].get('ear') == 'L', (r['earText'][:80], [x for x in lg if not x.get('tag')][-1] if lg else None))
     pg.evaluate("window.__whisper.reset()")
+    open_settings(pg)
     pg.click('[data-testid=\"lr-test\"]')
     time.sleep(0.15)
     ck('웹 이어폰 모드 L/R 테스트 → 안내 비프음만(L/R 분리)', pg.evaluate("window.__lrPings.length") >= 1 and len(pg.evaluate("window.__whisperLog")) == 0, pg.evaluate("window.__lrPings"))
@@ -576,7 +582,7 @@ def bt_context(br, url):
     pg.evaluate("window.__mockDevs = [{kind:'audiooutput', deviceId:'default', label:'Default - Phone Speaker', groupId:''}]; window.__fireDeviceChange();")
     pg.wait_for_function("() => document.querySelector('#outBadge').textContent.includes('스피커')", timeout=3000)
     ck('devicechange(이어폰 해제) → 📢 스피커 자동 전환', '스피커' in pg.inner_text('#outBadge') and pg.evaluate("window.__whisper.isEarbud()") is False)
-    ck('이어폰 해제 후 나 ↔ 상대 표시 복귀', pg.evaluate("document.querySelector('#dualSwap').hidden") is False and pg.inner_text('#ebR') == '상대')
+    ck('이어폰 해제 후 상대↔나 표시 복귀', pg.evaluate("document.querySelector('#dualSwap').hidden") is False and pg.inner_text('#ebR') == '나' and pg.inner_text('#ebL') == '상대')
     pg.evaluate("window.__whisper.reset()")
     r = ask(pg, '계산서 주세요')
     lg = pg.evaluate("window.__whisperLog")
@@ -617,7 +623,7 @@ def stream_context(br, url):
     cur = pg.evaluate("window.__whisper.getCurrent()")
     ck('600ms 숨 고르기 → final 없이 즉시 확정·번역', cur and cur.get('text') == '화장실이' and cur.get('main') == 'Where is the restroom?', cur and (cur.get('text'), cur.get('main')))
     log = pg.evaluate("window.__whisperLog")
-    ck('확정과 동시에 귓속말 TTS 재생(R)', len(log) >= 1 and log[-1]['ear'] == 'R' and log[-1]['lang'] == 'en-US', log[-1] if log else None)
+    ck('확정과 동시에 귓속말 TTS 재생(L 상대방 목소리)', len(log) >= 1 and log[-1]['ear'] == 'L' and log[-1]['lang'] == 'en-US', log[-1] if log else None)
 
     # 2) partial 이 길어지고 종결 패턴(~예요?)이 보이면 그 즉시 확정 — 이미 확정한 앞부분은 건너뛴다
     n1 = len(pg.evaluate("window.__whisperLog"))
@@ -673,6 +679,9 @@ def stream_context(br, url):
     cur = pg.evaluate("window.__whisper.getCurrent()")
     ck('통역 중지 직전 남은 partial 은 버리지 않고 확정', cur and cur.get('text') == '감사', cur and (cur.get('text'), cur.get('main')))
     ck('중지 후 listening=false · 버튼 🎤 통역 시작', pg.evaluate("window.__whisper.state.listening") is False and pg.inner_text('#micBtn') == '🎤 통역 시작')
+    ck('⏹️ 통역 중지 → 📋 대화 요약 시트 자동 열림', pg.locator('#summaryModal').is_visible() and ('주요 주제' in pg.inner_text('#sumContent') or '주제' in pg.inner_text('#sumContent')))
+    pg.keyboard.press('Escape')
+    time.sleep(0.1)
 
     # 8) 스피커 모드에서는 TTS 재생 중 에코를 버린다 · 이어폰이면 받는다
     pg.evaluate("window.__whisper.reset(); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI();")
@@ -729,6 +738,169 @@ def stream_context(br, url):
     ctx.close()
 
 
+
+def assistant_context(br, url):
+    print('\n[14] 🎧 v1.1.0 AI 비서 — 음성 명령(답장·읽어주기) · 음성 메모 · 대화 코치 · 대화 요약 · 귀 채널(R 내 귀)')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    # ── 미니멀 메인 유지 확인 ──
+    ck('메인은 여전히 미니멀: 코치칩·결과카드·메모목록·비서설정이 메인에 보이지 않음',
+       pg.locator('#coachRow').is_hidden() and pg.locator('#actionList').is_hidden() and pg.locator('#memoCard').is_hidden()
+       and pg.locator('#notifyCard').is_hidden() and pg.locator('#coachCard').is_hidden() and pg.locator('#summaryModal').is_hidden(),
+       (pg.locator('#coachRow').is_hidden(), pg.locator('#memoCard').is_hidden()))
+    ck('헤더에 📋 요약 버튼 추가(미니멀 유지)', pg.locator('#summaryBtn').is_visible() and pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
+    ck('메인 버튼·언어 요약 한 줄 유지', pg.inner_text('#micBtn') == '🎤 통역 시작' and '한국어' in pg.inner_text('#langSummary'))
+    pg.screenshot(path=os.path.join(SHOT, '07-v110-메인-미니멀.png'))
+
+    # ── 귓속말 귀 설정(오른쪽 기본 / 왼쪽 / 양쪽) ──
+    ck('기본 귓속말 귀 = 오른쪽(R), 상대방 목소리 = 왼쪽(L)', pg.evaluate("window.__whisper.myEar()") == 'R' and pg.evaluate("window.__whisper.otherEar()") == 'L')
+    open_settings(pg)
+    ck('⚙️ 설정에 귓속말 귀 선택(오른쪽 기본/왼쪽/양쪽)', pg.locator('#whisperEar').is_visible() and pg.input_value('#whisperEar') == 'R' and pg.locator('#whisperEar option').count() == 3,
+       pg.evaluate("[...document.querySelectorAll('#whisperEar option')].map(o=>o.value+':'+o.textContent)"))
+    pg.select_option('#whisperEar', 'L'); time.sleep(0.08)
+    ck('귓속말 귀 왼쪽 → 내 귀(L)·상대방 목소리(R)로 반전', pg.evaluate("window.__whisper.myEar()") == 'L' and pg.evaluate("window.__whisper.otherEar()") == 'R'
+       and pg.inner_text('#earRName') == '상대방 목소리' and '내 귀' in pg.inner_text('#earLName'))
+    st = pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}')")
+    ck('귓속말 귀 설정이 localStorage 에 저장', st.get('whisperEar') == 'L', st.get('whisperEar'))
+    pg.select_option('#whisperEar', 'C'); time.sleep(0.08)
+    ck('귓속말 귀 양쪽 → myEar/otherEar 모두 C', pg.evaluate("window.__whisper.myEar()") == 'C' and pg.evaluate("window.__whisper.otherEar()") == 'C')
+    pg.select_option('#whisperEar', 'R'); time.sleep(0.08)
+    ck('귓속말 귀 오른쪽 복귀', pg.evaluate("window.__whisper.myEar()") == 'R' and pg.inner_text('#earRName') == '내 귀 · 아르미')
+
+    # ── 설정 섹션: 카톡·문자 음성 비서 · 대화 코치 · 대화 요약 · 음성 메모 ──
+    ck('⚙️ 설정 › 💬 카톡·문자 음성 비서 섹션', pg.locator('#notifyCard').is_visible() and '카톡·문자 음성 비서' in pg.inner_text('#notifyCard'))
+    ck('브라우저에서는 알림 접근 앱 전용 안내 · 자동 읽어주기 비활성', '안드로이드 앱에서만' in pg.inner_text('#notifyPerm') and pg.is_disabled('#autoReadOn'))
+    ck('💡 대화 코치 설정 기본 ON', pg.is_checked('#coachOn') and '대화 코치' in pg.inner_text('#coachCard'))
+    ck('선택형 AI 연결은 기본 꺼짐(0원 오프라인)', pg.input_value('#aiProvider') == 'off')
+    ck('📋 대화 요약 · 📝 음성 메모 목록 섹션', pg.locator('#sumCard').is_visible() and pg.locator('#memoCard').is_visible())
+    close_modals(pg)
+
+    # ── 음성 명령 파서(웹 JS 공용 규칙) ──
+    pc = pg.evaluate("""() => ['답장해줘 내일 보자','카톡 답장 안녕','문자 답장 곧 갈게','김철수한테 답장 도착했어','방금 카톡 읽어줘','메모해줘 우유 두 개','메모 저장 회의실 예약','노트 내일 9시 치과','기억해줘 열쇠는 왼쪽 주머니','화장실이 어디예요?','노트북 얼마예요?'].map(t => [t, window.__whisper.parseCommand(t)])""")
+    P = dict((t, c) for t, c in pc)
+    ck('파서 “답장해줘 [내용]” → reply', P['답장해줘 내일 보자']['type'] == 'reply' and P['답장해줘 내일 보자']['body'] == '내일 보자')
+    ck('파서 “카톡 답장” → reply(kakao) · “문자 답장” → reply(sms)', P['카톡 답장 안녕']['channel'] == 'kakao' and P['문자 답장 곧 갈게']['channel'] == 'sms')
+    ck('파서 “[이름]한테 답장 [내용]” → target+body', P['김철수한테 답장 도착했어']['type'] == 'reply' and P['김철수한테 답장 도착했어']['target'] == '김철수' and P['김철수한테 답장 도착했어']['body'] == '도착했어')
+    ck('파서 “방금 카톡 읽어줘” → read(kakao)', P['방금 카톡 읽어줘']['type'] == 'read' and P['방금 카톡 읽어줘']['channel'] == 'kakao')
+    ck('파서 “메모해줘”·“메모 저장”·“노트”·“기억해줘” → memo', P['메모해줘 우유 두 개']['type'] == 'memo' and P['메모해줘 우유 두 개']['body'] == '우유 두 개'
+       and P['메모 저장 회의실 예약']['type'] == 'memo' and P['노트 내일 9시 치과']['type'] == 'memo' and P['기억해줘 열쇠는 왼쪽 주머니']['body'] == '열쇠는 왼쪽 주머니', pc)
+    ck('일반 문장은 명령이 아님(번역 그대로)', P['화장실이 어디예요?']['type'] == 'none' and P['노트북 얼마예요?']['type'] == 'none')
+
+    # ── 음성 메모: “메모해줘” → 저장 · 카드 · 귓속말(R 내 귀) ──
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('메모해줘 내일 오전 9시 약국 들르기', 'direct')"); time.sleep(0.1)
+    ck('“메모해줘 [내용]” → 대화창 메모 결과 카드', pg.locator('#actionList .act[data-kind="memo"]').count() == 1 and '내일 오전 9시 약국 들르기' in pg.inner_text('#actionList'))
+    ck('메모 명령은 외국어 번역을 건너뜀(결과 카드 없음)', pg.evaluate("window.__whisper.getCurrent()") is None and pg.locator('#resultCard').is_hidden())
+    lg = pg.evaluate("window.__whisperLog")
+    ck('“메모 저장했어요” 귓속말 · 내 귀(R) 채널', len(lg) == 1 and lg[0]['text'] == '메모 저장했어요' and lg[0]['ear'] == 'R' and lg[0]['lang'] == 'ko-KR', lg)
+    ck('호흡 간격 200~250ms', 200 <= pg.evaluate("window.__whisper.BREATH_MS") <= 250, pg.evaluate("window.__whisper.BREATH_MS"))
+    for t in ['노트 주차권 챙기기', '메모 저장 전화번호 확인', '기억해줘 열쇠는 왼쪽 주머니']:
+        pg.evaluate("(t) => window.__whisper.handleUtterance(t, 'direct')", t); time.sleep(0.05)
+    memos = pg.evaluate("window.__whisper.listMemos()")
+    ck('음성 메모 4건 로컬 저장(타임스탬프 포함)', len(memos) == 4 and all(m.get('at', 0) > 0 for m in memos) and memos[0]['text'] == '열쇠는 왼쪽 주머니', [(m['text'], m.get('at')) for m in memos])
+    pg.screenshot(path=os.path.join(SHOT, '08-v110-메모-결과카드.png'))
+
+    # 설정 › 음성 메모 목록: 보기 · 복사 · .txt 저장 · 삭제
+    pg.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:function(t){ window.__copied=t; return Promise.resolve(); }},configurable:true});")
+    open_settings(pg)
+    ck('⚙️ 설정 › 📝 음성 메모 목록 4건 표시 · 개수', pg.locator('#memoList .memo').count() == 4 and pg.inner_text('#memoCount') == '4개', pg.inner_text('#memoCount'))
+    pg.click('#memoList .memo:first-child [data-act="copy"]'); time.sleep(0.08)
+    ck('메모 복사 → 클립보드', pg.evaluate("window.__copied || ''") == '열쇠는 왼쪽 주머니', pg.evaluate("window.__copied || ''"))
+    with pg.expect_download() as dli:
+        pg.click('#memoSaveTxt')
+    dl = dli.value
+    ck('💾 메모 .txt 다운로드(파일명 · 내용)', dl.suggested_filename.startswith('음성메모_') and dl.suggested_filename.endswith('.txt'), dl.suggested_filename)
+    txt = open(dl.path(), encoding='utf-8').read()
+    ck('.txt 내용에 메모 4건과 타임스탬프', all(k in txt for k in ['내일 오전 9시 약국 들르기', '주차권 챙기기', '전화번호 확인', '열쇠는 왼쪽 주머니', '[']), txt[:120])
+    pg.click('#memoList .memo:first-child [data-act="del"]'); time.sleep(0.1)
+    ck('메모 삭제 → 목록 3건 · 저장소 반영', pg.locator('#memoList .memo').count() == 3 and len(pg.evaluate("window.__whisper.listMemos()")) == 3
+       and '열쇠는 왼쪽 주머니' not in pg.inner_text('#memoList'))
+    pg.screenshot(path=os.path.join(SHOT, '09-v110-설정-비서-메모.png'))
+    close_modals(pg)
+
+    # ── 웹에서 답장·읽어주기 명령 → 앱 전용 안내 (번역 건너뜀) ──
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('김철수한테 답장 도착했어', 'direct')"); time.sleep(0.08)
+    ck('웹에서 “○○한테 답장” → 안드로이드 앱 알림 접근 안내 카드', pg.locator('#actionList .act[data-kind="reply"]').count() == 1 and '안드로이드 앱' in pg.inner_text('#actionList'))
+    ck('답장 명령은 번역 카드를 만들지 않음', pg.evaluate("window.__whisper.getCurrent()") is None)
+    ck('안내 귓속말도 내 귀(R) 채널', pg.evaluate("window.__whisperLog").__len__() >= 1 and pg.evaluate("window.__whisperLog")[-1]['ear'] == 'R')
+
+    # ── 💡 대화 코치 ──
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('3만원에서 10% 할인하면 얼마야', 'direct')"); time.sleep(0.1)
+    cl = pg.evaluate("window.__coachLog")
+    ck('💡 코치: 3만원 10% 할인 → 2만 7천원 계산', any(c['id'] == 'calc-discount' and '2만 7천원' in c['tip'] for c in cl), cl)
+    ck('대화창에 💡 코치 칩 표시', pg.locator('#coachRow .chip').count() >= 1 and '할인 계산' in pg.inner_text('#coachRow'), pg.inner_text('#coachRow'))
+    lg = pg.evaluate("window.__whisperLog")
+    ck('코치 귓속말은 내 귀(R) 채널 · 태그 coach', any(x.get('tag') == 'coach' and x['ear'] == 'R' and '할인' in x['text'] for x in lg), lg)
+    for t in ['우체국 등기 요금 얼마야', '선입금 하라고 하는데 사기인가 봐', '계약할 때 보증금 확인해야 해', '내일 3시에 약속 있어']:
+        pg.evaluate("(t) => window.__whisper.handleUtterance(t, 'direct')", t); time.sleep(0.08)
+    ids = [c['id'] for c in pg.evaluate("window.__coachLog")]
+    ck('💡 오프라인 코치 규칙: 우체국 요금·사기 주의·계약·일정', all(i in ids for i in ['postal-fee', 'fraud', 'contract', 'schedule']), ids)
+    tip = [c['tip'] for c in pg.evaluate("window.__coachLog") if c['id'] == 'postal-fee'][0]
+    ck('우체국 요금 코치 내용(일반등기 2,900원 등)', '2,900원' in tip and '4,200원' in tip, tip[:80])
+    ck('칩은 최근 3개까지만 표시', pg.locator('#coachRow .chip').count() <= 3 and pg.locator('#coachRow .chip').count() >= 1, pg.locator('#coachRow .chip').count())
+    # 귓속말 정리(기호·중복 공백)
+    pol = pg.evaluate("window.__whisper.polishSpoken('보증금(디파짓)은   얼마인가요? · ~ 좋아요!!  1,800원')")
+    ck('귓속말 기호·괄호·중복 공백·숫자 쉼표 정리', pol == '보증금, 디파짓은 얼마인가요? 좋아요!! 1800원', pol)
+    # 코치 끄기
+    open_settings(pg); pg.uncheck('#coachOn'); time.sleep(0.06); close_modals(pg)
+    n = len(pg.evaluate("window.__coachLog"))
+    pg.evaluate("window.__whisper.handleUtterance('주차 요금 확인해 줘', 'direct')"); time.sleep(0.08)
+    ck('대화 코치 OFF → 코치 안내 없음', len(pg.evaluate("window.__coachLog")) == n)
+    open_settings(pg); pg.check('#coachOn'); time.sleep(0.06); close_modals(pg)
+
+    # ── 📋 대화 요약: 주제 · 약속/금액/날짜 · 할 일 · 메모/답장 ──
+    pg.evaluate("window.__whisper.reset(); localStorage.setItem('whisper-voice-memos','[]')")
+    pg.evaluate("window.__whisper.handleUtterance('내일 3시에 김철수랑 약속이 있고 계약금 30만원을 준비해야 해', 'direct')"); time.sleep(0.08)
+    pg.evaluate("window.__whisper.handleUtterance('메모해줘 주차권 챙기기', 'direct')"); time.sleep(0.08)
+    pg.evaluate("window.__whisper.handleUtterance('How much is the deposit?', 'direct')"); time.sleep(0.1)
+    pg.click('#summaryBtn'); time.sleep(0.2)
+    ck('헤더 📋 버튼 → 📋 대화 요약 시트', pg.locator('#summaryModal').is_visible())
+    stxt = pg.inner_text('#sumContent')
+    ck('요약 ① 주요 주제 · 핵심 내용', '① 주요 주제' in stxt and '내일 3시에 김철수랑 약속' in stxt and '보증금' in stxt, stxt[:160])
+    ck('요약 ② 약속 · 금액 · 날짜 자동 추출', '② 약속 · 금액 · 날짜' in stxt and '30만원' in pg.inner_text('[data-testid="sum-facts"]') and '약속' in pg.inner_text('[data-testid="sum-facts"]'), pg.inner_text('[data-testid="sum-facts"]'))
+    ck('요약 ③ 할 일(액션 아이템)', '준비해야 해' in pg.inner_text('[data-testid="sum-todos"]'), pg.inner_text('[data-testid="sum-todos"]'))
+    ck('요약 ④ 저장된 메모·카톡 답장 내역', '주차권 챙기기' in pg.inner_text('[data-testid="sum-actions"]'), pg.inner_text('[data-testid="sum-actions"]'))
+    pg.screenshot(path=os.path.join(SHOT, '10-v110-대화-요약.png'))
+    pg.locator('#sumContent input[data-todo]').first.check(); time.sleep(0.08)
+    ck('할 일 체크 → 완료 표시 · 요약 텍스트 [x]', pg.evaluate("window.__whisper.getSummary().todos[0].done") is True and '[x]' in pg.evaluate("window.__whisper.summaryText()"))
+    pg.click('#sumCopy'); time.sleep(0.1)
+    copied = pg.evaluate("window.__copied || ''")
+    ck('📋 요약 복사 → 클립보드(4개 섹션)', all(k in copied for k in ['① 주요 주제', '② 약속 · 금액 · 날짜', '③ 할 일', '④ 저장된 메모 · 카톡 답장']), copied[:120])
+    with pg.expect_download() as dli2:
+        pg.click('#sumSaveTxt')
+    dl2 = dli2.value
+    ck('💾 요약 .txt 다운로드(파일명 · 내용)', dl2.suggested_filename.startswith('대화요약_') and dl2.suggested_filename.endswith('.txt')
+       and '30만원' in open(dl2.path(), encoding='utf-8').read(), dl2.suggested_filename)
+    pg.click('#sumClear'); time.sleep(0.1)
+    ck('요약 비우기', pg.evaluate("window.__whisper.getSummary().topics.length") == 0 and '아직 정리할 대화가 없어요' in pg.inner_text('#sumContent'))
+    close_modals(pg)
+
+    # ⚙️ 설정의 📋 대화 요약 카드에서도 열림
+    pg.evaluate("window.__whisper.handleUtterance('주말에 엄마랑 만나기로 했어', 'direct')"); time.sleep(0.08)
+    open_settings(pg)
+    ck('⚙️ 설정 › 📋 대화 요약 카드에 미리보기', '주제' in pg.inner_text('#sumPreview') or '약속' in pg.inner_text('#sumPreview'), pg.inner_text('#sumPreview'))
+    pg.click('#sumOpenBtn'); time.sleep(0.15)
+    ck('설정 › 📋 대화 요약 보기 → 요약 시트', pg.locator('#summaryModal').is_visible() and '주말에 엄마랑' in pg.inner_text('#sumContent'))
+    close_modals(pg)
+
+    # 새로고침 후 귓속말 귀 설정 유지
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.3)
+    ck('새로고침 후 귓속말 귀 오른쪽(R) 유지 · 메인 미니멀 유지', pg.evaluate("window.__whisper.myEar()") == 'R' and pg.locator('#memoCard').is_hidden() and pg.inner_text('#micBtn') == '🎤 통역 시작')
+
+    ck('v1.1.0 비서 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -762,9 +934,10 @@ def live_smoke(pg, url):
     pg.click('[data-testid=\"sim-dual\"]')
     pg.wait_for_function("() => document.querySelectorAll('#timeline li').length >= 6", timeout=25000)
     time.sleep(0.2)
-    lg = pg.evaluate("window.__whisperLog")
+    lg_all = pg.evaluate("window.__whisperLog")
+    lg = [x for x in lg_all if not x.get('tag')]
     ck('라이브 양방향 자동 통역 7발화·언어 전환', len(lg) == 7 and lg[2].get('lang') == 'ja-JP' and lg[4].get('lang') == 'zh-CN' and lg[6].get('lang') == 'en-US', [x.get('lang') for x in lg])
-    ck('라이브 시뮬레이션 R/L 귀 분리', lg and lg[0].get('ear') == 'R' and lg[1].get('ear') == 'L' and lg[2].get('ear') == 'R' and lg[5].get('ear') == 'L', [x.get('ear') for x in lg])
+    ck('라이브 시뮬레이션: 번역은 모두 L(상대방 목소리), 코치는 R(내 귀)', all(x.get('ear') == 'L' for x in lg) and all(x.get('ear') == 'R' for x in lg_all if x.get('tag') == 'coach'), [(x.get('ear'), x.get('tag')) for x in lg_all])
     close_modals(pg)
     pg.screenshot(path=os.path.join(SHOT, '05-라이브-양방향-시뮬레이션.png'))
     o = body_no_overflow(pg)

@@ -204,6 +204,68 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   border:1px solid rgba(55,214,122,.45);color:#8df0b6;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:-.2px}
 .foot{font-size:11px;color:#5f7089;text-align:center;line-height:1.6;padding:0 8px}
 
+/* 💡 대화 코치 칩 */
+.coachrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.coachrow[hidden]{display:none}
+.chip{border:1px solid rgba(255,176,32,.5);background:rgba(255,176,32,.12);color:#ffe1a6;border-radius:999px;
+  padding:6px 12px;font-size:12.5px;font-weight:900;letter-spacing:-.2px;min-height:34px;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:active{transform:scale(.97)}
+.chip.ai{border-color:rgba(49,214,196,.55);background:rgba(49,214,196,.12);color:#a9f7ee}
+
+/* 작은 결과 카드 (메모 저장 · 카톡 답장 · 읽어주기) */
+.acts{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.acts:empty{display:none}
+.act{display:flex;align-items:flex-start;gap:8px;background:rgba(49,214,196,.08);border:1px solid rgba(49,214,196,.35);
+  border-radius:16px;padding:9px 12px;animation:fade .2s ease}
+.act.err{background:rgba(255,93,122,.08);border-color:rgba(255,93,122,.4)}
+.act .ai{font-size:16px;line-height:1.2;flex:none}
+.act .ab{min-width:0;flex:1}
+.act b{display:block;font-size:11.5px;font-weight:900;color:#8ff3e8;letter-spacing:-.1px}
+.act.err b{color:#ff9aa4}
+.act p{font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.act time{margin-left:auto;font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums;flex:none;font-weight:700}
+
+/* 설정: 알림 권한 행 · 메모 목록 · 요약 */
+.nrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);font-weight:700}
+.nrow b{margin-left:auto;font-weight:900;color:var(--ink);text-align:right}
+.nrow b.ok{color:#8df0b6}.nrow b.no{color:#ffd98a}
+.sect-note b{color:#d7e0ff}
+.memo-count{margin-left:auto;font-size:11px;font-weight:800;color:var(--ink3);float:right}
+.memolist{list-style:none;margin:0;padding:0;display:grid;gap:7px;max-height:230px;overflow-y:auto}
+.memolist:empty{display:none}
+.memo{background:var(--glass2);border:1px solid var(--line);border-radius:13px;padding:8px 10px}
+.memo-h{display:flex;align-items:center;gap:6px}
+.memo-h time{font-size:10.5px;color:var(--ink3);font-weight:800;font-variant-numeric:tabular-nums;margin-right:auto}
+.memo-h .mini{min-height:30px;padding:4px 9px;font-size:11.5px}
+.memo-t{font-size:13.5px;font-weight:700;color:var(--ink);margin-top:4px;word-break:keep-all;overflow-wrap:anywhere}
+.memobtns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.aiopt{margin-top:2px}
+.aiopt summary{font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer;min-height:32px;display:flex;align-items:center}
+.aiopt .airow{display:grid;gap:6px;margin-top:6px}
+.aiopt label{display:grid;gap:3px;font-size:11.5px;font-weight:800;color:var(--ink2)}
+.aiopt input,.aiopt select{width:100%;min-width:0;background:var(--glass2);border:1.5px solid var(--line);border-radius:11px;padding:9px 10px;color:var(--ink);font-size:13.5px;min-height:42px}
+
+/* 📋 대화 요약 시트 */
+.sumblk{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:11px 13px}
+.sumblk h3{font-size:12.5px;font-weight:900;color:#d7e0f4;letter-spacing:-.2px;margin-bottom:6px}
+.sumlist{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.sumlist li{font-size:13px;color:var(--ink);line-height:1.45;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere;
+  padding-left:12px;position:relative}
+.sumlist li:before{content:'·';position:absolute;left:2px;color:var(--ink3)}
+.sumlist li.sume{color:var(--ink3);font-weight:600;padding-left:0}
+.sumlist li.sume:before{content:''}
+.sumlist li.done{color:var(--ink3);text-decoration:line-through}
+.sumlist label{display:flex;gap:7px;align-items:flex-start}
+.sumlist input[type=checkbox]{width:17px;height:17px;margin-top:1px;accent-color:#31d6c4;flex:none}
+.sumlist .sk{font-size:10.5px;font-weight:900;border-radius:999px;padding:1px 7px;margin-right:5px;background:rgba(255,176,32,.14);color:#ffe1a6;border:1px solid rgba(255,176,32,.4);white-space:nowrap}
+.sumlist .sk.reply{background:rgba(62,168,255,.16);color:#cdeaff;border-color:rgba(62,168,255,.42)}
+.sumlist .sk.memo{background:rgba(49,214,196,.14);color:#8ff3e8;border-color:rgba(49,214,196,.42)}
+.sumlist time{font-size:10px;color:var(--ink3);font-weight:700;margin-left:5px;font-variant-numeric:tabular-nums}
+.sumbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sumempty{font-size:12.5px;color:var(--ink3);text-align:center;padding:14px 4px;line-height:1.6}
+#sumContent{display:grid;gap:10px}
+
 /* 토스트 */
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;
   background:#232c40;border:1px solid var(--line);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:9px 16px;transition:.2s;z-index:60;max-width:90vw;text-align:center}
@@ -227,6 +289,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     </div>
     <div class="hdractions">
       <button id="outToggle" class="outbadge spk" data-testid="out-toggle" title="출력 장치 (탭하면 자동 → 이어폰 강제 → 스피커 강제)"><span id="outBadge" data-testid="output-badge">📢 스피커</span></button>
+      <button id="summaryBtn" class="iconbtn" data-testid="summary-btn" aria-label="대화 요약" title="대화 요약">📋</button>
       <button id="settingsBtn" class="iconbtn" data-testid="settings-btn" aria-label="설정" title="설정">⚙️</button>
       <button id="helpBtn" class="iconbtn" data-testid="help-btn" aria-label="도움말" title="도움말">❓</button>
     </div>
@@ -247,6 +310,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <div class="liveh"><span class="dot"></span><span id="liveLabel">실시간 인식 자막</span><span class="lang" id="langBadge">ko-KR</span></div>
       <p id="liveText">🎤 통역을 시작하면 말을 알아들어요.</p>
     </div>
+
+    <div class="coachrow" id="coachRow" data-testid="coach-row" hidden></div>
+    <ul class="acts" id="actionList" data-testid="action-list"></ul>
 
     <section id="resultCard" class="rc" hidden aria-live="assertive" data-testid="result"></section>
 
@@ -279,6 +345,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
               <option value="zh">🇨🇳 중국어 (中文)</option>
             </select>
           </label>
+          <label class="duallang">귓속말 귀 (아르미 목소리)
+            <select id="whisperEar" data-testid="whisper-ear">
+              <option value="R" selected>▶ 오른쪽 (기본) — 내 귀, 왼쪽은 상대방 목소리</option>
+              <option value="L">◀ 왼쪽 — 내 귀, 오른쪽은 상대방 목소리</option>
+              <option value="C">양쪽 — 귓속말과 번역 모두 양쪽으로</option>
+            </select>
+          </label>
           <div class="dualspk" role="group" aria-label="마이크로 듣는 쪽">
             <button class="spk" data-spk="auto" aria-pressed="true" data-testid="spk-auto">🔄 자동</button>
             <button class="spk" data-spk="me" aria-pressed="false" data-testid="spk-me">🗣️ 내 쪽</button>
@@ -287,9 +360,57 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         </div>
         <div class="dualhint" id="dualHint" data-testid="dual-hint"></div>
         <div class="dualswap" id="dualSwap" data-testid="dual-swap" hidden>🔁 나 ↔ 상대 — 스피커로 번갈아 통역</div>
+        <div class="dualhint" id="dualLangRow" data-testid="dual-lang-row">상대 언어: <span id="earRLang">English</span> <span class="automem" id="autoMem" data-testid="auto-mem">자동 기억: 영어</span></div>
         <div class="ears">
-          <div class="ear l" id="earL" data-testid="ear-l"><span class="eb" id="ebL">L</span><div><b><span id="earLName">내 귀</span> · 한국어</b><p id="outL" data-testid="out-l">아직 받은 말이 없어요</p></div></div>
-          <div class="ear r" id="earR" data-testid="ear-r"><span class="eb" id="ebR">R</span><div><b><span id="earRName">상대 귀</span> · <span id="earRLang">English</span></b><span class="automem" id="autoMem" data-testid="auto-mem">자동 기억: 영어</span><p id="outR" data-testid="out-r">아직 받은 말이 없어요</p></div></div>
+          <div class="ear l" id="earL" data-testid="ear-l"><span class="eb" id="ebL">L</span><div><b><span id="earLName">상대방 목소리</span></b><p id="outL" data-testid="out-l">아직 받은 말이 없어요</p></div></div>
+          <div class="ear r" id="earR" data-testid="ear-r"><span class="eb" id="ebR">R</span><div><b><span id="earRName">내 귀 · 아르미</span></b><p id="outR" data-testid="out-r">아직 받은 말이 없어요</p></div></div>
+        </div>
+      </section>
+
+      <section class="card" id="notifyCard" data-testid="notify-card">
+        <h3>💬 카톡·문자 음성 비서</h3>
+        <div class="nrow"><span>알림 접근 권한</span><b id="notifyPerm" data-testid="notify-perm">확인 중…</b></div>
+        <button id="notifyPermBtn" class="btn ghost" data-testid="notify-perm-btn">알림 접근 허용하기</button>
+        <label class="switchrow"><input type="checkbox" id="autoReadOn" data-testid="auto-read"> 알림 자동 읽어주기 <small>새 카톡·문자 도착 시 내 귀(L)로 안내</small></label>
+        <p class="sect-note" id="notifyNote">듣는 중에 “답장해줘 [내용]”, “방금 카톡 읽어줘”라고 말하면 외국어 번역 대신 명령으로 실행해요.</p>
+      </section>
+
+      <section class="card" id="coachCard" data-testid="coach-card">
+        <h3>💡 대화 코치</h3>
+        <label class="switchrow"><input type="checkbox" id="coachOn" data-testid="coach-on" checked> 대화 코치 켜기 <small>한국어 대화에서 필요한 정보·주의점을 귓속말</small></label>
+        <p class="sect-note">질문·금액·할인·계약·사기 주의·우체국 요금 같은 말이 나오면 0원 오프라인 코치가 짧게 알려줘요.</p>
+        <details class="aiopt" id="aiOpts" data-testid="ai-opts">
+          <summary>🔌 선택형 AI 연결 (선택 · 기본 꺼짐)</summary>
+          <div class="airow">
+            <label>AI 서비스
+              <select id="aiProvider" data-testid="ai-provider">
+                <option value="off">사용 안 함 (0원 오프라인만)</option>
+                <option value="gemini">Gemini</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="ollama">Ollama (로컬)</option>
+                <option value="custom">OpenAI 호환 서버</option>
+              </select>
+            </label>
+            <label>API 키 (이 기기에만 저장) <input id="aiKey" data-testid="ai-key" type="password" autocomplete="off" placeholder="비워 두면 오프라인만"></label>
+            <label>모델 (비우면 기본값) <input id="aiModel" data-testid="ai-model" type="text" autocomplete="off" placeholder="예: gemini-2.0-flash"></label>
+            <label>서버 주소 (Ollama·OpenAI 호환) <input id="aiUrl" data-testid="ai-url" type="text" autocomplete="off" placeholder="비우면 기본 주소"></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="card" id="sumCard" data-testid="sum-card">
+        <h3>📋 대화 요약</h3>
+        <p class="sect-note" id="sumPreview" data-testid="sum-preview">아직 정리된 대화가 없어요.</p>
+        <button id="sumOpenBtn" class="btn ghost" data-testid="sum-open">📋 대화 요약 보기</button>
+      </section>
+
+      <section class="card" id="memoCard" data-testid="memo-card">
+        <h3>📝 음성 메모 목록 <span class="memo-count" id="memoCount" data-testid="memo-count">0개</span></h3>
+        <p class="sect-note" id="memoEmpty">아직 저장한 메모가 없어요. “메모해줘 [내용]”이라고 말해 보세요.</p>
+        <ul class="memolist" id="memoList" data-testid="memo-list"></ul>
+        <div class="memobtns">
+          <button id="memoCopyAll" class="btn ghost" data-testid="memo-copy-all">📋 전체 복사</button>
+          <button id="memoSaveTxt" class="btn ghost" data-testid="memo-save-txt">💾 .txt 저장</button>
         </div>
       </section>
 
@@ -317,7 +438,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">실시간 양방향 통역 · 웹 v2.1 / 앱 1.0.4<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
+      <p class="foot">실시간 양방향 통역 · 웹 v2.3 / 앱 1.1.0<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
     </div>
   </div>
 </div>
@@ -330,19 +451,19 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <div class="sheet-b">
 
       <section class="card" id="guide">
-        <h3>🎧 이어폰 한쪽은 내 귀, 다른 쪽은 상대 귀</h3>
+        <h3>🎧 이어폰 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
-          <li>블루투스 이어폰을 연결하세요. <b>L(왼쪽)</b>은 내 귀 — 상대 말을 <b>한국어</b>로, <b>R(오른쪽)</b>은 상대 귀 — 내 한국어를 <b>상대 언어</b>로 들려줘요.</li>
-          <li>이어폰 한쪽씩 나눠 끼거나, 이어폰이 없으면 <b>폰 스피커</b>로 나 ↔ 상대를 번갈아 통역해요.</li>
-          <li><b>⚙️ 설정 › 이어폰 L/R 테스트</b>로 왼쪽·오른쪽이 맞게 들리는지 먼저 확인하세요.</li>
+          <li>블루투스 이어폰을 연결하세요. <b>R(오른쪽)</b>은 내 귀 — 아르미의 귓속말(코치·카톡 안내·상태 안내)이, <b>L(왼쪽)</b>은 상대방 목소리 — 상대방 발화의 실시간 번역 음성이 들려줘요. <b>⚙️ 설정 › 귓속말 귀</b>에서 오른쪽/왼쪽/양쪽을 바꿀 수 있어요.</li>
+          <li>상대방에게 내 말을 상대 언어로 들려줄 때도 같은 <b>상대방 목소리</b> 채널로 나가요. 이어폰이 없으면 <b>폰 스피커</b>로 번갈아 통역해요.</li>
+          <li><b>⚙️ 설정 › 이어폰 L/R 테스트</b>로 오른쪽·왼쪽이 맞게 들리는지 먼저 확인하세요.</li>
           <li><b>🎤 통역 시작</b>을 누르면 대화를 계속 듣고, 문장이 끝나거나 잠깐 숨을 고르면 그 부분부터 바로 번역을 귓속말로 들려줘요.</li>
         </ol>
       </section>
 
       <section class="card">
         <h3>🔄 듀얼 이어폰 L/R 양방향 통역</h3>
-        <p class="dualdesc">내 이어폰 <b class="l">L</b>은 상대 말을 <b>한국어</b>로, 상대 이어폰 <b class="r">R</b>은 내 말을 <b>상대 언어</b>로 — 한쪽 귀씩 다른 언어로 나눠 들려줘요. <b>언어 설정 없이 자동</b>으로 알아들어요.</p>
-        <p class="dualnote">※ 웹에서는 안내 비프음으로 좌/우 채널을 확인하고, 안드로이드 앱에서는 번역 음성 자체를 L/R 채널로 분리해 들려줘요. 블루투스 이어폰이 없으면 폰 스피커 양쪽으로 나와요.</p>
+        <p class="dualdesc">내 귀 <b class="r">R</b>(기본·아르미의 귓속말)와 상대방 목소리 <b class="l">L</b>(상대방 발화의 실시간 번역 음성) — 한쪽 귀씩 역할을 나눠 들려줘요. <b>언어 설정 없이 자동</b>으로 알아들어요.</p>
+        <p class="dualnote">※ 웹에서는 안내 비프음으로 좌/우 채널을 확인하고, 안드로이드 앱에서는 번역·귓속말 음성 자체를 설정한 귀 채널로 분리해 들려줘요. 블루투스 이어폰이 없으면 폰 스피커 양쪽으로 나와요.</p>
       </section>
 
       <section class="card">
@@ -371,8 +492,36 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         </ul>
       </section>
 
+      <section class="card" id="assistHelp">
+        <h3>💬 카톡·문자 비서 · 📝 음성 메모 · 📋 대화 요약</h3>
+        <ul class="helplist">
+          <li><b>⚙️ 설정 › 💬 카톡·문자 음성 비서</b>에서 <b>알림 접근 허용하기</b>를 누르고 <b>알림 자동 읽어주기</b>를 켜면 새 카톡·문자가 이어폰 <b>L(내 귀)</b>로 “○○님 카톡: 내용”처럼 들려요.</li>
+          <li>듣는 중에 <b>“답장해줘 내일 보자”</b>, <b>“카톡 답장 …”</b>, <b>“김철수한테 답장 …”</b>처럼 말하면 최근 알림에 바로 답장을 보내요. <b>“방금 카톡 읽어줘”</b>로 최근 메시지를 다시 들을 수 있어요.</li>
+          <li><b>“메모해줘 …” · “기억해줘 …” · “노트 …”</b>라고 말하면 음성 메모로 저장되고, <b>⚙️ 설정 › 📝 음성 메모 목록</b>에서 복사·삭제·.txt 저장을 할 수 있어요.</li>
+          <li><b>💡 대화 코치</b>는 한국어 대화에서 질문·금액·할인·계약·사기 주의·일정 등을 알아듣고 필요한 정보를 짧게 귓속말해요. <b>📋 대화 요약</b>은 통역을 멈추거나 헤더의 📋 버튼으로 열어 주제·약속·할 일·메모·답장 내역을 한눈에 볼 수 있어요.</li>
+          <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. ⏹️ 중지를 누르면 대기가 끝나요.</li>
+        </ul>
+      </section>
+
       <p class="badge" data-testid="security-badge">🔒 기기 안 자체 처리 · 외부 서버 전송 0</p>
       <p class="foot">처음 마이크를 켤 때 브라우저가 묻는 마이크 권한은 ‘허용’해 주세요.<br>자동 번역은 참고용이에요. 중요한 일은 반드시 직접 확인하세요.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 📋 대화 요약 -->
+<div class="modal" id="summaryModal" hidden>
+  <div class="modal-back" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="summaryTitle">
+    <div class="sheet-h"><h2 id="summaryTitle">📋 대화 요약</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-b" id="sumBody" data-testid="summary-body">
+      <div id="sumContent"></div>
+      <div class="sumbtns">
+        <button id="sumCopy" class="btn ghost" data-testid="sum-copy">📋 복사</button>
+        <button id="sumSaveTxt" class="btn ghost" data-testid="sum-save-txt">💾 .txt 저장</button>
+      </div>
+      <button id="sumClear" class="btn ghost" data-testid="sum-clear">🗑 요약 비우기</button>
+      <p class="foot">발화에서 자동으로 정리했어요 · 중요한 내용은 직접 확인하세요</p>
     </div>
   </div>
 </div>
@@ -395,12 +544,16 @@ var state = {
   listening:false, rec:null, wantWake:false, wakeLock:null,
   simRunning:false, current:null, lastUtter:'', voices:null,
   dual:{ on:true, lang:'auto', speaker:'auto', autoTargetLang:'en' }, audioCtx:null,
-  output:{ detectedBT:false, detectedLabel:'', supported:false, manual:'auto', devices:[] }, ttsUntil:0
+  output:{ detectedBT:false, detectedLabel:'', supported:false, manual:'auto', devices:[] }, ttsUntil:0,
+  playingUntil:0, speakTimer:null, coachTimer:null, coachOn:true,
+  whisperEar:'R'   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
 };
 window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
+window.__actionCards = []; /* 메모 저장 · 카톡 답장 · 읽어주기 작은 결과 카드 */
+window.__coachLog = [];    /* 💡 대화 코치 귓속말 기록 */
 /* 실시간 문장 확정(Streaming Partial Sentence Commit) 상태 — 아래 '실시간 문장 확정' 절 참고 */
 var STREAM_SILENCE_COMMIT_MS = 600;   /* partial 이 이만큼(550~650ms) 동안 그대로면 숨 고르기로 보고 확정 */
 var streamState = { committed:'', pending:'', lastRaw:'', lastChangeAt:0, timer:null };
@@ -416,7 +569,7 @@ function refreshSettingOutputs(){
 function saveSettings(){
   try{
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      vol: volSlider.value, rate: rateSlider.value,
+      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, whisperEar: state.whisperEar,
       dual: { on: state.dual.on, lang: state.dual.lang, speaker: state.dual.speaker, autoTargetLang: state.dual.autoTargetLang }
     }));
   }catch(e){}
@@ -427,6 +580,8 @@ function loadSettings(){
     if(!s) return;
     if(s.vol) volSlider.value = s.vol;
     if(s.rate) rateSlider.value = s.rate;
+    if(typeof s.coachOn === 'boolean') state.coachOn = s.coachOn;
+    if(s.whisperEar === 'L' || s.whisperEar === 'R' || s.whisperEar === 'C') state.whisperEar = s.whisperEar;
     if(s.dual){
       if(typeof s.dual.on === 'boolean') state.dual.on = s.dual.on;
       if(['auto','en','ja','zh'].indexOf(s.dual.lang) >= 0) state.dual.lang = s.dual.lang;
@@ -445,11 +600,26 @@ function isEarbud(){
   if(o.manual === 'speaker') return false;
   return !!o.detectedBT;
 }
+/* ── v1.1.0 귀 채널: 오른쪽(R)=내 귀(아르미 귓속말·코치·카톡·안내), 왼쪽(L)=상대방 목소리(실시간 번역) ──
+   ⚙️ 설정 › 귓속말 귀에서 오른쪽(기본) / 왼쪽 / 양쪽으로 바꿀 수 있고, 반대쪽은 상대방 목소리 채널이 된다. */
+function myEar(){ return state.whisperEar === 'L' || state.whisperEar === 'C' ? state.whisperEar : 'R'; }
+function otherEar(){ var m = myEar(); return m === 'R' ? 'L' : (m === 'L' ? 'R' : 'C'); }
+function chanName(e){
+  if(myEar() === 'C' || e === 'C') return '양쪽';
+  return e === myEar() ? '내 귀' : '상대방 목소리';
+}
+function chanTitle(e){ return (isEarbud() && e !== 'C' ? e + ' ' : '') + chanName(e); }
+function earRoleLabel(e){ return e === 'C' ? '양쪽 · 아르미+번역' : (e === myEar() ? '내 귀 · 아르미' : '상대방 목소리'); }
 function earTag(res){
   if(!res || !res.ear) return '';
-  var ear = isEarbud();
-  if(res.mode === 'interp' && res.dualDir) return ear ? (res.ear === 'R' ? 'R 상대 귀' : 'L 내 귀') : (res.ear === 'R' ? '👤 상대에게' : '🙋 나에게');
-  return ear ? (res.ear === 'R' ? 'R 상대 귀' : 'L 내 귀') : '📢 폰 스피커';
+  var bud = isEarbud(), e = res.ear;
+  if(res.role === 'whisper'){
+    if(!bud) return '📢 폰 스피커';
+    return e === 'C' ? '양쪽 귀 · 아르미' : (e + ' 내 귀 · 아르미');
+  }
+  if(res.mode === 'interp' && res.dualDir && !bud) return res.dualDir === 'toR' ? '👤 상대에게' : '🙋 나에게';
+  if(!bud) return '📢 폰 스피커';
+  return e === 'C' ? '양쪽 귀 · 번역' : (e + ' 상대방 목소리');
 }
 function earTagClass(res){
   if(!res || !res.ear) return '';
@@ -483,13 +653,13 @@ function updateOutputUI(){
     t.classList.toggle('bt', ear); t.classList.toggle('spk', !ear);
   }
   if(modeEl) modeEl.textContent = state.output.manual === 'auto' ? '자동' : state.output.manual === 'bt' ? '이어폰 강제' : '스피커 강제';
-  if(nowEl) nowEl.textContent = ear ? '🎧 이어폰 (L/R 분리)' : '📢 폰 스피커';
+  if(nowEl) nowEl.textContent = ear ? '🎧 이어폰 (R 내 귀 · L 상대 목소리)' : '📢 폰 스피커';
   document.body.classList.toggle('speaker-mode', !ear);
   var ebL = $('#ebL'), ebR = $('#ebR'), nL = $('#earLName'), nR = $('#earRName'), sw = $('#dualSwap');
-  if(ebL) ebL.textContent = ear ? 'L' : '나';
-  if(ebR) ebR.textContent = ear ? 'R' : '상대';
-  if(nL) nL.textContent = ear ? '내 귀' : '나';
-  if(nR) nR.textContent = ear ? '상대 귀' : '상대';
+  if(ebL) ebL.textContent = ear ? 'L' : '상대';
+  if(ebR) ebR.textContent = ear ? 'R' : '나';
+  if(nL) nL.textContent = earRoleLabel('L');
+  if(nR) nR.textContent = earRoleLabel('R');
   if(sw) sw.hidden = ear;
   if(typeof updateDualUI === 'function') updateDualUI();
 }
@@ -541,21 +711,89 @@ function pickVoiceFor(lang){
     return best || list[0] || null;
   }catch(e){ return null; }
 }
+/* ============ 귓속말 호흡 · 구어체 정리 ============ */
+var SPEAK_BREATH_MS = 220;   /* 발화 직후 200~250ms 호흡 간격 — 자연스럽게 이어서 들려준다 */
+var COACH_GAP_MS = 180;      /* 앞 귓속말이 끝난 뒤 코치가 이어 말하기까지의 숨 고르기 */
+
+/* 귀로 들을 때 거슬리는 기호·괄호·중복 공백을 정리한다 (TTS 직전 공통 적용) */
+function polishSpoken(text, lang){
+  var t = String(text == null ? '' : text);
+  if(!t) return '';
+  t = t.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, ' ');          /* 이모지(서로게이트 쌍) */
+  t = t.replace(/[\u2600-\u27BF\u2B00-\u2BFF\uFE0F]/g, ' ');
+  t = t.replace(/[（(]\s*([^)）]{1,24})\s*[)）]/g, ', $1');        /* 보증금(디파짓)은 → 보증금, 디파짓은 */
+  t = t.replace(/[\[【]\s*([^\]】]{1,24})\s*[\]】]/g, ', $1');
+  t = t.replace(/\s*[·•※★☆#*_`|]\s*/g, ', ');
+  t = t.replace(/(\d),(?=\d)/g, '$1');                 /* 1,800원 → 1800원 (쉼표를 숫자 사이 쉼으로 읽지 않게) */
+  t = t.replace(/\s*\/\s*/g, ', ');
+  t = t.replace(/[“”"‘’']/g, '');
+  t = t.replace(/[~〜]/g, ' ');
+  t = t.replace(/[…]+/g, '. ');
+  t = t.replace(/\s*,\s*/g, ', ');
+  t = t.replace(/(?:,\s*){2,}/g, ', ');
+  t = t.replace(/([.?!])\s*,/g, '$1 ');
+  t = t.replace(/,\s*([.?!])/g, '$1');
+  t = t.replace(/\s+([.?!])/g, '$1');
+  t = t.replace(/\s+/g, ' ');
+  t = t.replace(/^[\s,]+|[\s,]+$/g, '');
+  t = t.replace(/,\s*,/g, ',');
+  return t;
+}
+
+/* 말 길이로 재생 시간을 어립잡아 앞 귓속말이 끝난 뒤 코치를 이어 말하게 한다 (한·일·중 190ms / 라틴 85ms) */
+function estimateSpeechMs(text, rate){
+  var t = String(text || ''), ms = 0;
+  for(var i=0;i<t.length;i++){
+    var c = t.charCodeAt(i);
+    ms += ((c >= 0xAC00 && c <= 0xD7AF) || (c >= 0x3040 && c <= 0x9FFF)) ? 190 : 85;
+  }
+  return Math.min(15000, Math.max(900, ms / (rate || 1) + 350));
+}
+
 function speakWhisper(text, key, opts){
   opts = opts || {};
-  text = String(text||'').trim();
+  text = polishSpoken(String(text||'').trim());
   if(!text) return false;
   var now = Date.now();
   var vol = Math.round((+volSlider.value)*100)/100;
   var rate = Math.round((+rateSlider.value)*100)/100;
   var lang = opts.lang || 'ko-KR';
   var earbud = isEarbud();
-  var ear = opts.ear || (lang === 'ko-KR' ? 'L' : 'R');
+  var ear = opts.ear || myEar();
   var rec = { text:text, volume:vol, rate:rate, lang:lang, ear:ear, out: earbud ? 'earbud' : 'speaker', at:now };
+  if(opts.tag) rec.tag = opts.tag;   /* 'coach' | 'cmd' | 'test' — 번역 귓속말과 구분용 */
   window.__whisperLog.push(rec);
   /* 스피커/이어폰 상관없이 TTS 재생 중에는 마이크가 자기 목소리를 다시 듣지 않도록 가드 */
-  var estMs = Math.min(15000, Math.max(1200, text.length * 190 / rate + 500));
+  var estMs = estimateSpeechMs(text, rate);
   state.ttsUntil = Math.max(state.ttsUntil || 0, now + estMs);
+  var delay = SPEAK_BREATH_MS;
+  if(opts.after){
+    /* 앞 귓속말(예: 통역 R)이 아직 재생 중이면 끝난 뒤 호흡을 두고 이어서 (코치 L) */
+    var busyUntil = state.playingUntil || 0;
+    if(busyUntil > now + 40) delay = (busyUntil - now) + COACH_GAP_MS;
+  }
+  if(opts.noBreath) delay = 0;
+  if(delay > 0) state.ttsUntil = Math.max(state.ttsUntil || 0, now + delay + estMs);
+  if(!opts.after) state.playingUntil = Math.max(state.playingUntil || 0, now + delay + estMs);
+  var run = function(){
+    if(opts.after) state.coachTimer = null; else state.speakTimer = null;
+    doSpeakWhisper(text, lang, vol, rate, ear, earbud, estMs);
+  };
+  if(opts.after){
+    if(state.coachTimer){ clearTimeout(state.coachTimer); }
+    state.coachTimer = setTimeout(run, delay);
+  } else {
+    if(state.speakTimer){ clearTimeout(state.speakTimer); }
+    if(state.coachTimer){ clearTimeout(state.coachTimer); state.coachTimer = null; }
+    state.speakTimer = setTimeout(run, delay);
+  }
+  return true;
+}
+
+function doSpeakWhisper(text, lang, vol, rate, ear, earbud, estMs){
+  var now = Date.now();
+  state.playingUntil = Math.max(state.playingUntil || 0, now + (estMs || estimateSpeechMs(text, rate)));
+  state.ttsUntil = Math.max(state.ttsUntil || 0, now + (estMs || estimateSpeechMs(text, rate)));
   try{
     if('speechSynthesis' in window){
       window.speechSynthesis.cancel();
@@ -566,7 +804,7 @@ function speakWhisper(text, key, opts){
       u.pitch = 0.95;
       var vv = lang === 'ko-KR' ? state.koVoice : pickVoiceFor(lang);
       if(vv){ try{ u.voice = vv; }catch(e){} }
-      u.onend = function(){ state.ttsUntil = Math.max(state.ttsUntil || 0, Date.now() + 500); };
+      u.onend = function(){ state.playingUntil = 0; state.ttsUntil = Math.max(state.ttsUntil || 0, Date.now() + 500); };
       u.onerror = u.onend;
       window.speechSynthesis.speak(u);
     }else{
@@ -580,6 +818,486 @@ var toastTimer=null;
 function toast(msg){
   var t=$('#toast'); t.textContent=msg; t.classList.add('on');
   clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('on'); }, 2200);
+}
+function copyTextWithToast(txt, okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(String(txt || '')).then(function(){ toast(okMsg || '📋 복사했어요'); }, function(){ toast('복사할 수 없어요'); });
+  } else { toast('이 브라우저는 복사를 지원하지 않아요'); }
+}
+function saveTxtFile(filename, content){
+  if(window.WhisperNative && window.WhisperNative.saveTextFile){
+    try{
+      var r = JSON.parse(window.WhisperNative.saveTextFile(filename, content) || '{}');
+      toast(r && r.ok ? ('💾 ' + (r.location || filename) + ' 에 저장했어요') : '저장하지 못했어요');
+      return !!(r && r.ok);
+    }catch(e){}
+  }
+  try{
+    var blob = new Blob([String(content || '')], {type:'text/plain;charset=utf-8'});
+    var a = document.createElement('a'); var url = URL.createObjectURL(blob);
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if(a.parentNode) a.parentNode.removeChild(a); }, 400);
+    toast('💾 ' + filename + ' 다운로드');
+    return true;
+  }catch(e){ toast('파일을 저장하지 못했어요'); return false; }
+}
+
+/* ============ 음성 명령 파서 (VoiceCommandParser.java 와 같은 규칙) ============ */
+/* “답장해줘 [내용]” · “카톡 답장 [내용]” · “문자 답장 [내용]” · “[이름]한테 답장 [내용]” · “방금 카톡 읽어줘”
+   “메모해줘 [내용]” · “메모 저장 [내용]” · “노트 [내용]” · “기억해줘 [내용]”  →  외국어 번역을 건너뛰고 명령으로 실행 */
+function voiceCmdNorm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function voiceCmdTrimTail(s){ return voiceCmdNorm(s).replace(/[.。]+$/, '').trim(); }
+function voiceCmdChannel(word){
+  if(!word) return null;
+  if(word.indexOf('카톡') >= 0 || word.indexOf('카카오') >= 0) return 'kakao';
+  if(word.indexOf('문자') >= 0 || word.indexOf('메시지') >= 0 || word.indexOf('메세지') >= 0) return 'sms';
+  return null;
+}
+var VOICE_MEMO_RES = [
+  /^메모\s*저장\s*(?:해\s*줘|해\s*주세요|해\s*줘요|해)?\s*[:,]?\s*(.*)$/,
+  /^메모\s*(?:해\s*줘|해\s*주세요|해\s*줘요|해)\s*[:,]?\s*(.*)$/,
+  /^메모\s*[:,]?\s+(.+)$/,
+  /^노트\s*(?:해\s*줘|해\s*주세요|해\s*줘요|해)\s*[:,]?\s*(.*)$/,
+  /^노트\s*[:,]?\s+(.+)$/,
+  /^(?:기억해\s*줘|기억해\s*주세요|기억해|기록해\s*줘|적어\s*줘)\s*[:,]?\s*(.*)$/
+];
+var VOICE_READ_RE = /^(?:방금\s*(?:온\s*)?|최근\s*(?:에\s*)?온\s*|아까\s*온\s*|그\s*)?(카톡|카카오톡|문자|문자\s*메시지|메시지|메세지)\s*(?:을|를|이|가|좀|다시|한\s*번|내용)?\s*(?:다시\s*|한\s*번\s*)?읽어\s*(?:줘|주세요|줘요|라)?$/;
+var VOICE_REPLY_TO_RE = /^(.{1,20}?)\s*(?:한테|에게|께)\s*(카톡|카카오톡|문자|메시지|메세지)?\s*(?:으로|로)?\s*답장\s*(?:해\s*줘|해\s*주세요|해\s*줘요|보내\s*줘|보내\s*주세요|보내|해)?\s*[:,]?\s*(.*)$/;
+var VOICE_REPLY_CH_RE = /^(카톡|카카오톡|문자|메시지|메세지)\s*(?:으로|로)?\s*답장\s*(?:해\s*줘|해\s*주세요|해\s*줘요|보내\s*줘|보내\s*주세요|보내|해)?\s*[:,]?\s*(.*)$/;
+var VOICE_REPLY_RE = /^답장\s*(?:해\s*줘|해\s*주세요|해\s*줘요|보내\s*줘|보내\s*주세요|보내|해)?\s*[:,]?\s*(.*)$/;
+function parseVoiceCommand(raw){
+  var t = voiceCmdTrimTail(raw);
+  if(!t) return { type:'none' };
+  var m, i;
+  for(i=0;i<VOICE_MEMO_RES.length;i++){
+    m = VOICE_MEMO_RES[i].exec(t);
+    if(m) return { type:'memo', body: voiceCmdNorm(m[1] || ''), target:null, channel:null, raw:raw };
+  }
+  m = VOICE_READ_RE.exec(t);
+  if(m) return { type:'read', body:'', target:null, channel: voiceCmdChannel(m[1]), raw:raw };
+  m = VOICE_REPLY_TO_RE.exec(t);
+  if(m) return { type:'reply', body: voiceCmdNorm(m[3] || ''), target: voiceCmdNorm(m[1]), channel: voiceCmdChannel(m[2]), raw:raw };
+  m = VOICE_REPLY_CH_RE.exec(t);
+  if(m) return { type:'reply', body: voiceCmdNorm(m[2] || ''), target:null, channel: voiceCmdChannel(m[1]), raw:raw };
+  m = VOICE_REPLY_RE.exec(t);
+  if(m) return { type:'reply', body: voiceCmdNorm(m[1] || ''), target:null, channel:null, raw:raw };
+  return { type:'none' };
+}
+
+/* ============ 📝 음성 메모 (로컬 저장 · 타임스탬프) ============ */
+var MEMO_KEY = 'whisper-voice-memos';
+function loadMemos(){ try{ var a = JSON.parse(localStorage.getItem(MEMO_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function persistMemos(list){ try{ localStorage.setItem(MEMO_KEY, JSON.stringify(list)); }catch(e){} }
+function fmtStamp(ms){
+  var d = new Date(ms || Date.now()); var p = function(n){ return (n<10?'0':'')+n; };
+  return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function saveVoiceMemo(text){
+  var body = voiceCmdNorm(text);
+  if(!body) return null;
+  var memo = { id: 'm' + Date.now() + '_' + Math.floor(Math.random()*1000), text: body, at: Date.now() };
+  var list = loadMemos(); list.unshift(memo); if(list.length > 100) list.length = 100; persistMemos(list);
+  renderMemoList();
+  return memo;
+}
+function deleteVoiceMemo(id){
+  var list = loadMemos(); var n = list.length;
+  list = list.filter(function(m){ return m.id !== id; });
+  persistMemos(list); renderMemoList();
+  return list.length !== n;
+}
+function memosAsText(){
+  var list = loadMemos(); if(!list.length) return '';
+  var lines = ['📝 음성 메모 (' + fmtStamp(Date.now()) + ')', ''];
+  list.slice().reverse().forEach(function(m){ lines.push('[' + fmtStamp(m.at) + '] ' + m.text); });
+  return lines.join('\n');
+}
+function renderMemoList(){
+  var list = loadMemos();
+  var ul = $('#memoList'), cnt = $('#memoCount'), empty = $('#memoEmpty');
+  if(cnt) cnt.textContent = list.length + '개';
+  if(empty) empty.style.display = list.length ? 'none' : '';
+  if(!ul) return;
+  ul.innerHTML = '';
+  list.forEach(function(m){
+    var li = document.createElement('li');
+    li.className = 'memo'; li.setAttribute('data-testid', 'memo-item'); li.setAttribute('data-id', m.id);
+    li.innerHTML = '<div class="memo-h"><time>' + esc(fmtStamp(m.at)) + '</time>'
+      + '<button type="button" class="mini" data-act="copy" data-testid="memo-copy">📋 복사</button>'
+      + '<button type="button" class="mini" data-act="del" data-testid="memo-del">🗑 삭제</button></div>'
+      + '<p class="memo-t">' + esc(m.text) + '</p>';
+    ul.appendChild(li);
+  });
+}
+
+/* ============ 메인 대화창 작은 결과 카드 (메모 저장 · 카톡 답장 · 읽어주기) ============ */
+var actionListEl = $('#actionList');
+function addActionCard(kind, title, body, opts){
+  opts = opts || {};
+  if(!actionListEl) return null;
+  var li = document.createElement('li');
+  li.className = 'act' + (opts.err ? ' err' : '');
+  li.setAttribute('data-testid', 'action-card');
+  li.setAttribute('data-kind', kind);
+  var ico = kind === 'memo' ? '📝' : kind === 'reply' ? '💬' : kind === 'read' ? '🔊' : kind === 'msg' ? '💬' : '💡';
+  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p></div><time>' + fmtTime(new Date()) + '</time>';
+  actionListEl.insertBefore(li, actionListEl.firstChild);
+  while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.lastChild);
+  window.__actionCards.push({ kind: kind, title: title, body: body || '', at: Date.now() });
+  return li;
+}
+function announce(text, key){
+  return speakWhisper(text, key || ('announce:' + hashStr(String(text||''))), { lang:'ko-KR', ear: myEar(), tag:'cmd' });
+}
+function executeVoiceCommand(cmd, raw, source){
+  var out = null, native = window.WhisperNative;
+  var hasNativeCmd = !!(native && typeof native.runVoiceCommand === 'function');
+  if(hasNativeCmd){
+    try{ var rj = native.runVoiceCommand(raw); out = rj ? JSON.parse(rj) : null; }catch(e){ out = null; }
+  }
+  if(out && out.type && out.type !== 'none' && out.type !== cmd.type){
+    cmd = { type: out.type, body: (out.body != null ? out.body : cmd.body), target: cmd.target, channel: cmd.channel, raw: raw };
+  }
+  setLive('', '', {});
+  var result = { mode:'command', command: cmd, at: new Date() };
+  if(cmd.type === 'memo'){
+    var body = voiceCmdNorm(cmd.body);
+    if(!body){
+      addActionCard('memo', '메모 저장 안 됨', '메모할 내용을 말해 주세요.', {err:true});
+      announce('메모할 내용을 말해 주세요.', 'cmd:memo:empty');
+      result.ok = false; return result;
+    }
+    var memo = saveVoiceMemo(body);
+    addActionCard('memo', '메모 저장', body);
+    recordSummaryAction('memo', body);
+    announce('메모 저장했어요', 'cmd:memo');
+    result.ok = true; result.memo = memo;
+    return result;
+  }
+  if(cmd.type === 'reply'){
+    if(!out || !out.ok){
+      var msg = (out && out.message) || (hasNativeCmd ? '답장할 최근 카톡이나 문자가 없어요' : '카톡·문자 답장은 안드로이드 앱에서 알림 접근을 허용하면 바로 보낼 수 있어요');
+      addActionCard('reply', '답장', msg, {err:true});
+      announce(msg, 'cmd:reply:none');
+      result.ok = false; result.message = msg; return result;
+    }
+    var sentMsg = out.message || '답장 보냈어요';
+    var rbody = cmd.body || out.body || '';
+    addActionCard('reply', '답장 보냄' + (out.appLabel ? ' · ' + out.appLabel : '') + (out.sender ? ' · ' + out.sender + '님께' : ''), rbody);
+    recordSummaryAction('reply', (out.sender ? out.sender + '님께 ' : '') + '“' + rbody + '”');
+    announce(sentMsg, 'cmd:reply:ok');
+    result.ok = true; result.message = sentMsg; result.sender = out.sender || '';
+    return result;
+  }
+  if(cmd.type === 'read'){
+    if(!out || !out.ok){
+      var rmsg = (out && out.message) || (hasNativeCmd ? '읽어줄 최근 카톡이나 문자가 없어요' : '방금 온 카톡 읽어주기는 안드로이드 앱에서 알림 접근을 허용하면 돼요');
+      addActionCard('read', '카톡 읽어주기', rmsg, {err:true});
+      announce(rmsg, 'cmd:read:none');
+      result.ok = false; result.message = rmsg; return result;
+    }
+    var rtext = out.message || ((out.sender ? out.sender + '님 ' : '') + (out.appLabel || '카톡') + ': ' + (out.body || ''));
+    addActionCard('read', (out.sender ? out.sender + '님 ' : '') + (out.appLabel || '카톡'), out.body || rtext);
+    announce(rtext, 'cmd:read:ok');
+    result.ok = true; result.message = rtext;
+    return result;
+  }
+  return result;
+}
+
+/* ============ 💬 카톡·문자 음성 비서 — 설정 상태 (앱 네이티브 브릿지) ============ */
+var notifyState = { granted:false, autoRead:false, native:false };
+function refreshNotifyState(){
+  var permEl = $('#notifyPerm'), btn = $('#notifyPermBtn'), auto = $('#autoReadOn'), note = $('#notifyNote');
+  var native = !!(window.WhisperNative && window.WhisperNative.getNotifyState);
+  notifyState.native = native;
+  if(!native){
+    notifyState.granted = false; notifyState.autoRead = false;
+    if(permEl){ permEl.textContent = '📵 안드로이드 앱에서만'; permEl.className = 'no'; }
+    if(btn) btn.textContent = '앱에서 알림 접근 허용하기';
+    if(auto){ auto.checked = false; auto.disabled = true; }
+    if(note) note.innerHTML = '카톡·문자 읽어주기와 음성 답장은 <b>안드로이드 앱</b>에서 알림 접근을 허용하면 돼요. 메모와 대화 코치·요약은 웹에서도 동작해요.';
+    return;
+  }
+  var st = {};
+  try{ st = JSON.parse(window.WhisperNative.getNotifyState() || '{}'); }catch(e){}
+  notifyState.granted = !!st.granted; notifyState.autoRead = !!st.autoRead;
+  if(permEl){ permEl.textContent = st.granted ? '✅ 허용됨' : '⚠️ 허용 안 됨'; permEl.className = st.granted ? 'ok' : 'no'; }
+  if(btn) btn.textContent = st.granted ? '알림 접근 설정 열기' : '알림 접근 허용하기';
+  if(auto){ auto.disabled = !st.granted; auto.checked = !!st.autoRead; }
+  if(note) note.innerHTML = st.granted ? '새 카톡·문자가 오면 이어폰 <b>L(내 귀)</b>로 읽어줘요. 듣는 중에 “답장해줘 [내용]”, “방금 카톡 읽어줘”라고 말해 보세요.' : '먼저 <b>알림 접근 허용하기</b>를 눌러 설정에서 이 앱을 켜 주세요.';
+}
+window.__whisperNotifyIncoming = function(sender, appLabel, body, canReply){
+  addActionCard('msg', (sender ? sender + '님 ' : '') + (appLabel || '카톡'), body || '');
+  if($('#settingsModal') && !$('#settingsModal').hidden) refreshNotifyState();
+};
+
+/* ============ 📋 대화 요약 (자동 정리) ============ */
+var summaryState = { topics:[], facts:[], todos:[], actions:[], startedAt:0, updatedAt:0, turns:0 };
+function summaryReset(){ summaryState = { topics:[], facts:[], todos:[], actions:[], startedAt:0, updatedAt:0, turns:0 }; }
+function summaryHasContent(){ return !!(summaryState.topics.length || summaryState.facts.length || summaryState.todos.length || summaryState.actions.length); }
+function summaryNorm(s){ return String(s || '').replace(/\s+/g, ' ').replace(/[.?!。？！]+$/g, '').trim().toLowerCase(); }
+function summaryPush(arr, item, key, max){
+  var k = key || summaryNorm(item.text || '');
+  for(var i=0;i<arr.length;i++){ if((arr[i].key || summaryNorm(arr[i].text || '')) === k){ arr[i].at = item.at || arr[i].at; return false; } }
+  item.key = k; arr.push(item);
+  while(arr.length > (max || 15)) arr.shift();
+  return true;
+}
+var SUM_DATE_RE = /(오늘|내일|모레|글피|이번\s*주|다음\s*주|이번\s*달|다음\s*달|주말|(?:월|화|수|목|금|토|일)요일|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*일|\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?|\d{1,2}:\d{2}|오전|오후)/;
+var SUM_MONEY_RE = /\d[\d,]*(?:\.\d+)?\s*(?:원|만\s*원|달러|불|엔|위안|유로|%|퍼센트)/;
+var SUM_APPT_RE = /(약속|만나|만날|모이|모여|예약|방문|보자|들르|데리러|픽업|체크인|체크아웃)/;
+var SUM_TODO_RE = /(해야|할\s*일|할게|할\s*거야|할거야|하기로|예정|준비|챙겨|잊지\s*마|잊으면\s*안|확인해\s*줘|확인해야|보내야|사야|가야|전화해야|예약해야|신청해야|물어봐야)/;
+function summarySentences(t){
+  return String(t || '').replace(/\s+/g, ' ').split(/[.?!。？！]+/).map(function(s){ return s.replace(/^[\s,]+|[\s,]+$/g, '').trim(); }).filter(function(s){ return s.length >= 2; });
+}
+function recordUtteranceSummary(text, res){
+  var t = String(text || '').trim(); if(!t) return;
+  if(!summaryState.startedAt) summaryState.startedAt = Date.now();
+  summaryState.turns++; summaryState.updatedAt = Date.now();
+  var script = detectLangScript(t);
+  var ko = script === 'ko' ? t : (res && res.mode === 'interp' && res.main && res.main.indexOf('사전에 없는') < 0 ? res.main : '');
+  if(!ko){ renderSummarySheet(); return; }
+  var topic = ko.replace(/\s+/g, ' ').trim();
+  if(topic.length > 48) topic = topic.slice(0, 48) + '…';
+  if(topic.length >= 2 && !/^(네|예|응|아니요?|네네)$/i.test(topic)) summaryPush(summaryState.topics, { text: topic, at: Date.now() }, summaryNorm(topic), 15);
+  summarySentences(ko).forEach(function(sent){
+    var trimmed = sent.length > 70 ? sent.slice(0, 70) + '…' : sent;
+    var kinds = [];
+    if(SUM_APPT_RE.test(sent)) kinds.push('약속');
+    if(SUM_MONEY_RE.test(sent)) kinds.push('금액');
+    if(SUM_DATE_RE.test(sent)) kinds.push('날짜');
+    if(kinds.length){
+      var key = summaryNorm(sent);
+      if(!summaryState.facts.some(function(f){ return f.key === key; })) summaryPush(summaryState.facts, { kinds: kinds, text: trimmed, at: Date.now() }, key, 20);
+    }
+    if(SUM_TODO_RE.test(sent)){
+      var tk = summaryNorm(sent);
+      if(!summaryState.todos.some(function(x){ return x.key === tk; })) summaryPush(summaryState.todos, { text: trimmed, done: false, at: Date.now() }, tk, 15);
+    }
+  });
+  renderSummarySheet();
+}
+function recordSummaryAction(kind, text){
+  if(!summaryState.startedAt) summaryState.startedAt = Date.now();
+  summaryState.updatedAt = Date.now();
+  summaryPush(summaryState.actions, { kind: kind, text: String(text || '').trim(), at: Date.now() }, kind + '|' + summaryNorm(text), 30);
+  renderSummarySheet();
+}
+function summaryAsText(){
+  var L = ['📋 대화 요약 (' + fmtStamp(Date.now()) + ')', ''];
+  L.push('① 주요 주제 · 핵심 내용');
+  if(summaryState.topics.length) summaryState.topics.forEach(function(x){ L.push('- ' + x.text); }); else L.push('- 없음');
+  L.push(''); L.push('② 약속 · 금액 · 날짜');
+  if(summaryState.facts.length) summaryState.facts.forEach(function(x){ L.push('- [' + x.kinds.join('·') + '] ' + x.text); }); else L.push('- 없음');
+  L.push(''); L.push('③ 할 일');
+  if(summaryState.todos.length) summaryState.todos.forEach(function(x){ L.push('- [' + (x.done ? 'x' : ' ') + '] ' + x.text); }); else L.push('- 없음');
+  L.push(''); L.push('④ 저장된 메모 · 카톡 답장');
+  if(summaryState.actions.length) summaryState.actions.forEach(function(x){ L.push('- ' + (x.kind === 'memo' ? '📝 메모: ' : '💬 답장: ') + x.text + ' (' + fmtStamp(x.at).slice(11) + ')'); }); else L.push('- 없음');
+  return L.join('\n');
+}
+function renderSummarySheet(){
+  var prev = $('#sumPreview');
+  if(prev){
+    prev.textContent = summaryHasContent()
+      ? ('주제 ' + summaryState.topics.length + ' · 약속/금액/날짜 ' + summaryState.facts.length + ' · 할 일 ' + summaryState.todos.length + ' · 메모/답장 ' + summaryState.actions.length)
+      : '아직 정리된 대화가 없어요.';
+  }
+  var box = $('#sumContent'); if(!box) return;
+  if(!summaryHasContent()){
+    box.innerHTML = '<p class="sumempty">아직 정리할 대화가 없어요.<br>통역을 시작하고 대화하면 주제·약속·할 일을 여기에 자동으로 모아 드려요.</p>';
+    return;
+  }
+  function li(cls, html){ return '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + html + '</li>'; }
+  var h = '';
+  h += '<section class="sumblk" data-testid="sum-topics"><h3>① 주요 주제 · 핵심 내용</h3><ul class="sumlist">';
+  h += summaryState.topics.length ? summaryState.topics.map(function(x){ return li('', esc(x.text)); }).join('') : li('sume', '없음');
+  h += '</ul></section>';
+  h += '<section class="sumblk" data-testid="sum-facts"><h3>② 약속 · 금액 · 날짜</h3><ul class="sumlist">';
+  h += summaryState.facts.length ? summaryState.facts.map(function(x){ return li('', '<span class="sk">' + esc(x.kinds.join('·')) + '</span>' + esc(x.text)); }).join('') : li('sume', '없음');
+  h += '</ul></section>';
+  h += '<section class="sumblk" data-testid="sum-todos"><h3>③ 할 일</h3><ul class="sumlist">';
+  h += summaryState.todos.length ? summaryState.todos.map(function(x, i){ return li(x.done ? 'done' : '', '<label><input type="checkbox" data-todo="' + i + '"' + (x.done ? ' checked' : '') + '><span>' + esc(x.text) + '</span></label>'); }).join('') : li('sume', '없음');
+  h += '</ul></section>';
+  h += '<section class="sumblk" data-testid="sum-actions"><h3>④ 저장된 메모 · 카톡 답장</h3><ul class="sumlist">';
+  h += summaryState.actions.length ? summaryState.actions.map(function(x){ return li('', '<span class="sk ' + esc(x.kind) + '">' + (x.kind === 'memo' ? '📝 메모' : '💬 답장') + '</span>' + esc(x.text) + '<time>' + fmtStamp(x.at).slice(11) + '</time>'); }).join('') : li('sume', '없음');
+  h += '</ul></section>';
+  box.innerHTML = h;
+  $$('#sumContent input[data-todo]').forEach(function(cb){
+    cb.addEventListener('change', function(){ var i = +cb.getAttribute('data-todo'); if(summaryState.todos[i]){ summaryState.todos[i].done = !!cb.checked; renderSummarySheet(); } });
+  });
+}
+
+/* ============ 💡 대화 코치 (0원 오프라인 코치 엔진) ============ */
+function fmtWonKorean(n){
+  n = Math.round(n);
+  if(!isFinite(n)) return '';
+  var abs = Math.abs(n);
+  if(abs >= 10000){
+    var man = Math.floor(abs / 10000), rest = abs % 10000;
+    var s = (n < 0 ? '-' : '') + man + '만';
+    if(rest) s += (rest % 1000 === 0 ? ' ' + (rest / 1000) + '천' : ' ' + rest.toLocaleString('ko-KR'));
+    return s + '원';
+  }
+  return n.toLocaleString('ko-KR') + '원';
+}
+function coachCalc(t){
+  var m = /(\d[\d,]*(?:\.\d+)?)\s*(만\s*원|원|달러)?\s*(?:에서|의|짜리|인)?\s*(\d+(?:\.\d+)?)\s*(?:%|퍼센트|프로|프로센트)\s*(?:를)?\s*(?:할인|세일|디씨|dc|깎)/i.exec(t);
+  if(m){
+    var unit = (m[2] || '').replace(/\s+/g, '');
+    var base = parseFloat(m[1].replace(/,/g, '')) * (unit === '만원' ? 10000 : 1);
+    var pct = parseFloat(m[3]);
+    if(pct >= 0 && pct <= 100){
+      var save = Math.round(base * pct / 100), fin = Math.round(base - save);
+      return { id:'calc-discount', kind:'coach', chip:'할인 계산 · ' + fmtWonKorean(fin), tip:'계산해 드릴게요. ' + fmtWonKorean(base) + '에서 ' + pct + '퍼센트 할인하면 ' + fmtWonKorean(fin) + ', ' + fmtWonKorean(save) + '이 절약돼요.' };
+    }
+  }
+  m = /(\d[\d,]*(?:\.\d+)?)\s*(만\s*원|원|달러)?\s*(?:을|를)?\s*(\d+)\s*(?:명|개|인분|잔|조각)(?:이|에게|끼리|이서|으로|로)?\s*(?:나누|나눠|나누면|나누었|나누어|엔빵|엔\.빵|더치)/i.exec(t);
+  if(m){
+    var unit2 = (m[2] || '').replace(/\s+/g, '');
+    var base2 = parseFloat(m[1].replace(/,/g, '')) * (unit2 === '만원' ? 10000 : 1);
+    var cnt = parseInt(m[3], 10);
+    if(cnt > 0){
+      var each = Math.round(base2 / cnt);
+      return { id:'calc-share', kind:'coach', chip:'나누기 · 하나에 ' + fmtWonKorean(each), tip:'계산해 드릴게요. ' + fmtWonKorean(base2) + '을 ' + cnt + '으로 나누면 하나에 ' + fmtWonKorean(each) + '이에요.' };
+    }
+  }
+  if(/(총|합계|모두|전부|전체|다\s*더하면|다\s*합치면|더하면)/.test(t)){
+    var re = /(\d[\d,]*(?:\.\d+)?)\s*(만\s*원|원|달러)?/g, mm, sum = 0, n2 = 0;
+    while((mm = re.exec(t))){ var u3 = (mm[2] || '').replace(/\s+/g, ''); sum += parseFloat(mm[1].replace(/,/g, '')) * (u3 === '만원' ? 10000 : 1); n2++; }
+    if(n2 >= 2) return { id:'calc-total', kind:'coach', chip:'합계 · ' + fmtWonKorean(sum), tip:'다 더하면 ' + fmtWonKorean(sum) + '이에요.' };
+  }
+  return null;
+}
+function extractWhen(t){
+  var m = /(오늘|내일|모레|글피|이번\s*주|다음\s*주|주말|(?:월|화|수|목|금|토|일)요일|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*일|\d{1,2}\s*시(?:\s*(?:\d{1,2}\s*분|반))?|오전|오후\s*\d{1,2}\s*시|\d{1,2}:\d{2})/.exec(t);
+  return m ? m[0].replace(/\s+/g, ' ') : '';
+}
+var COACH_RULES = [
+  { id:'postal-fee', re:/(우체국|우편|등기|소포|택배\s*요금|내용증명|익일특급|준등기|우편요금)/, chip:'우체국 요금 안내',
+    tip:'우체국 요금은 일반우편 25그램 500원, 준등기 1,800원, 일반등기 2,900원, 익일특급 3,900원, 내용증명 4,200원이에요. 등기소포는 3킬로그램 4,000원부터, 방문접수 5킬로그램 5,000원이고요.' },
+  { id:'fraud', re:/(사기|보이스피싱|피싱|송금|계좌\s*이체|선입금|인증번호|OTP|비밀번호|대출|투자|수익률|리딩방)/i, chip:'사기 주의',
+    tip:'잠깐, 선입금이나 계좌 이체를 먼저 요구하면 사기일 수 있어요. 인증번호와 비밀번호는 절대 알려주지 말고, 의심되면 통화를 끊고 공식 번호로 다시 확인하세요.' },
+  { id:'contract', re:/(계약|보증금|월세|전세|위약금|계약금|중개수수료|특약)/, chip:'계약 확인 포인트',
+    tip:'계약할 때는 위약금과 보증금 반환 조건, 특약 사항을 꼭 확인하세요. 구두 약속은 문자나 계약서에 남겨 두면 안전해요.' },
+  { id:'schedule', re:/(약속|일정|언제|몇\s*시|며칠|날짜|만나기로|만나자|모이자|다음\s*주|이번\s*주|주말)/, chip:'일정 확인',
+    tip:function(t){ var w = extractWhen(t); return (w ? '일정은 ' + w + '이군요. ' : '일정이군요. ') + '날짜와 시간, 장소를 한 번 더 확인하고 변경되면 바로 상대에게 알려 주세요.'; } },
+  { id:'reservation', re:/(예약|좌석|인원|몇\s*명|체크인|체크아웃)/, chip:'예약 확인',
+    tip:'예약은 시간·인원·취소 규정을 확인하세요. 확인 문자나 예약 번호를 저장해 두면 좋아요.' },
+  { id:'parking', re:/(주차|차량|발렛)/, chip:'주차 확인',
+    tip:'주차 요금과 무료 시간, 차량 번호 등록이 필요한지 확인하세요.' },
+  { id:'refund', re:/(환불|반품|교환|취소\s*(?:규정|수수료|기한))/, chip:'환불·취소 규정',
+    tip:'환불과 취소는 가능 기한과 수수료 규정을 먼저 확인하세요. 영수증이나 결제 내역을 남겨 두세요.' },
+  { id:'payment', re:/(카드|현금|결제|계산|수수료|부가세|세금)/, chip:'결제 확인 포인트',
+    tip:'결제 전에 금액과 부가세 포함 여부, 카드 수수료나 현금 할인 조건을 확인하세요.' },
+  { id:'delivery', re:/(배달|배송|주소|도착지|택배)/, chip:'배송 확인',
+    tip:'주소와 도착 시간, 배송비를 확인하세요. 현장 결제가 되는지도 미리 물어보면 좋아요.' },
+  { id:'contact', re:/(전화번호|연락처|번호|문자로\s*받|연락\s*줘)/, chip:'연락처 확인',
+    tip:'연락처는 한 글자씩 천천히 확인하고, 바로 문자로 받아 두면 정확해요.' },
+  { id:'price', re:/(얼마|가격|비싸|할인|깎아|견적|비용|가성비)/, chip:'가격 확인 포인트',
+    tip:'가격을 물어볼 때는 세금과 배송비가 포함인지, 할인이나 조건이 있는지 함께 확인해 보세요.' },
+  { id:'question', re:/(알려\s*줘|가르쳐\s*줘|어떻게|언제|무슨\s*뜻|뭐예요|뭐야|알고\s*있어|궁금)/, chip:'질문 팁',
+    tip:'질문이군요. 답을 들으면 금액·날짜·장소부터 확인하고, 헷갈리면 한 번 더 물어보세요.' }
+];
+function coachAnalyze(text){
+  var t = String(text || '').replace(/\s+/g, ' ').trim();
+  if(!t) return null;
+  var calc = coachCalc(t);
+  if(calc) return calc;
+  for(var i=0;i<COACH_RULES.length;i++){
+    var r = COACH_RULES[i];
+    if(r.re.test(t)){
+      var tip = typeof r.tip === 'function' ? r.tip(t) : r.tip;
+      return { id:r.id, kind:'coach', chip:r.chip, tip:tip };
+    }
+  }
+  return null;
+}
+var coachRow = $('#coachRow');
+function showCoachChip(hit){
+  if(!coachRow) return null;
+  var b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.setAttribute('data-testid', 'coach-chip'); b.setAttribute('data-rule', hit.id);
+  b.textContent = '💡 ' + hit.chip; b.title = hit.tip;
+  b.addEventListener('click', function(){ speakWhisper(hit.tip, 'coach:' + hit.id, {lang:'ko-KR', ear: myEar(), tag:'coach'}); toast(hit.tip); });
+  coachRow.hidden = false;
+  coachRow.insertBefore(b, coachRow.firstChild);
+  while(coachRow.querySelectorAll('.chip').length > 3) coachRow.removeChild(coachRow.lastChild);
+  return b;
+}
+function onCoachHit(hit, text){
+  window.__coachLog.push({ id:hit.id, chip:hit.chip, tip:hit.tip, text:text, at:Date.now(), ai:false });
+  showCoachChip(hit);
+  speakWhisper(hit.tip, 'coach:' + hit.id, {lang:'ko-KR', ear: myEar(), after:true, tag:'coach'});
+  if(AI.provider && AI.provider !== 'off'){ askCoachAI(hit, text); }
+}
+
+/* ============ 선택형 AI 연결 (선택 · 기기 localStorage 에만 저장) ============ */
+var AI_STORAGE = 'whisper-coach-ai-v2';
+var AI_DEFAULTS = {
+  gemini:{ model:'gemini-2.0-flash', url:'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent' },
+  openrouter:{ model:'google/gemma-3-27b-it:free', url:'https://openrouter.ai/api/v1/chat/completions' },
+  ollama:{ model:'llama3.1:8b', url:'http://localhost:11434/api/chat' },
+  custom:{ model:'', url:'' }
+};
+var AI = { provider:'off', key:'', model:'', url:'' };
+window.__aiLog = [];
+var AI_SYS_PROMPT = '너는 블루투스 이어폰으로 귓속말하는 한국어 대화 코치다. 대화 중에 필요한 정보를 물어보면 1~2문장, 70자 안팎으로 핵심만 정중하게 답하라. 모르면 모른다고 말하라.';
+function loadAI(){ try{ var s = JSON.parse(localStorage.getItem(AI_STORAGE) || 'null'); if(s && s.provider){ AI.provider = s.provider; AI.key = s.key || ''; AI.model = s.model || ''; AI.url = s.url || ''; } }catch(e){} }
+function saveAI(){ try{ localStorage.setItem(AI_STORAGE, JSON.stringify(AI)); }catch(e){} }
+function aiLabel(p){ return p === 'gemini' ? 'Gemini' : p === 'openrouter' ? 'OpenRouter' : p === 'ollama' ? 'Ollama' : p === 'custom' ? 'AI' : '오프라인'; }
+async function askAI(q){
+  var cfg = AI, p = cfg.provider;
+  if(!p || p === 'off') return { ok:false, error:'off' };
+  var t0 = Date.now(), out = '';
+  try{
+    if(p === 'gemini'){
+      var model = cfg.model || AI_DEFAULTS.gemini.model;
+      var url = (cfg.url || AI_DEFAULTS.gemini.url).replace('{model}', encodeURIComponent(model));
+      var r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key || ''}, body: JSON.stringify({ systemInstruction:{parts:[{text:AI_SYS_PROMPT}]}, contents:[{role:'user', parts:[{text:q}]}], generationConfig:{temperature:0.4, maxOutputTokens:200} }) });
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      var j = await r.json();
+      out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function(x){ return x.text || ''; }).join(' ').trim();
+    } else if(p === 'openrouter'){
+      var r2 = await fetch(cfg.url || AI_DEFAULTS.openrouter.url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + (cfg.key || ''),'X-Title':'Whisper Coach'}, body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.openrouter.model, messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}], max_tokens:200, temperature:0.4 }) });
+      if(!r2.ok) throw new Error('HTTP ' + r2.status);
+      var j2 = await r2.json();
+      out = ((((j2.choices || [])[0] || {}).message || {}).content || '').trim();
+    } else if(p === 'ollama'){
+      var r3 = await fetch(cfg.url || AI_DEFAULTS.ollama.url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.ollama.model, stream:false, messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}] }) });
+      if(!r3.ok) throw new Error('HTTP ' + r3.status);
+      var j3 = await r3.json();
+      out = ((j3.message || {}).content || j3.response || '').trim();
+    } else {
+      var u = cfg.url || ''; if(!u) throw new Error('서버 주소가 비어 있어요');
+      var hdr = {'Content-Type':'application/json'}; if(cfg.key) hdr['Authorization'] = 'Bearer ' + cfg.key;
+      var r4 = await fetch(u, { method:'POST', headers:hdr, body: JSON.stringify({ model: cfg.model || '', messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}], max_tokens:200, temperature:0.4 }) });
+      if(!r4.ok) throw new Error('HTTP ' + r4.status);
+      var j4 = await r4.json();
+      out = ((((j4.choices || [])[0] || {}).message || {}).content || '').trim();
+    }
+    if(!out) throw new Error('빈 응답');
+    window.__aiLog.push({ provider:p, model: cfg.model || (AI_DEFAULTS[p] ? AI_DEFAULTS[p].model : ''), ok:true, ms: Date.now() - t0 });
+    return { ok:true, answer: out, provider:p };
+  }catch(err){
+    var msg = String(err && err.message || err);
+    window.__aiLog.push({ provider:p, model: cfg.model || '', ok:false, ms: Date.now() - t0, error: msg });
+    return { ok:false, error: msg };
+  }
+}
+async function askCoachAI(hit, text){
+  var recent = summaryState.topics.slice(-3).map(function(x){ return x.text; }).join(' / ');
+  var prompt = '대화 발화: "' + text + '"\n오프라인 코치 안내: ' + hit.tip + (recent ? '\n최근 대화: ' + recent : '') + '\n이 상황에서 필요한 핵심 정보나 답변 팁을 짧게 알려줘.';
+  var r = await askAI(prompt);
+  if(r.ok){
+    var ans = r.answer.replace(/\s+/g, ' ').trim();
+    window.__coachLog.push({ id:hit.id + ':ai', chip:ans.slice(0, 40), tip:ans, text:text, at:Date.now(), ai:true });
+    var chip = coachRow ? coachRow.querySelector('.chip') : null;
+    if(chip){ chip.classList.add('ai'); chip.textContent = '🤖 ' + (ans.length > 34 ? ans.slice(0, 34) + '…' : ans); chip.title = ans; }
+    speakWhisper(ans, 'coach:ai:' + hashStr(ans), {lang:'ko-KR', ear: myEar(), after:true, tag:'coach'});
+  } else if(r.error && r.error !== 'off'){
+    toast('선택형 AI 연결 실패 (' + r.error + ') — 오프라인 코치 안내를 그대로 드려요');
+  }
 }
 
 /* ============ 통역 엔진 1: 외국어 → 한국어 (오프라인 사전) ============ */
@@ -671,11 +1389,11 @@ function analyzeEnglish(t){
       labels:['오프라인 사전에 없는 단어'], mainLabel:'한국어 뜻',
       main:'사전에 없는 표현이에요. 핵심 단어만이라도 귀에 익혀 두고, “Could you say that again?”이라고 다시 들어 보세요.',
       whisper:'사전에 없는 영어 문장이에요. 다시 한번 말해 달라고 해 보세요.', whisperKey:'interp:none',
-      srcLang:'en', ear:'L', speakLang:'ko-KR' };
+      srcLang:'en', ear:otherEar(), speakLang:'ko-KR' };
   }
   var main = meaning.join(' · ');
-  var spoken = (kors.length ? kors.join(', ') : meaning.join(', ')).replace(/\?/g, '').trim();
-  var whisperText = isQuestion ? ('질문이에요. ' + spoken + ' 라고 물어요.') : ('뜻은 ' + spoken + ' 예요.');
+  var spoken = polishSpoken((kors.length ? kors.join(', ') : meaning.join(', ')).replace(/\?/g, '').trim(), 'ko-KR');
+  var whisperText = isQuestion ? ('질문이에요. ' + spoken + '. 이렇게 물어요.') : ('뜻은 ' + spoken + '. 이렇게 말해요.');
   var advice = isQuestion
     ? '질문이에요 — “Yes/No” 또는 숫자·시간으로 답할 준비를 하세요. 필요하면 “Could you say that again?”'
     : '핵심 뜻을 귓속말로 확인하고 천천히 답하세요.';
@@ -683,7 +1401,7 @@ function analyzeEnglish(t){
     labels:kors.length ? ['핵심 구문 '+kors.length+'개'] : ['핵심 단어 '+words.length+'개'],
     words:words.map(function(w){ return w.en+' = '+w.ko; }),
     mainLabel:'한국어 뜻', main:main, advice:advice,
-    whisper:whisperText, whisperKey:'interp:'+meaning.join('|'), srcLang:'en', ear:'L', speakLang:'ko-KR' };
+    whisper:whisperText, whisperKey:'interp:'+meaning.join('|'), srcLang:'en', ear:otherEar(), speakLang:'ko-KR' };
 }
 
 /* ============ 🎧 듀얼 이어폰 L/R 양방향 통역 (자동 언어 감지 · 자동 대상 언어 기억) ============ */
@@ -883,47 +1601,50 @@ function rememberAutoTarget(lang){
   updateDualUI(true);
   saveSettings();
 }
-function dualSideTag(side){ var ear = isEarbud(); if(side === 'R') return ear ? 'R 상대 귀' : '상대'; return ear ? 'L 내 귀' : '나'; }
-function dualTargetLabel(side){ var ear = isEarbud(); return ear ? (side === 'R' ? '→ R 상대 귀 · ' : '→ L 내 귀 · ') : (side === 'R' ? '→ 상대 · ' : '→ 나 · '); }
+/* ── 채널 이름: 오른쪽(R)=내 귀(아르미 귓속말), 왼쪽(L)=상대방 목소리(실시간 번역) ── */
+function otherSideTag(){ return chanTitle(otherEar()); }
+function otherTargetLabel(){ return isEarbud() ? ('→ ' + chanTitle(otherEar()) + ' · ') : (otherEar() === 'R' ? '→ 상대 · ' : '→ 나 · '); }
 
-/* 한국어(내 말) → 상대 언어 (R 상대 귀) */
+/* 한국어(내 말) → 상대 언어 (상대방 목소리 채널: 기본 왼쪽 L) */
 function dualTranslateToR(t){
   var lang = dualTargetLang(); var meta = DUAL_LANGS[lang];
   var tr = translateKoTo(t, lang);
+  var ear = otherEar();
   if(!tr || !tr.text){
-    return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('R') + '(' + meta.label + ') — 표현을 찾지 못했어요',
-      labels:[dualTargetLabel('R') + meta.name, '오프라인 사전에 없는 표현'], mainLabel:'상대에게 보낼 말',
+    return { mode:'interp', level:'info', title:'🎧 ' + otherSideTag() + '(' + meta.label + ') — 표현을 찾지 못했어요',
+      labels:[otherTargetLabel() + meta.name, '오프라인 사전에 없는 표현'], mainLabel:'상대에게 보낼 말',
       main:'선택한 ' + meta.label + ' 오프라인 사전에 없는 표현이에요. 짧은 문장으로 다시 말해 보세요. (화장실·얼마예요·계산서·예약했어요·물 주세요 등은 바로 번역돼요)',
       advice:'상대 언어는 자동 기억돼요 — 상대가 ' + meta.label + '로 말하면 그 언어로, 아니면 기본 영어로 통역해요.',
-      whisper:'사전에 없는 표현이에요. 짧게 다시 말해 주세요.', whisperKey:'dual:r:none', ear:'R', speakLang:'ko-KR', dual:true, dualDir:'toR', dualLang:lang };
+      whisper:'사전에 없는 표현이에요. 짧게 다시 말해 주세요.', whisperKey:'dual:r:none', ear:ear, speakLang:'ko-KR', dual:true, dualDir:'toR', dualLang:lang };
   }
-  return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('R') + '(' + meta.label + ') ← 한국어 번역',
-    labels:[dualTargetLabel('R') + meta.name, '한국어 → ' + meta.label].concat(tr.wordLevel ? ['단어 단위 번역'] : []),
-    mainLabel:(isEarbud() ? '상대 귀에 들려줄 말 · ' : '상대에게 보낼 말 · ') + meta.name, main:tr.text,
-    advice:(isEarbud() ? '오른쪽 이어폰(상대 귀)으로 이 ' : '폰 스피커로 이 ') + meta.label + ' 문장이 나가요.' + (isEarbud() ? '' : ' 화면에도 나 ↔ 상대로 표시해요.'),
+  return { mode:'interp', level:'info', title:'🎧 ' + otherSideTag() + '(' + meta.label + ') ← 한국어 번역',
+    labels:[otherTargetLabel() + meta.name, '한국어 → ' + meta.label].concat(tr.wordLevel ? ['단어 단위 번역'] : []),
+    mainLabel:(isEarbud() ? chanTitle(ear) + '으로 나갈 말 · ' : '상대에게 보낼 말 · ') + meta.name, main:tr.text,
+    advice:(isEarbud() ? chanTitle(ear) + '으로 이 ' : '폰 스피커로 이 ') + meta.label + ' 문장이 나가요.' + (isEarbud() ? '' : ' 화면에도 나 ↔ 상대로 표시해요.'),
     whisper:tr.text, whisperKey:'dual:r:' + lang + ':' + hashStr(tr.text),
-    ear:'R', speakLang:meta.bcp, dual:true, dualDir:'toR', dualLang:lang };
+    ear:ear, speakLang:meta.bcp, dual:true, dualDir:'toR', dualLang:lang };
 }
-/* 상대 말(외국어) → 한국어 (L 내 귀) + 상대 언어 자동 기억 */
+/* 상대 말(외국어) → 한국어 (상대방 목소리 채널: 기본 왼쪽 L) + 상대 언어 자동 기억 */
 function dualTranslateFromForeign(t, srcLang){
   var src = DUAL_LANGS[srcLang] || DUAL_LANGS.en;
   var ko = translateForeignToKo(t, srcLang);
   rememberAutoTarget(srcLang);
+  var ear = otherEar();
   if(!ko || !ko.text){
-    return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('L') + '(한국어) ← ' + src.label + ' — 사전에 없는 표현',
-      labels:[dualTargetLabel('L') + '한국어', src.label + ' → 한국어', '상대 언어 자동 기억: ' + src.label], mainLabel:(isEarbud() ? '내 귀에 들리는 한국어 뜻' : '나에게 들리는 한국어 뜻'),
+    return { mode:'interp', level:'info', title:'🎧 ' + otherSideTag() + '(한국어) ← ' + src.label + ' — 사전에 없는 표현',
+      labels:[otherTargetLabel() + '한국어', src.label + ' → 한국어', '상대 언어 자동 기억: ' + src.label], mainLabel:(isEarbud() ? chanTitle(ear) + '으로 들리는 한국어 뜻' : '나에게 들리는 한국어 뜻'),
       main:'상대 말(' + src.label + ')이지만 오프라인 사전에 없는 표현이에요. “다시 말해 주세요”, “천천히 말해 주세요” 같은 표현은 바로 통역돼요.',
-      advice:'상대 언어를 ' + src.label + '로 자동 기억했어요. 이제 내가 한국어로 말하면 ' + src.label + '로 통역해 상대 귀(R)로 보내요.',
-      whisper:'사전에 없는 표현이에요. 다시 말해 달라고 해 보세요.', whisperKey:'dual:l:none', ear:'L', speakLang:'ko-KR', dual:true, dualDir:'toL', dualLang:srcLang };
+      advice:'상대 언어를 ' + src.label + '로 자동 기억했어요. 이제 내가 한국어로 말하면 ' + src.label + '로 통역해 ' + otherSideTag() + '으로 보내요.',
+      whisper:'사전에 없는 표현이에요. 다시 말해 달라고 해 보세요.', whisperKey:'dual:l:none', ear:ear, speakLang:'ko-KR', dual:true, dualDir:'toL', dualLang:srcLang };
   }
-  var spoken = ko.text.replace(/\s*·\s*/g, ', ').replace(/\?,\s*/g, '? ').replace(/\.\s*,/g, '.');
+  var spoken = polishSpoken(ko.text.replace(/\s*·\s*/g, ', ').replace(/\?,\s*/g, '? ').replace(/\.\s*,/g, '.').replace(/([.?!])\s*,\s*/g, '$1 '), 'ko-KR');
   var isQ = /[?？]/.test(t) || /^(how|what|where|when|who|why|is|are|do|does|can|could|would|will|may|excuse)/i.test(t.trim());
-  return { mode:'interp', level:'info', title:'🎧 ' + dualSideTag('L') + '(한국어) ← ' + src.label + ' 번역' + (isQ ? ' · 질문' : ''),
-    labels:[dualTargetLabel('L') + '한국어', src.label + ' → 한국어', '상대 언어 자동 기억: ' + src.label].concat(isQ ? ['질문'] : [], ko.wordLevel ? ['단어 단위 번역'] : []),
-    mainLabel:(isEarbud() ? '내 귀에 들리는 한국어 뜻' : '나에게 들리는 한국어 뜻'), main:ko.text,
-    advice:(isEarbud() ? '왼쪽 이어폰(내 귀)으로 이 한국어 뜻이 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요 (나 ↔ 상대).') + ' 상대 언어를 ' + src.label + '로 자동 기억했어요.',
+  return { mode:'interp', level:'info', title:'🎧 ' + otherSideTag() + '(한국어) ← ' + src.label + ' 번역' + (isQ ? ' · 질문' : ''),
+    labels:[otherTargetLabel() + '한국어', src.label + ' → 한국어', '상대 언어 자동 기억: ' + src.label].concat(isQ ? ['질문'] : [], ko.wordLevel ? ['단어 단위 번역'] : []),
+    mainLabel:(isEarbud() ? chanTitle(ear) + '으로 들리는 한국어 뜻' : '나에게 들리는 한국어 뜻'), main:ko.text,
+    advice:(isEarbud() ? chanTitle(ear) + '으로 이 한국어 번역이 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요 (나 ↔ 상대).') + ' 상대 언어를 ' + src.label + '로 자동 기억했어요.',
     whisper:spoken, whisperKey:'dual:l:' + srcLang + ':' + hashStr(spoken),
-    ear:'L', speakLang:'ko-KR', dual:true, dualDir:'toL', dualLang:srcLang };
+    ear:ear, speakLang:'ko-KR', dual:true, dualDir:'toL', dualLang:srcLang };
 }
 function dualInterp(t){
   var script = detectLangScript(t);   /* ko / en / ja / zh 자동 감지 */
@@ -941,19 +1662,20 @@ function singleInterp(t){
   }
   var src = DUAL_LANGS[script];
   var ko = translateForeignToKo(t, script);
+  var ear = otherEar();
   if(!ko || !ko.text){
     return { mode:'interp', level:'info', title:'🌐 한국어 ← ' + src.label + ' · 사전에 없는 표현',
       labels:[src.label + ' → 한국어', '오프라인 사전에 없는 표현'], mainLabel:'한국어 뜻',
       main:'상대 말(' + src.label + ')이지만 오프라인 사전에 없는 표현이에요. “다시 말해 주세요”, “천천히 말해 주세요” 같은 표현은 바로 통역돼요.',
       advice:'', whisper:'사전에 없는 표현이에요. 다시 말해 달라고 해 보세요.', whisperKey:'single:none',
-      srcLang:script, ear:'L', speakLang:'ko-KR' };
+      srcLang:script, ear:ear, speakLang:'ko-KR' };
   }
-  var spoken = ko.text.replace(/\s*·\s*/g, ', ').replace(/\?,\s*/g, '? ').replace(/\.\s*,/g, '.');
+  var spoken = polishSpoken(ko.text.replace(/\s*·\s*/g, ', ').replace(/\?,\s*/g, '? ').replace(/\.\s*,/g, '.').replace(/([.?!])\s*,\s*/g, '$1 '), 'ko-KR');
   var isQ = /[?？]/.test(t) || /^(how|what|where|when|who|why|is|are|do|does|can|could|would|will|may|excuse)/i.test(t.trim());
   return { mode:'interp', level:'info', title:'🌐 한국어 ← ' + src.label + ' 번역' + (isQ ? ' · 질문' : ''),
-    labels:[(isEarbud() ? 'L 내 귀' : '📢 폰 스피커') + ' · 한국어', src.label + ' → 한국어'].concat(isQ ? ['질문'] : [], ko.wordLevel ? ['단어 단위 번역'] : []),
-    mainLabel:'한국어 뜻', main:ko.text, advice:(isEarbud() ? '왼쪽 이어폰(내 귀)으로 이 한국어 뜻이 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요.'),
-    whisper:spoken, whisperKey:'single:' + script + ':' + hashStr(spoken), srcLang:script, ear:'L', speakLang:'ko-KR' };
+    labels:[(isEarbud() ? chanTitle(ear) : '📢 폰 스피커') + ' · 한국어', src.label + ' → 한국어'].concat(isQ ? ['질문'] : [], ko.wordLevel ? ['단어 단위 번역'] : []),
+    mainLabel:'한국어 뜻', main:ko.text, advice:(isEarbud() ? chanTitle(ear) + '으로 이 한국어 번역이 나가요.' : '폰 스피커로 이 한국어 뜻이 나와요.'),
+    whisper:spoken, whisperKey:'single:' + script + ':' + hashStr(spoken), srcLang:script, ear:ear, speakLang:'ko-KR' };
 }
 
 /* ============ L/R 채널 분리 안내음 (Web Audio StereoPanner) ============ */
@@ -993,13 +1715,15 @@ function flashEar(which, ms){
   setTimeout(function(){ el.classList.remove('ping'); }, ms || 520);
 }
 function setEarOutput(res){
-  if(!res || !res.dualDir) return;
-  if(res.dualDir === 'toR'){
-    $('#outR').textContent = res.main;
-    $('#earR').classList.add('out'); flashEar('R');
-  } else {
+  if(!res || !res.ear || res.role === 'whisper') return;
+  var e = res.ear;
+  if(e === 'L' || e === 'C'){
     $('#outL').textContent = res.main;
     $('#earL').classList.add('out'); flashEar('L');
+  }
+  if(e === 'R' || e === 'C'){
+    $('#outR').textContent = res.main;
+    $('#earR').classList.add('out'); flashEar('R');
   }
 }
 
@@ -1038,8 +1762,8 @@ function renderResult(res){
   resultCard.innerHTML = html;
   resultCard.hidden = false;
   var rb = $('#replayBtn');
-  if(rb) rb.addEventListener('click', function(){ speakWhisper(res.whisper, res.whisperKey, {force:true, lang:res.speakLang||'ko-KR', ear:res.ear||'L'}); });
-  if(res.dualDir) setEarOutput(res);
+  if(rb) rb.addEventListener('click', function(){ speakWhisper(res.whisper, res.whisperKey, {force:true, lang:res.speakLang||'ko-KR', ear:res.ear||otherEar()}); });
+  if(res.ear) setEarOutput(res);
   var cb = $('#copyBtn');
   if(cb) cb.addEventListener('click', function(){
     var txt = res.main;
@@ -1221,6 +1945,17 @@ function streamScheduleTimer(){
 function handleUtterance(text, source){
   var t = String(text||'').trim();
   if(!t) return null;
+  /* 음성 명령(답장·읽어주기·메모)이면 외국어 번역을 건너뛰고 명령으로 실행한다 */
+  var cmd = parseVoiceCommand(t);
+  if(cmd.type !== 'none'){
+    state.lastUtter = t;
+    return executeVoiceCommand(cmd, t, source);
+  }
+  return handleTranslation(t, source);
+}
+function handleTranslation(text, source){
+  var t = String(text||'').trim();
+  if(!t) return null;
   state.lastUtter = t;
   var res = analyze(t);
   if(!res) return null;
@@ -1230,9 +1965,23 @@ function handleUtterance(text, source){
   if(prev && !prev._tlLi) addTimeline(prev);
   renderResult(res);
   setLive('', '', {});
-  if(res.whisper){
-    speakWhisper(res.whisper, res.whisperKey, {lang: res.speakLang || 'ko-KR', ear: res.ear || 'L'});
+  /* [앱] 통역은 기기 내 ML Kit 오프라인 번역으로 다시 번역 — 실패/언어팩 없음이면 위 내장 사전 결과를 그대로 씀 */
+  var nativePending = false;
+  if(typeof nativeTranslateRequest === 'function'){ nativePending = nativeTranslateRequest(t, res); }
+  if(res.whisper && !nativePending){
+    speakWhisper(res.whisper, res.whisperKey, {lang: res.speakLang || 'ko-KR', ear: res.ear || otherEar()});
   }
+  /* 💡 대화 코치 — 한국어 대화에서 필요한 정보·주의점을 짧게 귓속말 (ML Kit 번역 뒤에 이어서) */
+  var coachHit = null;
+  if(state.coachOn && detectLangScript(t) === 'ko'){
+    coachHit = coachAnalyze(t);
+    if(coachHit){
+      if(nativePending){ res._coach = { hit: coachHit, text: t }; }
+      else { onCoachHit(coachHit, t); }
+    }
+  }
+  /* 📋 대화 요약 — 주제·약속·금액·날짜·할 일 자동 정리 */
+  recordUtteranceSummary(t, res);
   try{
     if(resultCard.scrollIntoView) resultCard.scrollIntoView({behavior:'smooth', block:'nearest'});
   }catch(e){}
@@ -1255,7 +2004,11 @@ function updateDualUI(memChanged){
   var on = $('#dualOn'); if(on) on.checked = !!d.on;
   $$('.spk').forEach(function(b){ b.setAttribute('aria-pressed', b.getAttribute('data-spk') === d.speaker ? 'true' : 'false'); });
   var sel = $('#dualLang'); if(sel && sel.value !== d.lang) sel.value = d.lang;
+  var weSel = $('#whisperEar'); if(weSel && weSel.value !== myEar()) weSel.value = myEar();
   var rl = $('#earRLang'); if(rl) rl.textContent = d.on ? (meta.flag + ' ' + meta.name) : '—';
+  var nL = $('#earLName'), nR = $('#earRName');
+  if(nL) nL.textContent = earRoleLabel('L');
+  if(nR) nR.textContent = earRoleLabel('R');
   var am = $('#autoMem');
   if(am){
     if(d.on && d.lang === 'auto'){ am.style.display = ''; am.textContent = '자동 기억: ' + meta.flag + ' ' + meta.label + (memChanged ? ' ✓' : ''); }
@@ -1267,11 +2020,11 @@ function updateDualUI(memChanged){
     if(!d.on){
       spTxt = '<b>단방향 통역</b> — 외국어(영어·일본어·중국어)를 한국어로만 번역해요. 내 한국어를 상대 언어로 번역하려면 <b>듀얼 사용</b>을 켜세요.';
     } else if(d.speaker === 'me'){
-      spTxt = '<b>🗣️ 내 쪽(L·한국어) 듣기</b> — 마이크 언어 한국어(ko-KR). 내 한국어를 상대 언어로 번역해 <b>R 상대 귀</b>로 보내요.';
+      spTxt = '<b>🗣️ 내 말(한국어) 듣기</b> — 마이크 언어 한국어(ko-KR). 내 한국어를 상대 언어로 번역해 <b>' + otherSideTag() + '</b> 채널로 보내요.';
     } else if(d.speaker === 'them'){
-      spTxt = '<b>👂 상대 쪽(R·외국어) 듣기</b> — 마이크 언어 ' + meta.name + '(' + meta.bcp + '). 상대 말을 한국어로 번역해 <b>L 내 귀</b>로 귓속말해요.';
+      spTxt = '<b>👂 상대 말(외국어) 듣기</b> — 마이크 언어 ' + meta.name + '(' + meta.bcp + '). 상대 말을 한국어로 번역해 <b>' + otherSideTag() + '</b> 채널로 들려줘요.';
     } else {
-      spTxt = '<b>🔄 자동 감지</b> — 한글이면 R 상대 귀(' + meta.label + ')로, 영어·일본어·중국어가 들리면 L 내 귀(한국어)로. 상대가 쓴 언어를 자동 기억해 다음 내 말을 그 언어로 통역해요. (마이크로 상대 말을 길게 들을 땐 ‘👂 상대 쪽 R’을 누르세요)';
+      spTxt = '<b>🔄 자동 감지</b> — 한글(내 말)이면 상대 언어로, 영어·일본어·중국어(상대 말)가 들리면 한국어로 번역해 <b>' + otherSideTag() + '</b> 채널(상대방 목소리)로 보내요. 아르미 귓속말(코치·카톡·안내)은 <b>' + chanTitle(myEar()) + '</b> 채널(내 귀)로 나가요. 상대 언어는 자동 기억돼요. (마이크로 상대 말을 길게 들을 땐 ‘👂 상대 쪽’을 누르세요)';
     }
     var outNote = isEarbud() ? '' : '<b>📢 폰 스피커 출력 중</b> — 블루투스 이어폰이 없어도 끊기지 않아요. 폰 스피커로 번갈아 통역해요.<br>';
     h.innerHTML = outNote + spTxt + '<br>' + (d.on ? ('지금 상대 언어: <b>' + meta.flag + ' ' + meta.label + '</b>' + (d.lang === 'auto' ? ' <span class="automem">자동</span>' : ' (고정)')) : '지금 모드: <b>외국어 → 한국어</b>');
@@ -1294,8 +2047,17 @@ $('#dualLang').addEventListener('change', function(e){
 });
 $$('.spk').forEach(function(b){ b.addEventListener('click', function(){
   state.dual.speaker = b.getAttribute('data-spk'); updateDualUI(); restartRecLang(); saveSettings();
-  toast(state.dual.speaker === 'me' ? '🗣️ 내 쪽(L) 듣기 — 한국어를 상대 언어로' : state.dual.speaker === 'them' ? '👂 상대 쪽(R) 듣기 — 상대 언어를 한국어로' : '🔄 자동 감지');
+  toast(state.dual.speaker === 'me' ? '🗣️ 내 말 듣기 — 한국어를 상대 언어로' : state.dual.speaker === 'them' ? '👂 상대 말 듣기 — 상대 언어를 한국어로' : '🔄 자동 감지');
 }); });
+/* ⚙️ 설정 › 귓속말 귀 (오른쪽 기본 / 왼쪽 / 양쪽) */
+function pushWhisperEarToNative(){
+  try{ if(window.WhisperNative && window.WhisperNative.setWhisperEar) window.WhisperNative.setWhisperEar(myEar()); }catch(e){}
+}
+if($('#whisperEar')) $('#whisperEar').addEventListener('change', function(e){
+  state.whisperEar = (e.target.value === 'L' || e.target.value === 'C') ? e.target.value : 'R';
+  saveSettings(); updateOutputUI(); updateDualUI(); pushWhisperEarToNative();
+  toast(state.whisperEar === 'C' ? '🎧 양쪽 귀 — 귓속말과 번역 모두 양쪽으로 나가요' : ('🎧 귓속말 귀: ' + (state.whisperEar === 'R' ? '오른쪽(R)' : '왼쪽(L)') + ' · 반대쪽은 상대방 목소리'));
+});
 
 /* ============ 실시간 자막 ============ */
 var liveBox = $('#liveBox'), liveText = $('#liveText'), liveLabel = $('#liveLabel');
@@ -1344,6 +2106,8 @@ function stopMic(){
   updateMicUI();
   if(!state.simRunning) micBoxKind(null);
   setMicStatus('멈췄어요. 다시 누르면 계속 들을게요.', '');
+  /* ⏹️ 통역 중지 → 대화 요약 정리 시트를 바로 보여 준다 */
+  if(summaryHasContent()) openSummarySheet();
 }
 function startMic(){
   if(!SR){
@@ -1495,17 +2259,17 @@ $('#lrTestBtn').addEventListener('click', function(){
   flashEar('L', 560);
   setTimeout(function(){ flashEar('R', 560); }, 620);
   if(window.WhisperNative && window.WhisperNative.speak){
-    /* 앱: 왼쪽(한국어) → 오른쪽(외국어) 실제 TTS 를 채널 분리로 들려준다 */
-    speakWhisper('왼쪽 이어폰은 내 귀입니다. 상대 말이 한국어로 이쪽에 들려요.', 'lr-l', {force:true, lang:'ko-KR', ear:'L'});
+    /* 앱: 귓속말 귀(myEar, 기본 R) → 상대방 목소리(otherEar, 기본 L) 순서로 실제 TTS 를 채널 분리로 들려준다 */
+    speakWhisper('오른쪽 내 귀에는 아르미의 귓속말이 들려요. 코치와 안내도 이쪽으로 나와요.', 'lr-my', {force:true, lang:'ko-KR', ear: myEar(), noBreath:true, tag:'test'});
     setTimeout(function(){
-      speakWhisper('This is the right ear. Your Korean is translated and plays here.', 'lr-r', {force:true, lang:'en-US', ear:'R'});
+      speakWhisper('This is the other person\'s voice channel. Translations play on this side.', 'lr-other', {force:true, lang:'en-US', ear: otherEar(), noBreath:true, tag:'test'});
     }, 1700);
-    toast('◀ L 내 귀(한국어) → R 상대 귀(영어) 순서로 들려줘요');
+    toast('◀ ' + chanTitle(myEar()) + '(내 귀·한국어) → ' + chanTitle(otherEar()) + '(상대방 목소리·영어) 순서로 들려줘요');
     return;
   }
   if(isEarbud()) toast('◀ L 내 귀(낮은 음) → R 상대 귀(높은 음) 순서로 울려요');
   else {
-    speakWhisper('폰 스피커 테스트입니다. 이 소리가 들리면 양방향 통역을 바로 쓸 수 있어요.', 'speaker-test', {force:true, lang:'ko-KR', ear:'speaker'});
+    speakWhisper('폰 스피커 테스트입니다. 이 소리가 들리면 양방향 통역을 바로 쓸 수 있어요.', 'speaker-test', {force:true, lang:'ko-KR', ear:'speaker', noBreath:true, tag:'test'});
     toast('📢 이어폰이 없어 폰 스피커로 테스트해요');
   }
 });
@@ -1547,34 +2311,115 @@ document.addEventListener('visibilitychange', function(){
   if(document.visibilityState==='visible' && state.wantWake && !state.wakeLock){ requestWake(); }
 });
 
-/* ============ ⚙️ 설정 · ❓ 도움말 모달 ============ */
-var settingsModal = $('#settingsModal'), helpModal = $('#helpModal');
+/* ============ ⚙️ 설정 · ❓ 도움말 · 📋 대화 요약 모달 ============ */
+var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal');
+function openSummarySheet(){ renderSummarySheet(); openModal(summaryModal); }
 function openModal(el){
   if(!el) return;
   if(settingsModal) settingsModal.hidden = (el !== settingsModal);
   if(helpModal) helpModal.hidden = (el !== helpModal);
+  if(summaryModal) summaryModal.hidden = (el !== summaryModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
+  if(el === settingsModal){ refreshNotifyState(); renderMemoList(); renderSummarySheet(); updateCoachUI(); }
+  if(el === summaryModal){ renderSummarySheet(); }
 }
 function closeModals(){
   if(settingsModal){ settingsModal.hidden = true; settingsModal.removeAttribute('data-open'); }
   if(helpModal){ helpModal.hidden = true; helpModal.removeAttribute('data-open'); }
+  if(summaryModal){ summaryModal.hidden = true; summaryModal.removeAttribute('data-open'); }
   document.body.classList.remove('modal-open');
 }
 if($('#settingsBtn')) $('#settingsBtn').addEventListener('click', function(){ openModal(settingsModal); });
 if($('#helpBtn')) $('#helpBtn').addEventListener('click', function(){ openModal(helpModal); });
+if($('#summaryBtn')) $('#summaryBtn').addEventListener('click', function(){ openSummarySheet(); });
 if($('#langSummary')) $('#langSummary').addEventListener('click', function(){ openModal(settingsModal); });
 $$('[data-close]').forEach(function(el){ el.addEventListener('click', function(){ closeModals(); }); });
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeModals(); });
 
+/* ============ 💬 카톡·문자 비서 · 💡 코치 · 📋 요약 · 📝 메모 UI 연결 ============ */
+function updateCoachUI(){ var c = $('#coachOn'); if(c) c.checked = !!state.coachOn; }
+if($('#notifyPermBtn')) $('#notifyPermBtn').addEventListener('click', function(){
+  if(window.WhisperNative && window.WhisperNative.openNotificationAccess){
+    try{ window.WhisperNative.openNotificationAccess(); }catch(e){}
+    toast('설정에서 ‘실시간 양방향 통역’ 알림 접근을 켜 주세요');
+  } else toast('카톡·문자 비서는 안드로이드 앱에서 사용할 수 있어요');
+});
+if($('#autoReadOn')) $('#autoReadOn').addEventListener('change', function(e){
+  if(!(window.WhisperNative && window.WhisperNative.setAutoRead)){ e.target.checked = false; return; }
+  try{ window.WhisperNative.setAutoRead(!!e.target.checked); }catch(err){}
+  notifyState.autoRead = !!e.target.checked;
+  toast(e.target.checked ? '🔔 새 카톡·문자를 이어폰으로 읽어줄게요' : '🔕 자동 읽어주기를 껐어요');
+});
+if($('#coachOn')) $('#coachOn').addEventListener('change', function(e){
+  state.coachOn = !!e.target.checked; saveSettings();
+  toast(state.coachOn ? '💡 대화 코치 켜짐 — 필요한 정보를 귓속말로 알려드려요' : '💡 대화 코치 꺼짐');
+});
+if($('#sumOpenBtn')) $('#sumOpenBtn').addEventListener('click', function(){ openSummarySheet(); });
+if($('#sumCopy')) $('#sumCopy').addEventListener('click', function(){
+  if(!summaryHasContent()){ toast('복사할 요약이 없어요'); return; }
+  copyTextWithToast(summaryAsText(), '📋 대화 요약을 복사했어요');
+});
+if($('#sumSaveTxt')) $('#sumSaveTxt').addEventListener('click', function(){
+  if(!summaryHasContent()){ toast('저장할 요약이 없어요'); return; }
+  var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
+  saveTxtFile('대화요약_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.txt', summaryAsText());
+});
+if($('#sumClear')) $('#sumClear').addEventListener('click', function(){ summaryReset(); renderSummarySheet(); toast('🗑 대화 요약을 비웠어요'); });
+if($('#memoList')) $('#memoList').addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null; if(!b) return;
+  var li = b.closest('li.memo'); if(!li) return;
+  var id = li.getAttribute('data-id');
+  if(b.getAttribute('data-act') === 'del'){
+    if(deleteVoiceMemo(id)) toast('🗑 메모를 삭제했어요');
+  } else if(b.getAttribute('data-act') === 'copy'){
+    var m = loadMemos().filter(function(x){ return x.id === id; })[0];
+    if(m) copyTextWithToast(m.text, '📋 메모를 복사했어요');
+  }
+});
+if($('#memoCopyAll')) $('#memoCopyAll').addEventListener('click', function(){
+  var txt = memosAsText(); if(!txt){ toast('복사할 메모가 없어요'); return; }
+  copyTextWithToast(txt, '📋 메모 전체를 복사했어요');
+});
+if($('#memoSaveTxt')) $('#memoSaveTxt').addEventListener('click', function(){
+  var txt = memosAsText(); if(!txt){ toast('저장할 메모가 없어요'); return; }
+  var d = new Date(), p = function(n){ return (n<10?'0':'')+n; };
+  saveTxtFile('음성메모_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.txt', txt);
+});
+function fillAIForm(){
+  if($('#aiProvider')) $('#aiProvider').value = AI.provider || 'off';
+  if($('#aiKey')) $('#aiKey').value = AI.key || '';
+  if($('#aiModel')) $('#aiModel').value = AI.model || '';
+  if($('#aiUrl')) $('#aiUrl').value = AI.url || '';
+}
+function readAIForm(){
+  AI.provider = ($('#aiProvider') || {}).value || 'off';
+  AI.key = (($('#aiKey') || {}).value || '').trim();
+  AI.model = (($('#aiModel') || {}).value || '').trim();
+  AI.url = (($('#aiUrl') || {}).value || '').trim();
+  saveAI();
+}
+['#aiProvider', '#aiKey', '#aiModel', '#aiUrl'].forEach(function(sel){
+  var el = $(sel); if(!el) return;
+  el.addEventListener('change', function(){ readAIForm(); toast(AI.provider === 'off' ? '🤖 선택형 AI 연결 꺼짐 — 0원 오프라인 코치로 동작해요' : '🔌 선택형 AI 연결: ' + aiLabel(AI.provider)); });
+});
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'visible' && settingsModal && !settingsModal.hidden) refreshNotifyState(); });
+
 /* ============ 초기화 ============ */
 loadSettings();
+loadAI();
+pushWhisperEarToNative();
 refreshSettingOutputs();
 updateDualUI();
 updateOutputUI();
 detectOutputs();
 updateWakeUI();
 updateMicUI();
+fillAIForm();
+updateCoachUI();
+renderMemoList();
+renderSummarySheet();
+refreshNotifyState();
 setMicStatus(SR ? '대기 중 — 🎤 통역 시작을 누르면 말을 알아들어요.' : '이 브라우저는 음성 인식이 없어요 — 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
 
 /* 테스트·디버그 훅 */
@@ -1582,13 +2427,34 @@ window.__whisper = {
   analyze: analyze, handleUtterance: handleUtterance, speakWhisper: speakWhisper,
   runScenario: runScenario, state: state, dualPing: dualPing, detectLangScript: detectLangScript,
   isEarbud: isEarbud, detectOutputs: detectOutputs, guardActive: guardActive, acceptRecText: acceptRecText, updateOutputUI: updateOutputUI,
+  myEar: myEar, otherEar: otherEar, chanTitle: chanTitle, earTag: earTag,
   translateKoTo: translateKoTo, translateForeignToKo: translateForeignToKo, singleInterp: singleInterp, dualInterp: dualInterp,
   updateDualUI: updateDualUI,
   getCurrent: function(){ return state.current; },
   echoBlocked: echoBlocked,
+  /* v1.1.0 — 음성 명령 · 메모 · 코치 · 대화 요약 */
+  parseCommand: parseVoiceCommand, executeVoiceCommand: executeVoiceCommand, polishSpoken: polishSpoken,
+  saveMemo: saveVoiceMemo, deleteMemo: deleteVoiceMemo, listMemos: loadMemos, renderMemoList: renderMemoList,
+  coachAnalyze: coachAnalyze, getCoachLog: function(){ return window.__coachLog; },
+  getSummary: function(){ return summaryState; }, summaryReset: summaryReset, summaryText: summaryAsText, openSummary: openSummarySheet, renderSummarySheet: renderSummarySheet,
+  refreshNotifyState: refreshNotifyState, getNotifyState: function(){ return notifyState; },
+  breaker: { BREATH_MS: SPEAK_BREATH_MS, COACH_GAP_MS: COACH_GAP_MS, estimateSpeechMs: estimateSpeechMs },
+  BREATH_MS: SPEAK_BREATH_MS,
   stream: { onPartial: streamOnPartial, onSilence: streamOnSilence, onFinal: streamOnFinal, flush: streamFlush, boundaryEnd: streamBoundaryEnd, state: streamState, SILENCE_MS: STREAM_SILENCE_COMMIT_MS },
   openSettings: function(){ openModal(settingsModal); }, openHelp: function(){ openModal(helpModal); }, closeModals: closeModals,
-  reset: function(){ window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0; state.ttsUntil = 0; streamReset(); timelineEl.innerHTML=''; tlN=0; if(tlEmpty) tlEmpty.style.display=''; if(tlCount) tlCount.textContent=''; resultCard.hidden = true; resultCard.innerHTML=''; state.current=null; }
+  notifyIncoming: window.__whisperNotifyIncoming,
+  reset: function(){
+    window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0;
+    window.__actionCards.length = 0; window.__coachLog.length = 0;
+    state.ttsUntil = 0; state.playingUntil = 0;
+    if(state.speakTimer){ clearTimeout(state.speakTimer); state.speakTimer = null; }
+    if(state.coachTimer){ clearTimeout(state.coachTimer); state.coachTimer = null; }
+    streamReset(); timelineEl.innerHTML=''; tlN=0; if(tlEmpty) tlEmpty.style.display=''; if(tlCount) tlCount.textContent='';
+    resultCard.hidden = true; resultCard.innerHTML=''; state.current=null;
+    if(actionListEl) actionListEl.innerHTML='';
+    if(coachRow){ coachRow.innerHTML=''; coachRow.hidden = true; }
+    summaryReset(); renderSummarySheet(); closeModals();
+  }
 };
 })();
 </script>
