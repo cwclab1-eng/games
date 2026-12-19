@@ -141,6 +141,7 @@ def main():
             v113_context(br, url)
             v114_context(br, url)
             v115_context(br, url)
+            v116_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -1484,6 +1485,183 @@ def v115_context(br, url):
     ctx.close()
 
 
+def v116_context(br, url):
+    print('\n[19] 🎧 v1.1.6 — 📊 그래프·표 답변 · ⏱️ 2.5초 대기/조각 병합 · 🎛️ 말로 앱 조종 · 🔄 인앱 업데이트')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    ctx.add_init_script(FAKE_SR)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    hooks = pg.evaluate("""() => { const W = window.__whisper; return { ai: typeof W.parseAIResponse, app: typeof W.parseAppCommand, chart: typeof W.parseChartSpec,
+        upd: typeof W.parseUpdateManifest, listenMs: W.stream.LISTEN_SILENCE_MS, trMs: W.stream.SILENCE_MS, merge: W.stream.FRAGMENT_MERGE_MS, interval: W.APP_UPDATE_CHECK_INTERVAL_MS };
+    }""")
+    ck('[19] v1.1.6 훅 존재(차트·앱 조종·업데이트 · 경청 2500ms · 병합 2500ms · 6시간 간격)',
+       hooks['ai'] == 'function' and hooks['app'] == 'function' and hooks['chart'] == 'function' and hooks['upd'] == 'function'
+       and hooks['listenMs'] == 2500 and hooks['trMs'] == 1400 and hooks['merge'] == 2500 and hooks['interval'] == 21600000, hooks)
+
+    # 1) 차트·표 파싱 · SVG/표 렌더링
+    ch = pg.evaluate("""() => {
+      const W = window.__whisper;
+      const bar = W.parseChartSpec(JSON.stringify({type:'bar', title:'월별 판매', unit:'개', labels:['1월','2월','3월'], values:[10,25,18]}));
+      const line = W.parseChartSpec(JSON.stringify({type:'line', title:'추이', labels:['a','b','c'], values:[1,3,2]}));
+      const pie = W.parseChartSpec(JSON.stringify({type:'pie', title:'비중', labels:['A','B'], values:[70,30]}));
+      const tbl = W.parseChartSpec(JSON.stringify({type:'table', title:'비교', headers:['구분','값'], rows:[['A','10'],['B','20']]}));
+      const bad = W.parseChartSpec('{broken');
+      const sb = W.renderChartSvg(bar), sl = W.renderChartSvg(line), sp = W.renderChartSvg(pie), st = W.renderChartTable(tbl);
+      return { bar: bar && bar.values, line: line && line.type, pie: pie && pie.type, rows: tbl && tbl.rows.length, bad: bad,
+               svg: sb.indexOf('<svg') >= 0 && sb.indexOf('<rect') >= 0, poly: sl.indexOf('<polyline') >= 0, circle: sp.indexOf('<circle') >= 0, table: st.indexOf('<table') >= 0 && st.indexOf('<td>A</td>') >= 0 };
+    }""")
+    ck('[19] parseChartSpec: bar/line/pie/table 파싱 · 깨진 JSON null', ch['bar'] == [10, 25, 18] and ch['line'] == 'line' and ch['pie'] == 'pie' and ch['rows'] == 2 and ch['bad'] is None, ch)
+    ck('[19] SVG 그래프(bar·line·pie) · 표 렌더링', ch['svg'] and ch['poly'] and ch['circle'] and ch['table'], ch)
+
+    # AI 키(Gemini 모의) 설정
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.setMode('listen', true); window.__whisper.reset()")
+
+    # 2) Gemini 차트 답변 → AI 답변 카드 안 SVG 그래프 · TTS 에서 JSON 제외
+    pg.evaluate("""() => { window.__fetchCalls = []; window.fetch = function(url, opts){
+      window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+      var parts = ['지난달 판매량은 2월이 가장 많았어요.', '```chart-json', JSON.stringify({type:'bar', title:'월별 판매량', unit:'개', labels:['1월','2월','3월'], values:[10,25,18]}), '```'].join('\\n');
+      var res = { candidates:[{ content:{ parts:[{ text: parts }] } }] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('지난달 판매량을 그래프로 보여 줘', 'direct')"); time.sleep(0.35)
+    c1 = pg.evaluate("""() => { var c = document.querySelector('#actionList .act[data-kind=\"answer\"]'); var lg = window.__whisperLog; var al = window.__whisper.getAnswerLog();
+      return { box: !!(c && c.querySelector('.chartbox svg')), type: c && c.querySelector('.chartbox') ? c.querySelector('.chartbox').getAttribute('data-chart-type') : '',
+               card: c ? c.innerText : '', tts: lg.length ? lg[lg.length-1].text : '', alChart: al.length ? al[al.length-1].chart : null, charts: window.__whisper.getChartLog().length }; }""")
+    ck('[19] Gemini 차트 답변 → AI 답변 카드 안 SVG 막대그래프 · chartLog 기록', c1['box'] and c1['type'] == 'bar' and c1['alChart'] == 'bar' and c1['charts'] >= 1, c1)
+    ck('[19] 화면 카드·TTS(귀)에 chart-json·JSON 데이터 미노출(말 설명만)', 'chart-json' not in c1['card'] and '"values"' not in c1['card'] and 'chart-json' not in c1['tts'] and '"values"' not in c1['tts'] and '지난달 판매량은' in c1['tts'], c1['tts'])
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("""() => { window.fetch = function(url, opts){
+      var parts = ['두 제품을 표로 정리했어요.', '```chart-json', JSON.stringify({type:'table', title:'제품 비교', headers:['제품','가격'], rows:[['A','1000원'],['B','2000원']]}), '```'].join('\\n');
+      var res = { candidates:[{ content:{ parts:[{ text: parts }] } }] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('두 제품을 표로 비교해 줘', 'direct')"); time.sleep(0.35)
+    c2 = pg.evaluate("""() => { var c = document.querySelector('#actionList .act[data-kind=\"answer\"]'); return { tbl: !!(c && c.querySelector('table.chart-tbl')), rows: c ? c.querySelectorAll('table.chart-tbl tbody tr').length : 0, text: c ? c.innerText : '' }; }""")
+    ck('[19] 표(table) chart-json → AI 답변 카드 안 HTML 표', c2['tbl'] and c2['rows'] == 2 and '"rows"' not in c2['text'], c2)
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("""() => { window.fetch = function(url, opts){
+      var parts = ['간단히 말하면 맑아요.', '```chart-json', '{broken json', '```'].join('\\n');
+      var res = { candidates:[{ content:{ parts:[{ text: parts }] } }] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 날씨 어때?', 'direct')"); time.sleep(0.35)
+    c3 = pg.evaluate("""() => { var c = document.querySelector('#actionList .act[data-kind=\"answer\"]'); var al = window.__whisper.getAnswerLog(); return { box: !!(c && c.querySelector('.chartbox')), text: c ? c.innerText : '', alText: al.length ? al[al.length-1].text : '' }; }""")
+    ck('[19] 깨진 chart-json → 그래프 없이 텍스트 카드만(깨진 JSON 미노출)', (not c3['box']) and 'broken' not in c3['text'] and '```' not in c3['text'] and c3['alText'] == '간단히 말하면 맑아요.', c3)
+
+    # 3) 2.5초 여유 대기 · 조사 +1초 · 번역 1400ms
+    st = pg.evaluate("""() => {
+      const S = window.__whisper.stream, W = window.__whisper;
+      const fresh = () => { S.state.committed=''; S.state.pending=''; S.state.lastRaw=''; S.state.lastChangeAt=0; };
+      W.setMode('listen', true); fresh(); S.onPartial('부천 오늘', 0);
+      const s1 = S.onSilence(2499), s2 = S.onSilence(2500);
+      fresh(); S.onPartial('부천은', 0);
+      const e1 = S.onSilence(3499), e2 = S.onSilence(3500);
+      W.setMode('interp', true); fresh(); S.onPartial('안녕하세요', 0);
+      const t1 = S.onSilence(1399), t2 = S.onSilence(1400);
+      W.setMode('listen', true);
+      return { s1, s2, e1, e2, t1, t2 };
+    }""")
+    ck('[19] 🎧 AI 비서 모드 2500ms 숨 고르기 → final 없이 확정', st['s1'] == '' and st['s2'] == '부천 오늘', st)
+    ck('[19] 조사(은)로 끝나면 +1초 → 3500ms 에 확정', st['e1'] == '' and st['e2'] == '부천은', st)
+    ck('[19] 🌐 번역 모드는 1400ms 빠른 템포 유지', st['t1'] == '' and st['t2'] == '안녕하세요', st)
+
+    # 4) 조각 이어 붙이기 — 웹 SpeechRecognition 경로에서 1.5초 간격 final 두 조각 합침
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='bt'; window.__whisper.updateOutputUI(); window.__fetchCalls = []")
+    pg.evaluate("""() => { window.fetch = function(url, opts){
+      window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+      var res = { candidates:[{ content:{ parts:[{ text: '부천은 오늘 맑아요.' }] } }] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; return 0; }""")
+    pg.click('#micBtn'); time.sleep(0.15)
+    ck('[19] 웹 인식 시작 · 듣는 중', pg.evaluate("window.__whisper.state.listening") is True)
+    pg.evaluate("window.__fireResults([{text:'부천 오늘', final:true}])"); time.sleep(0.3)
+    m1 = pg.evaluate("({ last: window.__whisper.state.lastUtter, fc: window.__fetchCalls.length, al: window.__whisper.getAnswerLog().length })")
+    ck('[19] 미완성 조각 “부천 오늘”은 혼자 AI로 넘어가지 않고 보류', m1['fc'] == 0 and m1['al'] == 0, m1)
+    time.sleep(1.2)
+    pg.evaluate("window.__fireResults([{text:'날씨 알아봐 줘', final:true}])"); time.sleep(0.35)
+    m2 = pg.evaluate("({ last: window.__whisper.state.lastUtter, fc: window.__fetchCalls.length, al: window.__whisper.getAnswerLog().slice(-1), body: window.__fetchCalls.length ? JSON.parse(window.__fetchCalls[window.__fetchCalls.length-1].opts.body).contents.slice(-1)[0].parts[0].text : '' })")
+    ck('[19] 1.5초 뒤 “날씨 알아봐 줘”와 합쳐 “부천 오늘 날씨 알아봐 줘”로 AI 호출', m2['last'] == '부천 오늘 날씨 알아봐 줘' and m2['fc'] == 1 and '부천 오늘 날씨 알아봐 줘' in m2['body'] and len(m2['al']) == 1 and m2['al'][0]['question'] == '부천 오늘 날씨 알아봐 줘', m2)
+    pg.click('#micBtn'); time.sleep(0.15)
+    close_modals(pg)
+
+    # 5) 로컬 말로 앱 조종
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__fetchCalls = []")
+    pg.evaluate("window.__whisper.handleUtterance('번역 모드로 바꿔 줘', 'direct')"); time.sleep(0.12)
+    a1 = pg.evaluate("({ mode: window.__whisper.state.mode, lg: window.__whisperLog.slice(-1), ac: window.__whisper.getAppControlLog().slice(-1), fc: window.__fetchCalls.length })")
+    ck('[19] “번역 모드로 바꿔 줘” → AI 없이 즉시 번역 모드 · 양쪽 귀 응답', a1['mode'] == 'interp' and a1['fc'] == 0 and len(a1['lg']) == 1 and a1['lg'][0]['text'] == '네, 번역 모드로 바꿨어요.' and a1['lg'][0]['ear'] == 'C' and a1['lg'][0]['tag'] == 'cmd', a1)
+    ck('[19] 앱 조종 기록 set_mode=interp by local', a1['ac'][0]['app_action'] == 'set_mode' and a1['ac'][0]['value'] == 'interp', a1['ac'])
+    pg.evaluate("window.__whisper.reset(); window.__whisper.handleUtterance('경청 모드로 바꿔', 'direct')"); time.sleep(0.12)
+    ck('[19] “경청 모드로 바꿔” → listen', pg.evaluate("window.__whisper.state.mode") == 'listen')
+    pg.evaluate("window.__whisper.reset(); window.__whisper.handleUtterance('소리 낮춰 줘', 'direct')"); time.sleep(0.12)
+    ck('[19] “소리 낮춰 줘” → 소리 15% 감소(60→45) · 응답', pg.evaluate("window.__whisper.state.mediaVolume") == 45, pg.evaluate("window.__whisper.state.mediaVolume"))
+    pg.evaluate("window.__whisper.reset(); window.__whisper.handleUtterance('볼륨 30%로 맞춰 줘', 'direct')"); time.sleep(0.12)
+    ck('[19] “볼륨 30%로 맞춰 줘” → 30%', pg.evaluate("window.__whisper.state.mediaVolume") == 30)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.handleUtterance('대화 요약 보여 줘', 'direct')"); time.sleep(0.12)
+    ck('[19] “대화 요약 보여 줘” → 📋 대화 요약 열림', pg.locator('#summaryModal').is_visible())
+    close_modals(pg)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.handleUtterance('상대 언어 중국어로 바꿔', 'direct')"); time.sleep(0.12)
+    ck('[19] “상대 언어 중국어로 바꿔” → dual.lang=zh', pg.evaluate("window.__whisper.state.dual.lang") == 'zh' and pg.input_value('#dualLang') == 'zh')
+
+    # 6) Gemini 자연어 제어 블록 — 실행 후 블록 숨김
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.mediaVolume = 60")
+    pg.evaluate("""() => { window.__fetchCalls = []; window.fetch = function(url, opts){
+      window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+      var body = {}; try{ body = JSON.parse(opts.body); }catch(e){}
+      var last = ''; try{ var c = body.contents || []; last = c[c.length-1].parts[0].text || ''; }catch(e){}
+      var txt = '알겠어요.';
+      if(last.indexOf('외국인') >= 0) txt = ['네, 외국인이랑 얘기하시는군요. 번역 모드로 바꿀게요.', '```app-action', JSON.stringify({app_action:'set_mode', value:'interp'}), '```'].join('\\n');
+      else if(last.indexOf('시끄럽') >= 0) txt = ['조용히 해 드릴게요.', JSON.stringify({app_action:'volume', value:'down'})].join('\\n');
+      else if(last.indexOf('정리해서') >= 0) txt = ['```app-action', JSON.stringify({app_action:'open_summary'}), '```', '정리한 대화 요약을 열어 드릴게요.'].join('\\n');
+      var res = { candidates:[{ content:{ parts:[{ text: txt }] } }] };
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve(res); } });
+    }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('이제 외국인이랑 얘기해야 해', 'direct')"); time.sleep(0.35)
+    g1 = pg.evaluate("({ mode: window.__whisper.state.mode, al: window.__whisper.getAnswerLog().slice(-1), ac: window.__whisper.getAppControlLog().slice(-1), fc: window.__fetchCalls.length, card: (document.querySelector('#actionList .act[data-kind=\"answer\"]')||{}).innerText || '' })")
+    ck('[19] 자연어 “이제 외국인이랑 얘기해야 해” → Gemini 제어로 번역 모드 전환', g1['fc'] == 1 and g1['mode'] == 'interp' and g1['ac'][0]['by'] == 'ai' and g1['ac'][0]['app_action'] == 'set_mode', g1)
+    ck('[19] Gemini 제어 블록은 화면·TTS 에서 숨고 자연스러운 대답만', g1['al'][0]['text'] == '네, 외국인이랑 얘기하시는군요. 번역 모드로 바꿀게요.' and 'app_action' not in g1['al'][0]['text'] and 'app_action' not in g1['card'] and '{' not in g1['card'], (g1['al'], g1['card'][:120]))
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.mediaVolume = 60")
+    pg.evaluate("window.__whisper.handleUtterance('좀 시끄럽네 소리 줄여 줄래?', 'direct')"); time.sleep(0.35)
+    g2 = pg.evaluate("({ vol: window.__whisper.state.mediaVolume, al: window.__whisper.getAnswerLog().slice(-1), ac: window.__whisper.getAppControlLog().slice(-1) })")
+    ck('[19] 자연어 “좀 시끄럽네 소리 줄여 줄래?” → Gemini 제어로 볼륨 낮춤(60→45) · 깨끗한 대답', g2['vol'] == 45 and g2['al'][0]['text'] == '조용히 해 드릴게요.' and g2['ac'][0]['app_action'] == 'volume' and g2['ac'][0]['value'] == 'down', g2)
+
+    # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.1.6 · 빌드 12 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.1.6' in uc['now'] and '빌드 12' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
+    pg.evaluate("""() => { window.fetch = function(url, opts){
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
+    }; return 0; }""")
+    pg.click('#updateCheckBtn'); time.sleep(0.4)
+    u1 = pg.evaluate("({ badgeVis: !document.querySelector('#updateBadge').hidden, badge: document.querySelector('#updateBadge').innerText, status: document.querySelector('#updateStatus').innerText, dl: !document.querySelector('#updateDownloadBtn').hidden })")
+    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.1.7 배지 · 변경사항 · 내려받기 버튼', u1['badgeVis'] and '새 버전 v1.1.7' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'], u1)
+    pg.click('#updateDownloadBtn'); time.sleep(0.15)
+    opened = pg.evaluate("window.__opened")
+    ck('[19] ⬇️ 새 버전 내려받기 → 드라이브 직링크 열기', len(opened) >= 1 and opened[-1] == 'https://drive.google.com/uc?export=download&id=NEWID', opened)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:12, versionName:'1.1.6'}, {manual:true})"); time.sleep(0.15)
+    u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
+    ck('[19] 최신 버전 응답(12) → 배지 숨김 · “최신 버전이에요 (v1.1.6 · 빌드 12)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.1.6 · 빌드 12' in u2['status'], u2)
+    upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
+    ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 주소 생성', upj['m'] and upj['m']['apkUrl'].endswith('id=NEWID') and upj['badHtml'] is None and upj['badJson'] is None, upj)
+    close_modals(pg)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    o = body_no_overflow(pg)
+    ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
+    pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
+    ck('[19] v1.1.6 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -1567,6 +1745,7 @@ def live_smoke(pg, url):
     ck('라이브 언어 판단 훅 존재(v1.1.3)', pg.evaluate("!!(window.__whisper.langDetectAnalyze && window.__whisper.langDetectAnalyze('OK 알겠습니다').foreign === false && window.__whisper.langDetectAnalyze('How much is the deposit?').foreign === true)"))
     ck('라이브 v1.1.4 훅 존재(assistantEar/aiConnected/runAISummary)', pg.evaluate("!!(window.__whisper.assistantEar && window.__whisper.assistantEar() === 'C' && typeof window.__whisper.aiConnected === 'function' && typeof window.__whisper.runAISummary === 'function')"))
     ck('라이브 v1.1.5 훅 존재(extractGeminiText/buildQASystemPrompt 기본 지역 부천·검색 안내)', pg.evaluate("!!(window.__whisper.extractGeminiText && window.__whisper.buildQASystemPrompt && window.__whisper.buildQASystemPrompt().indexOf('부천') >= 0 && window.__whisper.buildQASystemPrompt().indexOf('인터넷 검색') >= 0)"))
+    ck('라이브 v1.1.6 훅 존재(차트·앱 조종·업데이트 · 경청 2500ms)', pg.evaluate("!!(window.__whisper.parseAIResponse && window.__whisper.parseAppCommand && window.__whisper.parseChartSpec && window.__whisper.parseUpdateManifest && window.__whisper.APP_UPDATE_FILE_ID === '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP' && window.__whisper.stream.LISTEN_SILENCE_MS === 2500 && window.__whisper.stream.FRAGMENT_MERGE_MS === 2500)"))
 
 
 if __name__ == '__main__':
