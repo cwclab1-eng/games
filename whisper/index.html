@@ -415,7 +415,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.1.7 · 빌드 13</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.1.8 · 빌드 14</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <div class="updbtns">
           <button type="button" id="updateCheckBtn" class="btn ghost" data-testid="update-check">🔄 업데이트 확인</button>
@@ -512,10 +512,26 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         </div>
       </section>
 
+      <section class="card" id="voicePickCard" data-testid="voice-pick-card">
+        <h3>🎙️ 목소리 · 말투</h3>
+        <label class="duallang">한국어 목소리
+          <select id="ttsVoiceSelect" data-testid="tts-voice">
+            <option value="" selected>기기 기본 목소리</option>
+          </select>
+        </label>
+        <p class="sect-note" id="ttsVoiceNote" data-testid="tts-voice-note">폰에 설치된 목소리를 불러오는 중이에요.</p>
+        <label class="sl"><span>말하기 속도</span><input type="range" id="ttsRate" data-testid="tts-rate" min="0.7" max="1.5" step="0.05" value="1.05"><output id="ttsRateOut">1.05배</output></label>
+        <label class="sl"><span>음높이</span><input type="range" id="ttsPitch" data-testid="tts-pitch" min="0.7" max="1.4" step="0.05" value="1.0"><output id="ttsPitchOut">1.00</output></label>
+        <div class="updbtns">
+          <button type="button" id="ttsPreviewBtn" class="btn ghost" data-testid="tts-preview">🔊 미리 듣기</button>
+          <button type="button" id="ttsResetBtn" class="btn ghost" data-testid="tts-reset">↺ 기본값</button>
+        </div>
+      </section>
+
       <section class="card" id="voiceCard">
         <h3>🔊 귓속말 음성</h3>
         <label class="sl"><span>음량</span><input type="range" id="volSlider" data-testid="vol" min="0.2" max="1" step="0.05" value="0.6"><output id="volOut">0.60</output></label>
-        <label class="sl"><span>말하기 속도</span><input type="range" id="rateSlider" data-testid="rate" min="0.9" max="1.4" step="0.05" value="1.05"><output id="rateOut">1.05배</output></label>
+        <label class="sl"><span>귓속말 속도</span><input type="range" id="rateSlider" data-testid="rate" min="0.9" max="1.4" step="0.05" value="1.05"><output id="rateOut">1.05배</output></label>
         <div class="outrow"><span>출력</span><span class="outcur" id="outMode">자동</span><span class="outcur" id="outNow">📢 폰 스피커</span></div>
         <button id="lrTestBtn" class="btn ghost" data-testid="lr-test">🔊 이어폰 L/R 테스트</button>
       </section>
@@ -536,7 +552,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v2.8 / 앱 1.1.5<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v2.8 / 앱 1.1.8<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -554,6 +570,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li>블루투스 이어폰을 연결하세요. <b>R(오른쪽)</b>은 내 귀 — 아르미의 귓속말이, <b>L(왼쪽)</b>은 상대방 목소리 — 상대방 발화의 실시간 번역 음성이 들려줘요. <b>AI 답변과 코치·비서 안내는 양쪽 귀(L+R)</b>로 나오고, <b>번역(통역) 음성만</b> 필요할 때 좌우로 나눠 들려줘요. <b>⚙️ 설정 › 귓속말 귀</b>에서 오른쪽/왼쪽/양쪽을 바꿀 수 있어요.</li>
           <li>상대방에게 내 말을 상대 언어로 들려줄 때도 같은 <b>상대방 목소리</b> 채널로 나가요. 이어폰이 없으면 <b>폰 스피커</b>로 번갈아 통역해요.</li>
           <li><b>⚙️ 설정 › 이어폰 L/R 테스트</b>로 오른쪽·왼쪽이 맞게 들리는지 먼저 확인하세요.</li>
+          <li><b>🎙️ 목소리 · 말투</b> — ⚙️ 설정 › 🎙️ 목소리 · 말투에서 폰에 설치된 한국어 TTS 목소리를 고르고, 말하기 속도(0.7~1.5배)와 음높이(0.7~1.4)를 조절한 뒤 <b>🔊 미리 듣기</b>로 바로 비교할 수 있어요.</li>
           <li><b>🎤 비서 시작</b>을 누르면 대화를 계속 들어요. 기본 <b>🎧 AI 비서</b>는 번역을 켜지 않고 대화를 <b>📋 대화 요약</b>에 쌓으며, 질문·요청·대화에 AI가 <b>양쪽 귀(L+R)</b>로 짧게 답해요(AI 키가 없으면 기기 계산·대화 기록·오프라인 코치). <b>🌐 번역</b>을 누르면 <b>양방향 통역</b>이 켜지고, 문장이 끝나거나 1.4초쯤 숨을 고르면 그 부분부터 바로 번역을 귓속말로 들려줘요. <b>🔄 자동</b>은 외국어가 들리면 자동으로 통역을 켜는 선택 모드예요.</li>
         </ol>
       </section>
@@ -673,6 +690,7 @@ var state = {
   koreanStreak:0,   /* v1.1.3 자동 통역 중 연속 한국어 문장 수(히스테리시스 — 3문장 연속이면 경청 복귀) */
   qaOn:true,        /* v1.1.3 💬 질문하면 귀에 답하기 */
   whisperEar:'R',   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
+  ttsVoice:'', ttsRate:1.05, ttsPitch:1.0, ttsVoices:[],   /* v1.1.8 🎙️ TTS 목소리 선택 · 말하기 속도 · 음높이 */
   mediaVolume:60, mediaVolumeBeforeMute:60,  /* v1.1.6 🎛️ 말로 앱 조종 — 미디어 볼륨(%) 시뮬레이션(앱에서는 WhisperNative.adjustVolume/setVolumePercent 로 실제 STREAM_MUSIC 조절) */
   updateInfo:null, updateAttemptAt:0, updateChecking:false   /* v1.1.6 🔄 인앱 업데이트 — 새 버전 정보 · 마지막 확인 시각 */
 };
@@ -706,11 +724,13 @@ var SETTINGS_KEY = 'whisper-coach-settings';
 function refreshSettingOutputs(){
   volOut.textContent = (+volSlider.value).toFixed(2);
   rateOut.textContent = (+rateSlider.value).toFixed(2)+'배';
+  if(typeof refreshTtsVoiceOutputs === 'function') refreshTtsVoiceOutputs();
 }
 function saveSettings(){
   try{
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, qaOn: !!state.qaOn, whisperEar: state.whisperEar, mode: state.mode,
+      ttsVoice: state.ttsVoice || '', ttsRate: state.ttsRate, ttsPitch: state.ttsPitch,
       dual: { on: state.dual.on, lang: state.dual.lang, speaker: state.dual.speaker, autoTargetLang: state.dual.autoTargetLang }
     }));
   }catch(e){}
@@ -725,6 +745,10 @@ function loadSettings(){
     if(typeof s.qaOn === 'boolean') state.qaOn = s.qaOn;
     if(s.whisperEar === 'L' || s.whisperEar === 'R' || s.whisperEar === 'C') state.whisperEar = s.whisperEar;
     if(s.mode === 'listen' || s.mode === 'assistant' || s.mode === 'interp') state.mode = s.mode;
+    /* v1.1.8 🎙️ 목소리 · 말투 저장값 복원 */
+    if(typeof s.ttsVoice === 'string') state.ttsVoice = s.ttsVoice.trim();
+    if(s.ttsRate !== undefined) state.ttsRate = clampTtsRate(s.ttsRate);
+    if(s.ttsPitch !== undefined) state.ttsPitch = clampTtsPitch(s.ttsPitch);
     if(s.dual){
       if(typeof s.dual.on === 'boolean') state.dual.on = s.dual.on;
       if(['auto','en','ja','zh'].indexOf(s.dual.lang) >= 0) state.dual.lang = s.dual.lang;
@@ -964,7 +988,7 @@ try{
       }catch(e){}
     };
     loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+    window.speechSynthesis.onvoiceschanged = function(){ loadVoices(); try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} };
   }
 }catch(e){}
 
@@ -976,6 +1000,163 @@ function pickVoiceFor(lang){
     return best || list[0] || null;
   }catch(e){ return null; }
 }
+
+/* ============ v1.1.8 🎙️ TTS 목소리 선택 · 말하기 속도 · 음높이 ============
+   ⚙️ 설정 › 🎙️ 목소리 · 말투 — 폰(안드로이드 TextToSpeech)에 설치된 한국어 목소리를 불러와 고르고,
+   말하기 속도(0.7~1.5배, 기본 1.05) · 음높이(0.7~1.4, 기본 1.0)를 조절하고 🔊 미리 듣기로 비교한다.
+   앱은 WhisperNative.getTtsVoicesJson / setTtsVoiceConfig / previewTtsVoice, 웹은 speechSynthesis 로 동작. */
+var TTS_PREVIEW_TEXT = '안녕하세요, 정석호 님 비서예요. 이 목소리 어떠세요?';
+var TTS_RATE_DEFAULT = 1.05, TTS_RATE_MIN = 0.7, TTS_RATE_MAX = 1.5;
+var TTS_PITCH_DEFAULT = 1.0, TTS_PITCH_MIN = 0.7, TTS_PITCH_MAX = 1.4;
+var ttsVoiceSelect = $('#ttsVoiceSelect'), ttsRateEl = $('#ttsRate'), ttsPitchEl = $('#ttsPitch');
+var ttsRateOut = $('#ttsRateOut'), ttsPitchOut = $('#ttsPitchOut'), ttsVoiceNote = $('#ttsVoiceNote');
+function clampTtsRate(v){
+  var n = parseFloat(v);
+  if(!isFinite(n) || n <= 0) return TTS_RATE_DEFAULT;
+  return Math.max(TTS_RATE_MIN, Math.min(TTS_RATE_MAX, Math.round(n * 100) / 100));
+}
+function clampTtsPitch(v){
+  var n = parseFloat(v);
+  if(!isFinite(n) || n <= 0) return TTS_PITCH_DEFAULT;
+  return Math.max(TTS_PITCH_MIN, Math.min(TTS_PITCH_MAX, Math.round(n * 100) / 100));
+}
+function normalizeTtsVoiceConfig(voice, rate, pitch){
+  return { voice: String(voice == null ? '' : voice).trim(), rate: clampTtsRate(rate), pitch: clampTtsPitch(pitch) };
+}
+function refreshTtsVoiceOutputs(){
+  if(ttsRateOut) ttsRateOut.textContent = clampTtsRate(ttsRateEl ? ttsRateEl.value : state.ttsRate).toFixed(2) + '배';
+  if(ttsPitchOut) ttsPitchOut.textContent = clampTtsPitch(ttsPitchEl ? ttsPitchEl.value : state.ttsPitch).toFixed(2);
+}
+function ttsVoiceState(){
+  var cfg = normalizeTtsVoiceConfig(state.ttsVoice, state.ttsRate, state.ttsPitch);
+  return { voice: cfg.voice, rate: cfg.rate, pitch: cfg.pitch, voices: (state.ttsVoices || []).slice() };
+}
+function pushTtsVoiceConfigToNative(){
+  var cfg = normalizeTtsVoiceConfig(state.ttsVoice, state.ttsRate, state.ttsPitch);
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.setTtsVoiceConfig === 'function'){
+      window.WhisperNative.setTtsVoiceConfig(cfg.voice, cfg.rate, cfg.pitch);
+      if(!window.__ttsConfigLog) window.__ttsConfigLog = [];
+      window.__ttsConfigLog.push({ voice: cfg.voice, rate: cfg.rate, pitch: cfg.pitch, at: Date.now() });
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+/* 폰 TTS 목소리 목록 — 앱은 WhisperNative.getTtsVoicesJson(), 웹은 speechSynthesis.getVoices() */
+function loadTtsVoices(){
+  var list = [];
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.getTtsVoicesJson === 'function'){
+      var raw = window.WhisperNative.getTtsVoicesJson();
+      var arr = JSON.parse(raw || '[]');
+      if(Array.isArray(arr)) list = arr.filter(function(v){ return v && v.name; }).map(function(v){
+        return { name: String(v.name), label: String(v.label || v.name), locale: String(v.locale || ''), quality: +v.quality || 0, network: !!v.network, source: 'native' };
+      });
+    }
+  }catch(e){ list = []; }
+  if(!list.length){
+    try{
+      var sv = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : [];
+      list = sv.filter(function(v){ return /^ko([-_]|$)/i.test(String(v.lang || '')); }).map(function(v){
+        return { name: String(v.name), label: String(v.name) + ' (' + String(v.lang || '') + ')', locale: String(v.lang || ''), quality: 0, network: !v.localService, source: 'web' };
+      });
+    }catch(e){}
+  }
+  state.ttsVoices = list;
+  return list;
+}
+function renderTtsVoiceOptions(){
+  if(!ttsVoiceSelect) return;
+  var list = state.ttsVoices || [];
+  var want = state.ttsVoice || '';
+  var html = '<option value="">기기 기본 목소리</option>';
+  var found = false;
+  for(var i = 0; i < list.length; i++){
+    var v = list[i];
+    if(v.name === want) found = true;
+    html += '<option value="' + esc(v.name) + '">' + esc(v.label || v.name) + '</option>';
+  }
+  if(want && !found) html += '<option value="' + esc(want) + '">' + esc(want) + ' (저장된 목소리)</option>';
+  ttsVoiceSelect.innerHTML = html;
+  ttsVoiceSelect.value = want;
+  if(ttsVoiceNote){
+    if(list.length) ttsVoiceNote.textContent = '기기에서 한국어 목소리 ' + list.length + '개를 찾았어요. 고르고 🔊 미리 듣기로 비교해 보세요.';
+    else ttsVoiceNote.textContent = '기본 목소리로 동작해요 — 앱에서는 폰에 설치된 TTS 목소리를, 웹에서는 브라우저 목소리를 불러와요.';
+  }
+}
+function applyTtsVoiceConfigToUI(){
+  var cfg = normalizeTtsVoiceConfig(state.ttsVoice, state.ttsRate, state.ttsPitch);
+  state.ttsVoice = cfg.voice; state.ttsRate = cfg.rate; state.ttsPitch = cfg.pitch;
+  if(ttsRateEl) ttsRateEl.value = cfg.rate;
+  if(ttsPitchEl) ttsPitchEl.value = cfg.pitch;
+  renderTtsVoiceOptions();
+  refreshTtsVoiceOutputs();
+}
+/* 🔊 미리 듣기 — 지금 고른 목소리·속도·음높이로 양쪽 귀(C)/스피커로 예시 문장을 들려준다 */
+function previewTtsVoice(){
+  var cfg = normalizeTtsVoiceConfig(state.ttsVoice, state.ttsRate, state.ttsPitch);
+  var sample = TTS_PREVIEW_TEXT;
+  var earbud = isEarbud();
+  var rec = { text: sample, voice: cfg.voice, rate: cfg.rate, pitch: cfg.pitch, ear: 'C', out: earbud ? 'earbud' : 'speaker', via: 'web', at: Date.now() };
+  if(!window.__ttsPreviewLog) window.__ttsPreviewLog = [];
+  rememberTtsText(sample);
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.previewTtsVoice === 'function'){
+      if(window.WhisperNative.previewTtsVoice(sample)){
+        rec.via = 'native';
+        window.__ttsPreviewLog.push(rec);
+        toast('🎙️ ' + (cfg.voice || '기기 기본 목소리') + ' · ' + cfg.rate.toFixed(2) + '배 · 음높이 ' + cfg.pitch.toFixed(2) + ' 로 미리 들어 봐요');
+        return true;
+      }
+    }
+  }catch(e){}
+  try{
+    if('speechSynthesis' in window){
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(sample);
+      u.lang = 'ko-KR';
+      u.volume = Math.max(0.2, Math.min(1, (+volSlider.value) || 0.6));
+      u.rate = cfg.rate;
+      u.pitch = cfg.pitch;
+      var vs = (state.voices && state.voices.length ? state.voices : (window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [])) || [];
+      var chosen = null;
+      if(cfg.voice){ for(var i = 0; i < vs.length; i++){ if(String(vs[i].name) === cfg.voice){ chosen = vs[i]; break; } } }
+      if(!chosen){ chosen = pickVoiceFor('ko-KR'); }
+      if(chosen){ try{ u.voice = chosen; rec.voiceName = chosen.name; }catch(e){} }
+      var now = Date.now();
+      state.ttsUntil = Math.max(state.ttsUntil || 0, now + estimateSpeechMs(sample, cfg.rate) + (earbud ? 0 : SPEAKER_ECHO_TAIL_MS));
+      u.onend = u.onerror = function(){ state.ttsUntil = Math.max(state.ttsUntil || 0, Date.now() + (isEarbud() ? 500 : SPEAKER_ECHO_TAIL_MS)); };
+      window.speechSynthesis.speak(u);
+    } else {
+      toast('이 브라우저는 음성 합성을 지원하지 않아요');
+      return false;
+    }
+  }catch(e){ toast('미리 듣기를 재생하지 못했어요'); return false; }
+  window.__ttsPreviewLog.push(rec);
+  window.__whisperLog.push({ text: sample, volume: Math.round((+volSlider.value) * 100) / 100, rate: cfg.rate, pitch: cfg.pitch, lang: 'ko-KR', ear: 'C', out: earbud ? 'earbud' : 'speaker', at: Date.now(), tag: 'preview' });
+  toast('🎙️ ' + (rec.voiceName || cfg.voice || '기본 목소리') + ' · ' + cfg.rate.toFixed(2) + '배 · 음높이 ' + cfg.pitch.toFixed(2) + ' 로 미리 들어 봐요');
+  return true;
+}
+function resetTtsVoiceConfig(){
+  state.ttsVoice = ''; state.ttsRate = TTS_RATE_DEFAULT; state.ttsPitch = TTS_PITCH_DEFAULT;
+  applyTtsVoiceConfigToUI(); saveSettings(); pushTtsVoiceConfigToNative();
+  toast('↺ 목소리 · 말투를 기본값으로 되돌렸어요');
+  return ttsVoiceState();
+}
+if(ttsRateEl) ttsRateEl.addEventListener('input', function(){
+  state.ttsRate = clampTtsRate(ttsRateEl.value); refreshTtsVoiceOutputs(); saveSettings(); pushTtsVoiceConfigToNative();
+});
+if(ttsPitchEl) ttsPitchEl.addEventListener('input', function(){
+  state.ttsPitch = clampTtsPitch(ttsPitchEl.value); refreshTtsVoiceOutputs(); saveSettings(); pushTtsVoiceConfigToNative();
+});
+if(ttsVoiceSelect) ttsVoiceSelect.addEventListener('change', function(){
+  state.ttsVoice = String(ttsVoiceSelect.value || '').trim(); saveSettings(); pushTtsVoiceConfigToNative();
+  toast('🎙️ 목소리: ' + (state.ttsVoice || '기기 기본 목소리') + ' — 🔊 미리 듣기로 확인해 보세요');
+});
+if($('#ttsPreviewBtn')) $('#ttsPreviewBtn').addEventListener('click', function(){ previewTtsVoice(); });
+if($('#ttsResetBtn')) $('#ttsResetBtn').addEventListener('click', function(){ resetTtsVoiceConfig(); });
+
 /* ============ 귓속말 호흡 · 구어체 정리 ============ */
 var SPEAK_BREATH_MS = 220;   /* 발화 직후 200~250ms 호흡 간격 — 자연스럽게 이어서 들려준다 */
 var COACH_GAP_MS = 180;      /* 앞 귓속말이 끝난 뒤 코치가 이어 말하기까지의 숨 고르기 */
@@ -1096,9 +1277,17 @@ function doSpeakWhisper(text, lang, vol, rate, ear, earbud, estMs){
       var u = new SpeechSynthesisUtterance(text);
       u.lang = lang;
       u.volume = vol;
-      u.rate = rate;
-      u.pitch = 0.95;
-      var vv = lang === 'ko-KR' ? state.koVoice : pickVoiceFor(lang);
+      /* v1.1.8: 목소리 설정(말하기 속도 배율·음높이·선택한 한국어 목소리)을 웹 speechSynthesis 에도 반영 */
+      var _cfgRate = clampTtsRate(state.ttsRate);
+      u.rate = Math.max(0.5, Math.min(2.0, rate * (_cfgRate / TTS_RATE_DEFAULT)));
+      u.pitch = clampTtsPitch(state.ttsPitch);
+      var vv = null;
+      if(lang === 'ko-KR'){
+        if(state.ttsVoice && state.voices){
+          for(var _vi = 0; _vi < state.voices.length; _vi++){ if(String(state.voices[_vi].name) === state.ttsVoice){ vv = state.voices[_vi]; break; } }
+        }
+        if(!vv) vv = state.koVoice;
+      } else { vv = pickVoiceFor(lang); }
       if(vv){ try{ u.voice = vv; }catch(e){} }
       u.onend = function(){ state.playingUntil = 0; state.ttsUntil = Math.max(state.ttsUntil || 0, Date.now() + (isEarbud() ? 500 : SPEAKER_ECHO_TAIL_MS)); };
       u.onerror = u.onend;
@@ -1136,6 +1325,33 @@ function saveTxtFile(filename, content){
     toast('💾 ' + filename + ' 다운로드');
     return true;
   }catch(e){ toast('파일을 저장하지 못했어요'); return false; }
+}
+
+/* ============ v1.1.8 🧠 음성인식(STT) 발음 오인식 · 오타 문맥 보정 ============
+   스마트폰 음성인식은 발음이 뭉개지거나 빠른 말을 동음이의어로 받아 적곤 한다.
+   (예: “번역보드 켜 줘” → “번역 모드 켜 줘”, “테트리스 코드 잡아” → “테트리스 코드 짜 봐”)
+   빠른 로컬 파서(parseAppCommand · isCodingRequest · detectQuestion)가 원문과 이 보정문을 둘 다 검사한다. */
+var STT_FIX_RULES = [
+  [/(번역|통역)\s*보[드도더]/g, '$1 모드'],
+  [/(경청)\s*보[드도더]/g, '$1 모드'],
+  [/(자동)\s*보[드도더]/g, '$1 모드'],
+  [/(비서)\s*보[드도더]/g, '$1 모드'],
+  [/코드\s*(?:잡아|자바|짜바|자\s*바)\s*(?:줘|주세요|줘요|봐|봐요|줄래|줄래요)?/g, '코드 짜 봐'],
+  [/알아\s*바(?=$|[\s.?!,])/g, '알아봐'],
+  [/찾아\s*바(?=$|[\s.?!,])/g, '찾아봐'],
+  [/보여\s*조(?=$|[\s.?!,])/g, '보여줘'],
+  [/(소리|볼륨|음량)\s*(?:낮춰|낮추어|낮춰저|낮춰조|낮쳐)\s*(?:줘|조|저)?(?=$|[\s.?!,])/g, '$1 낮춰 줘'],
+  [/(소리|볼륨|음량)\s*(?:줄여|줄이어|줄여저|줄여조)\s*(?:줘|조|저)?(?=$|[\s.?!,])/g, '$1 줄여 줘'],
+  [/(소리|볼륨|음량)\s*(?:키워|키우어|키워조|올려|올리어|높여|높이어)\s*(?:줘|조|저)?(?=$|[\s.?!,])/g, '$1 키워 줘'],
+  [/(바꿔|켜|꺼|해|알려|열어|지워|맞춰|불러|읽어|만들어)\s*조(?=$|[\s.?!,])/g, '$1 줘']
+];
+function normalizeSttKorean(text){
+  var t = String(text == null ? '' : text);
+  if(!t) return '';
+  for(var i = 0; i < STT_FIX_RULES.length; i++){
+    t = t.replace(STT_FIX_RULES[i][0], STT_FIX_RULES[i][1]);
+  }
+  return t.replace(/\s+/g, ' ').trim();
 }
 
 /* ============ 음성 명령 파서 (VoiceCommandParser.java 와 같은 규칙) ============ */
@@ -1544,23 +1760,28 @@ function appLangCode(word){
 function parseAppCommand(raw){
   var t = appCmdNorm(raw);
   if(!t) return { type:'none' };
-  var i, k;
-  for(i = 0; i < APP_MODE_RES.length; i++){
-    for(k = 0; k < APP_MODE_RES[i].res.length; k++){
-      if(APP_MODE_RES[i].res[k].test(t)) return { type:'app', app_action:'set_mode', value: APP_MODE_RES[i].mode, raw: raw };
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  var i, k, c, cand;
+  for(c = 0; c < cands.length; c++){
+    cand = cands[c];
+    for(i = 0; i < APP_MODE_RES.length; i++){
+      for(k = 0; k < APP_MODE_RES[i].res.length; k++){
+        if(APP_MODE_RES[i].res[k].test(cand)) return { type:'app', app_action:'set_mode', value: APP_MODE_RES[i].mode, raw: raw, normalized: nt };
+      }
     }
+    if(APP_VOL_UP_RE.test(cand)) return { type:'app', app_action:'volume', value:'up', raw: raw, normalized: nt };
+    if(APP_VOL_DOWN_RE.test(cand)) return { type:'app', app_action:'volume', value:'down', raw: raw, normalized: nt };
+    if(APP_VOL_MUTE_RE.test(cand)) return { type:'app', app_action:'volume', value:'mute', raw: raw, normalized: nt };
+    if(APP_VOL_UNMUTE_RE.test(cand)) return { type:'app', app_action:'volume', value:'unmute', raw: raw, normalized: nt };
+    var pm = APP_VOL_PCT_RE.exec(cand);
+    if(pm){ return { type:'app', app_action:'volume', value: parseInt(pm[1], 10), raw: raw, normalized: nt }; }
+    if(APP_SUMMARY_RE.test(cand) || APP_SUMMARY2_RE.test(cand)) return { type:'app', app_action:'open_summary', raw: raw, normalized: nt };
+    if(APP_CLEAR_RE.test(cand)) return { type:'app', app_action:'clear_log', raw: raw, normalized: nt };
+    if(APP_STOP_RE.test(cand) || APP_STOP2_RE.test(cand)) return { type:'app', app_action:'stop_assistant', raw: raw, normalized: nt };
+    var lm = APP_LANG_RE.exec(cand);
+    if(lm){ var code = appLangCode(lm[1] || lm[2] || lm[3]); if(code) return { type:'app', app_action:'set_lang', value: code, raw: raw, normalized: nt }; }
   }
-  if(APP_VOL_UP_RE.test(t)) return { type:'app', app_action:'volume', value:'up', raw: raw };
-  if(APP_VOL_DOWN_RE.test(t)) return { type:'app', app_action:'volume', value:'down', raw: raw };
-  if(APP_VOL_MUTE_RE.test(t)) return { type:'app', app_action:'volume', value:'mute', raw: raw };
-  if(APP_VOL_UNMUTE_RE.test(t)) return { type:'app', app_action:'volume', value:'unmute', raw: raw };
-  var pm = APP_VOL_PCT_RE.exec(t);
-  if(pm){ return { type:'app', app_action:'volume', value: parseInt(pm[1], 10), raw: raw }; }
-  if(APP_SUMMARY_RE.test(t) || APP_SUMMARY2_RE.test(t)) return { type:'app', app_action:'open_summary', raw: raw };
-  if(APP_CLEAR_RE.test(t)) return { type:'app', app_action:'clear_log', raw: raw };
-  if(APP_STOP_RE.test(t) || APP_STOP2_RE.test(t)) return { type:'app', app_action:'stop_assistant', raw: raw };
-  var lm = APP_LANG_RE.exec(t);
-  if(lm){ var code = appLangCode(lm[1] || lm[2] || lm[3]); if(code) return { type:'app', app_action:'set_lang', value: code, raw: raw }; }
   return { type:'none' };
 }
 function clampPct(n){ n = Math.round(+n); if(!isFinite(n)) return null; return Math.max(0, Math.min(100, n)); }
@@ -2128,6 +2349,7 @@ function buildQASystemPrompt(now, opts){
     + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.'
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
     + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\'). 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
     + '\n[코딩 요청] 사용자가 코드·프로그램·게임·웹앱을 만들어 달라고 하면(예: “테트리스 코드 짜 줘”, “계산기 프로그램 만들어 줘”, “HTML 코드 작성해 줘”), 바깥 라이브러리나 인터넷 없이 한 파일로 바로 실행되는 완전한 HTML 문서(<!DOCTYPE html> 로 시작하고 <style> 과 <script> 를 포함)를 ```html 코드 블록 하나에 담아라. 키보드와 터치 조작이 모두 되게 하고, 코드 앞에 1~2문장 짧은 설명만 붙여라. 코드 블록 안에는 설명이나 머리말을 넣지 말라.'
     + (opts.coding ? ' 지금 요청은 코딩 요청이 확실하니 반드시 ```html 블록에 실행 가능한 전체 코드를 넣어 답하라.' : '');
   return QA_SYS_PROMPT + extra;
@@ -2181,7 +2403,10 @@ var CODING_REQUEST_RE = /(?:(?:코드|코딩|프로그램|프로그래밍|웹앱
 function isCodingRequest(t){
   var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
   if(!s) return false;
-  return CODING_REQUEST_RE.test(s);
+  if(CODING_REQUEST_RE.test(s)) return true;
+  /* v1.1.8: STT 오인식 보정문도 검사 — “테트리스 코드 잡아” → “코드 짜 봐” */
+  var ns = normalizeSttKorean(s);
+  return ns !== s && CODING_REQUEST_RE.test(ns);
 }
 function codeLooksLikeHtmlDocument(s){
   return /<!doctype\s+html|<html[\s>]|<body[\s>]|<canvas[\s>]|<script[\s>]/i.test(String(s || ''));
@@ -2239,11 +2464,16 @@ function detectQuestion(t){
   var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
   if(!s) return null;
   if(FILLER_ONLY_RE.test(s) || isShortFiller(s)) return null;   /* “음”·“어”·“네”·“잠깐만” 같은 추임새 */
-  if(/[?？]\s*$/.test(s)) return { text: s, by: 'mark' };
-  if(localDeviceAnswer(s)) return { text: s, by: 'device' };     /* 시간·날짜·계산은 물음표가 없어도 */
-  if(QUESTION_WORD_RE.test(s)) return { text: s, by: 'word' };
-  if(QUESTION_END_RE.test(s)) return { text: s, by: 'ending' };
-  if(REQUEST_INTENT_RE.test(s)) return { text: s, by: 'request' };
+  var ns = normalizeSttKorean(s);
+  var cands = (ns && ns !== s) ? [s, ns] : [s];
+  for(var i = 0; i < cands.length; i++){
+    var c = cands[i];
+    if(/[?？]\s*$/.test(c)) return { text: s, by: 'mark' };
+    if(localDeviceAnswer(c)) return { text: s, by: 'device' };     /* 시간·날짜·계산은 물음표가 없어도 */
+    if(QUESTION_WORD_RE.test(c)) return { text: s, by: 'word' };
+    if(QUESTION_END_RE.test(c)) return { text: s, by: 'ending' };
+    if(REQUEST_INTENT_RE.test(c)) return { text: s, by: 'request' };
+  }
   return null;
 }
 function fmtAnswerNum(n){ return String(Math.round(n * 100) / 100).replace(/\.0+$/, ''); }
@@ -3810,7 +4040,7 @@ function openModal(el){
   if(codePreviewModal) codePreviewModal.hidden = (el !== codePreviewModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
-  if(el === settingsModal){ renderMemoList(); renderSummarySheet(); updateCoachUI(); }
+  if(el === settingsModal){ renderMemoList(); renderSummarySheet(); updateCoachUI(); try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} }
   if(el === summaryModal){ renderSummarySheet(); }
 }
 function closeModals(){
@@ -3898,7 +4128,7 @@ function readAIForm(){
 var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 13, name: '1.1.7' };
+var APP_VERSION_FALLBACK = { code: 14, name: '1.1.8' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -4061,6 +4291,9 @@ if($('#updateBadge')) $('#updateBadge').addEventListener('click', function(){
 
 /* ============ 초기화 ============ */
 loadSettings();
+loadTtsVoices();              /* v1.1.8: 폰 TTS 목소리 목록 불러오기 */
+applyTtsVoiceConfigToUI();    /* 저장된 목소리·말하기 속도·음높이를 UI에 반영 */
+pushTtsVoiceConfigToNative(); /* 앱 시작 시 네이티브 TTS 엔진에 자동 동기화 */
 loadAI();
 pushWhisperEarToNative();
 refreshSettingOutputs();
@@ -4146,11 +4379,21 @@ window.__whisper = {
   parseUpdateManifest: parseUpdateManifest, isNewerVersion: isNewerVersion, applyUpdateManifest: applyUpdateManifest,
   checkForUpdate: checkForUpdate, downloadUpdate: downloadUpdate, openUpdateUrl: openUpdateUrl, maybeAutoUpdateCheck: maybeAutoUpdateCheck,
   refreshUpdateUI: refreshUpdateUI, receiveUpdateManifest: receiveUpdateManifest, getUpdateInfo: function(){ return state.updateInfo; },
+  /* v1.1.8 🎙️ TTS 목소리 · 말투 + 🧠 STT 발음 오인식 보정 */
+  normalizeSttKorean: normalizeSttKorean, STT_FIX_RULES: STT_FIX_RULES,
+  clampTtsRate: clampTtsRate, clampTtsPitch: clampTtsPitch, normalizeTtsVoiceConfig: normalizeTtsVoiceConfig,
+  loadTtsVoices: loadTtsVoices, renderTtsVoiceOptions: renderTtsVoiceOptions, applyTtsVoiceConfigToUI: applyTtsVoiceConfigToUI,
+  pushTtsVoiceConfigToNative: pushTtsVoiceConfigToNative, previewTtsVoice: previewTtsVoice, resetTtsVoiceConfig: resetTtsVoiceConfig,
+  TTS_PREVIEW_TEXT: TTS_PREVIEW_TEXT, TTS_RATE_DEFAULT: TTS_RATE_DEFAULT, TTS_RATE_MIN: TTS_RATE_MIN, TTS_RATE_MAX: TTS_RATE_MAX,
+  TTS_PITCH_DEFAULT: TTS_PITCH_DEFAULT, TTS_PITCH_MIN: TTS_PITCH_MIN, TTS_PITCH_MAX: TTS_PITCH_MAX,
+  getTtsVoiceState: ttsVoiceState, getTtsPreviewLog: function(){ return window.__ttsPreviewLog || []; }, getTtsConfigLog: function(){ return window.__ttsConfigLog || []; },
   openSettings: function(){ openModal(settingsModal); }, openHelp: function(){ openModal(helpModal); }, closeModals: closeModals,
   reset: function(){
     window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0;
     window.__actionCards.length = 0; window.__coachLog.length = 0; window.__answerLog.length = 0; window.__summaryAiLog.length = 0;
     window.__chartLog.length = 0; window.__appControlLog.length = 0;
+    if(window.__ttsPreviewLog) window.__ttsPreviewLog.length = 0; window.__ttsPreviewLog = [];
+    if(window.__ttsConfigLog) window.__ttsConfigLog.length = 0; window.__ttsConfigLog = [];
     window.__codeProgressLog.length = 0; window.__codeLog.length = 0; window.__codePreviewLog.length = 0;
     hideCodeProgress(); codeSnippets = {}; codeSnippetSeq = 0;
     state.codeProgressOn = false; state.codeProgressStep = -1;
