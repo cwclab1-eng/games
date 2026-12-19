@@ -7,178 +7,212 @@
 <title>🎧 실시간 양방향 통역</title>
 <style>
 :root{
-  --bg:#0b0f17; --bg2:#101724; --card:#141b26; --card2:#1a2332; --line:#26324a;
-  --ink:#eef3fb; --ink2:#b3c1d6; --ink3:#7d8ea8;
-  --info:#45c8ff; --info-bg:#0c2a3a; --info-line:#6fd6ff;
-  --safe:#37d67a; --safe-bg:#0d2c1e; --safe-line:#5ee39a;
-  --accent:#7c5cff; --accent2:#5b7cff;
-  --r:16px;
+  --bg:#070b14; --bg2:#0d1424; --glass:rgba(22,30,50,.72); --glass2:rgba(30,40,66,.62);
+  --line:rgba(150,170,225,.16); --line2:rgba(150,170,225,.3);
+  --ink:#f2f6ff; --ink2:#a9b7d0; --ink3:#71819e;
+  --accent:#7c6cff; --accent2:#3ea8ff; --teal:#31d6c4; --amber:#ffb020; --rose:#ff5d7a;
+  --r:20px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%;overflow-x:hidden}
-body{padding-bottom:36px;background:
-  radial-gradient(1200px 500px at 50% -150px,rgba(124,92,255,.22),transparent 70%),var(--bg)}
-button,input{font-family:inherit;font-size:16px}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;background:
+  radial-gradient(820px 520px at 12% -12%,rgba(124,108,255,.30),transparent 62%),
+  radial-gradient(760px 460px at 112% 108%,rgba(49,214,196,.14),transparent 62%),
+  var(--bg);
+  background-attachment:fixed;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+body.modal-open{overflow:hidden}
+button,input,select{font-family:inherit;font-size:16px}
 button{cursor:pointer;color:inherit}
 h1,h2,h3,p{margin:0}
-.wrap{max-width:520px;margin:0 auto;padding:0 12px}
+.wrap{max-width:520px;margin:0 auto;padding:0 14px}
 
-/* header */
-.hdr{padding:calc(12px + env(safe-area-inset-top)) 14px 12px;
-  background:linear-gradient(165deg,#1a1740 0%,#101a2e 55%,#0b0f17 100%);border-bottom:1px solid var(--line)}
-.hdr .wrap{padding:0}
-.brand{display:flex;align-items:center;gap:10px}
-.brand .ico{font-size:30px;line-height:1;filter:drop-shadow(0 0 8px rgba(124,92,255,.7))}
-.brand h1{font-size:19px;font-weight:900;letter-spacing:-.4px}
-.brand p{font-size:12px;color:#b9c5dc;margin-top:1px}
-.hdrbadges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:9px}
-.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(55,214,122,.12);
-  border:1px solid rgba(55,214,122,.45);color:#8df0b6;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:800;letter-spacing:-.2px}
-.outbadge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:900;letter-spacing:-.2px;min-height:30px;border:1px solid var(--line);background:var(--bg2);color:var(--ink2)}
-.outbadge.spk{border-color:rgba(255,176,32,.6);background:rgba(255,176,32,.14);color:#ffd98a}
-.outbadge.bt{border-color:rgba(49,214,196,.6);background:rgba(49,214,196,.14);color:#8ff3e8}
-.outbadge .outmode{font-size:9.5px;font-weight:800;border-radius:999px;padding:1px 6px;background:rgba(255,255,255,.1);color:var(--ink2);letter-spacing:-.1px}
+/* ── 헤더 ── */
+.hdr{position:sticky;top:0;z-index:20;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;
+  background:rgba(7,11,20,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line)}
+.hdrbar{max-width:520px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.brand .ico{font-size:22px;line-height:1;filter:drop-shadow(0 0 10px rgba(124,108,255,.7))}
+.brand h1{font-size:18px;font-weight:900;letter-spacing:-.4px;white-space:nowrap}
+.hdractions{display:flex;align-items:center;gap:6px;flex:none}
+.outbadge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:7px 11px;min-height:38px;
+  font-size:12px;font-weight:900;letter-spacing:-.2px;border:1px solid var(--line);background:var(--glass);color:var(--ink2);white-space:nowrap}
+.outbadge.spk{border-color:rgba(255,176,32,.55);background:rgba(255,176,32,.12);color:#ffd98a}
+.outbadge.bt{border-color:rgba(49,214,196,.6);background:rgba(49,214,196,.13);color:#8ff3e8}
+.iconbtn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--glass);
+  font-size:17px;display:grid;place-items:center;padding:0;line-height:1}
+.iconbtn:active{transform:scale(.96)}
 
-/* hero: big start button + L/R test + wake */
-.hero{margin-top:12px;display:grid;gap:8px}
-.micbig{width:100%;border:none;border-radius:18px;padding:18px 14px;min-height:68px;font-size:20px;font-weight:900;letter-spacing:-.4px;
-  color:#fff;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);box-shadow:0 8px 22px rgba(92,92,255,.38);transition:transform .08s,background .15s}
+/* ── 메인: 언어 요약 한 줄 ── */
+main.wrap{flex:1;display:flex;flex-direction:column;width:100%;padding-top:12px}
+.langsum{width:100%;display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);
+  border-radius:18px;padding:9px 12px;min-height:48px;text-align:left;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transition:border-color .15s}
+.langsum:active{transform:scale(.99)}
+.ls-pill{font-size:14px;font-weight:900;letter-spacing:-.2px;padding:4px 10px;border-radius:999px;white-space:nowrap;
+  background:rgba(62,168,255,.14);border:1px solid rgba(62,168,255,.36);color:#cdeaff}
+.ls-pill.r{background:rgba(255,176,32,.13);border-color:rgba(255,176,32,.4);color:#ffe1a6}
+.ls-arrow{color:var(--ink3);font-size:15px;font-weight:900}
+.ls-go{margin-left:auto;color:var(--ink3);font-size:14px}
+
+/* ── 메인: 실시간 대화/번역 영역 ── */
+.stage{flex:1;margin-top:12px;display:flex;flex-direction:column;gap:10px;min-height:44vh}
+.live{border-radius:18px;padding:10px 14px 12px;background:rgba(255,255,255,.035);border:1px solid var(--line);min-height:72px}
+.live.rec{border-color:rgba(255,93,122,.5);box-shadow:0 0 0 3px rgba(255,93,122,.08)}
+.live.sim{border-color:rgba(124,108,255,.55);box-shadow:0 0 0 3px rgba(124,108,255,.1)}
+.liveh{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink3);font-weight:800;margin-bottom:5px}
+.liveh .dot{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}
+.live.rec .liveh .dot{background:var(--rose);animation:pulse 1s infinite}
+.live.sim .liveh .dot{background:var(--accent);animation:pulse 1s infinite}
+.liveh .lang{margin-left:auto;background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:10.5px;color:var(--ink2)}
+#liveText{font-size:17px;font-weight:700;color:var(--ink);letter-spacing:-.3px;min-height:26px;word-break:keep-all;overflow-wrap:anywhere}
+#liveText.interim{color:var(--ink2);font-weight:600}
+#liveText.interim::after{content:"▍";animation:blink .9s infinite;color:var(--accent)}
+#liveText:empty{display:none}
+
+/* 큰 글씨 번역 카드 (말풍선) */
+.rc{border-radius:22px;padding:12px;background:var(--glass);border:1px solid var(--line2);
+  box-shadow:0 10px 30px rgba(0,0,0,.28);animation:pop .22s ease;display:grid;gap:8px}
+.rc[hidden]{display:none}
+.rc-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lvpill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:900;
+  background:rgba(62,168,255,.18);border:1px solid rgba(62,168,255,.42);color:#cdeaff}
+.earpill{font-size:11px;font-weight:900;border-radius:999px;padding:3px 9px;letter-spacing:-.1px}
+.earpill.l{background:rgba(69,200,255,.18);color:#9fe8ff;border:1px solid rgba(69,200,255,.45)}
+.earpill.r{background:rgba(255,176,32,.18);color:#ffd98a;border:1px solid rgba(255,176,32,.45)}
+.mltag{font-size:10px;font-weight:800;border-radius:999px;padding:2px 8px;background:rgba(49,214,196,.12);border:1px solid rgba(49,214,196,.4);color:#8ff3e8}
+.earchip{font-size:10px;font-weight:900;border-radius:6px;padding:1px 5px;margin-left:3px;white-space:nowrap}
+.earchip.l{background:rgba(69,200,255,.18);color:#9fe8ff}
+.earchip.r{background:rgba(255,176,32,.2);color:#ffd98a}
+.bubble{padding:11px 14px;border-radius:18px;line-height:1.42;word-break:keep-all;overflow-wrap:anywhere}
+.bubble.src{background:rgba(255,255,255,.05);border:1px solid var(--line);border-top-right-radius:6px;color:var(--ink2);font-size:15px;font-weight:600}
+.bubble.dst{background:linear-gradient(135deg,rgba(124,108,255,.36),rgba(62,168,255,.26));border:1px solid rgba(145,160,255,.45);border-top-left-radius:6px}
+.bubble.dst .ml{font-size:10.5px;font-weight:800;color:rgba(230,236,255,.62);letter-spacing:.1px;margin-bottom:1px}
+.bubble.dst .mv{font-size:23px;font-weight:900;letter-spacing:-.4px;line-height:1.38;color:#fff}
+.rc-foot{display:flex;justify-content:flex-end;gap:8px}
+.mini{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800;
+  color:var(--ink);white-space:nowrap;min-height:36px;min-width:40px}
+.mini:active{transform:scale(.97)}
+
+/* 이전 통역 (대화 기록) */
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tl li{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:9px 13px;animation:fade .2s ease}
+.tl .th{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;color:var(--ink3);letter-spacing:-.1px}
+.tl .th time{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.tl .tq{font-size:13px;color:var(--ink3);margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.tl .tw{font-size:15px;color:var(--ink);margin-top:1px;letter-spacing:-.2px;line-height:1.4;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+.tle{font-size:12.5px;color:var(--ink3);text-align:center;padding:10px 0}
+.tle[hidden]{display:none}
+
+/* ── 메인 하단: 큰 통역 버튼 ── */
+.dock{position:sticky;bottom:0;z-index:10;margin-top:12px;padding:10px 0 calc(8px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(7,11,20,0),rgba(7,11,20,.92) 32%)}
+.micbig{width:100%;min-height:66px;border:none;border-radius:22px;padding:16px 14px;font-size:20px;font-weight:900;letter-spacing:-.4px;
+  color:#fff;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);
+  box-shadow:0 10px 28px rgba(92,110,255,.42);transition:transform .08s,background .15s}
 .micbig:active{transform:scale(.985)}
-.micbig.on{background:linear-gradient(135deg,#ff4d5e,#ff7a3d);box-shadow:0 8px 22px rgba(255,77,94,.35)}
-.hero2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.btn{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px;
-  letter-spacing:-.3px;text-align:center;min-height:48px;transition:transform .08s,background .15s,border-color .15s;color:var(--ink)}
-.btn:active{transform:scale(.98)}
-.btn.ghost{background:var(--bg2);color:var(--ink2);font-size:13.5px;min-height:46px;padding:8px 10px}
-.btn[aria-pressed="true"].toggle{border-color:var(--safe-line);background:var(--safe-bg);color:#a9f3ca}
-#wakeBtn[aria-pressed="true"]{border-color:var(--safe-line);background:var(--safe-bg);color:#a9f3ca}
-.micst{font-size:12px;color:var(--ink3);line-height:1.4;letter-spacing:-.2px;min-width:0;text-align:center;padding:0 4px}
+.micbig.on{background:linear-gradient(135deg,#ff4d6d,#ff8a4c);box-shadow:0 10px 28px rgba(255,93,122,.36)}
+.micst{text-align:center;font-size:12px;color:var(--ink3);line-height:1.4;letter-spacing:-.2px;min-height:17px;margin-top:6px}
 .micst.err{color:#ff9aa4}
 .micst.ok{color:#8df0b6}
 
-/* guide */
-.guide{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;animation:fade .2s ease}
-.guide[hidden]{display:none}
-.guide h2{font-size:14px;font-weight:900;margin-bottom:6px;color:#cfd7ff}
-.guide ol{margin:0;padding-left:18px;color:var(--ink2);font-size:13.5px;line-height:1.65}
-.guide ol b{color:var(--ink)}
-.guide .note{margin-top:6px;font-size:12px;color:var(--ink3)}
+/* ── 모달 시트 (⚙️ 설정 · ❓ 도움말) ── */
+.modal{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.modal-back{position:absolute;inset:0;background:rgba(3,6,12,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.sheet{position:relative;width:100%;max-width:520px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;
+  background:#0c1322;border:1px solid var(--line2);border-bottom:none;border-radius:24px 24px 0 0;
+  box-shadow:0 -12px 44px rgba(0,0,0,.55);animation:sheetin .22s ease}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--line);flex:none}
+.sheet-h h2{font-size:17px;font-weight:900;letter-spacing:-.3px}
+.sheet-x{width:38px;height:38px;border-radius:13px;border:1px solid var(--line);background:var(--glass);font-size:14px;color:var(--ink2);padding:0}
+.sheet-b{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px calc(22px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:grid;gap:8px}
+.card>h3{font-size:13px;font-weight:900;color:#d7e0f4;letter-spacing:-.2px}
+.sect-note{font-size:11.5px;color:var(--ink3);line-height:1.5;letter-spacing:-.1px}
 
-/* 듀얼 이어폰 L/R 양방향 통역 */
-.dual{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px}
-.dualh{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;color:#d9e6ff;letter-spacing:-.3px;flex-wrap:wrap}
-.switchrow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;font-weight:800;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:8px 10px;min-height:44px;line-height:1.35;letter-spacing:-.2px}
+/* 듀얼 이어폰 L/R 양방향 통역 (설정 안) */
+.switchrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--ink);background:var(--glass2);
+  border:1px solid var(--line);border-radius:13px;padding:9px 11px;min-height:44px;line-height:1.35;letter-spacing:-.2px}
 .switchrow input{width:20px;height:20px;accent-color:#31d6c4;flex:none}
-.dualdesc{font-size:12px;color:var(--ink2);margin-top:5px;line-height:1.5;letter-spacing:-.2px}
+.switchrow small{font-weight:600;color:var(--ink3);font-size:11px;margin-left:4px}
+.dualdesc{font-size:12px;color:var(--ink2);line-height:1.55;letter-spacing:-.2px}
 .dualdesc .l{color:#9fe8ff}.dualdesc .r{color:#ffd98a}
-.dualrow{display:grid;gap:8px;margin-top:9px}
+.dualrow{display:grid;gap:8px}
 .duallang{display:grid;gap:4px;font-size:11.5px;font-weight:800;color:var(--ink2)}
-.duallang select{width:100%;background:var(--bg2);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--ink);font-size:14px;font-weight:700}
+.duallang select{width:100%;background:var(--glass2);border:1.5px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);font-size:14px;font-weight:700;min-height:44px}
 .dualspk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.spk{border:1.5px solid var(--line);background:var(--bg2);border-radius:11px;padding:9px 4px;font-size:12px;font-weight:800;color:var(--ink2);min-height:44px;letter-spacing:-.4px;white-space:nowrap}
+.spk{border:1.5px solid var(--line);background:var(--glass2);border-radius:12px;padding:9px 4px;font-size:12.5px;font-weight:800;color:var(--ink2);min-height:44px;letter-spacing:-.3px;white-space:nowrap}
 .spk[aria-pressed="true"]{border-color:#31d6c4;background:rgba(49,214,196,.16);color:#b9fbf3;box-shadow:inset 0 0 0 1px rgba(49,214,196,.4)}
-.dualhint{margin-top:8px;font-size:11.5px;color:var(--ink2);background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:7px 10px;line-height:1.5;letter-spacing:-.2px}
-.dualhint b{color:#cfd7ff}
-.dualswap{margin-top:8px;text-align:center;font-size:13.5px;font-weight:900;color:#ffe3a3;background:rgba(255,176,32,.12);border:1px dashed rgba(255,176,32,.55);border-radius:11px;padding:8px 10px;letter-spacing:.2px}
+.dualhint{font-size:11.5px;color:var(--ink2);background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;line-height:1.5;letter-spacing:-.2px}
+.dualhint b{color:#d7e0ff}
+.dualswap{text-align:center;font-size:13px;font-weight:900;color:#ffe3a3;background:rgba(255,176,32,.12);border:1px dashed rgba(255,176,32,.55);border-radius:12px;padding:8px 10px}
 .dualswap[hidden]{display:none}
-.ears{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
-.ear{display:flex;gap:7px;align-items:flex-start;background:var(--bg2);border:1.5px solid var(--line);border-radius:12px;padding:8px 9px;min-height:76px;transition:.15s}
-.ear .eb{flex:none;min-width:24px;width:auto;height:24px;padding:0 5px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;margin-top:1px;white-space:nowrap}
+.ears{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ear{display:flex;gap:7px;align-items:flex-start;background:var(--glass2);border:1.5px solid var(--line);border-radius:14px;padding:8px 9px;min-height:70px;transition:.15s}
+.ear .eb{flex:none;min-width:24px;height:24px;padding:0 5px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;margin-top:1px;white-space:nowrap}
 .ear.l .eb{background:rgba(69,200,255,.22);color:#9fe8ff;border:1px solid rgba(69,200,255,.5)}
 .ear.r .eb{background:rgba(255,176,32,.22);color:#ffd98a;border:1px solid rgba(255,176,32,.5)}
-.ear b{display:block;font-size:11.5px;color:var(--ink2);letter-spacing:-.2px}
+.ear b{display:block;font-size:11px;color:var(--ink2);letter-spacing:-.2px}
 .ear p{font-size:12.5px;font-weight:800;color:var(--ink);margin-top:2px;line-height:1.4;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
-.ear.l.ping{border-color:#6fd6ff;background:rgba(69,200,255,.16);box-shadow:0 0 0 3px rgba(69,200,255,.2)}
-.ear.r.ping{border-color:#ffc44d;background:rgba(255,176,32,.16);box-shadow:0 0 0 3px rgba(255,176,32,.2)}
+.ear.l.ping{border-color:#6fd6ff;background:rgba(69,200,255,.16)}
+.ear.r.ping{border-color:#ffc44d;background:rgba(255,176,32,.16)}
 .ear.l.out{border-color:#6fd6ff}
 .ear.r.out{border-color:#ffc44d}
-.dualnote{margin-top:8px;font-size:11px;color:var(--ink3);line-height:1.55;letter-spacing:-.1px}
-.earpill{font-size:11.5px;font-weight:900;border-radius:999px;padding:3px 9px;letter-spacing:-.1px}
-.earpill.l{background:rgba(69,200,255,.2);color:#9fe8ff;border:1px solid rgba(69,200,255,.5)}
-.earpill.r{background:rgba(255,176,32,.2);color:#ffd98a;border:1px solid rgba(255,176,32,.5)}
-.earchip{font-size:10px;font-weight:900;border-radius:6px;padding:1px 5px;margin-left:3px;white-space:nowrap}
-.earchip.l{background:rgba(69,200,255,.2);color:#9fe8ff}
-.earchip.r{background:rgba(255,176,32,.22);color:#ffd98a}
+.dualnote{font-size:11.5px;color:var(--ink3);line-height:1.6;letter-spacing:-.1px}
 .automem{font-size:10.5px;font-weight:900;color:#8ff3e8;background:rgba(49,214,196,.12);border:1px solid rgba(49,214,196,.45);border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
 
-/* settings */
-.settings{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:8px}
-.sl{display:grid;grid-template-columns:108px 1fr 52px;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);font-weight:700}
+/* 음량·속도 슬라이더 */
+.sl{display:grid;grid-template-columns:104px 1fr 52px;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);font-weight:700}
 .sl output{text-align:right;color:#fff;font-variant-numeric:tabular-nums;font-weight:800;font-size:12.5px}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--accent);margin-top:-8px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--accent)}
+.outrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink3);font-weight:700}
+.outrow .outcur{margin-left:auto;color:var(--ink2);font-weight:800}
+.outrow .outcur+.outcur{margin-left:0}
 
-/* live */
-.live{margin-top:10px;background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-height:78px}
-.live.rec{border-color:rgba(255,77,94,.55);box-shadow:0 0 0 2px rgba(255,77,94,.12)}
-.live.sim{border-color:rgba(124,92,255,.6);box-shadow:0 0 0 2px rgba(124,92,255,.14)}
-.liveh{display:flex;align-items:center;gap:7px;font-size:11.5px;color:var(--ink3);font-weight:800;margin-bottom:5px}
-.liveh .dot{width:8px;height:8px;border-radius:50%;background:var(--ink3);flex:none}
-.live.rec .liveh .dot{background:#ff4d5e;animation:pulse 1s infinite}
-.live.sim .liveh .dot{background:var(--accent);animation:pulse 1s infinite}
-.liveh .lang{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 8px;font-size:10.5px;color:var(--ink2)}
-#liveText{font-size:15px;color:var(--ink);letter-spacing:-.2px;min-height:44px;word-break:keep-all;overflow-wrap:anywhere}
-#liveText.interim{color:var(--ink2)}
-#liveText.interim::after{content:"▍";animation:blink .9s infinite;color:var(--accent)}
+/* 버튼 */
+.btn{border:1px solid var(--line);background:var(--glass2);border-radius:14px;padding:11px 14px;font-weight:800;font-size:14px;
+  letter-spacing:-.3px;text-align:center;min-height:46px;transition:transform .08s,background .15s,border-color .15s;color:var(--ink);width:100%}
+.btn:active{transform:scale(.98)}
+.btn.ghost{color:var(--ink2)}
+.btn[aria-pressed="true"].toggle,#wakeBtn[aria-pressed="true"]{border-color:rgba(94,227,154,.6);background:rgba(13,44,30,.7);color:#a9f3ca}
 
-/* sections */
-section.blk{margin-top:14px}
-.blk h2{font-size:13px;font-weight:900;color:var(--ink2);letter-spacing:-.2px;margin-bottom:7px;display:flex;align-items:center;gap:6px}
-.blk h2 .cnt{font-weight:700;color:var(--ink3);font-size:11.5px}
-.simbtn{width:100%;border:1px solid var(--line);background:var(--card);border-radius:13px;padding:12px 12px;font-weight:800;font-size:13.5px;
-  letter-spacing:-.4px;line-height:1.3;min-height:54px;text-align:left;color:var(--ink);transition:.12s}
-.simbtn:active{transform:scale(.985)}
-.simbtn.running{border-color:var(--accent);background:rgba(124,92,255,.18)}
-.simbtn small{display:block;font-size:10.5px;font-weight:700;color:var(--ink3);margin-top:3px;letter-spacing:-.2px}
+/* 빠른 테스트 (설정 안) */
 .dirrow{display:grid;grid-template-columns:1fr 72px;gap:7px}
-#directInput{width:100%;min-width:0;background:var(--card);border:1.5px solid var(--line);border-radius:13px;padding:11px 12px;color:var(--ink);font-size:15px;letter-spacing:-.2px}
+#directInput{width:100%;min-width:0;background:var(--glass2);border:1.5px solid var(--line);border-radius:13px;padding:11px 12px;color:var(--ink);font-size:15px;letter-spacing:-.2px;min-height:46px}
 #directInput::placeholder{color:#5f7089}
-#directInput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,92,255,.25)}
-#directJudge{border:none;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:900;font-size:14.5px;min-height:48px;padding:0 4px}
+#directInput:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,108,255,.25)}
+#directJudge{border:none;border-radius:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-weight:900;font-size:14.5px;min-height:46px;padding:0 4px}
+.simbtn{width:100%;border:1px solid var(--line);background:var(--glass2);border-radius:13px;padding:11px 12px;font-weight:800;font-size:13.5px;
+  letter-spacing:-.4px;line-height:1.3;min-height:48px;text-align:center;color:var(--ink);transition:.12s}
+.simbtn:active{transform:scale(.985)}
+.simbtn.running{border-color:var(--accent);background:rgba(124,108,255,.18)}
 
-/* 큰 글씨 번역 카드 */
-.rc{margin-top:12px;border-radius:18px;padding:14px 14px 13px;border:2px solid var(--info-line);background:linear-gradient(170deg,var(--info-bg),#08141c);box-shadow:0 0 0 4px rgba(69,200,255,.1);animation:pop .22s ease}
-.rc[hidden]{display:none}
-.rc-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
-.lvpill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900;letter-spacing:-.1px;background:var(--info);color:#03131b}
-.rc h3{font-size:15px;font-weight:900;letter-spacing:-.3px;line-height:1.3;margin-bottom:8px;color:#d4f3ff}
-.srcbox{border-radius:13px;padding:9px 12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1)}
-.srcbox .ml,.mainbox .ml{font-size:11px;font-weight:900;letter-spacing:.2px;color:var(--ink3);margin-bottom:2px}
-.srcbox .srctext{font-size:15px;font-weight:700;color:var(--ink2);line-height:1.45;letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
-.rc-arrow{text-align:center;font-size:18px;line-height:1.1;color:#9fe8ff;margin:3px 0;font-weight:900}
-.mainbox{border-radius:13px;padding:10px 12px;background:rgba(0,0,0,.32);border:1px solid rgba(111,214,255,.45)}
-.mainbox .mv{font-size:22px;font-weight:900;letter-spacing:-.4px;line-height:1.4;color:#fff;word-break:keep-all;overflow-wrap:anywhere}
-.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
-.chip{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px;background:rgba(69,200,255,.13);border:1px solid rgba(111,214,255,.5);color:#d4f3ff}
-.rc-foot{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
-.whisper-echo{flex:1 1 auto;font-size:12px;color:var(--ink2);letter-spacing:-.2px;min-width:0;word-break:keep-all}
-.whisper-echo b{color:#cfd7ff}
-.mini{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;min-height:34px}
-.mini:active{transform:scale(.97)}
+/* 도움말 */
+#guide ol{margin:0;padding-left:18px;color:var(--ink2);font-size:13px;line-height:1.7}
+#guide ol b{color:var(--ink)}
+.helplist{margin:0;padding-left:17px;color:var(--ink2);font-size:12.5px;line-height:1.65;letter-spacing:-.1px}
+.helplist b{color:var(--ink)}
+.badge{display:inline-flex;align-items:center;gap:6px;justify-self:start;background:rgba(55,214,122,.12);
+  border:1px solid rgba(55,214,122,.45);color:#8df0b6;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;letter-spacing:-.2px}
+.foot{font-size:11px;color:#5f7089;text-align:center;line-height:1.6;padding:0 8px}
 
-/* 번역 타임라인 */
-.tl{list-style:none;margin:0;padding:0;display:grid;gap:7px}
-.tl li{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:12px;padding:8px 11px;animation:fade .2s ease}
-.tl .th{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:900;letter-spacing:-.2px}
-.tl .th time{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
-.tl .tq{font-size:12px;color:var(--ink3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tl .tw{font-size:13px;color:var(--ink);margin-top:2px;letter-spacing:-.2px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-.tle{font-size:12.5px;color:var(--ink3);text-align:center;padding:14px 0}
-
-/* footer + toast */
-.foot{margin-top:18px;font-size:11px;color:#5f7089;text-align:center;line-height:1.6;padding:0 8px}
-.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
-  background:#232c40;border:1px solid var(--line);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:9px 16px;transition:.2s;z-index:50;max-width:90vw;text-align:center}
+/* 토스트 */
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  background:#232c40;border:1px solid var(--line);color:#fff;font-size:13px;font-weight:700;border-radius:999px;padding:9px 16px;transition:.2s;z-index:60;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
 @keyframes fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.97) translateY(-4px)}100%{opacity:1;transform:none}}
+@keyframes sheetin{from{transform:translateY(26px);opacity:.5}to{transform:none;opacity:1}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
 </style>
@@ -186,104 +220,162 @@ section.blk{margin-top:14px}
 <body>
 
 <header class="hdr">
-  <div class="wrap">
+  <div class="hdrbar">
     <div class="brand">
-      <span class="ico">🎧</span>
-      <div>
-        <h1>실시간 양방향 통역</h1>
-        <p>블루투스 이어폰 L/R 분리 — 한쪽 귀 한국어 · 다른 쪽 귀 상대 언어</p>
-      </div>
+      <span class="ico" aria-hidden="true">🎧</span>
+      <h1>실시간 통역</h1>
     </div>
-    <div class="hdrbadges">
-      <div class="badge" data-testid="security-badge" title="번역 사전과 언어 감지가 모두 이 기기 안에서 동작합니다. 외부 유료 API를 쓰지 않아 0원입니다.">🔒 기기 안 자체 처리 · 외부 서버 전송 0</div>
-      <button id="outToggle" class="outbadge spk" data-testid="out-toggle" title="블루투스 이어폰 연결을 자동으로 알아봅니다. 누르면 자동 → 이어폰 강제 → 스피커 강제 순서로 바뀌어요"><span id="outBadge" data-testid="output-badge">📢 폰 스피커 출력 중</span><span class="outmode" id="outMode">자동</span></button>
+    <div class="hdractions">
+      <button id="outToggle" class="outbadge spk" data-testid="out-toggle" title="출력 장치 (탭하면 자동 → 이어폰 강제 → 스피커 강제)"><span id="outBadge" data-testid="output-badge">📢 스피커</span></button>
+      <button id="settingsBtn" class="iconbtn" data-testid="settings-btn" aria-label="설정" title="설정">⚙️</button>
+      <button id="helpBtn" class="iconbtn" data-testid="help-btn" aria-label="도움말" title="도움말">❓</button>
     </div>
   </div>
 </header>
 
 <main class="wrap">
 
-  <section class="hero">
-    <button id="micBtn" class="micbig" data-testid="mic">🎤 실시간 통역 시작</button>
-    <div class="hero2">
-      <button id="lrTestBtn" class="btn ghost" data-testid="lr-test">🔊 이어폰 L/R 테스트</button>
-      <button id="wakeBtn" class="btn ghost toggle" aria-pressed="false" data-testid="wake" title="통역을 쓰는 동안 화면이 꺼지지 않게 합니다">☀️ 화면 켜짐 유지</button>
+  <button id="langSummary" class="langsum" data-testid="lang-summary" aria-label="언어 설정 열기" title="탭하면 설정을 엽니다">
+    <span class="ls-pill" id="lsL">한국어</span>
+    <span class="ls-arrow" id="lsArrow" aria-hidden="true">⇄</span>
+    <span class="ls-pill r" id="lsR">English</span>
+    <span class="ls-go" aria-hidden="true">⚙️</span>
+  </button>
+
+  <section class="stage" id="stage">
+    <div class="live" id="liveBox" data-testid="live">
+      <div class="liveh"><span class="dot"></span><span id="liveLabel">실시간 인식 자막</span><span class="lang" id="langBadge">ko-KR</span></div>
+      <p id="liveText">🎤 통역을 시작하면 말을 알아들어요.</p>
     </div>
-    <div id="micStatus" class="micst" data-testid="mic-status">대기 중 — 🎤 실시간 통역을 누르면 말을 알아듣기 시작해요.</div>
-  </section>
 
-  <section id="guide" class="guide" hidden>
-    <h2>🎧 이어폰 한쪽은 내 귀, 다른 쪽은 상대 귀</h2>
-    <ol>
-      <li>블루투스 이어폰을 연결하세요. <b>L(왼쪽)</b>은 내 귀 — 상대 말을 <b>한국어</b>로, <b>R(오른쪽)</b>은 상대 귀 — 내 한국어를 <b>상대 언어</b>로 들려줘요.</li>
-      <li>이어폰 한쪽씩 나눠 끼거나, 이어폰이 없으면 <b>폰 스피커</b>로 나 ↔ 상대를 번갈아 통역해요.</li>
-      <li><b>🔊 이어폰 L/R 테스트</b>로 왼쪽·오른쪽이 맞게 들리는지 먼저 확인하세요.</li>
-      <li><b>🎤 실시간 통역 시작</b>을 누르면 주변 대화를 계속 듣고, 말이 끝나면 번역을 귓속말로 들려줘요.</li>
-    </ol>
-    <p class="note">※ 처음 마이크를 켤 때 브라우저가 묻는 마이크 권한을 ‘허용’해 주세요. 번역과 음성 합성은 이 기기 안에서 만들어요.</p>
-  </section>
+    <section id="resultCard" class="rc" hidden aria-live="assertive" data-testid="result"></section>
 
-  <section class="dual" id="dualPanel" data-testid="dual-panel">
-    <div class="dualh"><span>🎧 듀얼 이어폰 L/R 양방향 통역</span></div>
-    <label class="switchrow"><input type="checkbox" id="dualOn" data-testid="dual-on" checked> 듀얼 사용 (L: 내 귀 한국어 / R: 상대 귀 외국어)</label>
-    <p class="dualdesc">내 이어폰 <b class="l">L</b>은 상대 말을 <b>한국어</b>로, 상대 이어폰 <b class="r">R</b>은 내 말을 <b>상대 언어</b>로 — 한쪽 귀씩 다른 언어로 나눠 들려줘요. <b>언어 설정 없이 자동</b>으로 알아들어요.</p>
-    <div class="dualrow">
-      <label class="duallang">상대방 언어
-        <select id="dualLang" data-testid="dual-lang">
-          <option value="auto" selected>🔄 자동 감지 · 상대 말을 들으면 그 언어를 기억 (기본 영어)</option>
-          <option value="en">🇺🇸 영어 (English)로 고정</option>
-          <option value="ja">🇯🇵 일본어 (日本語)로 고정</option>
-          <option value="zh">🇨🇳 중국어 (中文)로 고정</option>
-        </select>
-      </label>
-      <div class="dualspk" role="group" aria-label="마이크로 듣는 쪽">
-        <button class="spk" data-spk="auto" aria-pressed="true" data-testid="spk-auto">🔄 자동</button>
-        <button class="spk" data-spk="me" aria-pressed="false" data-testid="spk-me">🗣️ 내 쪽 L</button>
-        <button class="spk" data-spk="them" aria-pressed="false" data-testid="spk-them">👂 상대 쪽 R</button>
-      </div>
-    </div>
-    <div class="dualhint" id="dualHint" data-testid="dual-hint"></div>
-    <div class="dualswap" id="dualSwap" data-testid="dual-swap" hidden>🔁 나 ↔ 상대 — 이어폰 없이 폰 스피커로 번갈아 통역해요</div>
-    <div class="ears">
-      <div class="ear l" id="earL" data-testid="ear-l"><span class="eb" id="ebL">L</span><div><b><span id="earLName">내 귀</span> · 한국어</b><p id="outL" data-testid="out-l">아직 받은 말이 없어요</p></div></div>
-      <div class="ear r" id="earR" data-testid="ear-r"><span class="eb" id="ebR">R</span><div><b><span id="earRName">상대 귀</span> · <span id="earRLang">English</span></b><span class="automem" id="autoMem" data-testid="auto-mem">자동 기억: 영어</span><p id="outR" data-testid="out-r">아직 받은 말이 없어요</p></div></div>
-    </div>
-    <p class="dualnote">※ 웹에서는 안내 비프음으로 좌/우 채널을 확인하고, 안드로이드 앱에서는 번역 음성 자체를 L/R 채널로 분리해 들려줘요. 블루투스 이어폰이 없으면 폰 스피커 양쪽으로 나와요.</p>
-  </section>
-
-  <section class="settings" aria-label="통역 설정">
-    <label class="sl"><span>🔊 번역 음량</span><input type="range" id="volSlider" data-testid="vol" min="0.2" max="1" step="0.05" value="0.6"><output id="volOut">0.60</output></label>
-    <label class="sl"><span>🗣️ 말하기 속도</span><input type="range" id="rateSlider" data-testid="rate" min="0.9" max="1.4" step="0.05" value="1.05"><output id="rateOut">1.05배</output></label>
-  </section>
-
-  <section class="live" id="liveBox" data-testid="live">
-    <div class="liveh"><span class="dot"></span><span id="liveLabel">실시간 인식 자막</span><span class="lang" id="langBadge">ko-KR</span></div>
-    <p id="liveText">🎤 실시간 통역을 누르거나, 아래 직접 문장 입력·테스트 버튼으로 바로 써 보세요.</p>
-  </section>
-
-  <section id="resultCard" class="rc" hidden aria-live="assertive" data-testid="result"></section>
-
-  <section class="blk">
-    <h2>⌨️ 직접 문장 입력 테스트</h2>
-    <div class="dirrow">
-      <input id="directInput" data-testid="direct-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="예: 화장실이 어디예요? · Where is the restroom?">
-      <button id="directJudge" data-testid="direct-judge">통역</button>
-    </div>
-  </section>
-
-  <section class="blk">
-    <h2>🎬 원터치 테스트</h2>
-    <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트<small>한국어 → R 영어 · 日本語 → L 한국어 (자동 기억) · 中文 → L · 다시 한국어 → R 자동 언어</small></button>
-  </section>
-
-  <section class="blk">
-    <h2>🎧 통역 타임라인 <span class="cnt" id="tlCount"></span></h2>
     <ul class="tl" id="timeline" data-testid="timeline"></ul>
-    <p class="tle" id="tlEmpty">아직 번역한 말이 없어요. 위 입력이나 테스트 버튼을 눌러 보세요.</p>
+    <p class="tle" id="tlEmpty">아직 통역한 말이 없어요.</p>
   </section>
 
-  <p class="foot">실시간 양방향 통역 · 웹 v2.0 / 앱 1.0.1<br>번역 사전 내장 · 기기 안 자체 처리 · 외부 서버 전송 0<br>자동 번역은 참고용이에요. 중요한 일은 반드시 직접 확인하세요.</p>
+  <div class="dock">
+    <button id="micBtn" class="micbig" data-testid="mic">🎤 통역 시작</button>
+    <div id="micStatus" class="micst" data-testid="mic-status">대기 중</div>
+  </div>
 </main>
+
+<!-- ⚙️ 설정 -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="modal-back" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-h"><h2 id="settingsTitle">⚙️ 설정</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-b">
+
+      <section class="card" id="dualPanel" data-testid="dual-panel">
+        <h3>🌐 언어 · 듣는 방향</h3>
+        <label class="switchrow"><input type="checkbox" id="dualOn" data-testid="dual-on" checked> 듀얼 통역 <small>L 내 귀 한국어 · R 상대 귀 외국어</small></label>
+        <div class="dualrow">
+          <label class="duallang">상대방 언어
+            <select id="dualLang" data-testid="dual-lang">
+              <option value="auto" selected>🔄 자동 감지 (기본 영어)</option>
+              <option value="en">🇺🇸 영어 (English)</option>
+              <option value="ja">🇯🇵 일본어 (日本語)</option>
+              <option value="zh">🇨🇳 중국어 (中文)</option>
+            </select>
+          </label>
+          <div class="dualspk" role="group" aria-label="마이크로 듣는 쪽">
+            <button class="spk" data-spk="auto" aria-pressed="true" data-testid="spk-auto">🔄 자동</button>
+            <button class="spk" data-spk="me" aria-pressed="false" data-testid="spk-me">🗣️ 내 쪽</button>
+            <button class="spk" data-spk="them" aria-pressed="false" data-testid="spk-them">👂 상대 쪽</button>
+          </div>
+        </div>
+        <div class="dualhint" id="dualHint" data-testid="dual-hint"></div>
+        <div class="dualswap" id="dualSwap" data-testid="dual-swap" hidden>🔁 나 ↔ 상대 — 스피커로 번갈아 통역</div>
+        <div class="ears">
+          <div class="ear l" id="earL" data-testid="ear-l"><span class="eb" id="ebL">L</span><div><b><span id="earLName">내 귀</span> · 한국어</b><p id="outL" data-testid="out-l">아직 받은 말이 없어요</p></div></div>
+          <div class="ear r" id="earR" data-testid="ear-r"><span class="eb" id="ebR">R</span><div><b><span id="earRName">상대 귀</span> · <span id="earRLang">English</span></b><span class="automem" id="autoMem" data-testid="auto-mem">자동 기억: 영어</span><p id="outR" data-testid="out-r">아직 받은 말이 없어요</p></div></div>
+        </div>
+      </section>
+
+      <section class="card" id="voiceCard">
+        <h3>🔊 귓속말 음성</h3>
+        <label class="sl"><span>음량</span><input type="range" id="volSlider" data-testid="vol" min="0.2" max="1" step="0.05" value="0.6"><output id="volOut">0.60</output></label>
+        <label class="sl"><span>말하기 속도</span><input type="range" id="rateSlider" data-testid="rate" min="0.9" max="1.4" step="0.05" value="1.05"><output id="rateOut">1.05배</output></label>
+        <div class="outrow"><span>출력</span><span class="outcur" id="outMode">자동</span><span class="outcur" id="outNow">📢 폰 스피커</span></div>
+        <button id="lrTestBtn" class="btn ghost" data-testid="lr-test">🔊 이어폰 L/R 테스트</button>
+      </section>
+
+      <section class="card" id="screenCard">
+        <h3>📱 화면</h3>
+        <button id="wakeBtn" class="btn ghost toggle" aria-pressed="false" data-testid="wake" title="통역을 쓰는 동안 화면이 꺼지지 않게 합니다">☀️ 화면 켜짐 유지</button>
+      </section>
+
+      <div id="settingsNativeSlot"></div>
+
+      <section class="card" id="testCard">
+        <h3>🧪 빠른 테스트</h3>
+        <div class="dirrow">
+          <input id="directInput" data-testid="direct-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="예: 화장실이 어디예요?">
+          <button id="directJudge" data-testid="direct-judge">통역</button>
+        </div>
+        <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
+      </section>
+
+      <p class="foot">실시간 양방향 통역 · 웹 v2.1 / 앱 1.0.4<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
+    </div>
+  </div>
+</div>
+
+<!-- ❓ 도움말 -->
+<div class="modal" id="helpModal" hidden>
+  <div class="modal-back" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="sheet-h"><h2 id="helpTitle">❓ 도움말</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-b">
+
+      <section class="card" id="guide">
+        <h3>🎧 이어폰 한쪽은 내 귀, 다른 쪽은 상대 귀</h3>
+        <ol>
+          <li>블루투스 이어폰을 연결하세요. <b>L(왼쪽)</b>은 내 귀 — 상대 말을 <b>한국어</b>로, <b>R(오른쪽)</b>은 상대 귀 — 내 한국어를 <b>상대 언어</b>로 들려줘요.</li>
+          <li>이어폰 한쪽씩 나눠 끼거나, 이어폰이 없으면 <b>폰 스피커</b>로 나 ↔ 상대를 번갈아 통역해요.</li>
+          <li><b>⚙️ 설정 › 이어폰 L/R 테스트</b>로 왼쪽·오른쪽이 맞게 들리는지 먼저 확인하세요.</li>
+          <li><b>🎤 통역 시작</b>을 누르면 대화를 계속 듣고, 문장이 끝나거나 잠깐 숨을 고르면 그 부분부터 바로 번역을 귓속말로 들려줘요.</li>
+        </ol>
+      </section>
+
+      <section class="card">
+        <h3>🔄 듀얼 이어폰 L/R 양방향 통역</h3>
+        <p class="dualdesc">내 이어폰 <b class="l">L</b>은 상대 말을 <b>한국어</b>로, 상대 이어폰 <b class="r">R</b>은 내 말을 <b>상대 언어</b>로 — 한쪽 귀씩 다른 언어로 나눠 들려줘요. <b>언어 설정 없이 자동</b>으로 알아들어요.</p>
+        <p class="dualnote">※ 웹에서는 안내 비프음으로 좌/우 채널을 확인하고, 안드로이드 앱에서는 번역 음성 자체를 L/R 채널로 분리해 들려줘요. 블루투스 이어폰이 없으면 폰 스피커 양쪽으로 나와요.</p>
+      </section>
+
+      <section class="card">
+        <h3>📶 블루투스 · 스피커 자동 전환</h3>
+        <ul class="helplist">
+          <li>블루투스 이어폰이 연결되면 자동으로 이어폰(L/R 분리)으로, 끊기면 폰 스피커로 바꿔 출력해요.</li>
+          <li>헤더의 출력 뱃지를 누르면 자동 → 이어폰 강제 → 스피커 강제 순서로 바뀌어요.</li>
+          <li>폰 스피커로 들을 때는 번역 음성이 마이크에 다시 잡히지 않게 잠깐 인식을 쉬지만, 이어폰을 끼면 귓속말을 내는 동안에도 내 말을 계속 받아 써요.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>🧩 오프라인 번역 언어팩 (안드로이드 앱)</h3>
+        <ul class="helplist">
+          <li>앱은 기기 안 번역(ML Kit)을 써요. 언어팩은 한 번만 받으면(언어당 약 30MB) 인터넷 없이 번역해요.</li>
+          <li><b>⚙️ 설정 › 🧩 오프라인 번역 언어팩</b>에서 한국어·영어·일본어·중국어를 받을 수 있어요(기본 Wi-Fi 전용).</li>
+          <li>언어팩이 없으면 내장 사전으로 자동 대체돼요.</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h3>🌏 지원 언어 · 말하는 중 번역</h3>
+        <ul class="helplist">
+          <li>한국어 ↔ 영어 · 일본어 · 중국어. 상대가 말한 언어를 자동으로 알아듣고, 다음 내 말을 그 언어로 통역해요.</li>
+          <li>말하는 중에도 문장이 끝나거나 0.6초쯤 숨을 고르면, 턴이 끝나기를 기다리지 않고 그 부분부터 바로 번역해요.</li>
+        </ul>
+      </section>
+
+      <p class="badge" data-testid="security-badge">🔒 기기 안 자체 처리 · 외부 서버 전송 0</p>
+      <p class="foot">처음 마이크를 켤 때 브라우저가 묻는 마이크 권한은 ‘허용’해 주세요.<br>자동 번역은 참고용이에요. 중요한 일은 반드시 직접 확인하세요.</p>
+    </div>
+  </div>
+</div>
 
 <div id="toast" class="toast" role="status"></div>
 
@@ -309,6 +401,9 @@ window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
+/* 실시간 문장 확정(Streaming Partial Sentence Commit) 상태 — 아래 '실시간 문장 확정' 절 참고 */
+var STREAM_SILENCE_COMMIT_MS = 600;   /* partial 이 이만큼(550~650ms) 동안 그대로면 숨 고르기로 보고 확정 */
+var streamState = { committed:'', pending:'', lastRaw:'', lastChangeAt:0, timer:null };
 
 /* ============ 설정값 (음량 · 속도 · 듀얼 설정) ============ */
 var volSlider=$('#volSlider'), rateSlider=$('#rateSlider');
@@ -379,13 +474,16 @@ async function detectOutputs(){
 }
 function updateOutputUI(){
   var ear = isEarbud();
-  var badge = $('#outBadge'), t = $('#outToggle'), modeEl = $('#outMode');
-  if(badge){
-    badge.textContent = ear ? '🎧 이어폰 연결됨' : '📢 폰 스피커 출력 중';
-    if(ear && state.output.detectedBT && state.output.detectedLabel && state.output.manual === 'auto') t.title = '감지된 이어폰: ' + state.output.detectedLabel;
+  var badge = $('#outBadge'), t = $('#outToggle'), modeEl = $('#outMode'), nowEl = $('#outNow');
+  if(badge) badge.textContent = ear ? '🎧 이어폰' : '📢 스피커';
+  if(t){
+    t.title = (ear && state.output.detectedBT && state.output.detectedLabel && state.output.manual === 'auto')
+      ? '감지된 이어폰: ' + state.output.detectedLabel
+      : '출력 장치 (탭하면 자동 → 이어폰 강제 → 스피커 강제)';
+    t.classList.toggle('bt', ear); t.classList.toggle('spk', !ear);
   }
-  if(t){ t.classList.toggle('bt', ear); t.classList.toggle('spk', !ear); }
   if(modeEl) modeEl.textContent = state.output.manual === 'auto' ? '자동' : state.output.manual === 'bt' ? '이어폰 강제' : '스피커 강제';
+  if(nowEl) nowEl.textContent = ear ? '🎧 이어폰 (L/R 분리)' : '📢 폰 스피커';
   document.body.classList.toggle('speaker-mode', !ear);
   var ebL = $('#ebL'), ebR = $('#ebR'), nL = $('#earLName'), nR = $('#earRName'), sw = $('#dualSwap');
   if(ebL) ebL.textContent = ear ? 'L' : '나';
@@ -406,10 +504,12 @@ $('#outToggle').addEventListener('click', function(){
   toast(state.output.manual === 'auto' ? ((state.output.detectedBT ? '🎧 이어폰 감지됨 — 자동' : '📢 폰 스피커 — 자동 감지')) : ear ? '🎧 이어폰 강제 출력' : '📢 폰 스피커 강제 출력');
 });
 
-/* TTS 자기 목소리 에코 방지: 재생 중(~종료 +500ms) 마이크 인식 무시 */
+/* TTS 자기 목소리 에코 방지: 재생 중(~종료 +500ms) 마이크 인식 무시
+   — 폰 스피커 출력일 때만. 블루투스 이어폰이면 귓속말이 마이크로 새지 않으므로 그대로 받아 쓴다. */
 function guardActive(){ return Date.now() < (state.ttsUntil || 0); }
+function echoBlocked(){ return guardActive() && !isEarbud(); }
 function acceptRecText(txt){
-  if(guardActive()){
+  if(echoBlocked()){
     window.__echoSkips.push({ text: String(txt || ''), at: Date.now(), remain: (state.ttsUntil - Date.now()) });
     setMicStatus('🔇 번역 음성이 마이크에 다시 잡히지 않게 잠깐 인식을 쉬어요…', '');
     return false;
@@ -916,23 +1016,19 @@ var resultCard = $('#resultCard');
 
 function renderResult(res){
   state.current = res;
-  var chips = (res.labels||[]).map(function(l){ return '<span class="chip" data-testid="card-chip">'+esc(l)+'</span>'; });
-  if(res.words && res.words.length){ res.words.forEach(function(w){ chips.push('<span class="chip">'+esc(w)+'</span>'); }); }
   var pill = res.dualDir === 'toR' ? ('🎧 한국어 → ' + ((DUAL_LANGS[res.dualLang]||{}).label || '상대 언어'))
            : res.dualDir === 'toL' ? ('🎧 ' + ((DUAL_LANGS[res.dualLang]||{}).label || '외국어') + ' → 한국어')
            : (res.srcLang ? ('🌐 ' + ((DUAL_LANGS[res.srcLang]||{}).label || '외국어') + ' → 한국어') : '🌐 통역');
   var html = ''
-    + '<div class="rc-top"><span class="lvpill" data-testid="card-dir">'+esc(pill)+'</span>'+(res.ear ? '<span class="earpill '+earTagClass(res)+'" data-testid="card-ear">'+esc(earTag(res))+'</span>' : '')+'</div>'
-    + '<h3 id="resultTitle">'+esc(res.title)+'</h3>'
-    + '<div class="srcbox"><div class="ml">🎙️ 들은 말</div><div class="srctext" id="srcText" data-testid="result-src">“'+esc(res.text)+'”</div></div>'
-    + '<div class="rc-arrow" aria-hidden="true">↓</div>'
-    + '<div class="mainbox"><div class="ml">'+esc(res.mainLabel||'번역')+'</div><div class="mv" id="mainText" data-testid="result-main">'+esc(res.main)+'</div></div>'
-    + (chips.length ? '<div class="chips">'+chips.join('')+'</div>' : '')
-    + (res.advice ? '<div class="whisper-echo" style="margin-top:7px;flex-basis:100%">💡 '+esc(res.advice)+'</div>' : '')
+    + '<div class="rc-top"><span class="lvpill" data-testid="card-dir">'+esc(pill)+'</span>'
+    +   (res.ear ? '<span class="earpill '+earTagClass(res)+'" data-testid="card-ear">'+esc(earTag(res))+'</span>' : '')
+    +   (res.nativeTranslated ? '<span class="mltag" data-testid="mlkit-tag">기기 내 번역</span>' : '')
+    + '</div>'
+    + '<div class="bubble src"><div class="srctext" id="srcText" data-testid="result-src">'+esc(res.text)+'</div></div>'
+    + '<div class="bubble dst"><div class="ml">번역</div><div class="mv" id="mainText" data-testid="result-main">'+esc(res.main)+'</div></div>'
     + '<div class="rc-foot">'
-    +   '<span class="whisper-echo">🎧 <b>읽어 주는 말</b> '+(res.whisper ? esc(res.whisper) : '읽을 번역이 없어요')+'</span>'
-    +   (res.whisper ? '<button class="mini" id="replayBtn" data-testid="replay">🔊 다시 듣기</button>' : '')
-    +   '<button class="mini" id="copyBtn" data-testid="copy">📋 복사</button>'
+    +   (res.whisper ? '<button class="mini" id="replayBtn" data-testid="replay" aria-label="다시 듣기">🔊 다시 듣기</button>' : '')
+    +   '<button class="mini" id="copyBtn" data-testid="copy" aria-label="복사">📋 복사</button>'
     + '</div>';
   resultCard.className = 'rc';
   resultCard.setAttribute('data-level', 'info');
@@ -968,8 +1064,8 @@ function paintTimeline(li, res){
   if(res.dualDir) li.setAttribute('data-dir', res.dualDir); else li.removeAttribute('data-dir');
   li.setAttribute('data-lang', res.dualLang || res.srcLang || '');
   li.innerHTML = '<div class="th"><span>'+esc(dirLabel(res))+'</span>'+(res.ear ? '<span class="earchip '+earTagClass(res)+'">'+esc(earTag(res))+'</span>' : '')+'<time>'+fmtTime(res.time||new Date())+'</time></div>'
-    + '<div class="tq">“'+esc(res.text)+'”</div>'
-    + '<div class="tw">→ '+esc(res.main)+'</div>';
+    + '<div class="tq">'+esc(res.text)+'</div>'
+    + '<div class="tw">'+esc(res.main)+'</div>';
 }
 function addTimeline(res){
   tlEmpty.style.display = 'none';
@@ -979,7 +1075,146 @@ function addTimeline(res){
   res._tlLi = li;
   timelineEl.insertBefore(li, timelineEl.firstChild);
   while(timelineEl.children.length > 30) timelineEl.removeChild(timelineEl.lastChild);
-  tlCount.textContent = '('+tlN+'개)';
+  if(tlCount) tlCount.textContent = '('+tlN+'개)';
+}
+
+/* ============ 실시간 문장 확정(Streaming Partial Sentence Commit) ============ */
+/* partial 인식 결과가 들어오는 즉시 문장 경계(구두점·종결 패턴)를 살피고,
+   partial 이 600ms(550~650ms) 동안 그대로면 짧은 숨 고르기로 보고 final 을 기다리지 않고
+   확정(commit)해 바로 번역·귓속말한다. 이미 확정한 접두어(committed)를 기억해
+   뒤따르는 partial·final 에서는 아직 번역 안 한 뒷부분만 내보낸다(중복 0 · 누락 0). */
+var STREAM_END_PUNCT = '.?!。？！';
+var STREAM_KO_END = /[가-힣]+(?:요|다|까|죠|니다|세요|네요|군요|습니다|입니다|합니다|됩니다|예요|에요|어요|아요|해요|데요|대요|래요|게요|잖아요|거든요|는데요|인데요|나요|가요|와요|줘요|주세요|볼게요|할게요|할까요|일까요|인가요|는가요|을까요|겠어요|거예요|이에요|이죠|지요|야)(?=$|\s|[.?!。？！])/;
+var STREAM_JA_END = /(?:ます|です|ました|ません|でした|ですか|ますか|ましょう|ませんか|ください|下さい|でしょう|ですね|ですよ|ますね|ますよ|だね|だよ)(?=$|\s|[.?!。？！])/;
+var STREAM_JA_TAIL = /[ぁ-んァ-ヶ一-龯](?:ね|よ|の|か|な)$/;
+var STREAM_ZH_TAIL = /[\u4e00-\u9fff](?:吗|嗎|呢|吧|啊|了|呀|嘛|哦|啦)$/;
+var STREAM_EN_TAIL = /\b(?:please|thanks|thank\s+you|thank\s+you\s+very\s+much|okay|ok|sorry|excuse\s+me|hello|hi|goodbye|bye|good\s*night|good\s*morning|good\s*afternoon|good\s*evening|you'?re\s+welcome|no\s+problem)$/i;
+var STREAM_EN_QUESTION = /\b(?:what|where|when|who|why|how\s+much|how\s+many|how\s+long|how\s+far|what\s+time|which)\s+(?:is|are|was|were|do|does|did|can|could|will|would|should|have|has|am)\s+\S[^?.!]*$/i;
+
+function streamNorm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function streamIsPunct(ch){ return STREAM_END_PUNCT.indexOf(ch) >= 0 || ',、~…'.indexOf(ch) >= 0; }
+function streamIsSkippable(ch){ return /\s/.test(ch) || streamIsPunct(ch) || '"\'“”‘’'.indexOf(ch) >= 0; }
+function streamMatchKey(s){
+  var out = '', t = String(s || '').toLowerCase();
+  for(var i=0;i<t.length;i++){ if(!streamIsSkippable(t.charAt(i))) out += t.charAt(i); }
+  return out;
+}
+function streamCleanPiece(s){
+  var t = streamNorm(s), i = 0, j = t.length;
+  while(i < j && streamIsSkippable(t.charAt(i))) i++;
+  while(j > i && /\s/.test(t.charAt(j-1))) j--;
+  return t.slice(i, j).trim();
+}
+/* 남은 구간에서 가장 이른 문장 경계 끝 위치(그 글자까지가 한 문장). 없으면 -1 */
+function streamBoundaryEnd(text){
+  if(!text) return -1;
+  var t = text, best = -1, i, ch, e;
+  for(i=0;i<t.length;i++){
+    ch = t.charAt(i);
+    if(STREAM_END_PUNCT.indexOf(ch) >= 0){
+      if(ch === '.' && /[0-9]/.test(t.charAt(i-1)) && /[0-9]/.test(t.charAt(i+1))) continue;   /* 소수점 3.5 는 경계 아님 */
+      e = i + 1;
+      while(e < t.length && STREAM_END_PUNCT.indexOf(t.charAt(e)) >= 0) e++;
+      while(e < t.length && /\s/.test(t.charAt(e))) e++;
+      best = e; break;
+    }
+  }
+  function consider(re){
+    var m = re.exec(t);
+    if(!m) return;
+    var e2 = m.index + m[0].length;
+    while(e2 < t.length && (STREAM_END_PUNCT.indexOf(t.charAt(e2)) >= 0 || /\s/.test(t.charAt(e2)))) e2++;
+    if(best < 0 || e2 < best) best = e2;
+  }
+  consider(STREAM_KO_END);
+  consider(STREAM_JA_END);
+  consider(STREAM_JA_TAIL);
+  consider(STREAM_ZH_TAIL);
+  consider(STREAM_EN_TAIL);
+  consider(STREAM_EN_QUESTION);
+  return best;
+}
+function streamRemainderStart(t){
+  var c = streamState.committed;
+  if(!c) return 0;
+  if(t.indexOf(c) === 0) return c.length;
+  var ck = streamMatchKey(c), tk = streamMatchKey(t);
+  if(ck && tk.indexOf(ck) === 0){
+    var need = ck.length, count = 0, i = 0;
+    for(; i < t.length && count < need; i++){ if(!streamIsSkippable(t.charAt(i))) count++; }
+    return i;
+  }
+  return -1;
+}
+function streamReset(){
+  streamState.committed = ''; streamState.pending = ''; streamState.lastRaw = ''; streamState.lastChangeAt = 0;
+  if(streamState.timer){ clearTimeout(streamState.timer); streamState.timer = null; }
+}
+/* partial 처리: 경계까지 확정된 문장들을 돌려주고, 남은 부분은 streamState.pending 에 둔다 */
+function streamOnPartial(rawText, nowMs){
+  var out = [];
+  var t = streamNorm(rawText);
+  if(!t) return out;
+  nowMs = nowMs || Date.now();
+  if(t !== streamState.lastRaw){ streamState.lastRaw = t; streamState.lastChangeAt = nowMs; }
+  var start = streamRemainderStart(t);
+  if(start < 0){ streamState.committed = ''; start = 0; }   /* 인식기가 앞부분을 고쳐 썼다 → 누락 없이 처음부터 */
+  var cursor = start, guard = 0;
+  while(cursor < t.length && guard++ < 24){
+    var be = streamBoundaryEnd(t.slice(cursor));
+    if(be < 0) break;
+    var pieceEnd = cursor + be;
+    var piece = streamCleanPiece(t.slice(cursor, pieceEnd));
+    if(piece) out.push(piece);
+    cursor = pieceEnd;
+    while(cursor < t.length && streamIsSkippable(t.charAt(cursor))) cursor++;
+  }
+  if(cursor > start) streamState.committed = t.slice(0, cursor).trim();
+  streamState.pending = t.slice(cursor).trim();
+  return out;
+}
+/* partial 이 600ms 동안 그대로면 숨 고르기로 보고 확정 */
+function streamOnSilence(nowMs){
+  nowMs = nowMs || Date.now();
+  if(!streamState.pending) return '';
+  if(nowMs - streamState.lastChangeAt < STREAM_SILENCE_COMMIT_MS) return '';
+  var piece = streamCleanPiece(streamState.pending);
+  if(piece){ streamState.committed = streamState.lastRaw; streamState.pending = ''; }
+  return piece;
+}
+/* final(onResults) — 이미 확정한 접두어를 건너뛰고 아직 번역 안 한 꼬리만 돌려준다 */
+function streamOnFinal(finalText){
+  var t = streamNorm(finalText), piece = '';
+  if(t){
+    var start = streamRemainderStart(t);
+    if(start < 0) start = 0;
+    piece = streamCleanPiece(t.slice(start));
+  }
+  streamReset();
+  return piece;
+}
+/* final 전에 인식기가 끊기거나 에러가 나면 살아 있던 미확정 partial 을 확정해 돌려준다 */
+function streamFlush(){
+  var piece = streamState.pending ? streamCleanPiece(streamState.pending) : '';
+  streamReset();
+  return piece;
+}
+function streamCommitAndEmit(piece, src){
+  if(!piece) return false;
+  if(!acceptRecText(piece)) return false;
+  setLive(piece, '🎙️ 인식됨', {interim:false, kind:'rec'});
+  handleUtterance(piece, src || 'mic');
+  return true;
+}
+function streamScheduleTimer(){
+  if(streamState.timer){ clearTimeout(streamState.timer); streamState.timer = null; }
+  if(!streamState.pending) return;
+  var wait = Math.max(0, STREAM_SILENCE_COMMIT_MS - (Date.now() - streamState.lastChangeAt));
+  streamState.timer = setTimeout(function(){
+    streamState.timer = null;
+    var piece = streamOnSilence(Date.now());
+    if(piece) streamCommitAndEmit(piece, 'mic');
+  }, wait);
 }
 
 /* ============ 발화 처리 ============ */
@@ -990,8 +1225,11 @@ function handleUtterance(text, source){
   var res = analyze(t);
   if(!res) return null;
   res.text = t; res.source = source || 'text'; res.time = new Date();
+  /* 이전 통역은 대화 기록(#timeline)으로 옮기고, 지금 통역만 큰 카드에 보여 준다 */
+  var prev = state.current;
+  if(prev && !prev._tlLi) addTimeline(prev);
   renderResult(res);
-  addTimeline(res);
+  setLive('', '', {});
   if(res.whisper){
     speakWhisper(res.whisper, res.whisperKey, {lang: res.speakLang || 'ko-KR', ear: res.ear || 'L'});
   }
@@ -1038,6 +1276,11 @@ function updateDualUI(memChanged){
     var outNote = isEarbud() ? '' : '<b>📢 폰 스피커 출력 중</b> — 블루투스 이어폰이 없어도 끊기지 않아요. 폰 스피커로 번갈아 통역해요.<br>';
     h.innerHTML = outNote + spTxt + '<br>' + (d.on ? ('지금 상대 언어: <b>' + meta.flag + ' ' + meta.label + '</b>' + (d.lang === 'auto' ? ' <span class="automem">자동</span>' : ' (고정)')) : '지금 모드: <b>외국어 → 한국어</b>');
   }
+  var lsL = $('#lsL'), lsR = $('#lsR'), lsA = $('#lsArrow');
+  if(lsL && lsR){
+    if(d.on){ lsL.textContent = '한국어'; lsR.textContent = meta.name; if(lsA) lsA.textContent = '⇄'; }
+    else { lsL.textContent = '외국어'; lsR.textContent = '한국어'; if(lsA) lsA.textContent = '→'; }
+  }
   if(langBadge) langBadge.textContent = currentRecLang();
 }
 
@@ -1056,7 +1299,7 @@ $$('.spk').forEach(function(b){ b.addEventListener('click', function(){
 
 /* ============ 실시간 자막 ============ */
 var liveBox = $('#liveBox'), liveText = $('#liveText'), liveLabel = $('#liveLabel');
-var LIVE_DEFAULT = '🎤 실시간 통역을 누르거나, 아래 직접 문장 입력·테스트 버튼으로 바로 써 보세요.';
+var LIVE_DEFAULT = '🎤 통역을 시작하면 말을 알아들어요.';
 function setLive(text, label, opts){
   opts = opts || {};
   liveText.textContent = text || LIVE_DEFAULT;
@@ -1083,10 +1326,10 @@ function setMicStatus(msg, cls){
 }
 function updateMicUI(){
   if(state.listening){
-    micBtn.classList.add('on'); micBtn.textContent = '⏹️ 실시간 통역 중지';
+    micBtn.classList.add('on'); micBtn.textContent = '⏹️ 통역 중지';
     micBoxKind('rec');
   } else {
-    micBtn.classList.remove('on'); micBtn.textContent = '🎤 실시간 통역 시작';
+    micBtn.classList.remove('on'); micBtn.textContent = '🎤 통역 시작';
   }
 }
 function micBoxKind(kind){
@@ -1095,10 +1338,12 @@ function micBoxKind(kind){
 }
 function stopMic(){
   state.listening = false;
+  var flushed = streamFlush();   /* final 전에 멈춰도 살아 있던 partial 을 버리지 않는다 */
   if(state.rec){ try{ state.rec.onend = null; state.rec.stop(); }catch(e){} state.rec = null; }
+  if(flushed) streamCommitAndEmit(flushed, 'mic');
   updateMicUI();
   if(!state.simRunning) micBoxKind(null);
-  setMicStatus('실시간 통역을 멈췄어요. 다시 누르면 계속 들을게요.', '');
+  setMicStatus('멈췄어요. 다시 누르면 계속 들을게요.', '');
 }
 function startMic(){
   if(!SR){
@@ -1107,6 +1352,7 @@ function startMic(){
     return;
   }
   try{
+    streamReset();
     var rec = new SR();
     rec.lang = currentRecLang();
     rec.continuous = true;
@@ -1122,28 +1368,38 @@ function startMic(){
       updateMicUI();
     };
     rec.onresult = function(e){
-      var interim = '';
+      var interim = '', finals = [];
       for(var i=e.resultIndex; i<e.results.length; i++){
         var r = e.results[i];
         var txt = (r[0] && r[0].transcript) ? r[0].transcript : '';
-        if(r.isFinal){
-          var f = txt.trim();
-          if(f){
-            if(!acceptRecText(f)) continue;   /* TTS 재생 중 자기 목소리 에코는 무시 */
-            setLive(f, '🎙️ 인식됨', {interim:false, kind:'rec'});
-            handleUtterance(f, 'mic');
-          }
-        } else {
-          interim += txt;
-        }
+        if(r.isFinal) finals.push(txt.trim());
+        else interim += txt;
       }
       if(interim){
-        if(guardActive()){ window.__echoSkips.push({ text: interim, at: Date.now(), remain: state.ttsUntil - Date.now() }); }
-        else setLive(interim, '🎙️ 듣는 중…', {interim:true, kind:'rec'});
+        if(echoBlocked()){
+          window.__echoSkips.push({ text: interim, at: Date.now(), remain: state.ttsUntil - Date.now() });
+        } else {
+          /* 실시간 문장 확정: partial 에서 문장 경계/종결 패턴이 보이면 그 즉시 확정해 번역·귓속말 */
+          var pieces = streamOnPartial(interim, Date.now());
+          if(streamState.pending) setLive(streamState.pending, '🎙️ 듣는 중…', {interim:true, kind:'rec'});
+          for(var pi=0; pi<pieces.length; pi++) streamCommitAndEmit(pieces[pi], 'mic');
+          streamScheduleTimer();
+        }
       }
+      for(var fi=0; fi<finals.length; fi++){
+        var f = finals[fi];
+        if(!f) continue;
+        /* final: 이미 확정한 앞부분은 건너뛰고 아직 번역 안 한 꼬리만 */
+        var rest = streamOnFinal(f);
+        if(rest) streamCommitAndEmit(rest, 'mic');
+      }
+      if(finals.length && state.listening) setLive(state.lastUtter || '', '🎙️ 인식됨', {interim:false, kind:'rec'});
     };
     rec.onerror = function(ev){
       var code = ev && ev.error ? ev.error : 'unknown';
+      /* final 없이 끊겨도 살아 있던 partial 은 버리지 않고 확정·번역한다 */
+      var flushed = streamFlush();
+      if(flushed) streamCommitAndEmit(flushed, 'mic');
       if(code==='no-speech' || code==='aborted') return;
       setMicStatus(SR_ERR[code] || ('음성 인식 오류: '+code), 'err');
       if(code==='not-allowed' || code==='service-not-allowed' || code==='audio-capture' || code==='language-not-supported'){
@@ -1151,13 +1407,15 @@ function startMic(){
       }
     };
     rec.onend = function(){
+      var flushed = streamFlush();
+      if(flushed) streamCommitAndEmit(flushed, 'mic');
       if(state.listening){
         /* 브라우저가 잠깐 끊어도 계속 듣도록 자동 재시작 */
         setTimeout(function(){
           if(!state.listening || state.rec!==rec) return;
           try{ rec.lang = currentRecLang(); rec.start(); }catch(err){ /* 이미 시작 중 */ }
         }, 250);
-      } else { updateMicUI(); }
+      } else { updateMicUI(); micBoxKind(null); }
     };
     rec.start();
     updateMicUI();
@@ -1233,7 +1491,6 @@ directInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.prev
 /* ============ 🔊 이어폰 L/R 테스트 + 사용 안내 ============ */
 var guide = $('#guide');
 $('#lrTestBtn').addEventListener('click', function(){
-  guide.hidden = false;
   dualPing('both', true);
   flashEar('L', 560);
   setTimeout(function(){ flashEar('R', 560); }, 620);
@@ -1290,6 +1547,26 @@ document.addEventListener('visibilitychange', function(){
   if(document.visibilityState==='visible' && state.wantWake && !state.wakeLock){ requestWake(); }
 });
 
+/* ============ ⚙️ 설정 · ❓ 도움말 모달 ============ */
+var settingsModal = $('#settingsModal'), helpModal = $('#helpModal');
+function openModal(el){
+  if(!el) return;
+  if(settingsModal) settingsModal.hidden = (el !== settingsModal);
+  if(helpModal) helpModal.hidden = (el !== helpModal);
+  document.body.classList.add('modal-open');
+  try{ el.setAttribute('data-open', '1'); }catch(e){}
+}
+function closeModals(){
+  if(settingsModal){ settingsModal.hidden = true; settingsModal.removeAttribute('data-open'); }
+  if(helpModal){ helpModal.hidden = true; helpModal.removeAttribute('data-open'); }
+  document.body.classList.remove('modal-open');
+}
+if($('#settingsBtn')) $('#settingsBtn').addEventListener('click', function(){ openModal(settingsModal); });
+if($('#helpBtn')) $('#helpBtn').addEventListener('click', function(){ openModal(helpModal); });
+if($('#langSummary')) $('#langSummary').addEventListener('click', function(){ openModal(settingsModal); });
+$$('[data-close]').forEach(function(el){ el.addEventListener('click', function(){ closeModals(); }); });
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeModals(); });
+
 /* ============ 초기화 ============ */
 loadSettings();
 refreshSettingOutputs();
@@ -1298,7 +1575,7 @@ updateOutputUI();
 detectOutputs();
 updateWakeUI();
 updateMicUI();
-setMicStatus(SR ? '대기 중 — 🎤 실시간 통역을 누르면 말을 알아듣기 시작해요.' : '이 브라우저는 음성 인식이 없어요. 아래 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
+setMicStatus(SR ? '대기 중 — 🎤 통역 시작을 누르면 말을 알아들어요.' : '이 브라우저는 음성 인식이 없어요 — 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
 
 /* 테스트·디버그 훅 */
 window.__whisper = {
@@ -1308,7 +1585,10 @@ window.__whisper = {
   translateKoTo: translateKoTo, translateForeignToKo: translateForeignToKo, singleInterp: singleInterp, dualInterp: dualInterp,
   updateDualUI: updateDualUI,
   getCurrent: function(){ return state.current; },
-  reset: function(){ window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0; state.ttsUntil = 0; timelineEl.innerHTML=''; tlN=0; tlEmpty.style.display=''; tlCount.textContent=''; resultCard.hidden = true; resultCard.innerHTML=''; state.current=null; }
+  echoBlocked: echoBlocked,
+  stream: { onPartial: streamOnPartial, onSilence: streamOnSilence, onFinal: streamOnFinal, flush: streamFlush, boundaryEnd: streamBoundaryEnd, state: streamState, SILENCE_MS: STREAM_SILENCE_COMMIT_MS },
+  openSettings: function(){ openModal(settingsModal); }, openHelp: function(){ openModal(helpModal); }, closeModals: closeModals,
+  reset: function(){ window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0; state.ttsUntil = 0; streamReset(); timelineEl.innerHTML=''; tlN=0; if(tlEmpty) tlEmpty.style.display=''; if(tlCount) tlCount.textContent=''; resultCard.hidden = true; resultCard.innerHTML=''; state.current=null; }
 };
 })();
 </script>
