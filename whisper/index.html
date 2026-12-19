@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0f17">
-<title>🎧 실시간 양방향 통역</title>
+<title>🎧 이어폰 AI 비서</title>
 <style>
 :root{
   --bg:#070b14; --bg2:#0d1424; --glass:rgba(22,30,50,.72); --glass2:rgba(30,40,66,.62);
@@ -45,6 +45,12 @@ h1,h2,h3,p{margin:0}
 .iconbtn{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--glass);
   font-size:17px;display:grid;place-items:center;padding:0;line-height:1}
 .iconbtn:active{transform:scale(.96)}
+.autobadge{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:520px;margin:8px auto 0;
+  border-radius:14px;padding:8px 12px;min-height:42px;font-size:12.5px;font-weight:900;letter-spacing:-.2px;
+  border:1px solid var(--line);background:var(--glass);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.autobadge:active{transform:scale(.99)}
+.autobadge.listen{border-color:rgba(49,214,196,.5);background:rgba(49,214,196,.1);color:#8ff3e8}
+.autobadge.on{border-color:rgba(124,108,255,.7);background:rgba(124,108,255,.2);color:#e6e1ff;box-shadow:0 0 0 3px rgba(124,108,255,.08)}
 
 /* ── 메인: 언어 요약 한 줄 ── */
 main.wrap{flex:1;display:flex;flex-direction:column;width:100%;padding-top:12px}
@@ -281,7 +287,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div class="hdrbar">
     <div class="brand">
       <span class="ico" aria-hidden="true">🎧</span>
-      <h1>실시간 통역</h1>
+      <h1>이어폰 AI 비서</h1>
     </div>
     <div class="hdractions">
       <button id="outToggle" class="outbadge spk" data-testid="out-toggle" title="출력 장치 (탭하면 자동 → 이어폰 강제 → 스피커 강제)"><span id="outBadge" data-testid="output-badge">📢 스피커</span></button>
@@ -290,6 +296,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <button id="helpBtn" class="iconbtn" data-testid="help-btn" aria-label="도움말" title="도움말">❓</button>
     </div>
   </div>
+  <button id="autoBadge" class="autobadge listen" data-testid="auto-badge" aria-pressed="false" title="경청 중 — 외국어가 들리면 자동으로 통역을 켜요">🎧 경청 중 · 외국어 감지 시 자동 통역</button>
 </header>
 
 <main class="wrap">
@@ -304,7 +311,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <section class="stage" id="stage">
     <div class="live" id="liveBox" data-testid="live">
       <div class="liveh"><span class="dot"></span><span id="liveLabel">실시간 인식 자막</span><span class="lang" id="langBadge">ko-KR</span></div>
-      <p id="liveText">🎤 통역을 시작하면 말을 알아들어요.</p>
+      <p id="liveText">🎤 비서를 시작하면 말을 알아들어요.</p>
     </div>
 
     <div class="coachrow" id="coachRow" data-testid="coach-row" hidden></div>
@@ -317,7 +324,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </section>
 
   <div class="dock">
-    <button id="micBtn" class="micbig" data-testid="mic">🎤 통역 시작</button>
+    <button id="micBtn" class="micbig" data-testid="mic">🎤 비서 시작</button>
     <div id="micStatus" class="micst" data-testid="mic-status">대기 중</div>
   </div>
 </main>
@@ -328,6 +335,17 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet-h"><h2 id="settingsTitle">⚙️ 설정</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
     <div class="sheet-b">
+
+      <section class="card" id="modeCard" data-testid="mode-card">
+        <h3>🎧 동작 방식</h3>
+        <label class="duallang">평소 대화에서
+          <select id="modeSelect" data-testid="mode-select">
+            <option value="assistant" selected>🎧 평소 경청 + 외국어 시 자동 통역 (기본)</option>
+            <option value="interp">🗣️ 처음부터 상시 양방향 통역</option>
+          </select>
+        </label>
+        <p class="sect-note" id="modeNote" data-testid="mode-note">한국어 대화만 오갈 때는 조용히 받아 적으며 📋 대화 요약에 쌓고, 필요한 정보는 💡 코치가 내 귀(R)로 귓속말해요. 외국어가 들리면 자동으로 양방향 통역을 켜고, 이어지는 내 한국어도 그 외국어로 번역해요.</p>
+      </section>
 
       <section class="card" id="dualPanel" data-testid="dual-panel">
         <h3>🌐 언어 · 듣는 방향</h3>
@@ -426,7 +444,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">실시간 양방향 통역 · 웹 v2.4 / 앱 1.1.1<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v2.5 / 앱 1.1.2<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
     </div>
   </div>
 </div>
@@ -439,12 +457,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <div class="sheet-b">
 
       <section class="card" id="guide">
-        <h3>🎧 이어폰 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
+        <h3>🎧 이어폰 AI 비서 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
           <li>블루투스 이어폰을 연결하세요. <b>R(오른쪽)</b>은 내 귀 — 아르미의 귓속말(코치·안내)이, <b>L(왼쪽)</b>은 상대방 목소리 — 상대방 발화의 실시간 번역 음성이 들려줘요. <b>⚙️ 설정 › 귓속말 귀</b>에서 오른쪽/왼쪽/양쪽을 바꿀 수 있어요.</li>
           <li>상대방에게 내 말을 상대 언어로 들려줄 때도 같은 <b>상대방 목소리</b> 채널로 나가요. 이어폰이 없으면 <b>폰 스피커</b>로 번갈아 통역해요.</li>
           <li><b>⚙️ 설정 › 이어폰 L/R 테스트</b>로 오른쪽·왼쪽이 맞게 들리는지 먼저 확인하세요.</li>
-          <li><b>🎤 통역 시작</b>을 누르면 대화를 계속 듣고, 문장이 끝나거나 잠깐 숨을 고르면 그 부분부터 바로 번역을 귓속말로 들려줘요.</li>
+          <li><b>🎤 비서 시작</b>을 누르면 대화를 계속 들어요. 평소 한국어 대화는 조용히 경청하며 <b>📋 대화 요약</b>에 쌓고 필요한 정보만 <b>💡 코치</b>가 귓속말해요. <b>외국어가 들리면 자동으로 양방향 통역</b>이 켜지고, 문장이 끝나거나 1.4초쯤 숨을 고르면 그 부분부터 바로 번역을 귓속말로 들려줘요. 상단 상태 배지를 누르면 언제든 경청 모드로 돌아가요.</li>
         </ol>
       </section>
 
@@ -476,7 +494,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <h3>🌏 지원 언어 · 말하는 중 번역</h3>
         <ul class="helplist">
           <li>한국어 ↔ 영어 · 일본어 · 중국어. 상대가 말한 언어를 자동으로 알아듣고, 다음 내 말을 그 언어로 통역해요.</li>
-          <li>말하는 중에도 문장이 끝나거나 0.6초쯤 숨을 고르면, 턴이 끝나기를 기다리지 않고 그 부분부터 바로 번역해요.</li>
+          <li>말하는 중에도 문장이 끝(구두점)나거나 1.4초쯤 숨을 고르면, 턴이 끝나기를 기다리지 않고 그 부분부터 바로 번역해요.</li>
         </ul>
       </section>
 
@@ -486,6 +504,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>카톡·문자 알림</b>은 삼성 <b>갤럭시 웨어러블 앱 › 이어버드 설정 › 알림 읽어주기</b>를 켜면 버즈에서 바로 들을 수 있어요.</li>
           <li><b>“메모해줘 …” · “기억해줘 …” · “노트 …”</b>라고 말하면 음성 메모로 저장되고, <b>⚙️ 설정 › 📝 음성 메모 목록</b>에서 복사·삭제·.txt 저장을 할 수 있어요.</li>
           <li><b>💡 대화 코치</b>는 한국어 대화에서 질문·금액·할인·계약·사기 주의·일정 등을 알아듣고 필요한 정보를 짧게 귓속말해요. <b>📋 대화 요약</b>은 통역을 멈추거나 헤더의 📋 버튼으로 열어 주제·약속·할 일·메모 내역을 한눈에 볼 수 있어요.</li>
+          <li><b>🎧 동작 방식</b> — 기본은 <b>평소 경청 + 외국어 시 자동 통역</b>이에요. 한국어만 오가는 대화는 번역하지 않고 조용히 기록·코치만 하고, 영어·일본어·중국어가 들리면 자동으로 양방향 통역을 켜요. <b>⚙️ 설정 › 🎧 동작 방식</b>에서 <b>처음부터 상시 양방향 통역</b>으로 바꿀 수도 있어요.</li>
           <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. ⏹️ 중지를 누르면 대기가 끝나요.</li>
         </ul>
       </section>
@@ -533,8 +552,13 @@ var state = {
   dual:{ on:true, lang:'auto', speaker:'auto', autoTargetLang:'en' }, audioCtx:null,
   output:{ detectedBT:false, detectedLabel:'', supported:false, manual:'auto', devices:[] }, ttsUntil:0,
   playingUntil:0, speakTimer:null, coachTimer:null, coachOn:true,
+  /* v1.1.2 🎧 동작 방식:
+     mode 'assistant'(기본) = 평소 경청(한국어는 번역 안 함 · 요약·코치만) + 외국어가 들리면 자동 통역(autoTranslateActive)
+     mode 'interp' = 처음부터 상시 양방향 통역(이전 v1.1.1 동작) */
+  mode:'assistant', autoTranslateActive:false, autoTranslateLang:'', autoTranslateLastAt:0, autoTranslateTimer:null,
   whisperEar:'R'   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
 };
+window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
@@ -542,7 +566,7 @@ window.__whisperSkips = [];
 window.__actionCards = []; /* 메모 저장 작은 결과 카드 */
 window.__coachLog = [];    /* 💡 대화 코치 귓속말 기록 */
 /* 실시간 문장 확정(Streaming Partial Sentence Commit) 상태 — 아래 '실시간 문장 확정' 절 참고 */
-var STREAM_SILENCE_COMMIT_MS = 600;   /* partial 이 이만큼(550~650ms) 동안 그대로면 숨 고르기로 보고 확정 */
+var STREAM_SILENCE_COMMIT_MS = 1400;   /* v1.1.2: 600→1400ms — partial 이 이만큼(1.3~1.5초) 동안 그대로면 한 문장이 끝난 것으로 보고 확정 */
 var streamState = { committed:'', pending:'', lastRaw:'', lastChangeAt:0, timer:null };
 
 /* ============ 설정값 (음량 · 속도 · 듀얼 설정) ============ */
@@ -556,7 +580,7 @@ function refreshSettingOutputs(){
 function saveSettings(){
   try{
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, whisperEar: state.whisperEar,
+      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, whisperEar: state.whisperEar, mode: state.mode,
       dual: { on: state.dual.on, lang: state.dual.lang, speaker: state.dual.speaker, autoTargetLang: state.dual.autoTargetLang }
     }));
   }catch(e){}
@@ -569,6 +593,7 @@ function loadSettings(){
     if(s.rate) rateSlider.value = s.rate;
     if(typeof s.coachOn === 'boolean') state.coachOn = s.coachOn;
     if(s.whisperEar === 'L' || s.whisperEar === 'R' || s.whisperEar === 'C') state.whisperEar = s.whisperEar;
+    if(s.mode === 'assistant' || s.mode === 'interp') state.mode = s.mode;
     if(s.dual){
       if(typeof s.dual.on === 'boolean') state.dual.on = s.dual.on;
       if(['auto','en','ja','zh'].indexOf(s.dual.lang) >= 0) state.dual.lang = s.dual.lang;
@@ -1652,8 +1677,34 @@ function analyze(text){
 /* ============ 결과 카드 (큰 글씨 원문 → 번역문) ============ */
 var resultCard = $('#resultCard');
 
+function bindCopyBtn(res){
+  var cb = $('#copyBtn');
+  if(cb) cb.addEventListener('click', function(){
+    var txt = (res.mode === 'listen') ? res.text : res.main;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast(res.mode === 'listen' ? '📋 원문을 복사했어요' : '📋 번역문을 복사했어요'); }, function(){ toast('복사할 수 없어요'); });
+    } else { toast('이 브라우저는 복사를 지원하지 않아요'); }
+  });
+}
 function renderResult(res){
   state.current = res;
+  if(res.mode === 'listen'){
+    /* 평소 경청 모드: 번역 없이 원문 카드만 깔끔하게 (코치 칩은 카드 위 coachRow 에 따로) */
+    resultCard.className = 'rc listen';
+    resultCard.setAttribute('data-level', 'info');
+    resultCard.setAttribute('data-mode', 'listen');
+    resultCard.removeAttribute('data-dir');
+    resultCard.setAttribute('data-lang', 'ko');
+    resultCard.innerHTML = ''
+      + '<div class="rc-top"><span class="lvpill" data-testid="card-dir">🎧 경청 · 한국어</span>'
+      +   '<span class="earpill l" data-testid="card-listen-tag">기록만 · 번역 안 함</span>'
+      + '</div>'
+      + '<div class="bubble src"><div class="srctext" id="srcText" data-testid="result-src">'+esc(res.text)+'</div></div>'
+      + '<div class="rc-foot"><button class="mini" id="copyBtn" data-testid="copy" aria-label="복사">📋 복사</button></div>';
+    resultCard.hidden = false;
+    bindCopyBtn(res);
+    return;
+  }
   var pill = res.dualDir === 'toR' ? ('🎧 한국어 → ' + ((DUAL_LANGS[res.dualLang]||{}).label || '상대 언어'))
            : res.dualDir === 'toL' ? ('🎧 ' + ((DUAL_LANGS[res.dualLang]||{}).label || '외국어') + ' → 한국어')
            : (res.srcLang ? ('🌐 ' + ((DUAL_LANGS[res.srcLang]||{}).label || '외국어') + ' → 한국어') : '🌐 통역');
@@ -1678,19 +1729,14 @@ function renderResult(res){
   var rb = $('#replayBtn');
   if(rb) rb.addEventListener('click', function(){ speakWhisper(res.whisper, res.whisperKey, {force:true, lang:res.speakLang||'ko-KR', ear:res.ear||otherEar()}); });
   if(res.ear) setEarOutput(res);
-  var cb = $('#copyBtn');
-  if(cb) cb.addEventListener('click', function(){
-    var txt = res.main;
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(txt).then(function(){ toast('📋 번역문을 복사했어요'); }, function(){ toast('복사할 수 없어요'); });
-    } else { toast('이 브라우저는 복사를 지원하지 않아요'); }
-  });
+  bindCopyBtn(res);
 }
 
 /* ============ 통역 타임라인 ============ */
 var timelineEl = $('#timeline'), tlEmpty = $('#tlEmpty'), tlCount = $('#tlCount');
 var tlN = 0;
 function dirLabel(res){
+  if(res.mode === 'listen') return '🎧 경청 · 한국어';
   if(res.dualDir === 'toR') return '🎧 한국어 → ' + ((DUAL_LANGS[res.dualLang]||{}).label || '상대 언어');
   if(res.dualDir === 'toL') return '🎧 ' + ((DUAL_LANGS[res.dualLang]||{}).label || '외국어') + ' → 한국어';
   return '🌐 ' + ((DUAL_LANGS[res.srcLang]||{}).label || '외국어') + ' → 한국어';
@@ -1698,9 +1744,14 @@ function dirLabel(res){
 function paintTimeline(li, res){
   li.className = 'info';
   li.setAttribute('data-level', 'info');
-  li.setAttribute('data-mode', 'interp');
+  li.setAttribute('data-mode', res.mode || 'interp');
   if(res.dualDir) li.setAttribute('data-dir', res.dualDir); else li.removeAttribute('data-dir');
   li.setAttribute('data-lang', res.dualLang || res.srcLang || '');
+  if(res.mode === 'listen'){
+    li.innerHTML = '<div class="th"><span>'+esc(dirLabel(res))+'</span><time>'+fmtTime(res.time||new Date())+'</time></div>'
+      + '<div class="tw">'+esc(res.text)+'</div>';
+    return;
+  }
   li.innerHTML = '<div class="th"><span>'+esc(dirLabel(res))+'</span>'+(res.ear ? '<span class="earchip '+earTagClass(res)+'">'+esc(earTag(res))+'</span>' : '')+'<time>'+fmtTime(res.time||new Date())+'</time></div>'
     + '<div class="tq">'+esc(res.text)+'</div>'
     + '<div class="tw">'+esc(res.main)+'</div>';
@@ -1717,17 +1768,13 @@ function addTimeline(res){
 }
 
 /* ============ 실시간 문장 확정(Streaming Partial Sentence Commit) ============ */
-/* partial 인식 결과가 들어오는 즉시 문장 경계(구두점·종결 패턴)를 살피고,
-   partial 이 600ms(550~650ms) 동안 그대로면 짧은 숨 고르기로 보고 final 을 기다리지 않고
-   확정(commit)해 바로 번역·귓속말한다. 이미 확정한 접두어(committed)를 기억해
+/* v1.1.2(문장 단위 자연 번역): partial 인식 결과가 들어오는 즉시 살피는 문장 경계는
+   오직 명확한 문장 끝 구두점(. ? ! 。 ？ ！, 소수점 제외)뿐이다. 구두점 없는 종결 어미·영어 단어
+   추측(~요·~다·okay·please …)은 말 중간 어절에서 성급하게 잘라 단어 단위로 번역되게 했으므로 제거했다.
+   구두점 없이 partial 이 1400ms(1.3~1.5초) 동안 그대로면 한 문장이 실제로 끝난 것으로 보고
+   final 을 기다리지 않고 확정(commit)해 바로 번역·귓속말한다. 이미 확정한 접두어(committed)를 기억해
    뒤따르는 partial·final 에서는 아직 번역 안 한 뒷부분만 내보낸다(중복 0 · 누락 0). */
 var STREAM_END_PUNCT = '.?!。？！';
-var STREAM_KO_END = /[가-힣]+(?:요|다|까|죠|니다|세요|네요|군요|습니다|입니다|합니다|됩니다|예요|에요|어요|아요|해요|데요|대요|래요|게요|잖아요|거든요|는데요|인데요|나요|가요|와요|줘요|주세요|볼게요|할게요|할까요|일까요|인가요|는가요|을까요|겠어요|거예요|이에요|이죠|지요|야)(?=$|\s|[.?!。？！])/;
-var STREAM_JA_END = /(?:ます|です|ました|ません|でした|ですか|ますか|ましょう|ませんか|ください|下さい|でしょう|ですね|ですよ|ますね|ますよ|だね|だよ)(?=$|\s|[.?!。？！])/;
-var STREAM_JA_TAIL = /[ぁ-んァ-ヶ一-龯](?:ね|よ|の|か|な)$/;
-var STREAM_ZH_TAIL = /[\u4e00-\u9fff](?:吗|嗎|呢|吧|啊|了|呀|嘛|哦|啦)$/;
-var STREAM_EN_TAIL = /\b(?:please|thanks|thank\s+you|thank\s+you\s+very\s+much|okay|ok|sorry|excuse\s+me|hello|hi|goodbye|bye|good\s*night|good\s*morning|good\s*afternoon|good\s*evening|you'?re\s+welcome|no\s+problem)$/i;
-var STREAM_EN_QUESTION = /\b(?:what|where|when|who|why|how\s+much|how\s+many|how\s+long|how\s+far|what\s+time|which)\s+(?:is|are|was|were|do|does|did|can|could|will|would|should|have|has|am)\s+\S[^?.!]*$/i;
 
 function streamNorm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
 function streamIsPunct(ch){ return STREAM_END_PUNCT.indexOf(ch) >= 0 || ',、~…'.indexOf(ch) >= 0; }
@@ -1743,10 +1790,11 @@ function streamCleanPiece(s){
   while(j > i && /\s/.test(t.charAt(j-1))) j--;
   return t.slice(i, j).trim();
 }
-/* 남은 구간에서 가장 이른 문장 경계 끝 위치(그 글자까지가 한 문장). 없으면 -1 */
+/* 남은 구간에서 가장 이른 문장 경계 끝 위치(그 글자까지가 한 문장). 없으면 -1.
+   v1.1.2: 경계는 문장 끝 구두점(. ? ! 。 ？ ！) 하나뿐 — 소수점(3.5)과 종결 어미·영어 단어 추측은 경계가 아니다. */
 function streamBoundaryEnd(text){
   if(!text) return -1;
-  var t = text, best = -1, i, ch, e;
+  var t = text, i, ch, e;
   for(i=0;i<t.length;i++){
     ch = t.charAt(i);
     if(STREAM_END_PUNCT.indexOf(ch) >= 0){
@@ -1754,23 +1802,10 @@ function streamBoundaryEnd(text){
       e = i + 1;
       while(e < t.length && STREAM_END_PUNCT.indexOf(t.charAt(e)) >= 0) e++;
       while(e < t.length && /\s/.test(t.charAt(e))) e++;
-      best = e; break;
+      return e;
     }
   }
-  function consider(re){
-    var m = re.exec(t);
-    if(!m) return;
-    var e2 = m.index + m[0].length;
-    while(e2 < t.length && (STREAM_END_PUNCT.indexOf(t.charAt(e2)) >= 0 || /\s/.test(t.charAt(e2)))) e2++;
-    if(best < 0 || e2 < best) best = e2;
-  }
-  consider(STREAM_KO_END);
-  consider(STREAM_JA_END);
-  consider(STREAM_JA_TAIL);
-  consider(STREAM_ZH_TAIL);
-  consider(STREAM_EN_TAIL);
-  consider(STREAM_EN_QUESTION);
-  return best;
+  return -1;
 }
 function streamRemainderStart(t){
   var c = streamState.committed;
@@ -1811,7 +1846,7 @@ function streamOnPartial(rawText, nowMs){
   streamState.pending = t.slice(cursor).trim();
   return out;
 }
-/* partial 이 600ms 동안 그대로면 숨 고르기로 보고 확정 */
+/* partial 이 1400ms 동안 그대로면 한 문장이 끝난 것으로 보고 확정 */
 function streamOnSilence(nowMs){
   nowMs = nowMs || Date.now();
   if(!streamState.pending) return '';
@@ -1855,6 +1890,103 @@ function streamScheduleTimer(){
   }, wait);
 }
 
+/* ============ 🎧 동작 방식: 평소 경청 + 외국어 감지 시 자동 통역 (v1.1.2) ============ */
+var AUTO_TRANSLATE_IDLE_MS = 120000;   /* 외국어가 이만큼(2분) 안 들리면 조용한 경청으로 자동 복귀 */
+function autoTranslateOn(){ return state.mode === 'interp' || !!state.autoTranslateActive; }
+function updateAutoUI(){
+  var b = $('#autoBadge');
+  if(b){
+    var txt, cls, pressed = false, title;
+    if(state.mode === 'interp'){
+      txt = '🗣️ 상시 양방향 통역 중'; cls = 'autobadge on'; pressed = true;
+      title = '처음부터 상시 양방향 통역 — ⚙️ 설정 › 🎧 동작 방식에서 바꿀 수 있어요';
+    } else if(state.autoTranslateActive){
+      txt = '🌐 자동 통역 중 (눌러서 경청 복귀)'; cls = 'autobadge on'; pressed = true;
+      title = '외국어가 감지되어 자동 통역 중 — 누르면 조용한 경청으로 돌아가요';
+    } else {
+      txt = '🎧 경청 중 · 외국어 감지 시 자동 통역'; cls = 'autobadge listen';
+      title = '한국어 대화는 조용히 경청(요약·코치) — 외국어가 들리면 자동으로 양방향 통역을 켜요';
+    }
+    b.textContent = txt; b.className = cls; b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); b.title = title;
+  }
+  var sel = $('#modeSelect'); if(sel && sel.value !== state.mode) sel.value = state.mode;
+  document.body.classList.toggle('assistant-listen', state.mode === 'assistant' && !state.autoTranslateActive);
+  document.body.classList.toggle('auto-interp', state.mode === 'assistant' && !!state.autoTranslateActive);
+}
+function scheduleAutoTranslateIdle(){
+  if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
+  if(state.mode !== 'assistant' || !state.autoTranslateActive) return;
+  state.autoTranslateTimer = setTimeout(function(){
+    state.autoTranslateTimer = null;
+    if(state.mode === 'assistant' && state.autoTranslateActive) deactivateAutoTranslate(false);
+  }, AUTO_TRANSLATE_IDLE_MS);
+}
+function activateAutoTranslate(lang){
+  if(state.mode !== 'assistant') return false;
+  var was = !!state.autoTranslateActive;
+  var key = DUAL_LANGS[lang] ? lang : state.autoTranslateLang;
+  var meta = DUAL_LANGS[key] || DUAL_LANGS.en;
+  state.autoTranslateActive = true;
+  state.autoTranslateLang = key || 'en';
+  state.autoTranslateLastAt = Date.now();
+  if(DUAL_LANGS[lang]) rememberAutoTarget(lang);   /* 상대 언어 자동 기억 → 이어지는 내 한국어를 그 외국어로 번역 */
+  scheduleAutoTranslateIdle();
+  updateAutoUI();
+  if(!was){
+    window.__autoLog.push({ action:'on', lang: state.autoTranslateLang, at: state.autoTranslateLastAt });
+    toast('🌐 ' + meta.label + ' 감지 — 자동 통역을 켰어요');
+  }
+  return !was;
+}
+function deactivateAutoTranslate(silent){
+  if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
+  var was = !!state.autoTranslateActive;
+  state.autoTranslateActive = false;
+  updateAutoUI();
+  if(was && !silent){
+    window.__autoLog.push({ action:'off', at: Date.now() });
+    toast('🎧 경청 모드로 돌아왔어요 — 외국어가 들리면 다시 자동으로 통역해요');
+  }
+}
+function setMode(mode, silent){
+  var m = (mode === 'interp') ? 'interp' : 'assistant';
+  var changed = state.mode !== m;
+  state.mode = m;
+  state.autoTranslateActive = false;
+  if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
+  if(changed){
+    saveSettings(); updateAutoUI(); updateDualUI(); restartRecLang();
+    if(!silent) toast(m === 'interp' ? '🗣️ 처음부터 상시 양방향 통역 — 한국어도 바로 번역해요' : '🎧 평소 경청 — 외국어가 들리면 자동으로 통역해요');
+  } else { updateAutoUI(); }
+}
+if($('#modeSelect')) $('#modeSelect').addEventListener('change', function(e){ setMode(e.target.value); });
+if($('#autoBadge')) $('#autoBadge').addEventListener('click', function(){
+  if(state.mode === 'interp'){ toast('🗣️ 상시 양방향 통역 중 — ⚙️ 설정 › 🎧 동작 방식에서 경청 모드로 바꿀 수 있어요'); return; }
+  if(state.autoTranslateActive){ deactivateAutoTranslate(false); return; }
+  toast('🎧 경청 중이에요 — 외국어가 들리면 자동으로 통역을 켜요');
+});
+
+/* 평소 경청 모드: 한국어 발화는 번역·TTS 없이 원문 카드로 기록하고 요약·코치·메모만 처리한다 */
+function handleListeningUtterance(t, source){
+  state.lastUtter = t;
+  var res = { mode:'listen', level:'info', title:'🎧 경청 · 원문 기록', srcLang:'ko',
+    labels:['경청 중 · 외국어 감지 시 자동 통역'], mainLabel:'원문', main:'', whisper:'', whisperKey:'', ear:null, speakLang:'ko-KR' };
+  res.text = t; res.source = source || 'text'; res.time = new Date();
+  var prev = state.current;
+  if(prev && !prev._tlLi) addTimeline(prev);
+  renderResult(res);
+  setLive('', '', {});
+  /* 💡 대화 코치 — 필요한 정보(계산·일정·요금·주의사항·질문 답변)가 잡힐 때만 내 귀(R)로 귓속말 */
+  if(state.coachOn){
+    var hit = coachAnalyze(t);
+    if(hit) onCoachHit(hit, t);
+  }
+  /* 📋 대화 요약 — 조용히 받아 적어 주제·약속·금액·날짜·할 일에 쌓는다 */
+  recordUtteranceSummary(t, res);
+  try{ if(resultCard.scrollIntoView) resultCard.scrollIntoView({behavior:'smooth', block:'nearest'}); }catch(e){}
+  return res;
+}
+
 /* ============ 발화 처리 ============ */
 function handleUtterance(text, source){
   var t = String(text||'').trim();
@@ -1864,6 +1996,11 @@ function handleUtterance(text, source){
   if(cmd.type !== 'none'){
     state.lastUtter = t;
     return executeVoiceCommand(cmd, t, source);
+  }
+  if(state.mode === 'assistant'){
+    var script = detectLangScript(t);
+    if(script !== 'ko') activateAutoTranslate(script);   /* 외국어가 실제로 들어오면 자동 통역 ON */
+    else if(!state.autoTranslateActive) return handleListeningUtterance(t, source);   /* 평소 한국어 대화 = 조용히 경청 */
   }
   return handleTranslation(t, source);
 }
@@ -1905,6 +2042,11 @@ function handleTranslation(text, source){
 /* ============ 듀얼 설정 · 언어 ============ */
 var langBadge = $('#langBadge');
 function currentRecLang(){
+  if(state.mode === 'assistant'){
+    /* 평소 경청 + 자동 통역: 한국어(ko-KR)로 들으며 외국어는 스크립트로 자동 감지 */
+    if(state.dual && state.dual.on && state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
+    return 'ko-KR';
+  }
   if(state.dual.on){
     if(state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
     return 'ko-KR';
@@ -1949,6 +2091,7 @@ function updateDualUI(memChanged){
     else { lsL.textContent = '외국어'; lsR.textContent = '한국어'; if(lsA) lsA.textContent = '→'; }
   }
   if(langBadge) langBadge.textContent = currentRecLang();
+  if(typeof updateAutoUI === 'function') updateAutoUI();
 }
 
 $('#dualOn').addEventListener('change', function(e){
@@ -1975,7 +2118,7 @@ if($('#whisperEar')) $('#whisperEar').addEventListener('change', function(e){
 
 /* ============ 실시간 자막 ============ */
 var liveBox = $('#liveBox'), liveText = $('#liveText'), liveLabel = $('#liveLabel');
-var LIVE_DEFAULT = '🎤 통역을 시작하면 말을 알아들어요.';
+var LIVE_DEFAULT = '🎤 비서를 시작하면 말을 알아들어요.';
 function setLive(text, label, opts){
   opts = opts || {};
   liveText.textContent = text || LIVE_DEFAULT;
@@ -2002,10 +2145,10 @@ function setMicStatus(msg, cls){
 }
 function updateMicUI(){
   if(state.listening){
-    micBtn.classList.add('on'); micBtn.textContent = '⏹️ 통역 중지';
+    micBtn.classList.add('on'); micBtn.textContent = '⏹️ 중지';
     micBoxKind('rec');
   } else {
-    micBtn.classList.remove('on'); micBtn.textContent = '🎤 통역 시작';
+    micBtn.classList.remove('on'); micBtn.textContent = '🎤 비서 시작';
   }
 }
 function micBoxKind(kind){
@@ -2040,7 +2183,7 @@ function startMic(){
     state.listening = true;
     rec.onstart = function(){
       detectOutputs();   /* 마이크 권한이 생기면 장치 이름이 보여 블루투스 이어폰을 정확히 알아본다 */
-      setMicStatus('듣는 중… 말이 끝나면 번역을 귓속말로 들려줘요. ('+rec.lang+')', 'ok');
+      setMicStatus('듣는 중… 대화를 듣고 필요한 정보는 귓속말로 알려드려요. ('+rec.lang+')', 'ok');
       liveLabel.textContent = '🎙️ 듣는 중…';
       micBoxKind('rec');
       updateMicUI();
@@ -2057,7 +2200,7 @@ function startMic(){
         if(echoBlocked()){
           window.__echoSkips.push({ text: interim, at: Date.now(), remain: state.ttsUntil - Date.now() });
         } else {
-          /* 실시간 문장 확정: partial 에서 문장 경계/종결 패턴이 보이면 그 즉시 확정해 번역·귓속말 */
+          /* 실시간 문장 확정: partial 에 문장 끝 구두점이 붙으면 그 즉시 확정해 번역·귓속말(구두점 없이 멈추면 1400ms 뒤 타이머가 확정) */
           var pieces = streamOnPartial(interim, Date.now());
           if(streamState.pending) setLive(streamState.pending, '🎙️ 듣는 중…', {interim:true, kind:'rec'});
           for(var pi=0; pi<pieces.length; pi++) streamCommitAndEmit(pieces[pi], 'mic');
@@ -2099,7 +2242,7 @@ function startMic(){
     updateMicUI();
   }catch(err){
     state.listening = false; updateMicUI();
-    setMicStatus('실시간 통역을 시작하지 못했어요: '+(err && err.message ? err.message : err), 'err');
+    setMicStatus('비서를 시작하지 못했어요: '+(err && err.message ? err.message : err), 'err');
   }
 }
 micBtn.addEventListener('click', function(){ if(state.listening) stopMic(); else startMic(); });
@@ -2121,9 +2264,12 @@ async function runScenario(id){
   var sc = SCENARIOS[id];
   if(!sc || state.simRunning) return null;
   state.simRunning = true;
+  var prevMode = state.mode;
   var btn = document.querySelector('.simbtn[data-scenario="'+id+'"]');
   if(btn) btn.classList.add('running');
   if(sc.dual){
+    /* 시나리오는 양방향 통역 흐름 자체를 검증한다 — 도는 동안만 상시 양방향 통역으로 두고 끝나면 원래 동작 방식으로 되돌린다 */
+    state.mode = 'interp'; state.autoTranslateActive = false;
     state.dual.on = true; state.dual.lang = 'auto'; state.dual.speaker = 'auto'; state.dual.autoTargetLang = 'en';
     $('#outL').textContent = '아직 받은 말이 없어요'; $('#outR').textContent = '아직 받은 말이 없어요';
     $('#earL').classList.remove('out'); $('#earR').classList.remove('out');
@@ -2146,6 +2292,7 @@ async function runScenario(id){
     res = state.current;
     if(si < steps.length-1) await sleep(90);
   }
+  if(sc.dual){ state.mode = prevMode; state.autoTranslateActive = false; updateAutoUI(); }
   if(btn) btn.classList.remove('running');
   state.simRunning = false;
   return res;
@@ -2311,6 +2458,7 @@ loadAI();
 pushWhisperEarToNative();
 refreshSettingOutputs();
 updateDualUI();
+updateAutoUI();
 updateOutputUI();
 detectOutputs();
 updateWakeUI();
@@ -2319,7 +2467,7 @@ fillAIForm();
 updateCoachUI();
 renderMemoList();
 renderSummarySheet();
-setMicStatus(SR ? '대기 중 — 🎤 통역 시작을 누르면 말을 알아들어요.' : '이 브라우저는 음성 인식이 없어요 — 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
+setMicStatus(SR ? '대기 중 — 🎤 비서 시작을 누르면 대화를 듣고, 외국어가 들리면 자동으로 통역해요.' : '이 브라우저는 음성 인식이 없어요 — 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
 
 /* 테스트·디버그 훅 */
 window.__whisper = {
@@ -2329,6 +2477,10 @@ window.__whisper = {
   myEar: myEar, otherEar: otherEar, chanTitle: chanTitle, earTag: earTag,
   translateKoTo: translateKoTo, translateForeignToKo: translateForeignToKo, singleInterp: singleInterp, dualInterp: dualInterp,
   updateDualUI: updateDualUI,
+  /* v1.1.2 🎧 동작 방식 — 평소 경청 + 외국어 감지 시 자동 통역 */
+  setMode: setMode, activateAutoTranslate: activateAutoTranslate, deactivateAutoTranslate: deactivateAutoTranslate,
+  updateAutoUI: updateAutoUI, autoTranslateOn: autoTranslateOn, AUTO_TRANSLATE_IDLE_MS: AUTO_TRANSLATE_IDLE_MS,
+  getAutoLog: function(){ return window.__autoLog; },
   getCurrent: function(){ return state.current; },
   echoBlocked: echoBlocked,
   /* v1.1.0 — 음성 명령 · 메모 · 코치 · 대화 요약 */
@@ -2346,6 +2498,8 @@ window.__whisper = {
     state.ttsUntil = 0; state.playingUntil = 0;
     if(state.speakTimer){ clearTimeout(state.speakTimer); state.speakTimer = null; }
     if(state.coachTimer){ clearTimeout(state.coachTimer); state.coachTimer = null; }
+    if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
+    state.autoTranslateActive = false; state.autoTranslateLang = ''; window.__autoLog.length = 0; updateAutoUI();
     streamReset(); timelineEl.innerHTML=''; tlN=0; if(tlEmpty) tlEmpty.style.display=''; if(tlCount) tlCount.textContent='';
     resultCard.hidden = true; resultCard.innerHTML=''; state.current=null;
     if(actionListEl) actionListEl.innerHTML='';

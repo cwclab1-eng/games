@@ -12,7 +12,8 @@
  · ⚙️ 설정 모달: 언어/듀얼 L/R 설정 · 음량/속도 · L/R 테스트 · 화면 켜짐 유지 · 빠른 테스트(직접 입력·시나리오)
  · 한국어 → 상대 언어(R) · 외국어 → 한국어(L) · 자동 언어 기억(ja/zh/en) · 큰 글씨 번역 카드 · 이전 통역 기록
  · 출력 자동/수동 전환 · 블루투스 자동 감지(모의 장치) · 에코 방지 가드(스피커만) · 이어폰은 TTS 중에도 인식 유지
- · 실시간 문장 확정(구두점·종결 패턴 즉시 확정 · 600ms 숨 고르기 · 접두어 중복 0 · final 꼬리 · 에러/정지 flush)
+ · 실시간 문장 확정(v1.1.2: 문장 끝 구두점 즉시 확정만 · 구두점 없는 어미 추측 없음 · 1400ms 숨 고르기 · 접두어 중복 0 · final 꼬리 · 에러/정지 flush)
+ · v1.1.2 🎧 AI 비서: 기본 = 평소 경청(한국어 번역 0 · 요약·코치) + 외국어 감지 시 자동 통역 · 설정 › 동작 방식(경청/상시 양방향)
  · 390×844 · 360×740 가로 넘침 0 · 터치 타깃 · 콘솔/페이지/HTTP 오류 0
 """
 import os, sys, time, threading, http.server, functools
@@ -32,7 +33,7 @@ FAIL = []
 COUNT = [0]
 IGNORE = {'on': False}
 
-REMOVED_WORDS = ['사기', '피싱', '흥정', '바가지', '회의', '회의록', '일일보고서', '우체국', '집배', '자유 AI', 'AI 지식', '방패', '경청']
+REMOVED_WORDS = ['사기', '피싱', '흥정', '바가지', '회의', '회의록', '일일보고서', '우체국', '집배', '자유 AI', 'AI 지식', '방패']   # v1.1.2: '경청'은 AI 비서 기본 모드 이름으로 다시 사용
 
 
 def ck(name, ok, extra=''):
@@ -136,6 +137,7 @@ def main():
             bt_context(br, url)
             stream_context(br, url)
             assistant_context(br, url)
+            assistant_mode_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -200,8 +202,9 @@ def local_full(pg, url):
     pg.goto(url, wait_until='domcontentloaded')
     pg.wait_for_selector('#micBtn')
     time.sleep(0.3)
-    ck('제목에 실시간 양방향 통역', '실시간 양방향 통역' in pg.title(), pg.title())
-    ck('헤더 타이틀 = 🎧 실시간 통역', pg.inner_text('.brand h1') == '실시간 통역', pg.inner_text('.brand h1'))
+    ck('제목 = 🎧 이어폰 AI 비서', pg.title() == '🎧 이어폰 AI 비서', pg.title())
+    ck('헤더 타이틀 = 이어폰 AI 비서', pg.inner_text('.brand h1') == '이어폰 AI 비서', pg.inner_text('.brand h1'))
+    ck('상단 상태 배지 기본 = 🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
     ck('헤더 ⚙️ 설정 · ❓ 도움말 버튼', pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
     ck('헤더 출력 미니 뱃지(스피커)', pg.locator('#outBadge').is_visible() and '스피커' in pg.inner_text('#outBadge'), pg.inner_text('#outBadge'))
     body = pg.inner_text('body')
@@ -217,7 +220,7 @@ def local_full(pg, url):
     ck('메인 ① 언어 요약 한 줄: 한국어 ⇄ English', '한국어' in ls and 'English' in ls and '⇄' in ls, ls)
     ck('언어 요약 탭 → 설정 열림 안내(title)', '설정' in (pg.get_attribute('#langSummary', 'title') or ''), pg.get_attribute('#langSummary', 'title'))
     ck('메인 ② 실시간 대화/번역 영역(#liveBox) 표시', pg.locator('#liveBox').is_visible())
-    ck('메인 ③ 큰 통역 버튼 = 🎤 통역 시작', pg.inner_text('#micBtn') == '🎤 통역 시작', pg.inner_text('#micBtn'))
+    ck('메인 ③ 큰 비서 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     mh = pg.evaluate("document.querySelector('#micBtn').getBoundingClientRect().height")
     ck('메인 버튼 큰 터치 타깃(높이 60px 이상)', mh >= 60, mh)
     # 설정성 UI 는 메인에 없다
@@ -261,7 +264,9 @@ def local_full(pg, url):
     time.sleep(0.2)
     ck('언어 요약 한 줄 탭 → ⚙️ 설정 모달 열림', pg.locator('#settingsModal').is_visible())
     ck('⚙️ 설정 타이틀', pg.inner_text('#settingsTitle') == '⚙️ 설정', pg.inner_text('#settingsTitle'))
-    ck('설정 섹션: 언어·듣는 방향 / 귓속말 음성 / 화면 / 빠른 테스트', all(k in pg.inner_text('#settingsModal') for k in ['언어 · 듣는 방향', '귓속말 음성', '화면', '빠른 테스트']))
+    ck('설정 섹션: 동작 방식 / 언어·듣는 방향 / 귓속말 음성 / 화면 / 빠른 테스트', all(k in pg.inner_text('#settingsModal') for k in ['동작 방식', '언어 · 듣는 방향', '귓속말 음성', '화면', '빠른 테스트']))
+    ck('⚙️ 설정 › 🎧 동작 방식 기본 = 평소 경청 + 외국어 시 자동 통역 (2개 선택)', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'assistant' and pg.locator('#modeSelect option').count() == 2, pg.input_value('#modeSelect'))
+    pg.select_option('#modeSelect', 'interp'); time.sleep(0.08)   # 아래 듀얼 토글·인식 언어 검증은 상시 양방향 통역 기준 (경청 모드 인식 언어는 항상 ko-KR)
     ck('듀얼 사용 기본 체크 ON', pg.is_checked('#dualOn'))
     ck('상대방 언어 기본 = 🔄 자동 감지', pg.input_value('#dualLang') == 'auto')
     ck('듣는 쪽 기본 = 🔄 자동', pg.get_attribute('[data-testid=\"spk-auto\"]', 'aria-pressed') == 'true')
@@ -324,6 +329,11 @@ def local_full(pg, url):
 
     print('\n[4] ⚙️ 설정 › 빠른 테스트 — 직접 문장 입력 · 한국어 → 상대 언어(R) · 큰 카드')
     pg.evaluate("window.__whisper.reset()")
+    open_settings(pg)
+    pg.select_option('#modeSelect', 'interp')
+    time.sleep(0.1)
+    ck('⚙️ 설정 › 동작 방식 = 🗣️ 처음부터 상시 양방향 통역 → 상단 배지 표시', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 상시 양방향 통역 중', pg.inner_text('#autoBadge'))
+    close_modals(pg)
     r = ask(pg, '화장실이 어디예요?')
     ck('결과 카드 info · mode=interp', r['level'] == 'info' and r['mode'] == 'interp', (r['level'], r['mode']))
     ck('방향 data-dir=toR · data-lang=en', r['dir'] == 'toR' and r['lang'] == 'en', (r['dir'], r['lang']))
@@ -334,7 +344,7 @@ def local_full(pg, url):
     ck('번역문 큰 글씨(20px 이상)', fs >= 20, fs)
     log = pg.evaluate("window.__whisperLog")
     ck('TTS 1건: en-US · ear L(상대방 목소리) · out speaker', len(log) == 1 and log[-1]['lang'] == 'en-US' and log[-1]['ear'] == 'L' and log[-1]['out'] == 'speaker' and log[-1]['text'] == 'Where is the restroom?', log)
-    ck('통역 직후 실시간 자막은 초기 상태로 돌아옴(카드와 중복 없음)', '통역을 시작하면' in pg.inner_text('#liveText'), pg.inner_text('#liveText'))
+    ck('통역 직후 실시간 자막은 초기 상태로 돌아옴(카드와 중복 없음)', '비서를 시작하면' in pg.inner_text('#liveText'), pg.inner_text('#liveText'))
     ck('이전 통역 기록은 아직 0건(최신은 큰 카드)', pg.evaluate("document.querySelectorAll('#timeline li').length") == 0)
     ck('L 상대방 목소리 상자에 번역문 · 강조', 'Where is the restroom?' in pg.inner_text('#outL') and pg.evaluate("document.querySelector('#earL').classList.contains('out')"))
     close_modals(pg)
@@ -473,12 +483,12 @@ def local_full(pg, url):
     st = pg.evaluate("({listening: window.__whisper.state.listening, txt: document.querySelector('#micBtn').textContent, status: document.querySelector('#micStatus').textContent})")
     ck('메인 버튼 클릭: 듣기 시작했거나 미지원 안내(오류 없음)', st['listening'] is True or ('지원하지 않' in st['status'] or '시작하지 못' in st['status'] or st['status'].startswith('대기') or '권한' in st['status'] or '오류' in st['status']), st)
     if st['listening']:
-        ck('듣는 중 버튼 문구 = ⏹️ 통역 중지', st['txt'] == '⏹️ 통역 중지', st['txt'])
+        ck('듣는 중 버튼 문구 = ⏹️ 중지', st['txt'] == '⏹️ 중지', st['txt'])
         pg.click('#micBtn')
         time.sleep(0.3)
-        ck('다시 누르면 중지 · 버튼 문구 복귀', pg.evaluate("window.__whisper.state.listening") is False and pg.inner_text('#micBtn') == '🎤 통역 시작', pg.inner_text('#micBtn'))
+        ck('다시 누르면 중지 · 버튼 문구 복귀', pg.evaluate("window.__whisper.state.listening") is False and pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     else:
-        ck('버튼 문구 그대로 🎤 통역 시작', st['txt'] == '🎤 통역 시작', st['txt'])
+        ck('버튼 문구 그대로 🎤 비서 시작', st['txt'] == '🎤 비서 시작', st['txt'])
     pg.evaluate("window.__whisper.state.listening = false;")
     # 통역 중에는 안내 비프음 금지 — 사용자가 직접 누르는 L/R 테스트 버튼만 예외
     pg.evaluate("window.__lrPings.length = 0; window.__whisper.state.listening = true;")
@@ -529,6 +539,7 @@ def local_full(pg, url):
     ck('새로고침 후 음량 0.35 유지', pg.input_value('#volSlider') == '0.35' and pg.inner_text('#volOut') == '0.35', pg.input_value('#volSlider'))
     ck('새로고침 후 속도 1.3 유지', pg.input_value('#rateSlider') == '1.3' and pg.inner_text('#rateOut') == '1.30배', pg.input_value('#rateSlider'))
     ck('새로고침 후 듀얼 ON · 자동 유지', pg.is_checked('#dualOn') and pg.input_value('#dualLang') == 'auto')
+    ck('새로고침 후 동작 방식(상시 양방향 통역) 유지', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 상시 양방향 통역 중', pg.inner_text('#autoBadge'))
     ck('새로고침 후 결과 카드 숨김 · 기록 비움(세션 기록)', pg.evaluate("document.querySelector('#resultCard').hidden") is True and pg.evaluate("document.querySelectorAll('#timeline li').length") == 0)
     ck('새로고침 후에도 메인은 미니멀(설정 UI 숨김)', pg.locator('#dualOn').is_hidden() and pg.locator('#volSlider').is_hidden())
 
@@ -564,6 +575,8 @@ def bt_context(br, url):
     pg.wait_for_selector('#outBadge')
     time.sleep(0.5)
     ck('모의 장치: 이어폰 없음 → 📢 스피커 뱃지', '스피커' in pg.inner_text('#outBadge'), pg.inner_text('#outBadge'))
+    ck('새 세션 기본 동작 방식 = 경청(상단 배지)', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역' and pg.evaluate("window.__whisper.state.mode") == 'assistant', pg.inner_text('#autoBadge'))
+    pg.evaluate("window.__whisper.setMode('interp', true)")   # 이하 번역 흐름 검증
     ck('스피커 모드 body 클래스 · 나↔상대 표시', pg.evaluate("document.body.classList.contains('speaker-mode')") is True and pg.evaluate("document.querySelector('#dualSwap').hidden") is False)
     pg.evaluate("window.__mockDevs.push({kind:'audiooutput', deviceId:'bt1', label:'Galaxy Buds3 Pro (Bluetooth)', groupId:''}); window.__fireDeviceChange();")
     pg.wait_for_function("() => document.querySelector('#outBadge').textContent.includes('이어폰')", timeout=3000)
@@ -604,6 +617,8 @@ def stream_context(br, url):
     pg.wait_for_selector('#micBtn')
     time.sleep(0.3)
     ck('가짜 SpeechRecognition 주입 준비', pg.evaluate("!!(window.SpeechRecognition && window.__fireResults)"))
+    ck('새 세션 기본 = 경청 모드 · 실시간 문장 확정 1400ms', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역' and pg.evaluate("window.__whisper.stream.SILENCE_MS") == 1400, (pg.inner_text('#autoBadge'), pg.evaluate("window.__whisper.stream.SILENCE_MS")))
+    pg.evaluate("window.__whisper.setMode('interp', true)")   # 이하 번역 흐름 검증 (상시 양방향 통역)
 
     # 이어폰 모드로 두어 TTS 재생 중에도 인식이 계속 들어오게 한다(에코 가드 미적용 확인 겸)
     pg.evaluate("window.__whisper.state.output.manual='bt'; window.__whisper.updateOutputUI();")
@@ -612,20 +627,20 @@ def stream_context(br, url):
     time.sleep(0.15)
     ck('메인 버튼 → 가짜 SpeechRecognition 시작 · 듣는 중', pg.evaluate("window.__whisper.state.listening") is True and pg.evaluate("window.__recStarts") >= 1, pg.evaluate("window.__recStarts"))
 
-    # 1) partial 이 600ms 멈춰 있으면 숨 고르기로 보고 확정
+    # 1) partial 이 1400ms(1.4초) 멈춰 있으면 한 문장이 끝난 것으로 보고 확정
     pg.evaluate("window.__fireResults([{text:'화장실이', final:false}])")
     time.sleep(0.05)
     ck('partial 자막 표시(듣는 중)', '화장실이' in pg.inner_text('#liveText') and pg.evaluate("document.querySelector('#liveText').classList.contains('interim')"), pg.inner_text('#liveText'))
     ck('경계·숨고르기 전에는 통역 안 함', pg.evaluate("window.__whisper.getCurrent()") is None)
-    time.sleep(0.45)
-    ck('600ms 전(약 0.5초)에는 아직 확정 안 함', pg.evaluate("window.__whisper.getCurrent()") is None, pg.evaluate("window.__whisper.getCurrent()"))
-    time.sleep(0.35)
+    time.sleep(0.95)
+    ck('1400ms 전(약 1.0초)에는 아직 확정 안 함 — 말 중간 숨 고르기에서 자르지 않음', pg.evaluate("window.__whisper.getCurrent()") is None, pg.evaluate("window.__whisper.getCurrent()"))
+    time.sleep(0.65)
     cur = pg.evaluate("window.__whisper.getCurrent()")
-    ck('600ms 숨 고르기 → final 없이 즉시 확정·번역', cur and cur.get('text') == '화장실이' and cur.get('main') == 'Where is the restroom?', cur and (cur.get('text'), cur.get('main')))
+    ck('1400ms 숨 고르기 → final 없이 확정·번역', cur and cur.get('text') == '화장실이' and cur.get('main') == 'Where is the restroom?', cur and (cur.get('text'), cur.get('main')))
     log = pg.evaluate("window.__whisperLog")
     ck('확정과 동시에 귓속말 TTS 재생(L 상대방 목소리)', len(log) >= 1 and log[-1]['ear'] == 'L' and log[-1]['lang'] == 'en-US', log[-1] if log else None)
 
-    # 2) partial 이 길어지고 종결 패턴(~예요?)이 보이면 그 즉시 확정 — 이미 확정한 앞부분은 건너뛴다
+    # 2) partial 이 길어지고 문장 끝 구두점(?)이 보이면 그 즉시 확정 — 이미 확정한 앞부분은 건너뛴다
     n1 = len(pg.evaluate("window.__whisperLog"))
     pg.evaluate("window.__fireResults([{text:'화장실이 어디예요?', final:false}])")
     time.sleep(0.08)
@@ -634,11 +649,16 @@ def stream_context(br, url):
     ck('앞부분 재번역 없음 — TTS 1건만 추가', len(pg.evaluate("window.__whisperLog")) == n1 + 1, len(pg.evaluate("window.__whisperLog")))
     ck('이전 확정 문장은 기록으로 이동(1건)', pg.evaluate("document.querySelectorAll('#timeline li').length") == 1)
 
-    # 3) 구두점 경계 + 종결 패턴(주세요) 즉시 확정
+    # 3) 구두점 없는 종결 어미(~주세요)는 확정하지 않는다 — 문장 끝 구두점(.)이 붙어야 즉시 확정
+    n_p = len(pg.evaluate("window.__whisperLog"))
     pg.evaluate("window.__fireResults([{text:'화장실이 어디예요? 계산서 주세요', final:false}])")
     time.sleep(0.08)
     cur = pg.evaluate("window.__whisper.getCurrent()")
-    ck('구두점 뒤 새 문장(계산서 주세요) 종결 패턴 → 즉시 확정', cur and cur.get('text') == '계산서 주세요' and 'Can I get the check?' in cur.get('main', ''), cur and (cur.get('text'), cur.get('main')))
+    ck('구두점 없는 종결 어미(~주세요)는 즉시 확정하지 않음 — 단어 단위 확정 차단', cur and cur.get('text') == '어디예요?' and pg.evaluate("window.__whisper.stream.state.pending") == '계산서 주세요' and len(pg.evaluate("window.__whisperLog")) == n_p, cur and (cur.get('text'), pg.evaluate("window.__whisper.stream.state.pending")))
+    pg.evaluate("window.__fireResults([{text:'화장실이 어디예요? 계산서 주세요.', final:false}])")
+    time.sleep(0.08)
+    cur = pg.evaluate("window.__whisper.getCurrent()")
+    ck('문장 끝 구두점(.)이 붙으면 새 문장(계산서 주세요.) 즉시 확정', cur and cur.get('text') == '계산서 주세요.' and 'Can I get the check?' in cur.get('main', ''), cur and (cur.get('text'), cur.get('main')))
 
     # 4) final 이 와도 이미 확정한 문장은 다시 번역하지 않는다(중복 0)
     n2 = len(pg.evaluate("window.__whisperLog"))
@@ -678,8 +698,8 @@ def stream_context(br, url):
     time.sleep(0.15)
     cur = pg.evaluate("window.__whisper.getCurrent()")
     ck('통역 중지 직전 남은 partial 은 버리지 않고 확정', cur and cur.get('text') == '감사', cur and (cur.get('text'), cur.get('main')))
-    ck('중지 후 listening=false · 버튼 🎤 통역 시작', pg.evaluate("window.__whisper.state.listening") is False and pg.inner_text('#micBtn') == '🎤 통역 시작')
-    ck('⏹️ 통역 중지 → 📋 대화 요약 시트 자동 열림', pg.locator('#summaryModal').is_visible() and ('주요 주제' in pg.inner_text('#sumContent') or '주제' in pg.inner_text('#sumContent')))
+    ck('중지 후 listening=false · 버튼 🎤 비서 시작', pg.evaluate("window.__whisper.state.listening") is False and pg.inner_text('#micBtn') == '🎤 비서 시작')
+    ck('⏹️ 중지 → 📋 대화 요약 시트 자동 열림', pg.locator('#summaryModal').is_visible() and ('주요 주제' in pg.inner_text('#sumContent') or '주제' in pg.inner_text('#sumContent')))
     pg.keyboard.press('Escape')
     time.sleep(0.1)
 
@@ -702,12 +722,12 @@ def stream_context(br, url):
     pg.click('#micBtn')
     time.sleep(0.1)
 
-    # 9) 순수 규칙 확인 — 종결 패턴/구두점/소수점/한 글자 '다'
+    # 9) 순수 규칙 확인 — v1.1.2: 구두점 즉시 확정만 · 구두점 없는 종결 어미/단어 추측 없음 · 소수점/한 글자 '다'
     rules = pg.evaluate("""() => {
       const S = window.__whisper.stream;
       const fresh = () => { S.state.committed=''; S.state.pending=''; S.state.lastRaw=''; S.state.lastChangeAt=0; };
       const out = {};
-      fresh(); out.ko1 = S.onPartial('화장실이 어디예요', 0);
+      fresh(); out.ko1 = S.onPartial('화장실이 어디예요', 0); out.ko1p = S.state.pending;
       fresh(); out.ko2 = S.onPartial('그럴게요', 0);
       fresh(); out.ko3 = S.onPartial('갈까', 0);
       fresh(); out.ko4 = S.onPartial('그렇죠', 0);
@@ -720,19 +740,22 @@ def stream_context(br, url):
       fresh(); out.ja2 = S.onPartial('水をください', 0);
       fresh(); out.en1 = S.onPartial('How much is the deposit', 0);
       fresh(); out.en2 = S.onPartial('Water, please', 0);
+      fresh(); out.koQ = S.onPartial('화장실이 어디예요?', 0);
+      fresh(); out.enQ = S.onPartial('How much is the deposit?', 0);
+      fresh(); out.jaQ = S.onPartial('すみません、いくらですか？', 0);
       fresh(); out.dec = S.onPartial('It is 3.5', 0); out.decPending = S.state.pending;
       fresh(); out.da = S.onPartial('이거 다', 0);
-      fresh(); out.multi = S.onPartial('화장실이 어디예요 계산서 주세요', 0);
+      fresh(); out.multi = S.onPartial('화장실이 어디예요? 계산서 주세요.', 0);
       return out;
     }""")
-    ck('한국어 종결 패턴 즉시 확정(~요·~다·~까·~죠·~니다·~세요·~네요·~군요)',
-       rules['ko1'] == ['화장실이 어디예요'] and rules['ko2'] == ['그럴게요'] and rules['ko3'] == ['갈까'] and rules['ko4'] == ['그렇죠']
-       and rules['ko5'] == ['감사합니다'] and rules['ko6'] == ['도와주세요'] and rules['ko7'] == ['맛있네요'] and rules['ko8'] == ['그렇군요'] and rules['ko9'] == ['좋다'], rules)
-    ck('일본어(ですか·ください)·영어(의문문·please) 종결 패턴 즉시 확정',
-       rules['ja1'] == ['すみません、いくらですか'] and rules['ja2'] == ['水をください']
-       and rules['en1'] == ['How much is the deposit'] and rules['en2'] == ['Water, please'], rules)
+    ck('구두점 없는 한국어 종결 어미(~요·~다·~까·~죠·~니다·~세요·~네요·~군요)는 즉시 확정 안 함',
+       all(rules[k] == [] for k in ['ko1','ko2','ko3','ko4','ko5','ko6','ko7','ko8','ko9']) and rules['ko1p'] == '화장실이 어디예요', rules)
+    ck('구두점 없는 일본어(ですか·ください)·영어(의문문·please) 종결도 즉시 확정 안 함',
+       rules['ja1'] == [] and rules['ja2'] == [] and rules['en1'] == [] and rules['en2'] == [], rules)
+    ck('문장 끝 구두점(. ? ！)이 붙으면 즉시 확정',
+       rules['koQ'] == ['화장실이 어디예요?'] and rules['enQ'] == ['How much is the deposit?'] and rules['jaQ'] == ['すみません、いくらですか？'], rules)
     ck('소수점(3.5)은 경계 아님 · 한 글자 어절 "다" 도 경계 아님', rules['dec'] == [] and rules['decPending'] == 'It is 3.5' and rules['da'] == [], rules)
-    ck('한 partial 안의 여러 문장을 순서대로 확정', rules['multi'] == ['화장실이 어디예요', '계산서 주세요'], rules['multi'])
+    ck('한 partial 안의 여러 문장을 순서대로 확정', rules['multi'] == ['화장실이 어디예요?', '계산서 주세요.'], rules['multi'])
 
     ck('스트리밍 경로 페이지 오류 0건', len(errs) == 0, errs[:3])
     ctx.close()
@@ -757,7 +780,7 @@ def assistant_context(br, url):
        and pg.locator('#notifyCard').count() == 0 and pg.locator('#coachCard').is_hidden() and pg.locator('#summaryModal').is_hidden(),
        (pg.locator('#coachRow').is_hidden(), pg.locator('#memoCard').is_hidden()))
     ck('헤더에 📋 요약 버튼 추가(미니멀 유지)', pg.locator('#summaryBtn').is_visible() and pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
-    ck('메인 버튼·언어 요약 한 줄 유지', pg.inner_text('#micBtn') == '🎤 통역 시작' and '한국어' in pg.inner_text('#langSummary'))
+    ck('메인 버튼·언어 요약 한 줄 유지', pg.inner_text('#micBtn') == '🎤 비서 시작' and '한국어' in pg.inner_text('#langSummary'))
     pg.screenshot(path=os.path.join(SHOT, '07-v110-메인-미니멀.png'))
 
     # ── 귓속말 귀 설정(오른쪽 기본 / 왼쪽 / 양쪽) ──
@@ -825,6 +848,8 @@ def assistant_context(br, url):
     close_modals(pg)
 
     # ── v1.1.1: “답장해줘”·읽어주기는 명령이 아니라 일반 번역으로 흘러간다 ──
+    # (이하 번역 흐름 검증은 상시 양방향 통역으로 두고 확인 — 기본 경청 모드는 [15] assistant_mode_context 에서 검증)
+    open_settings(pg); pg.select_option('#modeSelect', 'interp'); time.sleep(0.08); close_modals(pg)
     pg.evaluate("window.__whisper.reset()")
     pg.evaluate("window.__whisper.handleUtterance('김철수한테 답장 도착했어', 'direct')"); time.sleep(0.1)
     ck('“○○한테 답장” → 답장 카드 없음 · 일반 번역 결과 카드로 처리',
@@ -894,9 +919,89 @@ def assistant_context(br, url):
 
     # 새로고침 후 귓속말 귀 설정 유지
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.3)
-    ck('새로고침 후 귓속말 귀 오른쪽(R) 유지 · 메인 미니멀 유지', pg.evaluate("window.__whisper.myEar()") == 'R' and pg.locator('#memoCard').is_hidden() and pg.inner_text('#micBtn') == '🎤 통역 시작')
+    ck('새로고침 후 귓속말 귀 오른쪽(R) 유지 · 메인 미니멀 유지', pg.evaluate("window.__whisper.myEar()") == 'R' and pg.locator('#memoCard').is_hidden() and pg.inner_text('#micBtn') == '🎤 비서 시작')
 
     ck('v1.1.0 비서 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
+def assistant_mode_context(br, url):
+    print('\n[15] 🎧 v1.1.2 AI 비서 — 기본 평소 경청(요약·코치) + 외국어 감지 시 자동 통역')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    ck('기본 동작 방식 = 🎧 평소 경청 + 외국어 시 자동 통역 (설정값 assistant)', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.input_value('#modeSelect') == 'assistant', pg.evaluate("window.__whisper.state.mode"))
+    ck('상단 타이틀 오른쪽 옆 상태 배지 = 🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역' and pg.inner_text('.brand h1') == '이어폰 AI 비서', (pg.inner_text('.brand h1'), pg.inner_text('#autoBadge')))
+    ck('메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
+    open_settings(pg)
+    ck('⚙️ 설정 › 🎧 동작 방식: 경청(기본) / 상시 양방향 통역 2개 선택 · 안내 문구', pg.locator('#modeSelect option').count() == 2 and '평소 경청' in pg.inner_text('#modeSelect') and '자동 통역' in pg.inner_text('#modeCard'), pg.inner_text('#modeCard')[:120])
+    close_modals(pg)
+
+    # 1) 한국어만 오가는 평소 대화 — 번역·TTS 없이 조용히 경청(원문 카드 + 요약), 코치만 귓속말
+    pg.evaluate("window.__whisper.reset()")
+    r = ask(pg, '오늘 회의 자료는 다 준비했어')
+    ck('한국어 대화 → 번역 없는 경청 원문 카드 (data-mode=listen)', r['mode'] == 'listen' and '오늘 회의 자료는 다 준비했어' in r['src'] and r['main'] == '', (r['mode'], r['src'], r['main']))
+    ck('경청 카드에 번역 말풍선·다시 듣기 없음 · 한국어를 외국어로 번역 안 함', pg.locator('#replayBtn').count() == 0 and '번역' not in r['dirText'] or '경청' in r['dirText'], (r['dirText'], pg.locator('#replayBtn').count()))
+    log = pg.evaluate("window.__whisperLog")
+    ck('평소 한국어 대화는 귓속말 TTS 0건', len(log) == 0, log)
+    ck('평소 대화는 📋 대화 요약에 조용히 기록', any('오늘 회의 자료는 다 준비했어' in x['text'] for x in pg.evaluate("window.__whisper.getSummary().topics")), pg.evaluate("window.__whisper.getSummary().topics")[:2])
+    close_modals(pg)
+
+    r = ask(pg, '우체국 등기 요금 얼마야')
+    ck('경청 중 필요한 정보 → 💡 코치 칩만 깔끔히 표시', r['mode'] == 'listen' and pg.locator('#coachRow .chip').count() >= 1 and '우체국 요금' in pg.inner_text('#coachRow'), (r['mode'], pg.inner_text('#coachRow')))
+    log = pg.evaluate("window.__whisperLog")
+    ck('코치 안내는 내 귀(R)로만 귓속말 · 번역 귓속말 0건', len(log) == 1 and log[0].get('tag') == 'coach' and log[0]['ear'] == 'R', log)
+    close_modals(pg)
+
+    # 2) 외국어가 실제로 들어오면 자동 통역 켜짐 → 한국어로 번역해 들려주고, 이어지는 내 한국어도 그 외국어로 번역
+    pg.evaluate("window.__whisper.reset()")
+    r = ask(pg, 'How much is the deposit?')
+    ck('외국어 인식 → 자동 통역 활성화(autoTranslateActive=true)', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.evaluate("window.__whisper.state.autoTranslateLang") == 'en', pg.evaluate("({a:window.__whisper.state.autoTranslateActive,l:window.__whisper.state.autoTranslateLang})"))
+    ck('상단 배지 = 🌐 자동 통역 중 (눌러서 경청 복귀)', pg.inner_text('#autoBadge') == '🌐 자동 통역 중 (눌러서 경청 복귀)', pg.inner_text('#autoBadge'))
+    ck('외국어 → 한국어 자동 번역 카드 (toL · en · 보증금)', r['dir'] == 'toL' and r['lang'] == 'en' and '보증금' in r['main'], (r['dir'], r['lang'], r['main']))
+    log = pg.evaluate("window.__whisperLog")
+    ck('한국어 번역 귓속말 L(상대방 목소리) · ko-KR', bool(log) and log[-1]['ear'] == 'L' and log[-1]['lang'] == 'ko-KR', log[-1] if log else None)
+    ck('자동 통역 켜짐 토스트 안내', '자동 통역' in pg.inner_text('#toast'), pg.inner_text('#toast'))
+    close_modals(pg)
+
+    r = ask(pg, '화장실이 어디예요?')
+    ck('이어지는 내 한국어도 자동 기억된 영어로 양방향 번역 (toR · en)', r['dir'] == 'toR' and r['lang'] == 'en' and r['main'] == 'Where is the restroom?', (r['dir'], r['lang'], r['main']))
+    log = pg.evaluate("window.__whisperLog")
+    ck('영어 번역 귓속말 L · en-US', log[-1]['ear'] == 'L' and log[-1]['lang'] == 'en-US', log[-1])
+    close_modals(pg)
+
+    r = ask(pg, 'すみません、いくらですか？')
+    ck('다른 외국어(일본어)가 들어오면 그 언어로 자동 전환해 번역', r['dir'] == 'toL' and r['lang'] == 'ja' and pg.evaluate("window.__whisper.state.autoTranslateLang") == 'ja' and '얼마' in r['main'], (r['dir'], r['lang'], r['main']))
+    r = ask(pg, '물 주세요.')
+    ck('이어지는 한국어는 일본어로 번역 (toR · ja)', r['dir'] == 'toR' and r['lang'] == 'ja' and r['main'] == '水をください。', (r['dir'], r['lang'], r['main']))
+    close_modals(pg)
+
+    # 3) 배지 탭 → 조용한 경청 복귀
+    pg.click('#autoBadge'); time.sleep(0.12)
+    ck('🌐 배지 탭 → 경청 모드로 복귀 · 배지 원복', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
+    pg.evaluate("window.__whisper.reset()")
+    r = ask(pg, '감사합니다')
+    ck('경청 복귀 뒤 한국어 → 다시 번역 없이 원문 경청', r['mode'] == 'listen' and len(pg.evaluate("window.__whisperLog")) == 0, (r['mode'], pg.evaluate("window.__whisperLog")))
+    close_modals(pg)
+
+    # 4) 설정 › 동작 방식 = 🗣️ 처음부터 상시 양방향 통역
+    open_settings(pg); pg.select_option('#modeSelect', 'interp'); time.sleep(0.1); close_modals(pg)
+    ck('설정 › 상시 양방향 통역 → 배지 🗣️ 상시 양방향 통역 중 · localStorage 저장', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 상시 양방향 통역 중' and pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'interp', pg.inner_text('#autoBadge'))
+    pg.evaluate("window.__whisper.state.dual.autoTargetLang='en'; window.__whisper.updateDualUI(); window.__whisper.reset()")
+    r = ask(pg, '계산서 주세요')
+    ck('상시 양방향 통역: 한국어도 처음부터 바로 번역', r['mode'] == 'interp' and r['dir'] == 'toR' and 'Can I get the check?' in r['main'], (r['mode'], r['dir'], r['main']))
+    close_modals(pg)
+    open_settings(pg); pg.select_option('#modeSelect', 'assistant'); time.sleep(0.1); close_modals(pg)
+    ck('경청 모드로 되돌리기 · 자동 통역 꺼짐 상태로 시작', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
+    ck('자동 복귀 유휴 시간 상수 노출(2분)', pg.evaluate("window.__whisper.AUTO_TRANSLATE_IDLE_MS") == 120000)
+    ck('v1.1.2 AI 비서 모드 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
     ctx.close()
 
 
@@ -905,9 +1010,10 @@ def live_smoke(pg, url):
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
     pg.wait_for_selector('#micBtn', timeout=15000)
     time.sleep(0.4)
-    ck('라이브 제목 = 실시간 양방향 통역', '실시간 양방향 통역' in pg.title(), pg.title())
-    ck('라이브 헤더 title = 실시간 통역', pg.inner_text('.brand h1') == '실시간 통역', pg.inner_text('.brand h1'))
-    ck('라이브 메인 버튼 = 🎤 통역 시작', pg.inner_text('#micBtn') == '🎤 통역 시작', pg.inner_text('#micBtn'))
+    ck('라이브 제목 = 🎧 이어폰 AI 비서', pg.title() == '🎧 이어폰 AI 비서', pg.title())
+    ck('라이브 헤더 title = 이어폰 AI 비서', pg.inner_text('.brand h1') == '이어폰 AI 비서', pg.inner_text('.brand h1'))
+    ck('라이브 메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
+    ck('라이브 상단 배지 = 🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
     ck('라이브 출력 미니 뱃지 표시', ('스피커' in pg.inner_text('#outBadge')) or ('이어폰' in pg.inner_text('#outBadge')), pg.inner_text('#outBadge'))
     body = pg.inner_text('body')
     ck('라이브에 제거 대상 기능 문구 없음', all(w not in body for w in REMOVED_WORDS), [w for w in REMOVED_WORDS if w in body])
@@ -929,6 +1035,8 @@ def live_smoke(pg, url):
     pg.click('[data-testid=\"lr-test\"]')
     time.sleep(0.2)
     ck('라이브 🔊 L/R 테스트 안내음 기록', pg.evaluate("window.__lrPings.length") >= 1, pg.evaluate("window.__lrPings"))
+    ck('라이브 ⚙️ 설정 › 🎧 동작 방식 기본 = 평소 경청 + 외국어 시 자동 통역', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'assistant', pg.input_value('#modeSelect'))
+    pg.select_option('#modeSelect', 'interp'); time.sleep(0.1)
     pg.evaluate("window.__whisper.reset()")
     pg.click('#settingsBtn'); time.sleep(0.15)
     pg.fill('[data-testid=\"direct-input\"]', '화장실이 어디예요?')
@@ -964,7 +1072,7 @@ def live_smoke(pg, url):
     pg.screenshot(path=os.path.join(SHOT, '05-라이브-양방향-시뮬레이션.png'))
     o = body_no_overflow(pg)
     ck('라이브 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
-    ck('라이브 스트리밍 규칙 훅 존재', pg.evaluate("!!(window.__whisper.stream && window.__whisper.stream.onPartial && window.__whisper.stream.SILENCE_MS >= 550 && window.__whisper.stream.SILENCE_MS <= 650)"))
+    ck('라이브 스트리밍 규칙 훅 존재(v1.1.2 1400ms)', pg.evaluate("!!(window.__whisper.stream && window.__whisper.stream.onPartial && window.__whisper.stream.SILENCE_MS == 1400)"))
 
 
 if __name__ == '__main__':
