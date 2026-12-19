@@ -51,6 +51,18 @@ h1,h2,h3,p{margin:0}
 .autobadge:active{transform:scale(.99)}
 .autobadge.listen{border-color:rgba(49,214,196,.5);background:rgba(49,214,196,.1);color:#8ff3e8}
 .autobadge.on{border-color:rgba(124,108,255,.7);background:rgba(124,108,255,.2);color:#e6e1ff;box-shadow:0 0 0 3px rgba(124,108,255,.08)}
+.autobadge.interp{border-color:rgba(255,176,32,.65);background:rgba(255,176,32,.16);color:#ffe1a6;box-shadow:0 0 0 3px rgba(255,176,32,.08)}
+/* v1.1.3 — 첫 화면 3단 모드 버튼: 🎧 경청 / 🔄 자동 / 🌐 번역 */
+.modeseg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;max-width:520px;margin:8px auto 0;
+  background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:4px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.mseg{display:flex;align-items:center;justify-content:center;gap:5px;border:none;background:transparent;border-radius:12px;
+  min-height:44px;padding:8px 4px;font-size:13.5px;font-weight:900;letter-spacing:-.3px;color:var(--ink2);white-space:nowrap;transition:.15s}
+.mseg:active{transform:scale(.97)}
+.mseg[aria-pressed="true"]{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(92,110,255,.38)}
+.mseg[data-mode="listen"][aria-pressed="true"]{background:linear-gradient(135deg,#17a596,#31d6c4);box-shadow:0 4px 14px rgba(49,214,196,.34);color:#04201c}
+.mseg[data-mode="interp"][aria-pressed="true"]{background:linear-gradient(135deg,#ff8a4c,#ffb020);box-shadow:0 4px 14px rgba(255,176,32,.34);color:#1f1500}
+.mseg .segdot{display:none;width:7px;height:7px;border-radius:50%;background:#d8d2ff;animation:pulse 1s infinite}
+.mseg.auto-on .segdot{display:inline-block}
 
 /* ── 메인: 언어 요약 한 줄 ── */
 main.wrap{flex:1;display:flex;flex-direction:column;width:100%;padding-top:12px}
@@ -296,7 +308,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <button id="helpBtn" class="iconbtn" data-testid="help-btn" aria-label="도움말" title="도움말">❓</button>
     </div>
   </div>
-  <button id="autoBadge" class="autobadge listen" data-testid="auto-badge" aria-pressed="false" title="경청 중 — 외국어가 들리면 자동으로 통역을 켜요">🎧 경청 중 · 외국어 감지 시 자동 통역</button>
+  <div class="modeseg" id="modeSeg" role="group" aria-label="동작 모드 (경청 · 자동 · 번역)" data-testid="mode-seg">
+    <button type="button" class="mseg" id="segListen" data-mode="listen" data-testid="seg-listen" aria-pressed="false" title="번역 없이 받아적기·메모·코치만 해요">🎧 경청</button>
+    <button type="button" class="mseg" id="segAuto" data-mode="assistant" data-testid="seg-auto" aria-pressed="true" title="평소 경청 — 외국어가 들리면 자동으로 통역해요"><span class="segdot" aria-hidden="true"></span>🔄 자동</button>
+    <button type="button" class="mseg" id="segInterp" data-mode="interp" data-testid="seg-interp" aria-pressed="false" title="처음부터 상시 양방향 통역">🌐 번역</button>
+  </div>
+  <button id="autoBadge" class="autobadge listen" data-testid="auto-badge" aria-pressed="false" title="자동 모드 — 평소 경청, 외국어가 들리면 자동으로 통역을 켜요">🔄 자동 · 외국어 감지 시 통역</button>
 </header>
 
 <main class="wrap">
@@ -340,11 +357,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <h3>🎧 동작 방식</h3>
         <label class="duallang">평소 대화에서
           <select id="modeSelect" data-testid="mode-select">
-            <option value="assistant" selected>🎧 평소 경청 + 외국어 시 자동 통역 (기본)</option>
-            <option value="interp">🗣️ 처음부터 상시 양방향 통역</option>
+            <option value="listen">🎧 경청 — 번역 없이 받아적기·메모·코치만</option>
+            <option value="assistant" selected>🔄 자동 — 평소 경청 + 외국어 시 자동 통역 (기본)</option>
+            <option value="interp">🌐 번역 — 처음부터 상시 양방향 통역</option>
           </select>
         </label>
-        <p class="sect-note" id="modeNote" data-testid="mode-note">한국어 대화만 오갈 때는 조용히 받아 적으며 📋 대화 요약에 쌓고, 필요한 정보는 💡 코치가 내 귀(R)로 귓속말해요. 외국어가 들리면 자동으로 양방향 통역을 켜고, 이어지는 내 한국어도 그 외국어로 번역해요.</p>
+        <p class="sect-note" id="modeNote" data-testid="mode-note">첫 화면 위의 <b>🎧 경청 / 🔄 자동 / 🌐 번역</b> 버튼과 같아요. 자동은 한국어 대화만 오갈 때 조용히 받아 적으며 📋 대화 요약에 쌓고, 필요한 정보는 💡 코치·💬 답변이 내 귀(R)로 귓속말해요. 외국어가 실제로 들어오면(외국어 단어 2개 이상 또는 문자 비중 40% 이상) 자동으로 양방향 통역을 켜고, 이어지는 내 한국어도 그 외국어로 번역해요.</p>
       </section>
 
       <section class="card" id="dualPanel" data-testid="dual-panel">
@@ -385,6 +403,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <h3>💡 대화 코치</h3>
         <label class="switchrow"><input type="checkbox" id="coachOn" data-testid="coach-on" checked> 대화 코치 켜기 <small>한국어 대화에서 필요한 정보·주의점을 귓속말</small></label>
         <p class="sect-note">질문·금액·할인·계약·사기 주의·우체국 요금 같은 말이 나오면 0원 오프라인 코치가 짧게 알려줘요.</p>
+        <label class="switchrow"><input type="checkbox" id="qaOn" data-testid="qa-on" checked> 💬 질문하면 귀에 답하기 <small>대화 기록·시간/계산·AI로 찾아 짧게 귓속말</small></label>
+        <p class="sect-note">듣다가 질문하면 번역만 하지 않고, 방금 대화에서 답을 찾아 <b>“아까 ‘…’라고 하셨어요”</b>처럼 귓속말해요. 시간·날짜·계산은 AI 없이 바로 답하고, <b>AI 연결</b>에 키를 넣으면 세상 지식도 두세 문장으로 답해요. 질문일 때만 AI를 불러요.</p>
         <details class="aiopt" id="aiOpts" data-testid="ai-opts">
           <summary>🔌 선택형 AI 연결 (선택 · 기본 꺼짐)</summary>
           <div class="airow">
@@ -398,7 +418,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
               </select>
             </label>
             <label>API 키 (이 기기에만 저장) <input id="aiKey" data-testid="ai-key" type="password" autocomplete="off" placeholder="비워 두면 오프라인만"></label>
-            <label>모델 (비우면 기본값) <input id="aiModel" data-testid="ai-model" type="text" autocomplete="off" placeholder="예: gemini-2.0-flash"></label>
+            <label>모델 (비우면 기본값) <input id="aiModel" data-testid="ai-model" type="text" autocomplete="off" placeholder="예: gemini-2.5-flash"></label>
             <label>서버 주소 (Ollama·OpenAI 호환) <input id="aiUrl" data-testid="ai-url" type="text" autocomplete="off" placeholder="비우면 기본 주소"></label>
           </div>
         </details>
@@ -444,7 +464,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v2.5 / 앱 1.1.2<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v2.6 / 앱 1.1.3<br>기기 안 자체 처리 · 외부 서버 전송 0</p>
     </div>
   </div>
 </div>
@@ -504,7 +524,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>카톡·문자 알림</b>은 삼성 <b>갤럭시 웨어러블 앱 › 이어버드 설정 › 알림 읽어주기</b>를 켜면 버즈에서 바로 들을 수 있어요.</li>
           <li><b>“메모해줘 …” · “기억해줘 …” · “노트 …”</b>라고 말하면 음성 메모로 저장되고, <b>⚙️ 설정 › 📝 음성 메모 목록</b>에서 복사·삭제·.txt 저장을 할 수 있어요.</li>
           <li><b>💡 대화 코치</b>는 한국어 대화에서 질문·금액·할인·계약·사기 주의·일정 등을 알아듣고 필요한 정보를 짧게 귓속말해요. <b>📋 대화 요약</b>은 통역을 멈추거나 헤더의 📋 버튼으로 열어 주제·약속·할 일·메모 내역을 한눈에 볼 수 있어요.</li>
-          <li><b>🎧 동작 방식</b> — 기본은 <b>평소 경청 + 외국어 시 자동 통역</b>이에요. 한국어만 오가는 대화는 번역하지 않고 조용히 기록·코치만 하고, 영어·일본어·중국어가 들리면 자동으로 양방향 통역을 켜요. <b>⚙️ 설정 › 🎧 동작 방식</b>에서 <b>처음부터 상시 양방향 통역</b>으로 바꿀 수도 있어요.</li>
+          <li><b>🎧 동작 방식</b> — 첫 화면 위의 <b>🎧 경청 / 🔄 자동 / 🌐 번역</b> 버튼으로 바로 바꿔요(기본 🔄 자동). <b>경청</b>은 번역·TTS 없이 받아적기·메모·코치만, <b>번역</b>은 처음부터 상시 양방향 통역, <b>자동</b>은 평소 경청하다가 외국어가 실제로 들어오면(외국어 단어 2개 이상 또는 문자 비중 40% 이상 — OK·AI·TV·SNS·와이파이·체크인 같은 짧은 외래어는 무시) 자동으로 양방향 통역을 켜요. 한국어가 3문장 연속 나오면 다시 경청으로 돌아와요. <b>⚙️ 설정 › 🎧 동작 방식</b>과 같은 설정이에요.</li>
+          <li><b>💬 질문하면 귀에 답하기</b> — 듣다가 질문하면(<b>“~뭐야?” “~알려줘” “어떻게” “언제” “얼마” “~인가요?”</b> 등) 번역만 하지 않고 답을 찾아 내 귀(R)로 짧게 귓속말해요. 방금 대화·메모에서 찾은 답은 <b>“아까 ‘…’라고 하셨어요”</b>처럼 0원으로 바로 들려주고, 시간·날짜·계산은 AI 없이 바로 답해요. <b>⚙️ 설정 › AI 연결</b>에 무료 키를 넣으면 세상 지식도 두세 문장으로 답해요. <b>⚙️ 설정 › 💡 대화 코치</b>에서 끌 수 있어요.</li>
           <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. ⏹️ 중지를 누르면 대기가 끝나요.</li>
         </ul>
       </section>
@@ -552,13 +573,17 @@ var state = {
   dual:{ on:true, lang:'auto', speaker:'auto', autoTargetLang:'en' }, audioCtx:null,
   output:{ detectedBT:false, detectedLabel:'', supported:false, manual:'auto', devices:[] }, ttsUntil:0,
   playingUntil:0, speakTimer:null, coachTimer:null, coachOn:true,
-  /* v1.1.2 🎧 동작 방식:
-     mode 'assistant'(기본) = 평소 경청(한국어는 번역 안 함 · 요약·코치만) + 외국어가 들리면 자동 통역(autoTranslateActive)
-     mode 'interp' = 처음부터 상시 양방향 통역(이전 v1.1.1 동작) */
+  /* v1.1.3 🎧 동작 방식(첫 화면 3단 버튼 🎧 경청 / 🔄 자동 / 🌐 번역):
+     mode 'listen'    = 🎧 경청 — 번역·TTS 없이 받아적기·메모·코치만
+     mode 'assistant'(기본) = 🔄 자동 — 평소 경청(한국어는 번역 안 함 · 요약·코치·답변) + 외국어가 실제로 들어오면 자동 통역(autoTranslateActive)
+     mode 'interp'    = 🌐 번역 — 처음부터 상시 양방향 통역 */
   mode:'assistant', autoTranslateActive:false, autoTranslateLang:'', autoTranslateLastAt:0, autoTranslateTimer:null,
+  koreanStreak:0,   /* v1.1.3 자동 통역 중 연속 한국어 문장 수(히스테리시스 — 3문장 연속이면 경청 복귀) */
+  qaOn:true,        /* v1.1.3 💬 질문하면 귀에 답하기 */
   whisperEar:'R'   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
+window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
 window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
@@ -580,7 +605,7 @@ function refreshSettingOutputs(){
 function saveSettings(){
   try{
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, whisperEar: state.whisperEar, mode: state.mode,
+      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, qaOn: !!state.qaOn, whisperEar: state.whisperEar, mode: state.mode,
       dual: { on: state.dual.on, lang: state.dual.lang, speaker: state.dual.speaker, autoTargetLang: state.dual.autoTargetLang }
     }));
   }catch(e){}
@@ -592,8 +617,9 @@ function loadSettings(){
     if(s.vol) volSlider.value = s.vol;
     if(s.rate) rateSlider.value = s.rate;
     if(typeof s.coachOn === 'boolean') state.coachOn = s.coachOn;
+    if(typeof s.qaOn === 'boolean') state.qaOn = s.qaOn;
     if(s.whisperEar === 'L' || s.whisperEar === 'R' || s.whisperEar === 'C') state.whisperEar = s.whisperEar;
-    if(s.mode === 'assistant' || s.mode === 'interp') state.mode = s.mode;
+    if(s.mode === 'listen' || s.mode === 'assistant' || s.mode === 'interp') state.mode = s.mode;
     if(s.dual){
       if(typeof s.dual.on === 'boolean') state.dual.on = s.dual.on;
       if(['auto','en','ja','zh'].indexOf(s.dual.lang) >= 0) state.dual.lang = s.dual.lang;
@@ -727,6 +753,26 @@ function pickVoiceFor(lang){
 var SPEAK_BREATH_MS = 220;   /* 발화 직후 200~250ms 호흡 간격 — 자연스럽게 이어서 들려준다 */
 var COACH_GAP_MS = 180;      /* 앞 귓속말이 끝난 뒤 코치가 이어 말하기까지의 숨 고르기 */
 
+/* TTS 전처리 (v1.1.3): AI 응답·답변에 남은 마크다운 기호(**, *, #, 백틱, 번호 목록 등)를
+   소리 나지 않도록 깔끔한 구어체 문장만 남긴다. */
+function stripMarkdownForTts(text){
+  var t = String(text == null ? '' : text);
+  if(!t) return '';
+  t = t.replace(/```[\s\S]*?```/g, ' ');               /* 코드 블록 */
+  t = t.replace(/`([^`]*)`/g, '$1');                     /* 인라인 코드 백틱 */
+  t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');     /* 이미지 ![설명](url) → 설명 */
+  t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');      /* 링크 [글](url) → 글 */
+  t = t.replace(/^\s{0,3}#{1,6}\s*/gm, '');             /* 제목 # ## ### */
+  t = t.replace(/^\s{0,3}>\s?/gm, '');                  /* 인용 > */
+  t = t.replace(/^\s*(?:[-*+•]|\d{1,2}[.)])\s+/gm, ''); /* 목록 기호·번호 매기기 */
+  t = t.replace(/(\*\*|__)(.*?)\1/g, '$2');             /* 굵게 **x** __x__ */
+  t = t.replace(/(\*|_)(.*?)\1/g, '$2');                /* 기울임 *x* _x_ */
+  t = t.replace(/~~(.*?)~~/g, '$1');                    /* 취소선 */
+  t = t.replace(/[*#`~|＿_]/g, ' ');                    /* 남은 마크다운 기호 */
+  t = t.replace(/\s+/g, ' ').trim();
+  return t;
+}
+
 /* 귀로 들을 때 거슬리는 기호·괄호·중복 공백을 정리한다 (TTS 직전 공통 적용) */
 function polishSpoken(text, lang){
   var t = String(text == null ? '' : text);
@@ -764,7 +810,7 @@ function estimateSpeechMs(text, rate){
 
 function speakWhisper(text, key, opts){
   opts = opts || {};
-  text = polishSpoken(String(text||'').trim());
+  text = polishSpoken(stripMarkdownForTts(String(text||'').trim()));
   if(!text) return false;
   var now = Date.now();
   var vol = Math.round((+volSlider.value)*100)/100;
@@ -933,7 +979,7 @@ function addActionCard(kind, title, body, opts){
   li.className = 'act' + (opts.err ? ' err' : '');
   li.setAttribute('data-testid', 'action-card');
   li.setAttribute('data-kind', kind);
-  var ico = kind === 'memo' ? '📝' : '💡';
+  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : '💡');
   li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p></div><time>' + fmtTime(new Date()) + '</time>';
   actionListEl.insertBefore(li, actionListEl.firstChild);
   while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.lastChild);
@@ -1174,43 +1220,44 @@ function onCoachHit(hit, text){
 /* ============ 선택형 AI 연결 (선택 · 기기 localStorage 에만 저장) ============ */
 var AI_STORAGE = 'whisper-coach-ai-v2';
 var AI_DEFAULTS = {
-  gemini:{ model:'gemini-2.0-flash', url:'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent' },
+  gemini:{ model:'gemini-2.5-flash', url:'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent' },
   openrouter:{ model:'google/gemma-3-27b-it:free', url:'https://openrouter.ai/api/v1/chat/completions' },
   ollama:{ model:'llama3.1:8b', url:'http://localhost:11434/api/chat' },
   custom:{ model:'', url:'' }
 };
 var AI = { provider:'off', key:'', model:'', url:'' };
 window.__aiLog = [];
-var AI_SYS_PROMPT = '너는 블루투스 이어폰으로 귓속말하는 한국어 대화 코치다. 대화 중에 필요한 정보를 물어보면 1~2문장, 70자 안팎으로 핵심만 정중하게 답하라. 모르면 모른다고 말하라.';
+var AI_SYS_PROMPT = '너는 블루투스 이어폰으로 귓속말하는 사용자의 친근한 한국어 개인 비서다. 필요하면 밝고 다정한 존댓말(~예요, ~해요)로 1~2문장, 70자 안팎으로 핵심만 답하라. 모르면 모른다고 말하라. 마크다운 기호(**, *, #, 번호 매기기, 백틱)는 쓰지 말고 바로 귀로 듣기 좋은 구어체로만 말하라.';
 function loadAI(){ try{ var s = JSON.parse(localStorage.getItem(AI_STORAGE) || 'null'); if(s && s.provider){ AI.provider = s.provider; AI.key = s.key || ''; AI.model = s.model || ''; AI.url = s.url || ''; } }catch(e){} }
 function saveAI(){ try{ localStorage.setItem(AI_STORAGE, JSON.stringify(AI)); }catch(e){} }
 function aiLabel(p){ return p === 'gemini' ? 'Gemini' : p === 'openrouter' ? 'OpenRouter' : p === 'ollama' ? 'Ollama' : p === 'custom' ? 'AI' : '오프라인'; }
-async function askAI(q){
+async function askAI(q, sysPrompt){
   var cfg = AI, p = cfg.provider;
   if(!p || p === 'off') return { ok:false, error:'off' };
+  var sys = sysPrompt || AI_SYS_PROMPT;
   var t0 = Date.now(), out = '';
   try{
     if(p === 'gemini'){
       var model = cfg.model || AI_DEFAULTS.gemini.model;
       var url = (cfg.url || AI_DEFAULTS.gemini.url).replace('{model}', encodeURIComponent(model));
-      var r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key || ''}, body: JSON.stringify({ systemInstruction:{parts:[{text:AI_SYS_PROMPT}]}, contents:[{role:'user', parts:[{text:q}]}], generationConfig:{temperature:0.4, maxOutputTokens:200} }) });
+      var r = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':cfg.key || ''}, body: JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user', parts:[{text:q}]}], generationConfig:{temperature:0.4, maxOutputTokens:200} }) });
       if(!r.ok) throw new Error('HTTP ' + r.status);
       var j = await r.json();
       out = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function(x){ return x.text || ''; }).join(' ').trim();
     } else if(p === 'openrouter'){
-      var r2 = await fetch(cfg.url || AI_DEFAULTS.openrouter.url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + (cfg.key || ''),'X-Title':'Whisper Coach'}, body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.openrouter.model, messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}], max_tokens:200, temperature:0.4 }) });
+      var r2 = await fetch(cfg.url || AI_DEFAULTS.openrouter.url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer ' + (cfg.key || ''),'X-Title':'Whisper Coach'}, body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.openrouter.model, messages:[{role:'system',content:sys},{role:'user',content:q}], max_tokens:200, temperature:0.4 }) });
       if(!r2.ok) throw new Error('HTTP ' + r2.status);
       var j2 = await r2.json();
       out = ((((j2.choices || [])[0] || {}).message || {}).content || '').trim();
     } else if(p === 'ollama'){
-      var r3 = await fetch(cfg.url || AI_DEFAULTS.ollama.url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.ollama.model, stream:false, messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}] }) });
+      var r3 = await fetch(cfg.url || AI_DEFAULTS.ollama.url, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ model: cfg.model || AI_DEFAULTS.ollama.model, stream:false, messages:[{role:'system',content:sys},{role:'user',content:q}] }) });
       if(!r3.ok) throw new Error('HTTP ' + r3.status);
       var j3 = await r3.json();
       out = ((j3.message || {}).content || j3.response || '').trim();
     } else {
       var u = cfg.url || ''; if(!u) throw new Error('서버 주소가 비어 있어요');
       var hdr = {'Content-Type':'application/json'}; if(cfg.key) hdr['Authorization'] = 'Bearer ' + cfg.key;
-      var r4 = await fetch(u, { method:'POST', headers:hdr, body: JSON.stringify({ model: cfg.model || '', messages:[{role:'system',content:AI_SYS_PROMPT},{role:'user',content:q}], max_tokens:200, temperature:0.4 }) });
+      var r4 = await fetch(u, { method:'POST', headers:hdr, body: JSON.stringify({ model: cfg.model || '', messages:[{role:'system',content:sys},{role:'user',content:q}], max_tokens:200, temperature:0.4 }) });
       if(!r4.ok) throw new Error('HTTP ' + r4.status);
       var j4 = await r4.json();
       out = ((((j4.choices || [])[0] || {}).message || {}).content || '').trim();
@@ -1237,6 +1284,161 @@ async function askCoachAI(hit, text){
   } else if(r.error && r.error !== 'off'){
     toast('선택형 AI 연결 실패 (' + r.error + ') — 오프라인 코치 안내를 그대로 드려요');
   }
+}
+
+/* ============ 💬 질문하면 귀에 답하기 (v1.1.3) ============
+   듣다가 질문(~뭐야? · ~알려줘 · 어떻게 · 언제 · 얼마 · ~인가요? 등)이 들어오면 번역·기록만 하고 끝내지 않고
+   답을 찾아 내 귀(R)로 짧게 귓속말한다.
+     (0) 기기 안에서 바로 답: 시간·날짜·계산 (AI 없이 0원)
+     (1) 대화 안에서 찾기: 방금 대화 기록·요약·메모에서 키워드가 겹치는 내용 → “아까 ‘…’라고 하셨어요”
+     (2) 세상 지식: ⚙️ 설정 › AI 연결에 키가 있을 때만 질문을 AI에 보내 두세 문장 이내로 답 (질문일 때만 호출) */
+var QA_SYS_PROMPT = '너는 블루투스 이어폰으로 귓속말하는 사용자의 다정한 한국어 개인 비서다. 항상 밝고 친근한 존댓말(~예요, ~해요)로 1~3문장 이내로 핵심만 자연스럽게 답하라. 방금 나눈 대화의 흐름을 이어서 대답하고, 모르면 모른다고 솔직하게 말하라. 마크다운 기호(**, *, #, 번호 매기기, 목록, 백틱)는 절대 쓰지 말고 바로 귀로 듣기 좋은 구어체 문장만 쓰라. “~입니다. 첫째, 둘째…” 같은 딱딱한 설명문은 쓰지 마라.';
+var QA_GUIDE_MSG = '세상 지식까지 찾으려면 ⚙️ 설정 › AI 연결에 무료 키를 넣어 주세요';
+var AI_GUIDE_KEY = 'whisper-qa-ai-guide';
+/* 질문에 대해 오프라인 코치가 바로 답해 주는 규칙(계산·요금·사기·계약·환불) — 일반 조언 팁(schedule·question 등)은 답변 경로에서 뺀다 */
+var COACH_ANSWER_IDS = { 'calc-discount':1, 'calc-share':1, 'calc-total':1, 'postal-fee':1, 'fraud':1, 'contract':1, 'refund':1 };
+var QUESTION_WORD_RE = /(뭐야|뭐예요|뭐에요|뭐지|뭐냐|무엇|뭔가요|뭔데|누구야|누구예요|누구지|누군데|어디야|어디예요|어디에\s*있|어디\s*(?:있|인|로|가)|어디서|언제야|언제예요|언제지|언제였|어떻게|왜야|왜요|왜\s|왜지|왜인|얼마야|얼마예요|얼마에요|얼마지|얼마나|몇\s*(시|개|명|분|시간|월|일|살|번|층|원|잔|가지)|무슨\s*(뜻|거|일|말|소리|음식|곳)|어떤\s*(거|것|게|음식|곳)|알려\s*줘|가르쳐\s*줘|알려\s*주세요|가르쳐\s*주세요|설명해\s*줘|찾아\s*줘|검색해\s*줘|궁금해|궁금한데|궁금해요|알고\s*있어|알고\s*있니)/;
+var QUESTION_END_RE = /(인가요|인가|일까|일까요|할까|할까요|되나요|되나|있나요|있나|없나요|없나|맞나요|맞아|맞지|나요|까요|을까|ㄹ까|는지|던가)\s*[?.。！!]*$/;
+function detectQuestion(t){
+  var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  if(!s) return null;
+  if(/[?？]\s*$/.test(s)) return { text: s, by: 'mark' };
+  if(QUESTION_WORD_RE.test(s)) return { text: s, by: 'word' };
+  if(QUESTION_END_RE.test(s)) return { text: s, by: 'ending' };
+  return null;
+}
+function fmtAnswerNum(n){ return String(Math.round(n * 100) / 100).replace(/\.0+$/, ''); }
+/* (0) 기기 안에서 바로 답하는 것 — 시간 · 날짜/요일 · 간단한 계산 */
+function localDeviceAnswer(t){
+  var s = String(t || '').replace(/\s+/g, ' ').trim();
+  if(!s) return null;
+  var now = new Date();
+  var m = /(-?\d+(?:\.\d+)?)\s*(곱하기|더하기|빼기|나누기|×|\+|\-|\*|\/)\s*(-?\d+(?:\.\d+)?)/.exec(s);
+  if(m && /(곱하기|더하기|빼기|나누기|×|\+|\-|\*|\/)/.test(m[2])){
+    var a = parseFloat(m[1]), b = parseFloat(m[3]), op = m[2], v = null;
+    if(op === '곱하기' || op === '×' || op === '*') v = a * b;
+    else if(op === '더하기' || op === '+') v = a + b;
+    else if(op === '빼기' || op === '-') v = a - b;
+    else if(op === '나누기' || op === '/'){ if(b !== 0) v = a / b; else return { answer: '0으로는 나눌 수 없어요.', source: 'device' }; }
+    if(v !== null && isFinite(v)) return { answer: '계산해 보면 ' + fmtAnswerNum(v) + '가 나와요.', source: 'device' };
+  }
+  var days = ['일', '월', '화', '수', '목', '금', '토'];
+  var dateStr = function(d){ return d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + days[d.getDay()] + '요일이에요.'; };
+  if(/(오늘|지금)\s*(무슨\s*요일|며칠|날짜|몇\s*일)|^(무슨\s*요일|며칠)\s*(이야|이에요|인가요|이지)?\s*[?？]?$|(내일|어제|모레)\s*(날짜|며칠|무슨\s*요일)/.test(s)){
+    var base = new Date(now.getTime());
+    var lead = '오늘은 ';
+    if(/내일/.test(s)){ base.setDate(base.getDate() + 1); lead = '내일은 '; }
+    else if(/어제/.test(s)){ base.setDate(base.getDate() - 1); lead = '어제는 '; }
+    else if(/모레/.test(s)){ base.setDate(base.getDate() + 2); lead = '모레는 '; }
+    return { answer: lead + dateStr(base), source: 'device' };
+  }
+  if(/(지금|현재)\s*(몇\s*시|시간|시각)|^몇\s*시\s*(야|예요|에요|인가요|지)?\s*[?？]?$/.test(s)){
+    var h = now.getHours(), mi = now.getMinutes();
+    var ap = h < 12 ? '오전' : '오후'; var h12 = h % 12; if(h12 === 0) h12 = 12;
+    return { answer: '지금은 ' + ap + ' ' + h12 + '시 ' + mi + '분이에요.', source: 'device' };
+  }
+  return null;
+}
+var ANSWER_STOP = {
+  '아까':1,'방금':1,'전에':1,'그거':1,'그것':1,'저거':1,'이거':1,'뭐':1,'뭐야':1,'뭐예요':1,'무엇':1,'누구':1,'어디':1,'언제':1,
+  '어떻게':1,'왜':1,'얼마':1,'얼마야':1,'몇':1,'몇시':1,'무슨':1,'알려줘':1,'가르쳐줘':1,'궁금해':1,'있었어':1,'했어':1,'했지':1,
+  '라고':1,'이야':1,'야':1,'요':1,'인가요':1,'예요':1,'에요':1,'이에요':1,'지':1,'죠':1,'까':1,'나요':1,'가요':1,'대해':1,'대해서':1,
+  '관련':1,'내용':1,'말해':1,'말해줘':1,'정리해':1,'기억나':1,'기억':1,'어땠어':1,'뭐였어':1,'뭐였지':1,'그랬어':1,'했었어':1
+};
+function answerKeywords(t){
+  var s = String(t || '').replace(/[?!。？！.,]/g, ' ').replace(/\s+/g, ' ');
+  var parts = s.split(' '), out = [];
+  for(var i = 0; i < parts.length; i++){
+    var w = parts[i].replace(/[^가-힣A-Za-z0-9]/g, '');
+    if(!w) continue;
+    for(var k = 0; k < 3; k++){
+      var n = w.replace(/(은|는|이|가|을|를|의|에|에서|으로|로|과|와|도|만|부터|까지|에게|한테|께|라고|이라고|이란|라는|이라는|이랑|랑|하고|야)$/, '');
+      if(n === w || n.length < 1) break;
+      w = n;
+    }
+    if(!w || w.length < 2) continue;
+    if(ANSWER_STOP[w]) continue;
+    if(out.indexOf(w) < 0) out.push(w);
+  }
+  return out;
+}
+/* (1) 방금 대화 기록·요약·메모에서 답 찾기 — 0원 · 키 없이 항상 */
+function answerFromConversation(t){
+  var kws = answerKeywords(t);
+  if(!kws.length) return null;
+  var cands = [];
+  summaryState.topics.forEach(function(x){ cands.push({ text: x.text, kind: '대화', at: x.at || 0 }); });
+  summaryState.facts.forEach(function(x){ cands.push({ text: x.text, kind: '약속·금액·날짜', at: x.at || 0 }); });
+  summaryState.todos.forEach(function(x){ cands.push({ text: x.text, kind: '할 일', at: x.at || 0 }); });
+  summaryState.actions.forEach(function(x){ cands.push({ text: x.text, kind: '메모', at: x.at || 0 }); });
+  loadMemos().forEach(function(m){ cands.push({ text: m.text, kind: '메모', at: m.at || 0 }); });
+  var best = null, bestScore = 0;
+  for(var i = 0; i < cands.length; i++){
+    var ct = String(cands[i].text || '').replace(/\s+/g, ' ').trim();
+    if(!ct) continue;
+    if(ct === String(t || '').replace(/\s+/g, ' ').trim()) continue;
+    if(detectQuestion(ct)) continue;   /* 질문 자체는 답이 아니다 — 지어내지 않는다 */
+    var cl = ct.toLowerCase(), score = 0;
+    for(var j = 0; j < kws.length; j++){ if(cl.indexOf(kws[j].toLowerCase()) >= 0) score++; }
+    if(score > bestScore || (score === bestScore && score > 0 && best && (cands[i].at || 0) > (best.at || 0))){ best = cands[i]; bestScore = score; }
+  }
+  if(!best || bestScore < 1) return null;
+  var quote = String(best.text).replace(/\s+/g, ' ').trim();
+  if(quote.length > 70) quote = quote.slice(0, 70) + '…';
+  var didYouSay = best.kind === '메모' ? ('메모에 \'' + quote + '\'라고 적어 두셨어요.') : ('아까 \'' + quote + '\'라고 하셨어요.');
+  return { answer: didYouSay, source: 'conversation', kind: best.kind, quote: quote, score: bestScore, keywords: kws };
+}
+function pushAnswerLog(rec){ try{ window.__answerLog.push(rec); }catch(e){} }
+function deliverAnswer(text, meta){
+  meta = meta || {};
+  /* AI·로컬 답변 모두 마크다운·특수기호를 걷어낸 구어체만 남긴다 */
+  var ans = stripMarkdownForTts(String(text || '')).replace(/\s+/g, ' ').trim();
+  if(!ans) return false;
+  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, at: Date.now() });
+  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err });
+  speakWhisper(ans, 'answer:' + hashStr(ans), { lang: 'ko-KR', ear: myEar(), after: true, tag: 'answer' });
+  return true;
+}
+async function answerQuestion(t, source){
+  var q = String(t || '').replace(/\s+/g, ' ').trim();
+  if(!q) return null;
+  /* (0) 기기 안에서 바로 답 */
+  var dev = localDeviceAnswer(q);
+  if(dev){ deliverAnswer(dev.answer, { question: q, source: 'device' }); return dev; }
+  /* (1) 대화 안에서 찾기 — 0원 */
+  var conv = answerFromConversation(q);
+  if(conv){ deliverAnswer(conv.answer, { question: q, source: 'conversation' }); return conv; }
+  var aiOn = !!(AI.provider && AI.provider !== 'off');
+  /* (2) 세상 지식 — AI 키가 있을 때만, 질문일 때만 */
+  if(aiOn){
+    /* 직전 경청·요약 기록 몇 줄을 함께 넘겨 방금 대화 흐름을 이어서 답하게 한다 */
+    var ctxLines = [];
+    summaryState.topics.slice(-4).forEach(function(x){ ctxLines.push('- ' + x.text); });
+    summaryState.facts.slice(-2).forEach(function(x){ ctxLines.push('- [' + x.kinds.join('·') + '] ' + x.text); });
+    var prompt = '질문: "' + q + '"' + (ctxLines.length ? '\n방금 나눈 대화:\n' + ctxLines.join('\n') : '')
+      + '\n방금 나눈 대화 흐름을 이어서, 사용자의 개인 비서처럼 친근한 존댓말(~예요, ~해요)로 1~3문장만 짧게 대답해줘. 마크다운 기호 없이 바로 귀로 듣기 좋은 구어체로만.';
+    var r = null;
+    try{ r = await askAI(prompt, QA_SYS_PROMPT); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+    if(r && r.ok && r.answer){
+      deliverAnswer(r.answer, { question: q, source: 'ai', ai: true });
+      return { answer: r.answer, source: 'ai', ai: true };
+    }
+    /* AI 실패 → (1) 폴백: 대화에서도 못 찾았음을 솔직히 알린다 */
+    var failMsg = '대화에서도 찾지 못했고 AI 연결에 실패했어요.';
+    deliverAnswer(failMsg, { question: q, source: 'fallback', err: true });
+    return { answer: failMsg, source: 'fallback', error: r && r.error };
+  }
+  /* 키 없음 → 지어내지 않고 못 찾았다고 말하며, AI 안내는 한 번만 */
+  var guided = !!state.aiGuideShown;
+  try{ if(localStorage.getItem(AI_GUIDE_KEY) === '1') guided = true; }catch(e){}
+  var msg = '아까 대화에서는 답을 찾지 못했어요.';
+  if(!guided){
+    msg += ' ' + QA_GUIDE_MSG;
+    state.aiGuideShown = true;
+    try{ localStorage.setItem(AI_GUIDE_KEY, '1'); }catch(e){}
+  }
+  deliverAnswer(msg, { question: q, source: 'not-found' });
+  return { answer: msg, source: 'not-found' };
 }
 
 /* ============ 통역 엔진 1: 외국어 → 한국어 (오프라인 사전) ============ */
@@ -1349,6 +1551,75 @@ var DUAL_LANGS = {
   ja:{ label:'일본어', name:'日本語', bcp:'ja-JP', flag:'🇯🇵' },
   zh:{ label:'중국어', name:'中文', bcp:'zh-CN', flag:'🇨🇳' }
 };
+/* ============ 🗣️ 언어 판단 LanguageDetector (v1.1.3 — LanguageDetector.java 와 같은 규칙) ============
+   v1.1.2 까지는 라틴 알파벳이 한 글자만 있어도(en) 곧바로 자동 통역을 켰다.
+   v1.1.3 부터는 한 문장의 외국어 어절 수·문자 비중으로 판단한다:
+     · 외국어 단어가 2개 이상(FOREIGN_WORD_MIN) 이거나
+     · 외국어 문자 비중이 40% 이상(FOREIGN_RATIO_MIN) 일 때만 외국어로 본다.
+     · OK·AI·TV·SNS·와이파이·체크인 같은 한국어에 섞여 쓰는 짧은 영어·약어는 무시한다.
+     · 자동 통역이 켜진 뒤에는 한국어 문장이 연속 3개(KOREAN_OFF_STREAK) 나올 때까지 유지한다(히스테리시스). */
+var LANG_DETECT = {
+  FOREIGN_WORD_MIN: 2,
+  FOREIGN_RATIO_MIN: 0.40,
+  KOREAN_OFF_STREAK: 3,
+  MIXED_ALLOW: {
+    'ok':1,'okay':1,'ai':1,'tv':1,'sns':1,'wifi':1,'wi-fi':1,'coffee':1,'checkin':1,'check-in':1,
+    'checkout':1,'check-out':1,'app':1,'email':1,'e-mail':1,'id':1,'pc':1,'usb':1,'cctv':1,'gps':1,
+    'dvd':1,'led':1,'otp':1,'pin':1,'qr':1,'iot':1,'cgv':1,'bts':1,'kt':1,'sk':1,'lg':1
+  }
+};
+function langDetectAnalyze(text){
+  var raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  var res = { script:'ko', foreign:false, foreignWords:0, foreignChars:0, hangulChars:0, ratio:0 };
+  if(!raw) return res;
+  var kana = raw.match(/[\u3040-\u30ff]/g);
+  var kanaN = kana ? kana.length : 0;
+  var han = raw.match(/[\u4e00-\u9fff]/g);
+  var hanN = han ? han.length : 0;
+  var hang = raw.match(/[\uac00-\ud7af]/g);
+  var hangN = hang ? hang.length : 0;
+  res.hangulChars = hangN;
+  if(kanaN > 0){
+    res.script = 'ja'; res.foreign = true;
+    res.foreignChars = kanaN + hanN; res.ratio = 1; res.foreignWords = 1;
+    return res;
+  }
+  if(hangN === 0 && hanN > 0){
+    res.script = 'zh'; res.foreign = true;
+    res.foreignChars = hanN; res.ratio = 1; res.foreignWords = 1;
+    return res;
+  }
+  /* 한국어에 섞여 쓰는 표현(check in · Wi-Fi · e-mail 등)은 빼고 라틴 어절을 센다 */
+  var cleaned = raw.replace(/(?<![A-Za-z])check\s*-?\s*in(?![A-Za-z])/ig, ' ').replace(/(?<![A-Za-z])check\s*-?\s*out(?![A-Za-z])/ig, ' ')
+                   .replace(/(?<![A-Za-z])wi\s*-?\s*fi(?![A-Za-z])/ig, ' ').replace(/(?<![A-Za-z])e\s*-?\s*mail(?![A-Za-z])/ig, ' ');
+  var reTok = /[A-Za-z][A-Za-z'’\-]*/g, m, fw = 0, fc = 0;
+  while((m = reTok.exec(cleaned))){
+    var key = m[0].toLowerCase().replace(/[’']/g, '').replace(/^-+|-+$/g, '');
+    if(!key) continue;
+    if(LANG_DETECT.MIXED_ALLOW[key]) continue;
+    fw++;
+    fc += key.replace(/[^a-z]/g, '').length;
+  }
+  res.foreignWords = fw; res.foreignChars = fc;
+  var denom = hangN + fc;
+  res.ratio = denom > 0 ? fc / denom : 0;
+  if(fw === 0){ res.script = 'ko'; res.foreign = false; return res; }
+  var isForeign = (fw >= LANG_DETECT.FOREIGN_WORD_MIN) || (res.ratio >= LANG_DETECT.FOREIGN_RATIO_MIN);
+  res.foreign = isForeign;
+  res.script = isForeign ? 'en' : 'ko';
+  return res;
+}
+/* 앱에서는 네이티브 LanguageDetector.java 가 같은 규칙으로 판단하고, 웹에서는 위 JS 가 판단한다 */
+function langDetectVerdict(text){
+  var raw = String(text == null ? '' : text);
+  try{
+    if(window.WhisperNative && window.WhisperNative.detectLanguage){
+      var nb = JSON.parse(window.WhisperNative.detectLanguage(raw) || 'null');
+      if(nb && typeof nb.foreign === 'boolean' && nb.script) return nb;
+    }
+  }catch(e){}
+  return langDetectAnalyze(raw);
+}
 function detectLangScript(t){
   if(/[\u3040-\u30ff]/.test(t)) return 'ja';        /* 히라가나·가타카나 */
   if(/[\uac00-\ud7af]/.test(t)) return 'ko';        /* 한글 */
@@ -1890,28 +2161,45 @@ function streamScheduleTimer(){
   }, wait);
 }
 
-/* ============ 🎧 동작 방식: 평소 경청 + 외국어 감지 시 자동 통역 (v1.1.2) ============ */
+/* ============ 🎧 동작 방식: 🎧 경청 · 🔄 자동 · 🌐 번역 (v1.1.3) ============ */
 var AUTO_TRANSLATE_IDLE_MS = 120000;   /* 외국어가 이만큼(2분) 안 들리면 조용한 경청으로 자동 복귀 */
-function autoTranslateOn(){ return state.mode === 'interp' || !!state.autoTranslateActive; }
+function autoTranslateOn(){ return state.mode === 'interp' || (state.mode === 'assistant' && !!state.autoTranslateActive); }
+function normalizeMode(mode){ return (mode === 'listen' || mode === 'interp') ? mode : 'assistant'; }
 function updateAutoUI(){
   var b = $('#autoBadge');
+  var mode = normalizeMode(state.mode);
+  /* 첫 화면 3단 세그먼트 버튼 — 선택된 버튼을 눈에 띄게 표시 */
+  $$('.mseg').forEach(function(btn){
+    var on = btn.getAttribute('data-mode') === mode;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('on', on);
+  });
+  var segAuto = $('#segAuto');
+  if(segAuto) segAuto.classList.toggle('auto-on', mode === 'assistant' && !!state.autoTranslateActive);
   if(b){
     var txt, cls, pressed = false, title;
-    if(state.mode === 'interp'){
-      txt = '🗣️ 상시 양방향 통역 중'; cls = 'autobadge on'; pressed = true;
-      title = '처음부터 상시 양방향 통역 — ⚙️ 설정 › 🎧 동작 방식에서 바꿀 수 있어요';
+    if(mode === 'interp'){
+      txt = '🗣️ 번역 모드 · 상시 양방향 통역 중'; cls = 'autobadge interp'; pressed = true;
+      title = '🌐 번역 모드 — 처음부터 상시 양방향 통역. 위 버튼으로 바로 바꿀 수 있어요';
+    } else if(mode === 'listen'){
+      txt = '🎧 경청 모드 · 번역 안 함 (받아적기·메모·코치)'; cls = 'autobadge listen'; pressed = false;
+      title = '🎧 경청 모드 — 번역·TTS 없이 받아적기·메모·코치만 해요';
     } else if(state.autoTranslateActive){
-      txt = '🌐 자동 통역 중 (눌러서 경청 복귀)'; cls = 'autobadge on'; pressed = true;
-      title = '외국어가 감지되어 자동 통역 중 — 누르면 조용한 경청으로 돌아가요';
+      var meta = DUAL_LANGS[state.autoTranslateLang] || DUAL_LANGS.en;
+      txt = '🌐 자동 통역 중 · ' + meta.label + ' (눌러서 경청만)'; cls = 'autobadge on'; pressed = true;
+      title = '외국어가 감지되어 자동 통역 중 — 누르면 번역을 끄고 경청만 해요';
     } else {
-      txt = '🎧 경청 중 · 외국어 감지 시 자동 통역'; cls = 'autobadge listen';
-      title = '한국어 대화는 조용히 경청(요약·코치) — 외국어가 들리면 자동으로 양방향 통역을 켜요';
+      txt = '🔄 자동 · 외국어 감지 시 통역'; cls = 'autobadge listen'; pressed = false;
+      title = '🔄 자동 — 평소에는 조용히 경청(요약·코치·답변), 외국어가 실제로 들어오면 자동으로 양방향 통역을 켜요';
     }
     b.textContent = txt; b.className = cls; b.setAttribute('aria-pressed', pressed ? 'true' : 'false'); b.title = title;
   }
-  var sel = $('#modeSelect'); if(sel && sel.value !== state.mode) sel.value = state.mode;
-  document.body.classList.toggle('assistant-listen', state.mode === 'assistant' && !state.autoTranslateActive);
-  document.body.classList.toggle('auto-interp', state.mode === 'assistant' && !!state.autoTranslateActive);
+  var sel = $('#modeSelect'); if(sel && sel.value !== mode) sel.value = mode;
+  document.body.classList.toggle('listen-only', mode === 'listen');
+  document.body.classList.toggle('assistant-listen', mode === 'assistant' && !state.autoTranslateActive);
+  document.body.classList.toggle('auto-interp', mode === 'assistant' && !!state.autoTranslateActive);
+  document.body.classList.toggle('interp-always', mode === 'interp');
+  document.body.setAttribute('data-mode', mode);
 }
 function scheduleAutoTranslateIdle(){
   if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
@@ -1929,6 +2217,7 @@ function activateAutoTranslate(lang){
   state.autoTranslateActive = true;
   state.autoTranslateLang = key || 'en';
   state.autoTranslateLastAt = Date.now();
+  state.koreanStreak = 0;   /* 히스테리시스: 새 외국어가 들어모면 연속 한국어 횟수 초기화 */
   if(DUAL_LANGS[lang]) rememberAutoTarget(lang);   /* 상대 언어 자동 기억 → 이어지는 내 한국어를 그 외국어로 번역 */
   scheduleAutoTranslateIdle();
   updateAutoUI();
@@ -1942,6 +2231,7 @@ function deactivateAutoTranslate(silent){
   if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
   var was = !!state.autoTranslateActive;
   state.autoTranslateActive = false;
+  state.koreanStreak = 0;
   updateAutoUI();
   if(was && !silent){
     window.__autoLog.push({ action:'off', at: Date.now() });
@@ -1949,24 +2239,31 @@ function deactivateAutoTranslate(silent){
   }
 }
 function setMode(mode, silent){
-  var m = (mode === 'interp') ? 'interp' : 'assistant';
+  var m = normalizeMode(mode);
   var changed = state.mode !== m;
   state.mode = m;
   state.autoTranslateActive = false;
+  state.autoTranslateLang = '';
+  state.koreanStreak = 0;
   if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
   if(changed){
     saveSettings(); updateAutoUI(); updateDualUI(); restartRecLang();
-    if(!silent) toast(m === 'interp' ? '🗣️ 처음부터 상시 양방향 통역 — 한국어도 바로 번역해요' : '🎧 평소 경청 — 외국어가 들리면 자동으로 통역해요');
+    if(!silent) toast(m === 'interp' ? '🌐 번역 모드 — 한국어도 바로 양방향 통역해요'
+      : m === 'listen' ? '🎧 경청 모드 — 번역 없이 받아적기·메모·코치만 해요'
+      : '🔄 자동 모드 — 평소 경청, 외국어가 들리면 자동으로 통역해요');
   } else { updateAutoUI(); }
 }
 if($('#modeSelect')) $('#modeSelect').addEventListener('change', function(e){ setMode(e.target.value); });
+/* v1.1.3 첫 화면 3단 세그먼트 버튼 */
+$$('.mseg').forEach(function(btn){ btn.addEventListener('click', function(){ setMode(btn.getAttribute('data-mode')); }); });
 if($('#autoBadge')) $('#autoBadge').addEventListener('click', function(){
-  if(state.mode === 'interp'){ toast('🗣️ 상시 양방향 통역 중 — ⚙️ 설정 › 🎧 동작 방식에서 경청 모드로 바꿀 수 있어요'); return; }
+  if(state.mode === 'interp'){ toast('🌐 번역 모드 — 위 🎧 경청·🔄 자동 버튼으로 바로 바꿀 수 있어요'); return; }
+  if(state.mode === 'listen'){ toast('🎧 경청 모드 — 번역 없이 받아적기·메모·코치만 해요'); return; }
   if(state.autoTranslateActive){ deactivateAutoTranslate(false); return; }
-  toast('🎧 경청 중이에요 — 외국어가 들리면 자동으로 통역을 켜요');
+  toast('🔄 자동 모드 — 외국어가 들리면 자동으로 통역을 켜요');
 });
 
-/* 평소 경청 모드: 한국어 발화는 번역·TTS 없이 원문 카드로 기록하고 요약·코치·메모만 처리한다 */
+/* 평소 경청/경청 모드: 한국어 발화는 번역·TTS 없이 원문 카드로 기록하고 요약·코치·메모·질문 답변만 처리한다 */
 function handleListeningUtterance(t, source){
   state.lastUtter = t;
   var res = { mode:'listen', level:'info', title:'🎧 경청 · 원문 기록', srcLang:'ko',
@@ -1976,10 +2273,21 @@ function handleListeningUtterance(t, source){
   if(prev && !prev._tlLi) addTimeline(prev);
   renderResult(res);
   setLive('', '', {});
-  /* 💡 대화 코치 — 필요한 정보(계산·일정·요금·주의사항·질문 답변)가 잡힐 때만 내 귀(R)로 귓속말 */
-  if(state.coachOn){
-    var hit = coachAnalyze(t);
-    if(hit) onCoachHit(hit, t);
+  /* 💬 질문 답변 (v1.1.3) + 💡 대화 코치 — 질문이면 번역만 하지 않고 답을 찾아 내 귀(R)로 귓속말 */
+  var isForeignUtter = langDetectVerdict(t).foreign;
+  var q = (state.qaOn && !isForeignUtter) ? detectQuestion(t) : null;
+  var coachHit = state.coachOn ? coachAnalyze(t) : null;
+  var deviceAns = (q && state.qaOn) ? localDeviceAnswer(t) : null;
+  if(q && state.qaOn && deviceAns){
+    answerQuestion(t, source);   /* 시간·날짜·계산은 AI 없이 바로 답 */
+  } else if(q && state.qaOn && coachHit && COACH_ANSWER_IDS[coachHit.id]){
+    /* 우체국 요금·할인 계산·사기 주의 같은 질문은 오프라인 코치가 바로 답한다 */
+    pushAnswerLog({ text: coachHit.tip, question: t, source: 'coach', ai: false, at: Date.now() });
+    onCoachHit(coachHit, t);
+  } else if(q && state.qaOn){
+    try{ answerQuestion(t, source); }catch(e){}
+  } else if(coachHit && (!q || !state.qaOn || coachHit.id !== 'question')){
+    onCoachHit(coachHit, t);
   }
   /* 📋 대화 요약 — 조용히 받아 적어 주제·약속·금액·날짜·할 일에 쌓는다 */
   recordUtteranceSummary(t, res);
@@ -1997,10 +2305,24 @@ function handleUtterance(text, source){
     state.lastUtter = t;
     return executeVoiceCommand(cmd, t, source);
   }
+  if(state.mode === 'listen') return handleListeningUtterance(t, source);   /* 🎧 경청 — 번역·자동 통역 없음 */
   if(state.mode === 'assistant'){
-    var script = detectLangScript(t);
-    if(script !== 'ko') activateAutoTranslate(script);   /* 외국어가 실제로 들어오면 자동 통역 ON */
-    else if(!state.autoTranslateActive) return handleListeningUtterance(t, source);   /* 평소 한국어 대화 = 조용히 경청 */
+    var det = langDetectVerdict(t);
+    if(det.foreign){
+      state.koreanStreak = 0;
+      activateAutoTranslate(det.script);   /* 외국어가 실제로 들어오면 자동 통역 ON (어절 2개↑ 또는 문자 비중 40%↑) */
+      return handleTranslation(t, source);
+    }
+    if(state.autoTranslateActive){
+      /* 히스테리시스: 한국어가 연속 KOREAN_OFF_STREAK(3)문장 나오면 경청으로 복귀 */
+      state.koreanStreak = (state.koreanStreak || 0) + 1;
+      if(state.koreanStreak >= LANG_DETECT.KOREAN_OFF_STREAK){
+        deactivateAutoTranslate(false);
+        return handleListeningUtterance(t, source);
+      }
+      return handleTranslation(t, source);
+    }
+    return handleListeningUtterance(t, source);   /* 평소 한국어 대화 = 조용히 경청 */
   }
   return handleTranslation(t, source);
 }
@@ -2042,9 +2364,9 @@ function handleTranslation(text, source){
 /* ============ 듀얼 설정 · 언어 ============ */
 var langBadge = $('#langBadge');
 function currentRecLang(){
-  if(state.mode === 'assistant'){
-    /* 평소 경청 + 자동 통역: 한국어(ko-KR)로 들으며 외국어는 스크립트로 자동 감지 */
-    if(state.dual && state.dual.on && state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
+  if(state.mode === 'assistant' || state.mode === 'listen'){
+    /* 평소 경청 + 자동 통역 / 경청 모드: 한국어(ko-KR)로 들으며 외국어는 스크립트로 자동 감지 */
+    if(state.mode === 'assistant' && state.dual && state.dual.on && state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
     return 'ko-KR';
   }
   if(state.dual.on){
@@ -2399,10 +2721,14 @@ $$('[data-close]').forEach(function(el){ el.addEventListener('click', function()
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeModals(); });
 
 /* ============ 💡 코치 · 📋 요약 · 📝 메모 UI 연결 ============ */
-function updateCoachUI(){ var c = $('#coachOn'); if(c) c.checked = !!state.coachOn; }
+function updateCoachUI(){ var c = $('#coachOn'); if(c) c.checked = !!state.coachOn; var q = $('#qaOn'); if(q) q.checked = !!state.qaOn; }
 if($('#coachOn')) $('#coachOn').addEventListener('change', function(e){
   state.coachOn = !!e.target.checked; saveSettings();
   toast(state.coachOn ? '💡 대화 코치 켜짐 — 필요한 정보를 귓속말로 알려드려요' : '💡 대화 코치 꺼짐');
+});
+if($('#qaOn')) $('#qaOn').addEventListener('change', function(e){
+  state.qaOn = !!e.target.checked; saveSettings();
+  toast(state.qaOn ? '💬 질문하면 귀에 답하기 켜짐 — 질문에 짧게 답해 드려요' : '💬 질문하면 귀에 답하기 꺼짐');
 });
 if($('#sumOpenBtn')) $('#sumOpenBtn').addEventListener('click', function(){ openSummarySheet(); });
 if($('#sumCopy')) $('#sumCopy').addEventListener('click', function(){
@@ -2483,6 +2809,12 @@ window.__whisper = {
   getAutoLog: function(){ return window.__autoLog; },
   getCurrent: function(){ return state.current; },
   echoBlocked: echoBlocked,
+  /* v1.1.3 — 3단 모드 버튼 · 언어 판단 · 질문 답변 */
+  LANG_DETECT: LANG_DETECT, langDetect: langDetectVerdict, langDetectAnalyze: langDetectAnalyze, normalizeMode: normalizeMode,
+  detectQuestion: detectQuestion, answerKeywords: answerKeywords, localDeviceAnswer: localDeviceAnswer,
+  answerFromConversation: answerFromConversation, answerQuestion: answerQuestion, deliverAnswer: deliverAnswer,
+  getAnswerLog: function(){ return window.__answerLog; }, QA_GUIDE_MSG: QA_GUIDE_MSG, AI_GUIDE_KEY: AI_GUIDE_KEY,
+  stripMarkdownForTts: stripMarkdownForTts, QA_SYS_PROMPT: QA_SYS_PROMPT,
   /* v1.1.0 — 음성 명령 · 메모 · 코치 · 대화 요약 */
   parseCommand: parseVoiceCommand, executeVoiceCommand: executeVoiceCommand, polishSpoken: polishSpoken,
   saveMemo: saveVoiceMemo, deleteMemo: deleteVoiceMemo, listMemos: loadMemos, renderMemoList: renderMemoList,
@@ -2494,12 +2826,12 @@ window.__whisper = {
   openSettings: function(){ openModal(settingsModal); }, openHelp: function(){ openModal(helpModal); }, closeModals: closeModals,
   reset: function(){
     window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0;
-    window.__actionCards.length = 0; window.__coachLog.length = 0;
+    window.__actionCards.length = 0; window.__coachLog.length = 0; window.__answerLog.length = 0;
     state.ttsUntil = 0; state.playingUntil = 0;
     if(state.speakTimer){ clearTimeout(state.speakTimer); state.speakTimer = null; }
     if(state.coachTimer){ clearTimeout(state.coachTimer); state.coachTimer = null; }
     if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
-    state.autoTranslateActive = false; state.autoTranslateLang = ''; window.__autoLog.length = 0; updateAutoUI();
+    state.autoTranslateActive = false; state.autoTranslateLang = ''; state.koreanStreak = 0; window.__autoLog.length = 0; updateAutoUI();
     streamReset(); timelineEl.innerHTML=''; tlN=0; if(tlEmpty) tlEmpty.style.display=''; if(tlCount) tlCount.textContent='';
     resultCard.hidden = true; resultCard.innerHTML=''; state.current=null;
     if(actionListEl) actionListEl.innerHTML='';

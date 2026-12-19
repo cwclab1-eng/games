@@ -138,6 +138,7 @@ def main():
             stream_context(br, url)
             assistant_context(br, url)
             assistant_mode_context(br, url)
+            v113_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -204,7 +205,7 @@ def local_full(pg, url):
     time.sleep(0.3)
     ck('제목 = 🎧 이어폰 AI 비서', pg.title() == '🎧 이어폰 AI 비서', pg.title())
     ck('헤더 타이틀 = 이어폰 AI 비서', pg.inner_text('.brand h1') == '이어폰 AI 비서', pg.inner_text('.brand h1'))
-    ck('상단 상태 배지 기본 = 🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
+    ck('상단 상태 배지 기본 = 🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge'))
     ck('헤더 ⚙️ 설정 · ❓ 도움말 버튼', pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
     ck('헤더 출력 미니 뱃지(스피커)', pg.locator('#outBadge').is_visible() and '스피커' in pg.inner_text('#outBadge'), pg.inner_text('#outBadge'))
     body = pg.inner_text('body')
@@ -265,7 +266,7 @@ def local_full(pg, url):
     ck('언어 요약 한 줄 탭 → ⚙️ 설정 모달 열림', pg.locator('#settingsModal').is_visible())
     ck('⚙️ 설정 타이틀', pg.inner_text('#settingsTitle') == '⚙️ 설정', pg.inner_text('#settingsTitle'))
     ck('설정 섹션: 동작 방식 / 언어·듣는 방향 / 귓속말 음성 / 화면 / 빠른 테스트', all(k in pg.inner_text('#settingsModal') for k in ['동작 방식', '언어 · 듣는 방향', '귓속말 음성', '화면', '빠른 테스트']))
-    ck('⚙️ 설정 › 🎧 동작 방식 기본 = 평소 경청 + 외국어 시 자동 통역 (2개 선택)', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'assistant' and pg.locator('#modeSelect option').count() == 2, pg.input_value('#modeSelect'))
+    ck('⚙️ 설정 › 🎧 동작 방식 기본 = 🔄 자동 (경청/자동/번역 3개 선택)', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'assistant' and pg.locator('#modeSelect option').count() == 3, pg.input_value('#modeSelect'))
     pg.select_option('#modeSelect', 'interp'); time.sleep(0.08)   # 아래 듀얼 토글·인식 언어 검증은 상시 양방향 통역 기준 (경청 모드 인식 언어는 항상 ko-KR)
     ck('듀얼 사용 기본 체크 ON', pg.is_checked('#dualOn'))
     ck('상대방 언어 기본 = 🔄 자동 감지', pg.input_value('#dualLang') == 'auto')
@@ -332,7 +333,7 @@ def local_full(pg, url):
     open_settings(pg)
     pg.select_option('#modeSelect', 'interp')
     time.sleep(0.1)
-    ck('⚙️ 설정 › 동작 방식 = 🗣️ 처음부터 상시 양방향 통역 → 상단 배지 표시', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 상시 양방향 통역 중', pg.inner_text('#autoBadge'))
+    ck('⚙️ 설정 › 동작 방식 = 🌐 번역(상시 양방향) → 상단 배지 표시', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 번역 모드 · 상시 양방향 통역 중', pg.inner_text('#autoBadge'))
     close_modals(pg)
     r = ask(pg, '화장실이 어디예요?')
     ck('결과 카드 info · mode=interp', r['level'] == 'info' and r['mode'] == 'interp', (r['level'], r['mode']))
@@ -539,7 +540,7 @@ def local_full(pg, url):
     ck('새로고침 후 음량 0.35 유지', pg.input_value('#volSlider') == '0.35' and pg.inner_text('#volOut') == '0.35', pg.input_value('#volSlider'))
     ck('새로고침 후 속도 1.3 유지', pg.input_value('#rateSlider') == '1.3' and pg.inner_text('#rateOut') == '1.30배', pg.input_value('#rateSlider'))
     ck('새로고침 후 듀얼 ON · 자동 유지', pg.is_checked('#dualOn') and pg.input_value('#dualLang') == 'auto')
-    ck('새로고침 후 동작 방식(상시 양방향 통역) 유지', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 상시 양방향 통역 중', pg.inner_text('#autoBadge'))
+    ck('새로고침 후 동작 방식(번역·상시 양방향 통역) 유지', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 번역 모드 · 상시 양방향 통역 중', pg.inner_text('#autoBadge'))
     ck('새로고침 후 결과 카드 숨김 · 기록 비움(세션 기록)', pg.evaluate("document.querySelector('#resultCard').hidden") is True and pg.evaluate("document.querySelectorAll('#timeline li').length") == 0)
     ck('새로고침 후에도 메인은 미니멀(설정 UI 숨김)', pg.locator('#dualOn').is_hidden() and pg.locator('#volSlider').is_hidden())
 
@@ -575,7 +576,7 @@ def bt_context(br, url):
     pg.wait_for_selector('#outBadge')
     time.sleep(0.5)
     ck('모의 장치: 이어폰 없음 → 📢 스피커 뱃지', '스피커' in pg.inner_text('#outBadge'), pg.inner_text('#outBadge'))
-    ck('새 세션 기본 동작 방식 = 경청(상단 배지)', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역' and pg.evaluate("window.__whisper.state.mode") == 'assistant', pg.inner_text('#autoBadge'))
+    ck('새 세션 기본 동작 방식 = 🔄 자동(상단 배지)', pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역' and pg.evaluate("window.__whisper.state.mode") == 'assistant', pg.inner_text('#autoBadge'))
     pg.evaluate("window.__whisper.setMode('interp', true)")   # 이하 번역 흐름 검증
     ck('스피커 모드 body 클래스 · 나↔상대 표시', pg.evaluate("document.body.classList.contains('speaker-mode')") is True and pg.evaluate("document.querySelector('#dualSwap').hidden") is False)
     pg.evaluate("window.__mockDevs.push({kind:'audiooutput', deviceId:'bt1', label:'Galaxy Buds3 Pro (Bluetooth)', groupId:''}); window.__fireDeviceChange();")
@@ -617,7 +618,7 @@ def stream_context(br, url):
     pg.wait_for_selector('#micBtn')
     time.sleep(0.3)
     ck('가짜 SpeechRecognition 주입 준비', pg.evaluate("!!(window.SpeechRecognition && window.__fireResults)"))
-    ck('새 세션 기본 = 경청 모드 · 실시간 문장 확정 1400ms', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역' and pg.evaluate("window.__whisper.stream.SILENCE_MS") == 1400, (pg.inner_text('#autoBadge'), pg.evaluate("window.__whisper.stream.SILENCE_MS")))
+    ck('새 세션 기본 = 🔄 자동 모드 · 실시간 문장 확정 1400ms', pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역' and pg.evaluate("window.__whisper.stream.SILENCE_MS") == 1400, (pg.inner_text('#autoBadge'), pg.evaluate("window.__whisper.stream.SILENCE_MS")))
     pg.evaluate("window.__whisper.setMode('interp', true)")   # 이하 번역 흐름 검증 (상시 양방향 통역)
 
     # 이어폰 모드로 두어 TTS 재생 중에도 인식이 계속 들어오게 한다(에코 가드 미적용 확인 겸)
@@ -937,11 +938,14 @@ def assistant_mode_context(br, url):
     pg.wait_for_selector('#micBtn')
     time.sleep(0.35)
 
-    ck('기본 동작 방식 = 🎧 평소 경청 + 외국어 시 자동 통역 (설정값 assistant)', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.input_value('#modeSelect') == 'assistant', pg.evaluate("window.__whisper.state.mode"))
-    ck('상단 타이틀 오른쪽 옆 상태 배지 = 🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역' and pg.inner_text('.brand h1') == '이어폰 AI 비서', (pg.inner_text('.brand h1'), pg.inner_text('#autoBadge')))
+    ck('기본 동작 방식 = 🔄 자동 (assistant) · 자동 통역 꺼짐', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.input_value('#modeSelect') == 'assistant', pg.evaluate("window.__whisper.state.mode"))
+    ck('첫 화면 상단 3단 모드 버튼 = 🎧 경청 / 🔄 자동 / 🌐 번역', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 3
+       and '경청' in pg.inner_text('#segListen') and '자동' in pg.inner_text('#segAuto') and '번역' in pg.inner_text('#segInterp'), pg.inner_text('#modeSeg'))
+    ck('상단 상태 배지 = 🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역' and pg.inner_text('.brand h1') == '이어폰 AI 비서', (pg.inner_text('.brand h1'), pg.inner_text('#autoBadge')))
     ck('메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     open_settings(pg)
-    ck('⚙️ 설정 › 🎧 동작 방식: 경청(기본) / 상시 양방향 통역 2개 선택 · 안내 문구', pg.locator('#modeSelect option').count() == 2 and '평소 경청' in pg.inner_text('#modeSelect') and '자동 통역' in pg.inner_text('#modeCard'), pg.inner_text('#modeCard')[:120])
+    ck('⚙️ 설정 › 🎧 동작 방식: 경청 / 자동(기본) / 번역 3개 선택 · 안내 문구', pg.locator('#modeSelect option').count() == 3 and '평소 경청' in pg.inner_text('#modeSelect') and '자동 통역' in pg.inner_text('#modeCard'), pg.inner_text('#modeCard')[:120])
+    ck('⚙️ 설정 › 💬 질문하면 귀에 답하기 스위치 기본 켜짐', pg.locator('#qaOn').is_visible() and pg.is_checked('#qaOn') and '질문하면 귀에 답하기' in pg.inner_text('#coachCard'))
     close_modals(pg)
 
     # 1) 한국어만 오가는 평소 대화 — 번역·TTS 없이 조용히 경청(원문 카드 + 요약), 코치만 귓속말
@@ -964,7 +968,7 @@ def assistant_mode_context(br, url):
     pg.evaluate("window.__whisper.reset()")
     r = ask(pg, 'How much is the deposit?')
     ck('외국어 인식 → 자동 통역 활성화(autoTranslateActive=true)', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.evaluate("window.__whisper.state.autoTranslateLang") == 'en', pg.evaluate("({a:window.__whisper.state.autoTranslateActive,l:window.__whisper.state.autoTranslateLang})"))
-    ck('상단 배지 = 🌐 자동 통역 중 (눌러서 경청 복귀)', pg.inner_text('#autoBadge') == '🌐 자동 통역 중 (눌러서 경청 복귀)', pg.inner_text('#autoBadge'))
+    ck('상단 배지 = 🌐 자동 통역 중 · 영어 (눌러서 경청만)', pg.inner_text('#autoBadge') == '🌐 자동 통역 중 · 영어 (눌러서 경청만)' and pg.locator('#segAuto.auto-on').count() == 1, pg.inner_text('#autoBadge'))
     ck('외국어 → 한국어 자동 번역 카드 (toL · en · 보증금)', r['dir'] == 'toL' and r['lang'] == 'en' and '보증금' in r['main'], (r['dir'], r['lang'], r['main']))
     log = pg.evaluate("window.__whisperLog")
     ck('한국어 번역 귓속말 L(상대방 목소리) · ko-KR', bool(log) and log[-1]['ear'] == 'L' and log[-1]['lang'] == 'ko-KR', log[-1] if log else None)
@@ -985,7 +989,7 @@ def assistant_mode_context(br, url):
 
     # 3) 배지 탭 → 조용한 경청 복귀
     pg.click('#autoBadge'); time.sleep(0.12)
-    ck('🌐 배지 탭 → 경청 모드로 복귀 · 배지 원복', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
+    ck('🌐 배지 탭 → 경청 모드로 복귀 · 배지 원복', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge'))
     pg.evaluate("window.__whisper.reset()")
     r = ask(pg, '감사합니다')
     ck('경청 복귀 뒤 한국어 → 다시 번역 없이 원문 경청', r['mode'] == 'listen' and len(pg.evaluate("window.__whisperLog")) == 0, (r['mode'], pg.evaluate("window.__whisperLog")))
@@ -993,15 +997,200 @@ def assistant_mode_context(br, url):
 
     # 4) 설정 › 동작 방식 = 🗣️ 처음부터 상시 양방향 통역
     open_settings(pg); pg.select_option('#modeSelect', 'interp'); time.sleep(0.1); close_modals(pg)
-    ck('설정 › 상시 양방향 통역 → 배지 🗣️ 상시 양방향 통역 중 · localStorage 저장', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 상시 양방향 통역 중' and pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'interp', pg.inner_text('#autoBadge'))
+    ck('설정 › 번역(상시 양방향) → 배지 🗣️ 번역 모드 · 상시 양방향 통역 중 · localStorage 저장', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.inner_text('#autoBadge') == '🗣️ 번역 모드 · 상시 양방향 통역 중' and pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'interp', pg.inner_text('#autoBadge'))
     pg.evaluate("window.__whisper.state.dual.autoTargetLang='en'; window.__whisper.updateDualUI(); window.__whisper.reset()")
     r = ask(pg, '계산서 주세요')
     ck('상시 양방향 통역: 한국어도 처음부터 바로 번역', r['mode'] == 'interp' and r['dir'] == 'toR' and 'Can I get the check?' in r['main'], (r['mode'], r['dir'], r['main']))
     close_modals(pg)
     open_settings(pg); pg.select_option('#modeSelect', 'assistant'); time.sleep(0.1); close_modals(pg)
-    ck('경청 모드로 되돌리기 · 자동 통역 꺼짐 상태로 시작', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
+    ck('자동 모드로 되돌리기 · 자동 통역 꺼짐 상태로 시작', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge'))
     ck('자동 복귀 유휴 시간 상수 노출(2분)', pg.evaluate("window.__whisper.AUTO_TRANSLATE_IDLE_MS") == 120000)
     ck('v1.1.2 AI 비서 모드 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
+def v113_context(br, url):
+    print('\n[16] 🎧 v1.1.3 — 3단 모드 버튼(경청·자동·번역) · 과민 방지 자동 판단 · 질문 답변')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    # 1) 3단 모드 버튼 UI · 기본 = 🔄 자동
+    ck('[16] 첫 화면 상단 3단 모드 버튼 표시', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 3, pg.inner_text('#modeSeg'))
+    labels = [pg.inner_text(s).strip() for s in ['#segListen', '#segAuto', '#segInterp']]
+    ck('[16] 버튼 문구 = 🎧 경청 / 🔄 자동 / 🌐 번역', labels[0].endswith('경청') and '자동' in labels[1] and labels[2].endswith('번역'), labels)
+    ck('[16] 기본 선택 = 🔄 자동 · badge 🔄 자동 · 외국어 감지 시 통역', pg.get_attribute('#segAuto', 'aria-pressed') == 'true' and pg.get_attribute('#segListen', 'aria-pressed') == 'false'
+       and pg.get_attribute('#segInterp', 'aria-pressed') == 'false' and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge'))
+
+    # 2) 🎧 경청 버튼
+    pg.click('#segListen'); time.sleep(0.12)
+    ck('[16] 🎧 경청 누름 → 즉시 listen · 선택 버튼 강조 · 상태 문구 · 토스트', pg.evaluate("window.__whisper.state.mode") == 'listen' and pg.get_attribute('#segListen', 'aria-pressed') == 'true'
+       and pg.inner_text('#autoBadge') == '🎧 경청 모드 · 번역 안 함 (받아적기·메모·코치)' and '경청 모드' in pg.inner_text('#toast'), (pg.inner_text('#autoBadge'), pg.inner_text('#toast')))
+    ck('[16] 경청 모드 localStorage 저장 · 설정 #modeSelect 동기화', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'listen' and pg.input_value('#modeSelect') == 'listen')
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 회의 자료는 다 준비했어', 'direct')"); time.sleep(0.12)
+    r = pg.evaluate("window.__whisper.getCurrent()")
+    ck('[16] 경청 모드: 한국어는 번역·TTS 없이 원문 경청 카드', r and r.get('mode') == 'listen' and r.get('main') == '' and len(pg.evaluate("window.__whisperLog")) == 0, r and (r.get('mode'), r.get('main')))
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('How much is the deposit?', 'direct')"); time.sleep(0.15)
+    r = pg.evaluate("window.__whisper.getCurrent()")
+    ck('[16] 경청 모드: 외국어가 와도 자동 통역을 켜지 않음(번역 없이 경청)', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and r and r.get('mode') == 'listen' and len(pg.evaluate("window.__whisperLog")) == 0, r and r.get('mode'))
+
+    # 3) 🌐 번역 버튼
+    pg.click('#segInterp'); time.sleep(0.12)
+    ck('[16] 🌐 번역 누름 → 상시 양방향 통역 · 상태 문구 · 토스트', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.get_attribute('#segInterp', 'aria-pressed') == 'true'
+       and pg.inner_text('#autoBadge') == '🗣️ 번역 모드 · 상시 양방향 통역 중' and '번역 모드' in pg.inner_text('#toast'), (pg.inner_text('#autoBadge'), pg.inner_text('#toast')))
+    pg.evaluate("window.__whisper.reset(); window.__whisper.state.dual.autoTargetLang='en'; window.__whisper.updateDualUI()")
+    r = ask(pg, '화장실이 어디예요?')
+    ck('[16] 번역 모드: 한국어도 처음부터 바로 외국어로 번역', r['mode'] == 'interp' and r['dir'] == 'toR' and 'Where is the restroom' in r['main'], (r['mode'], r['dir'], r['main']))
+    close_modals(pg)
+
+    # 4) 🔄 자동 버튼 — 짧은 영어·약어 무시 · 외국어 문장만 통역 · 히스테리시스
+    pg.click('#segAuto'); time.sleep(0.12)
+    ck('[16] 🔄 자동 누름 → assistant · 상태 문구 · 토스트', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.get_attribute('#segAuto', 'aria-pressed') == 'true'
+       and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역' and '자동 모드' in pg.inner_text('#toast'), (pg.inner_text('#autoBadge'), pg.inner_text('#toast')))
+    pg.evaluate("window.__whisper.reset()")
+    for loan in ['OK 알겠습니다', 'AI 추천 좀 해줘', 'TV 켜 줘', 'SNS에 사진 올려줘', 'Wi-Fi 비밀번호 확인', 'check in 할게요']:
+        pg.evaluate("(t) => window.__whisper.handleUtterance(t, 'direct')", loan); time.sleep(0.06)
+        ck('[16] 한국어에 섞인 짧은 영어·약어 무시: ' + loan, pg.evaluate("window.__whisper.state.autoTranslateActive") is False, pg.evaluate("window.__whisper.langDetect(window.__whisper.state.lastUtter)"))
+    ck('[16] 짧은 영어·약어 6발화에서 자동 통역 켜짐 0회', len(pg.evaluate("window.__whisper.getAutoLog()")) == 0, pg.evaluate("window.__whisper.getAutoLog()"))
+    det = pg.evaluate("""() => ['OK 알겠습니다','오늘 회의 자료는 다 준비했어','How much is the deposit?','이거 how much예요?','그 사람이랑 today 이야기했는데 별일 없었어','예약 reservation','すみません、いくらですか？','多少钱？'].map(t => { const v = window.__whisper.langDetectAnalyze(t); return { t, script:v.script, foreign:v.foreign, fw:v.foreignWords, ratio:v.ratio }; })""")
+    dd = {x['t']: x for x in det}
+    ck('[16] 언어 판단: 한국어·약어 → ko / 영어 5어절 → en / 외국어 2어절 → en', dd['OK 알겠습니다']['foreign'] is False and dd['오늘 회의 자료는 다 준비했어']['foreign'] is False
+       and dd['How much is the deposit?']['foreign'] is True and dd['How much is the deposit?']['fw'] >= 2 and dd['이거 how much예요?']['foreign'] is True and dd['이거 how much예요?']['fw'] == 2, det)
+    ck('[16] 언어 판단: 1어절·비중 40% 미만 → ko / 1어절이라도 비중 40% 이상 → en', dd['그 사람이랑 today 이야기했는데 별일 없었어']['foreign'] is False and dd['그 사람이랑 today 이야기했는데 별일 없었어']['ratio'] < 0.4
+       and dd['예약 reservation']['foreign'] is True and dd['예약 reservation']['ratio'] >= 0.4, det)
+    ck('[16] 언어 판단: 일본어(가나)→ja · 중국어(한자)→zh', dd['すみません、いくらですか？']['script'] == 'ja' and dd['多少钱？']['script'] == 'zh', det)
+
+    pg.evaluate("window.__whisper.reset()")
+    r = ask(pg, 'How much is the deposit?')
+    ck('[16] 자동 모드: 외국어 문장 → 자동 통역 ON · 배지/버튼 반영', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.locator('#segAuto.auto-on').count() == 1
+       and pg.inner_text('#autoBadge') == '🌐 자동 통역 중 · 영어 (눌러서 경청만)' and r['dir'] == 'toL' and r['lang'] == 'en' and '보증금' in r['main'], (pg.inner_text('#autoBadge'), r['dir'], r['main']))
+    close_modals(pg)
+
+    r = ask(pg, '화장실이 어디예요?')
+    ck('[16] 자동 통역 중 한국어 1문장 → 유지·번역', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.evaluate("window.__whisper.state.koreanStreak") == 1 and r['dir'] == 'toR' and 'Where is the restroom' in r['main'], (pg.evaluate("window.__whisper.state.koreanStreak"), r['dir'], r['main']))
+    close_modals(pg)
+    r = ask(pg, '감사합니다')
+    ck('[16] 자동 통역 중 한국어 2문장 → 아직 유지', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.evaluate("window.__whisper.state.koreanStreak") == 2 and r['dir'] == 'toR', (pg.evaluate("window.__whisper.state.koreanStreak"), r['dir']))
+    close_modals(pg)
+    r = ask(pg, '고맙습니다')
+    ck('[16] 한국어 3문장 연속 → 자동 통역 꺼지고 경청 복귀 (히스테리시스)', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and r['mode'] == 'listen'
+       and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역' and any(a['action'] == 'off' for a in pg.evaluate("window.__whisper.getAutoLog()")), (r['mode'], pg.evaluate("window.__whisper.state.koreanStreak")))
+    close_modals(pg)
+    pg.evaluate("window.__whisper.reset()")
+    r = ask(pg, 'Where is the restroom?')
+    close_modals(pg)
+    r = ask(pg, '화장실이 어디예요?')
+    ck('[16] 외국어 재감지 → 연속 한국어 횟수 초기화(1)', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.evaluate("window.__whisper.state.koreanStreak") == 1, pg.evaluate("window.__whisper.state.koreanStreak"))
+    close_modals(pg)
+    pg.click('#autoBadge'); time.sleep(0.1)
+    ck('[16] 🌐 배지 탭 → 자동 모드 안에서 경청만', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False)
+
+    # 5) 설정 #modeSelect ↔ 3단 버튼 동기화 · 새로고침 유지
+    open_settings(pg); pg.select_option('#modeSelect', 'listen'); time.sleep(0.1)
+    ck('[16] 설정 #modeSelect 변경 → 첫 화면 버튼도 같이 움직임', pg.evaluate("window.__whisper.state.mode") == 'listen' and pg.get_attribute('#segListen', 'aria-pressed') == 'true')
+    close_modals(pg)
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    ck('[16] 새로고침 후에도 경청 모드 유지 (localStorage)', pg.evaluate("window.__whisper.state.mode") == 'listen' and pg.get_attribute('#segListen', 'aria-pressed') == 'true'
+       and pg.inner_text('#autoBadge') == '🎧 경청 모드 · 번역 안 함 (받아적기·메모·코치)', pg.inner_text('#autoBadge'))
+
+    # 6) 💬 질문하면 귀에 답하기
+    pg.evaluate("localStorage.removeItem('whisper-qa-ai-guide'); window.__whisper.reset()")
+    open_settings(pg)
+    ck('[16] ⚙️ 설정에 💬 질문하면 귀에 답하기 스위치(기본 켜짐)', pg.locator('#qaOn').is_visible() and pg.is_checked('#qaOn') and '질문하면 귀에 답하기' in pg.inner_text('#coachCard'))
+    close_modals(pg)
+
+    # (1) 대화 안에서 찾기
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('내일 3시에 김철수랑 약속이 있고 계약금 30만원을 준비해야 해', 'direct')"); time.sleep(0.1)
+    pg.evaluate("window.__whisperLog.length = 0; window.__answerLog.length = 0; window.__actionCards.length = 0; window.__coachLog.length = 0")
+    pg.evaluate("window.__whisper.handleUtterance('약속 몇 시야?', 'direct')"); time.sleep(0.15)
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[16] 질문 “약속 몇 시야?” → 대화 기록에서 찾아 “아까 ‘…’라고 하셨어요”', len(al) == 1 and al[0]['source'] == 'conversation' and al[0]['text'].startswith('아까 ') and '내일 3시에 김철수랑 약속' in al[0]['text'], al)
+    lg = pg.evaluate("window.__whisperLog")
+    ck('[16] 답변은 내 귀(R) 귓속말 · tag answer · 💬 답변 카드', any(x.get('tag') == 'answer' and x['ear'] == 'R' and '아까' in x['text'] for x in lg)
+       and pg.locator('#actionList .act[data-kind="answer"]').count() == 1, [(x.get('tag'), x['ear'], x['text'][:20]) for x in lg])
+
+    # 메모에서 찾기
+    pg.evaluate("window.__whisper.reset(); localStorage.setItem('whisper-voice-memos','[]')")
+    pg.evaluate("window.__whisper.handleUtterance('메모해줘 열쇠는 왼쪽 주머니', 'direct')"); time.sleep(0.1)
+    pg.evaluate("window.__whisperLog.length = 0; window.__answerLog.length = 0; window.__actionCards.length = 0")
+    pg.evaluate("window.__whisper.handleUtterance('열쇠 어디 있지?', 'direct')"); time.sleep(0.15)
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[16] 질문 “열쇠 어디 있지?” → 메모에서 “메모에 ‘…’라고 적어 두셨어요”', len(al) == 1 and al[0]['source'] == 'conversation' and '메모에' in al[0]['text'] and '열쇠는 왼쪽 주머니' in al[0]['text'], al)
+
+    # (0) 기기 안에서 바로 답 — 시간·요일·계산
+    pg.evaluate("window.__whisper.reset()")
+    for q in ['지금 몇 시야?', '오늘 무슨 요일이야?', '12 곱하기 7은?']:
+        pg.evaluate("(t) => window.__whisper.handleUtterance(t, 'direct')", q); time.sleep(0.08)
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[16] 시간·요일·계산 질문 → AI 없이 기기 안에서 바로 답', len(al) == 3 and all(x['source'] == 'device' for x in al), al)
+    ck('[16] “지금 몇 시야?”→현재 시각 · “오늘 무슨 요일이야?”→날짜·요일 · “12 곱하기 7은?”→84', '시' in al[0]['text'] and '분' in al[0]['text'] and '요일' in al[1]['text'] and '년' in al[1]['text'] and '84' in al[2]['text'], al)
+    ck('[16] 로컬 답변도 친근한 비서 말투(~예요/~해요)로 끝남', al[0]['text'].startswith('지금은 ') and al[1]['text'].startswith('오늘은 ') and '나와요' in al[2]['text'] and all(x['text'].rstrip('.!').endswith(('요', '다')) for x in al), al)
+    ck('[16] 기기 답변은 AI 호출 0', len(pg.evaluate("window.__aiLog")) == 0)
+
+    # (2) AI 키 없음 → 지어내지 않고 못 찾았다고 + 안내는 한 번만
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('프랑스 수도가 어디야?', 'direct')"); time.sleep(0.12)
+    al1 = pg.evaluate("window.__whisper.getAnswerLog()")
+    ok_guide = len(al1) == 1 and al1[0]['source'] == 'not-found' and '아까 대화에서는 답을 찾지 못했어요' in al1[0]['text'] and '무료 키' in al1[0]['text'] and 'AI 연결' in al1[0]['text']
+    pg.evaluate("window.__whisper.handleUtterance('독일 수도가 어디야?', 'direct')"); time.sleep(0.12)
+    al2 = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[16] AI 키 없음: 대화에서 못 찾음 + AI 연결 무료 키 안내(한 번만)', ok_guide and len(al2) == 2 and al2[1]['source'] == 'not-found' and '무료 키' not in al2[1]['text'], (al1, al2[-1]))
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 날씨가 좋네요', 'direct')"); time.sleep(0.08)
+    ck('[16] 질문 아닌 발화 → 답변·AI 호출 없음', len(pg.evaluate("window.__whisper.getAnswerLog()")) == 0 and len(pg.evaluate("window.__whisperLog")) == 0)
+    open_settings(pg); pg.uncheck('#qaOn'); time.sleep(0.06); close_modals(pg)
+    ck('[16] 질문하면 귀에 답하기 OFF → localStorage 저장', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').qaOn") is False)
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 무슨 요일이야?', 'direct')"); time.sleep(0.1)
+    ck('[16] 스위치 OFF → 질문해도 답변·AI 호출 안 함', len(pg.evaluate("window.__whisper.getAnswerLog()")) == 0)
+    open_settings(pg); pg.check('#qaOn'); time.sleep(0.06); close_modals(pg)
+
+    # (2b) AI 키 있음 — 질문일 때만 Gemini 2.5 Flash 호출 · 답변은 귓속말(R) · 키 비노출
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("""window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url: String(url), opts: opts || {}});
+      return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text:'**프랑스**의 수도는 파리예요.\\n- 센강이 도시를 가로질러요.' }] } }] }); } }); }; 0""")
+    pg.evaluate("window.__whisper.handleUtterance('오늘 날씨가 좋네요', 'direct')"); time.sleep(0.08)
+    ck('[16] AI 연결돼 있어도 질문이 아니면 AI 호출 0', len(pg.evaluate("window.__fetchCalls")) == 0)
+    pg.evaluate("window.__whisper.handleUtterance('프랑스 수도가 어디야?', 'direct')"); time.sleep(0.2)
+    fc = pg.evaluate("window.__fetchCalls")
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[16] AI 키 있음: 질문일 때만 Gemini 2.5 Flash 호출', len(fc) == 1 and 'gemini-2.5-flash' in fc[0]['url'] and ':generateContent' in fc[0]['url'] and fc[0]['opts']['headers'].get('x-goog-api-key') == 'test-key-123', [c['url'] for c in fc])
+    body = fc[0]['opts']['body'] if fc else ''
+    ck('[16] AI 시스템 프롬프트: 친근한 비서 말투(~예요/~해요)·1~3문장·마크다운 금지 + 직전 대화 맥락', '친근한' in body and '~예요' in body and '마크다운' in body and '개인 비서' in body and '방금 나눈 대화' in body and '오늘 날씨가 좋네요' in body, body[:300])
+    ck('[16] AI 답변을 받아 💬 답변 기록 · 내 귀(R) 귓속말', len(al) == 1 and al[0]['source'] == 'ai' and al[0]['ai'] is True and '파리' in al[0]['text']
+       and any(x.get('tag') == 'answer' and x['ear'] == 'R' and '파리' in x['text'] for x in pg.evaluate("window.__whisperLog")), al)
+    ck('[16] AI 응답의 마크다운 기호(**, #, 백틱, 목록) 제거', '*' not in al[0]['text'] and '#' not in al[0]['text'] and '`' not in al[0]['text'] and '- ' not in al[0]['text'], al[0]['text'])
+    md = pg.evaluate("window.__whisper.stripMarkdownForTts('**굵게** # 제목 `코드`\\n- 첫째\\n- 둘째')")
+    ck('[16] stripMarkdownForTts: 마크다운 기호·목록 제거', '*' not in md and '#' not in md and '`' not in md and '-' not in md and '굵게' in md and '제목' in md and '코드' in md, md)
+    pg.evaluate("window.__whisper.speakWhisper('**파리**는 # 프랑스 `수도`예요', 'mdclean', {noBreath:true}); 0"); time.sleep(0.08)
+    lg_clean = pg.evaluate("window.__whisperLog")
+    ck('[16] speakWhisper 직전 마크다운 기호가 소리 나지 않게 정제', lg_clean[-1]['text'] == '파리는 프랑스 수도예요', lg_clean[-1]['text'])
+    ck('[16] AI 키는 화면·토스트·귓속말 로그에 노출되지 않음', 'test-key-123' not in pg.inner_text('body') and 'test-key-123' not in pg.inner_text('#toast') and 'test-key-123' not in str(pg.evaluate("window.__whisperLog")))
+    pg.evaluate("window.__whisper.reset()")
+    pg.evaluate("window.fetch = function(){ return Promise.resolve({ ok:false, status:500, json: function(){ return Promise.resolve({}); } }); }; 0")
+    pg.evaluate("window.__whisper.handleUtterance('영국 수도가 어디야?', 'direct')"); time.sleep(0.2)
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('[16] AI 실패 → 지어내지 않고 폴백 안내', len(al) == 1 and al[0]['source'] == 'fallback' and '실패' in al[0]['text'], al)
+    open_settings(pg); pg.uncheck('#qaOn'); time.sleep(0.06); close_modals(pg)
+    pg.evaluate("window.__whisper.reset(); window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}}); return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text:'x' }] } }] }); } }); }; 0")
+    pg.evaluate("window.__whisper.handleUtterance('이탈리아 수도가 어디야?', 'direct')"); time.sleep(0.15)
+    ck('[16] 스위치 OFF + AI 키 있음 → 질문해도 AI 호출 0', len(pg.evaluate("window.__fetchCalls")) == 0 and len(pg.evaluate("window.__whisper.getAnswerLog()")) == 0)
+    pg.evaluate("localStorage.removeItem('whisper-coach-ai-v2'); localStorage.removeItem('whisper-qa-ai-guide')")
+    open_settings(pg); pg.check('#qaOn'); time.sleep(0.06); close_modals(pg)
+
+    ck('[16] ❓ 도움말에 3단 모드 버튼·질문 답하기·자동 판단 기준(40%) 안내', '🎧 경청 / 🔄 자동 / 🌐 번역' in pg.inner_text('#helpModal') and '질문하면 귀에 답하기' in pg.inner_text('#helpModal') and '40%' in pg.inner_text('#helpModal'))
+    ck('[16] v1.1.3 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
     ctx.close()
 
 
@@ -1013,7 +1202,9 @@ def live_smoke(pg, url):
     ck('라이브 제목 = 🎧 이어폰 AI 비서', pg.title() == '🎧 이어폰 AI 비서', pg.title())
     ck('라이브 헤더 title = 이어폰 AI 비서', pg.inner_text('.brand h1') == '이어폰 AI 비서', pg.inner_text('.brand h1'))
     ck('라이브 메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
-    ck('라이브 상단 배지 = 🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge') == '🎧 경청 중 · 외국어 감지 시 자동 통역', pg.inner_text('#autoBadge'))
+    ck('라이브 상단 배지 = 🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge'))
+    ck('라이브 첫 화면 3단 모드 버튼(경청·자동·번역) 표시 · 기본 🔄 자동', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 3
+       and pg.get_attribute('#segAuto', 'aria-pressed') == 'true', pg.inner_text('#modeSeg'))
     ck('라이브 출력 미니 뱃지 표시', ('스피커' in pg.inner_text('#outBadge')) or ('이어폰' in pg.inner_text('#outBadge')), pg.inner_text('#outBadge'))
     body = pg.inner_text('body')
     ck('라이브에 제거 대상 기능 문구 없음', all(w not in body for w in REMOVED_WORDS), [w for w in REMOVED_WORDS if w in body])
@@ -1035,7 +1226,7 @@ def live_smoke(pg, url):
     pg.click('[data-testid=\"lr-test\"]')
     time.sleep(0.2)
     ck('라이브 🔊 L/R 테스트 안내음 기록', pg.evaluate("window.__lrPings.length") >= 1, pg.evaluate("window.__lrPings"))
-    ck('라이브 ⚙️ 설정 › 🎧 동작 방식 기본 = 평소 경청 + 외국어 시 자동 통역', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'assistant', pg.input_value('#modeSelect'))
+    ck('라이브 ⚙️ 설정 › 🎧 동작 방식 기본 = 🔄 자동 · 💬 질문하면 귀에 답하기 기본 켜짐', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'assistant' and pg.is_checked('#qaOn'), pg.input_value('#modeSelect'))
     pg.select_option('#modeSelect', 'interp'); time.sleep(0.1)
     pg.evaluate("window.__whisper.reset()")
     pg.click('#settingsBtn'); time.sleep(0.15)
@@ -1073,6 +1264,17 @@ def live_smoke(pg, url):
     o = body_no_overflow(pg)
     ck('라이브 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     ck('라이브 스트리밍 규칙 훅 존재(v1.1.2 1400ms)', pg.evaluate("!!(window.__whisper.stream && window.__whisper.stream.onPartial && window.__whisper.stream.SILENCE_MS == 1400)"))
+    # v1.1.3 질문 답하기(기기 안) 라이브 확인
+    pg.evaluate("window.__whisper.reset()")
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    pg.select_option('#modeSelect', 'listen'); time.sleep(0.1)
+    pg.fill('[data-testid=\"direct-input\"]', '오늘 무슨 요일이야?')
+    pg.click('[data-testid=\"direct-judge\"]'); time.sleep(0.2)
+    al = pg.evaluate("window.__whisper.getAnswerLog()")
+    ck('라이브 💬 “오늘 무슨 요일이야?” → 기기 안 날짜·요일 답', len(al) == 1 and al[0]['source'] == 'device' and '요일' in al[0]['text'], al)
+    pg.select_option('#modeSelect', 'assistant'); time.sleep(0.1)
+    close_modals(pg)
+    ck('라이브 언어 판단 훅 존재(v1.1.3)', pg.evaluate("!!(window.__whisper.langDetectAnalyze && window.__whisper.langDetectAnalyze('OK 알겠습니다').foreign === false && window.__whisper.langDetectAnalyze('How much is the deposit?').foreign === true)"))
 
 
 if __name__ == '__main__':
