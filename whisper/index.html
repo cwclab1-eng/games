@@ -297,6 +297,32 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 @keyframes sheetin{from{transform:translateY(26px);opacity:.5}to{transform:none;opacity:1}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+/* v1.1.6 📊 AI 답변 그래프·차트·표 (다크 테마 SVG/표) */
+.act.control{background:rgba(124,108,255,.1);border-color:rgba(124,108,255,.4)}
+.act.control b{color:#cfc4ff}
+.chartbox{margin-top:8px;background:rgba(8,13,25,.78);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;overflow:hidden}
+.chart-title{font-size:12px;font-weight:900;color:var(--ink);margin-bottom:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;letter-spacing:-.1px}
+.chart-unit{font-size:10.5px;color:var(--ink3);font-weight:800}
+.chartbox svg{display:block;width:100%;height:auto;max-width:100%}
+.chart-tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.chart-tbl{width:100%;border-collapse:collapse;font-size:12px;color:var(--ink)}
+.chart-tbl th,.chart-tbl td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart-tbl th{color:var(--ink2);font-weight:900;background:rgba(124,108,255,.14)}
+.chart-tbl tr:last-child td{border-bottom:none}
+.chart-tbl td:first-child{color:var(--ink2);font-weight:800}
+
+/* v1.1.6 🔄 인앱 업데이트 — 🆕 새 버전 배지 · 설정 › 앱 업데이트 */
+.updatebadge{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:520px;margin:8px auto 0;
+  border-radius:14px;padding:8px 12px;min-height:42px;font-size:12.5px;font-weight:900;letter-spacing:-.2px;
+  border:1px solid rgba(255,176,32,.65);background:rgba(255,176,32,.16);color:#ffe1a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.updatebadge:active{transform:scale(.99)}
+.updatebadge[hidden]{display:none}
+.updrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.updver{font-size:12.5px;font-weight:900;color:var(--ink);background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.updbtns{display:flex;gap:8px;flex-wrap:wrap}
+.updbtns .btn{flex:1;min-width:130px}
+.updbtns .btn[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -320,6 +346,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <button type="button" class="mseg" id="segInterp" data-mode="interp" data-testid="seg-interp" aria-pressed="false" title="처음부터 상시 양방향 통역 (좌우 분리)">🌐 번역</button>
   </div>
   <button id="autoBadge" class="autobadge listen" data-testid="auto-badge" aria-pressed="false" title="🎧 AI 비서 — 번역 없이 대화·질문에 양쪽 귀로 답해요. 통역은 🌐 번역 버튼으로 켜요">🎧 AI 비서 · 번역 없이 대화·질문에 답해요</button>
+  <button id="updateBadge" class="updatebadge" data-testid="update-badge" hidden title="새 버전이 있어요 — 눌러서 설정에서 내려받기">🆕 새 버전</button>
 </header>
 
 <main class="wrap">
@@ -358,6 +385,16 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="sheet-h"><h2 id="settingsTitle">⚙️ 설정</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
     <div class="sheet-b">
+
+      <section class="card" id="updateCard" data-testid="update-card">
+        <h3>🔄 앱 업데이트</h3>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.1.6 · 빌드 12</span></div>
+        <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
+        <div class="updbtns">
+          <button type="button" id="updateCheckBtn" class="btn ghost" data-testid="update-check">🔄 업데이트 확인</button>
+          <button type="button" id="updateDownloadBtn" class="btn ghost" data-testid="update-download" hidden>⬇️ 새 버전 내려받기</button>
+        </div>
+      </section>
 
       <section class="card" id="modeCard" data-testid="mode-card">
         <h3>🎧 동작 방식</h3>
@@ -591,11 +628,15 @@ var state = {
   mode:'listen', autoTranslateActive:false, autoTranslateLang:'', autoTranslateLastAt:0, autoTranslateTimer:null,
   koreanStreak:0,   /* v1.1.3 자동 통역 중 연속 한국어 문장 수(히스테리시스 — 3문장 연속이면 경청 복귀) */
   qaOn:true,        /* v1.1.3 💬 질문하면 귀에 답하기 */
-  whisperEar:'R'   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
+  whisperEar:'R',   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
+  mediaVolume:60, mediaVolumeBeforeMute:60,  /* v1.1.6 🎛️ 말로 앱 조종 — 미디어 볼륨(%) 시뮬레이션(앱에서는 WhisperNative.adjustVolume/setVolumePercent 로 실제 STREAM_MUSIC 조절) */
+  updateInfo:null, updateAttemptAt:0, updateChecking:false   /* v1.1.6 🔄 인앱 업데이트 — 새 버전 정보 · 마지막 확인 시각 */
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
 window.__summaryAiLog = []; /* v1.1.4 ✨ AI 요약 정리 기록(테스트 훅) */
+window.__chartLog = [];  /* v1.1.6 📊 답변 카드에 그린 차트·표 기록(테스트 훅) */
+window.__appControlLog = []; /* v1.1.6 🎛️ 말로 앱 조종 실행 기록(테스트 훅) */
 window.__lrPings = [];
 window.__echoSkips = [];   /* TTS 재생 중이라 무시한 마이크 인식 기록(에코 방지) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
@@ -603,8 +644,12 @@ window.__whisperSkips = [];
 window.__actionCards = []; /* 메모 저장 작은 결과 카드 */
 window.__coachLog = [];    /* 💡 대화 코치 귓속말 기록 */
 /* 실시간 문장 확정(Streaming Partial Sentence Commit) 상태 — 아래 '실시간 문장 확정' 절 참고 */
-var STREAM_SILENCE_COMMIT_MS = 1400;   /* v1.1.2: 600→1400ms — partial 이 이만큼(1.3~1.5초) 동안 그대로면 한 문장이 끝난 것으로 보고 확정 */
+var STREAM_SILENCE_COMMIT_MS = 1400;   /* v1.1.2: 600→1400ms — 번역 모드에서 partial 이 이만큼(1.3~1.5초) 동안 그대로면 문장 끝으로 보고 확정 */
+var STREAM_SILENCE_LISTEN_MS = 2500;   /* v1.1.6: 🎧 AI 비서·🔄 자동 경청 상태 — 숨 고르기 여유 2.5초(말 중간에 끊겨 앞부분만 AI로 넘어가는 문제 해결) */
+var STREAM_INCOMPLETE_EXTRA_MS = 1000; /* v1.1.6: 조사·연결어미로 끝나면 1초 더 기다려 뒷말과 이어 붙임 */
+var FRAGMENT_MERGE_MS = 2500;          /* v1.1.6: 인식기가 중간에 끊어 onResults 가 조각조각 와도 2.5초 이내 미완성 조각은 합친다 */
 var streamState = { committed:'', pending:'', lastRaw:'', lastChangeAt:0, timer:null };
+var fragmentBuf = { text:'', at:0, timer:null, source:'mic' };
 
 /* ============ 설정값 (음량 · 속도 · 듀얼 설정) ============ */
 var volSlider=$('#volSlider'), rateSlider=$('#rateSlider');
@@ -1006,20 +1051,167 @@ function renderMemoList(){
   });
 }
 
-/* ============ 메인 대화창 작은 결과 카드 (메모 저장) ============ */
+/* ============ v1.1.6 📊 그래프·차트·표 (무료 Gemini 키로 0원 시각화) ============
+   Gemini가 답변 끝에 ```chart-json {...}``` 블록으로 넘긴 데이터를 화면에는 다크 테마 SVG 그래프/표로,
+   귀(TTS)에는 깔끔한 말 설명만 들려준다. JSON 파싱 실패·일반 질문은 기존 텍스트 카드 그대로. */
+function tryJsonLenient(s){
+  var t = String(s == null ? '' : s).trim();
+  if(!t) return null;
+  try{ return JSON.parse(t); }catch(e){}
+  try{ return JSON.parse(t.replace(/,\s*([}\]])/g, '$1')); }catch(e2){}
+  return null;
+}
+function chartNum(v){ var n = (typeof v === 'number') ? v : parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+function parseChartSpec(raw){
+  var s = String(raw == null ? '' : raw).trim();
+  if(!s) return null;
+  var o = tryJsonLenient(s);
+  if(Array.isArray(o)) o = { type: 'table', rows: o };
+  if(!o || typeof o !== 'object') return null;
+  var type = String(o.type == null ? '' : o.type).trim().toLowerCase();
+  if(type === 'donut' || type === 'doughnut') type = 'pie';
+  if(['bar', 'line', 'pie', 'table'].indexOf(type) < 0) return null;
+  var title = String(o.title == null ? '' : o.title).trim();
+  var unit = String(o.unit == null ? '' : o.unit).trim();
+  if(type === 'table'){
+    var rows = Array.isArray(o.rows) ? o.rows : null;
+    if(!rows && Array.isArray(o.values)) rows = o.values.map(function(v, i){ return [String((Array.isArray(o.labels) ? o.labels[i] : (i + 1))), v]; });
+    if(!Array.isArray(rows) || !rows.length) return null;
+    var cleanRows = [], headers = Array.isArray(o.headers) ? o.headers.slice(0, 6).map(function(h){ return String(h == null ? '' : h); }) : null;
+    for(var i = 0; i < rows.length && cleanRows.length < 30; i++){
+      var r = rows[i];
+      if(Array.isArray(r)) cleanRows.push(r.slice(0, 6).map(function(c){ return String(c == null ? '' : c); }));
+    }
+    if(!cleanRows.length) return null;
+    return { type: 'table', title: title, unit: unit, headers: headers, rows: cleanRows };
+  }
+  var labels = Array.isArray(o.labels) ? o.labels.slice(0, 16).map(function(x){ return String(x == null ? '' : x); }) : [];
+  var vals = Array.isArray(o.values) ? o.values : null;
+  if(!vals && Array.isArray(o.series)){
+    for(var si = 0; si < o.series.length; si++){
+      var se = o.series[si];
+      if(se && Array.isArray(se.values)){
+        vals = se.values;
+        if(!labels.length && Array.isArray(se.labels)) labels = se.labels.slice(0, 16).map(function(x){ return String(x == null ? '' : x); });
+        break;
+      }
+    }
+  }
+  if(!vals || !vals.length) return null;
+  var values = vals.slice(0, 16).map(chartNum);
+  if(!labels.length) labels = values.map(function(_, idx){ return String(idx + 1); });
+  while(labels.length < values.length) labels.push(String(labels.length + 1));
+  values = values.slice(0, labels.length);
+  if(!values.length) return null;
+  return { type: type, title: title, unit: unit, labels: labels, values: values };
+}
+function chartColor(i){ return ['#7c6cff', '#3ea8ff', '#31d6c4', '#ffb020', '#ff5d7a', '#b388ff', '#5cff9d', '#ff9d5c'][i % 8]; }
+function chartShort(s, n){ var t = String(s == null ? '' : s); return t.length > n ? t.slice(0, n) + '…' : t; }
+function renderChartSvg(chart){
+  var W = 320, H = 184, padL = 34, padR = 10, padT = 16, padB = 42;
+  var labels = chart.labels || [], vals = chart.values || [], n = vals.length;
+  if(!n) return '';
+  var maxV = Math.max.apply(null, vals.concat([0]));
+  var minV = Math.min.apply(null, vals.concat([0]));
+  if(maxV === minV) maxV = minV + 1;
+  var innerW = W - padL - padR, innerH = H - padT - padB;
+  var yOf = function(v){ return padT + innerH * (1 - (v - minV) / (maxV - minV)); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(chart.title || 'chart') + '" xmlns="http://www.w3.org/2000/svg">';
+  if(chart.type === 'pie' || chart.type === 'donut'){
+    var cx = 86, cy = 96, r = 48, sw = 22, circ = 2 * Math.PI * r, acc = 0;
+    var absVals = vals.map(function(v){ return Math.abs(v); });
+    var total = absVals.reduce(function(a, b){ return a + b; }, 0) || 1;
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="' + sw + '"/>';
+    for(var i = 0; i < n; i++){
+      var frac = absVals[i] / total, len = frac * circ;
+      if(len > 0){
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + chartColor(i) + '" stroke-width="' + sw + '" stroke-dasharray="' + len.toFixed(2) + ' ' + (circ - len).toFixed(2) + '" stroke-dashoffset="' + (-acc).toFixed(2) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' + esc(labels[i]) + ': ' + esc(vals[i]) + esc(chart.unit || '') + '</title></circle>';
+      }
+      acc += len;
+    }
+    for(var li = 0; li < n; li++){
+      var ly = 46 + li * 22;
+      if(ly > H - 10) break;
+      s += '<rect x="164" y="' + (ly - 9) + '" width="10" height="10" rx="3" fill="' + chartColor(li) + '"/>';
+      s += '<text x="180" y="' + ly + '" fill="#c8d4ea" font-size="11" font-weight="700">' + esc(chartShort(labels[li], 7)) + ' ' + esc(chartNum(vals[li])) + esc(chart.unit || '') + ' (' + Math.round(absVals[li] / total * 100) + '%)</text>';
+    }
+    s += '</svg>';
+    return s;
+  }
+  /* 가로 격자 & y 축 눈금 (bar · line 공통) */
+  for(var g = 0; g <= 3; g++){
+    var gy = padT + innerH * g / 3, gv = maxV - (maxV - minV) * g / 3;
+    s += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="rgba(150,170,225,.14)" stroke-width="1"/>';
+    s += '<text x="' + (padL - 4) + '" y="' + (gy + 3).toFixed(1) + '" text-anchor="end" fill="#7d8ea8" font-size="9">' + esc(String(Math.round(gv * 10) / 10)) + '</text>';
+  }
+  if(chart.type === 'bar'){
+    var slot = innerW / n, bw = Math.max(6, Math.min(34, slot * 0.62));
+    for(var bi = 0; bi < n; bi++){
+      var bx = padL + slot * bi + (slot - bw) / 2;
+      var by = yOf(vals[bi]), bh = Math.max(1, yOf(minV) - by);
+      s += '<rect x="' + bx.toFixed(1) + '" y="' + by.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="4" fill="' + chartColor(bi) + '"><title>' + esc(labels[bi]) + ': ' + esc(vals[bi]) + esc(chart.unit || '') + '</title></rect>';
+      if(n <= 8) s += '<text x="' + (bx + bw / 2).toFixed(1) + '" y="' + (by - 4).toFixed(1) + '" text-anchor="middle" fill="#e6edf9" font-size="9" font-weight="800">' + esc(String(vals[bi])) + '</text>';
+    }
+  } else if(chart.type === 'line'){
+    var pts = [];
+    for(var pi = 0; pi < n; pi++){ pts.push((padL + (n === 1 ? innerW / 2 : innerW * pi / (n - 1))).toFixed(1) + ',' + yOf(vals[pi]).toFixed(1)); }
+    s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#3ea8ff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    for(var di = 0; di < n; di++){
+      var dx = padL + (n === 1 ? innerW / 2 : innerW * di / (n - 1)), dy = yOf(vals[di]);
+      s += '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="3.6" fill="#0b1020" stroke="#3ea8ff" stroke-width="2"><title>' + esc(labels[di]) + ': ' + esc(vals[di]) + esc(chart.unit || '') + '</title></circle>';
+      if(n <= 8) s += '<text x="' + dx.toFixed(1) + '" y="' + (dy - 7).toFixed(1) + '" text-anchor="middle" fill="#e6edf9" font-size="9" font-weight="800">' + esc(String(vals[di])) + '</text>';
+    }
+  }
+  /* x 축 라벨 */
+  var step = n > 8 ? Math.ceil(n / 6) : 1;
+  for(var xi = 0; xi < n; xi += step){
+    var lx;
+    if(chart.type === 'bar'){ var sl2 = innerW / n; lx = padL + sl2 * xi + sl2 / 2; }
+    else { lx = padL + (n === 1 ? innerW / 2 : innerW * xi / (n - 1)); }
+    s += '<text x="' + lx.toFixed(1) + '" y="' + (H - 18) + '" text-anchor="middle" fill="#a9b7d0" font-size="9.5" font-weight="700">' + esc(chartShort(labels[xi], n > 8 ? 4 : 6)) + '</text>';
+  }
+  s += '</svg>';
+  return s;
+}
+function renderChartTable(chart){
+  var headers = chart.headers, rows = chart.rows || [];
+  var h = '';
+  if(headers && headers.length){
+    h += '<thead><tr>';
+    headers.forEach(function(c){ h += '<th>' + esc(c) + '</th>'; });
+    h += '</tr></thead>';
+  }
+  h += '<tbody>';
+  rows.forEach(function(r){ h += '<tr>'; r.forEach(function(c){ h += '<td>' + esc(c) + '</td>'; }); h += '</tr>'; });
+  h += '</tbody>';
+  return '<div class="chart-tblwrap"><table class="chart-tbl" data-testid="chart-table">' + h + '</table></div>';
+}
+function renderChartCard(chart){
+  if(!chart) return '';
+  var ico = chart.type === 'table' ? '📋' : (chart.type === 'pie' ? '🥧' : (chart.type === 'line' ? '📈' : '📊'));
+  var inner = chart.type === 'table' ? renderChartTable(chart) : renderChartSvg(chart);
+  if(!inner) return '';
+  window.__chartLog.push({ type: chart.type, title: chart.title || '', unit: chart.unit || '', labels: (chart.labels || []).slice(), values: (chart.values || []).slice(), rows: (chart.rows || []).length, at: Date.now() });
+  return '<div class="chartbox" data-testid="chart-box" data-chart-type="' + esc(chart.type) + '">'
+    + '<div class="chart-title">' + ico + ' ' + esc(chart.title || '그래프') + (chart.unit ? ' <span class="chart-unit">(' + esc(chart.unit) + ')</span>' : '') + '</div>'
+    + inner + '</div>';
+}
+
+/* ============ 메인 대화창 작은 결과 카드 (메모 저장 · 답변 · 그래프 · 앱 조절) ============ */
 var actionListEl = $('#actionList');
 function addActionCard(kind, title, body, opts){
   opts = opts || {};
   if(!actionListEl) return null;
   var li = document.createElement('li');
-  li.className = 'act' + (opts.err ? ' err' : '');
+  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '');
   li.setAttribute('data-testid', 'action-card');
   li.setAttribute('data-kind', kind);
-  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : '💡');
-  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p></div><time>' + fmtTime(new Date()) + '</time>';
+  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : '💡'));
+  var chartHtml = opts.chart ? renderChartCard(opts.chart) : '';
+  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p>' + chartHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
   actionListEl.insertBefore(li, actionListEl.firstChild);
   while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.lastChild);
-  window.__actionCards.push({ kind: kind, title: title, body: body || '', at: Date.now() });
+  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, at: Date.now() });
   return li;
 }
 function announce(text, key){
@@ -1052,6 +1244,184 @@ function executeVoiceCommand(cmd, raw, source){
     return result;
   }
   return result;
+}
+
+/* ============ v1.1.6 🎛️ 말로 앱 조종하기 (음성 앱 컨트롤) ============
+   1단계 — 명확한 직접 명령("번역 모드 켜 줘"·"소리 낮춰 줘"·"대화 요약 보여 줘" 등)은 AI 호출 없이
+            로컬 빠른 파서(parseAppCommand)가 즉시 실행하고 양쪽 귀로 짧게 답한다.
+   2단계 — 자연스러운 대화형 요청("좀 시끄럽네 소리 줄여 줄래?"·"이제 외국인이랑 얘기해야 해")은
+            Gemini가 답변과 함께 {"app_action":"set_mode","value":"interp"} 같은 제어 블록을 돌려주면
+            앱이 그 블록을 숨기고 실행한 뒤 자연스러운 대답만 들려준다. */
+function appCmdNorm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().replace(/[.?!。？！~…]+$/g, '').trim(); }
+var APP_MODE_RES = [
+  { mode:'interp', res:[
+    /^(?:번역|통역)\s*모드\s*(?:로|으로)?\s*(?:바꿔|변경|변경해|전환|전환해|켜|시작|시작해|해)(?:\s*해|\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/,
+    /^(?:번역|통역)\s*모드(?:로|으로)?$/,
+    /^(?:번역|통역)(?:으로|로)\s*(?:바꿔|변경|전환|켜)(?:\s*줘|\s*주세요|\s*줘요)?$/,
+    /^(?:번역|통역)\s*켜(?:\s*줘|\s*주세요|\s*줘요)?$/,
+    /^(?:상시\s*)?(?:번역|통역)\s*모드\s*켜(?:\s*줘|\s*주세요|\s*줘요)?$/
+  ] },
+  { mode:'listen', res:[
+    /^(?:경청|듣기|비서|AI\s*비서|아이\s*비서|에이아이\s*비서)\s*모드\s*(?:로|으로)?\s*(?:바꿔|변경|변경해|전환|전환해|켜|시작|시작해|해)(?:\s*해|\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/,
+    /^(?:경청|AI\s*비서|비서)\s*모드(?:로|으로)?$/,
+    /^(?:경청|듣기)\s*모드\s*켜(?:\s*줘|\s*주세요|\s*줘요)?$/
+  ] },
+  { mode:'assistant', res:[
+    /^자동\s*모드\s*(?:로|으로)?\s*(?:바꿔|변경|변경해|전환|전환해|켜|시작|시작해|해)(?:\s*해|\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/,
+    /^자동\s*모드(?:로|으로)?$/,
+    /^자동(?:으로|로)\s*(?:바꿔|전환)(?:\s*줘|\s*주세요|\s*줘요)?$/
+  ] }
+];
+var APP_VOL_UP_RE = /^(?:소리|볼륨|음량)\s*(?:좀|조금)?\s*(?:키워|올려|높여|크게)(?:\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/;
+var APP_VOL_DOWN_RE = /^(?:소리|볼륨|음량)\s*(?:좀|조금)?\s*(?:낮춰|줄여|내려|작게)(?:\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/;
+var APP_VOL_MUTE_RE = /^(?:음소거(?:\s*해|\s*켜|\s*해\s*줘|\s*해\s*주세요|\s*해\s*줘요)?|소리\s*(?:꺼|꺼\s*줘|꺼\s*주세요|꺼\s*줘요|끄기|끄|무음)|무음(?:\s*으로)?)$/;
+var APP_VOL_UNMUTE_RE = /^(?:음소거\s*(?:풀어|풀어\s*줘|풀어\s*주세요|해제|해제\s*해|해제\s*해\s*줘|꺼|끄기)|소리\s*다시\s*켜(?:\s*줘|\s*주세요|\s*줘요)?|무음\s*해제)$/;
+var APP_VOL_PCT_RE = /^(?:볼륨|소리|음량)\s*(?:을)?\s*(\d{1,3})\s*(?:%|프로|퍼센트)?\s*(?:로|으로)?\s*(?:맞춰|맞춰\s*줘|맞춰\s*주세요|맞춰\s*줘요|설정해|설정|해|해\s*줘|해\s*주세요|줘)?$/;
+var APP_SUMMARY_RE = /^(?:대화\s*)?요약\s*(?:내용\s*)?(?:좀\s*)?(?:보여|열어|보기|열기|확인)(?:\s*줘|\s*주세요|\s*줘요|\s*해|\s*해\s*줘)?$/;
+var APP_SUMMARY2_RE = /^(?:대화\s*)?요약본\s*(?:좀\s*)?(?:보여|열어|보기|열기)(?:\s*줘|\s*주세요|\s*줘요)?$/;
+var APP_CLEAR_RE = /^(?:대화\s*)?(?:기록|로그|내용|요약)\s*(?:을|를)?\s*(?:지워|지우|삭제|비워|초기화|다\s*지워|깨끗이)(?:\s*줘|\s*주세요|\s*줘요|\s*해|\s*해\s*줘)?$/;
+var APP_STOP_RE = /^(?:비서|인식|듣기|통역|녹음|마이크)?\s*(?:좀\s*)?(?:중지|정지|그만|멈춰|종료|꺼)(?:\s*해|\s*해\s*줘|\s*줘|\s*주세요|\s*줘요)?$/;
+var APP_STOP2_RE = /^비서\s*(?:좀\s*)?(?:그만\s*해|그만|꺼|꺼\s*줘|끄기|종료)(?:\s*줘|\s*주세요|\s*줘요)?$/;
+var APP_LANG_RE = /^(?:(?:번역\s*)?(?:상대\s*)?언어\s*(?:를|은)?\s*(영어|영문|일본어|일어|중국어|중문|english|japanese|chinese|en|ja|zh)\s*(?:로|으로)?\s*(?:바꿔|변경|변경해|전환|설정|설정해|해)(?:\s*해|\s*줘|\s*주세요|\s*줘요)?|(영어|영문|일본어|일어|중국어|중문|english|japanese|chinese)\s*(?:로|으로)\s*(?:번역|통역|바꿔|변경|전환|설정)(?:\s*해|\s*줘|\s*주세요|\s*줘요)?|(?:번역\s*)?언어\s*(?:를)?\s*(?:en|ja|zh))$/i;
+function appLangCode(word){
+  var w = String(word || '').trim().toLowerCase();
+  if(/^(en|english|영어|영문)$/.test(w)) return 'en';
+  if(/^(ja|japanese|일본어|일어)$/.test(w)) return 'ja';
+  if(/^(zh|chinese|중국어|중문)$/.test(w)) return 'zh';
+  return null;
+}
+function parseAppCommand(raw){
+  var t = appCmdNorm(raw);
+  if(!t) return { type:'none' };
+  var i, k;
+  for(i = 0; i < APP_MODE_RES.length; i++){
+    for(k = 0; k < APP_MODE_RES[i].res.length; k++){
+      if(APP_MODE_RES[i].res[k].test(t)) return { type:'app', app_action:'set_mode', value: APP_MODE_RES[i].mode, raw: raw };
+    }
+  }
+  if(APP_VOL_UP_RE.test(t)) return { type:'app', app_action:'volume', value:'up', raw: raw };
+  if(APP_VOL_DOWN_RE.test(t)) return { type:'app', app_action:'volume', value:'down', raw: raw };
+  if(APP_VOL_MUTE_RE.test(t)) return { type:'app', app_action:'volume', value:'mute', raw: raw };
+  if(APP_VOL_UNMUTE_RE.test(t)) return { type:'app', app_action:'volume', value:'unmute', raw: raw };
+  var pm = APP_VOL_PCT_RE.exec(t);
+  if(pm){ return { type:'app', app_action:'volume', value: parseInt(pm[1], 10), raw: raw }; }
+  if(APP_SUMMARY_RE.test(t) || APP_SUMMARY2_RE.test(t)) return { type:'app', app_action:'open_summary', raw: raw };
+  if(APP_CLEAR_RE.test(t)) return { type:'app', app_action:'clear_log', raw: raw };
+  if(APP_STOP_RE.test(t) || APP_STOP2_RE.test(t)) return { type:'app', app_action:'stop_assistant', raw: raw };
+  var lm = APP_LANG_RE.exec(t);
+  if(lm){ var code = appLangCode(lm[1] || lm[2] || lm[3]); if(code) return { type:'app', app_action:'set_lang', value: code, raw: raw }; }
+  return { type:'none' };
+}
+function clampPct(n){ n = Math.round(+n); if(!isFinite(n)) return null; return Math.max(0, Math.min(100, n)); }
+function setMediaVolumePercent(pct){
+  pct = clampPct(pct); if(pct === null) return state.mediaVolume;
+  var out = pct;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.setVolumePercent === 'function'){
+      var r = window.WhisperNative.setVolumePercent(pct);
+      if(typeof r === 'number' && r >= 0) out = r;
+    }
+  }catch(e){}
+  state.mediaVolume = out; return out;
+}
+function adjustMediaVolume(delta){
+  var before = (typeof state.mediaVolume === 'number') ? state.mediaVolume : 60;
+  var out = Math.max(0, Math.min(100, before + delta * 15));
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.adjustVolume === 'function'){
+      var r = window.WhisperNative.adjustVolume(delta);
+      if(typeof r === 'number' && r >= 0) out = r;
+    }
+  }catch(e){}
+  state.mediaVolume = out; return out;
+}
+function normalizeControlAction(ctrl){
+  var o = ctrl || {};
+  var action = String(o.app_action || o.action || '').trim().toLowerCase();
+  var value = (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param));
+  if(action === 'mode' || action === 'setmode' || action === 'switch_mode') action = 'set_mode';
+  if(action === 'setvolume' || action === 'volume_control' || action === 'sound') action = 'volume';
+  if(action === 'summary' || action === 'show_summary') action = 'open_summary';
+  if(action === 'clear' || action === 'clear_history') action = 'clear_log';
+  if(action === 'stop') action = 'stop_assistant';
+  if(action === 'language') action = 'set_lang';
+  if(action === 'memo') action = 'save_memo';
+  if(action === 'set_mode' && value != null){
+    var v = String(value).trim().toLowerCase();
+    if(/^(번역|translate|translation|interp)$/.test(v)) value = 'interp';
+    else if(/^(경청|ai|ai\s*비서|ai비서|ai_assistant|listen)$/.test(v)) value = 'listen';
+    else if(/^(자동|auto|assistant)$/.test(v)) value = 'assistant';
+  }
+  if(action === 'set_lang' && value != null){ var lc = appLangCode(value); if(lc) value = lc; }
+  if(typeof value === 'string') value = value.trim();
+  return { app_action: action, value: value };
+}
+function clearConversationLog(){
+  try{
+    if(timelineEl) timelineEl.innerHTML = '';
+    tlN = 0; if(tlEmpty) tlEmpty.style.display = ''; if(tlCount) tlCount.textContent = '';
+    if(resultCard){ resultCard.hidden = true; resultCard.innerHTML = ''; }
+    state.current = null; state.lastUtter = '';
+    summaryReset(); clearAITurns(); renderSummarySheet();
+  }catch(e){}
+}
+function executeAppControl(ctrl, opts){
+  opts = opts || {};
+  ctrl = normalizeControlAction(ctrl);
+  var act = ctrl.app_action, val = ctrl.value;
+  var reply = '', ok = true, detail = null;
+  if(act === 'set_mode'){
+    var m = (val === 'interp' || val === 'assistant' || val === 'listen') ? val : null;
+    if(!m){ ok = false; reply = '어떤 모드로 바꿀까요? AI 비서, 자동, 번역 중에 말씀해 주세요.'; }
+    else {
+      setMode(m, false); detail = m;
+      reply = m === 'interp' ? '네, 번역 모드로 바꿨어요.' : (m === 'listen' ? '네, AI 비서 모드로 바꿨어요.' : '네, 자동 모드로 바꿨어요.');
+    }
+  } else if(act === 'volume'){
+    var v = (typeof val === 'string') ? val.trim().toLowerCase() : val;
+    if(v === 'up' || v === 'higher' || v === 'increase' || v === '+'){ detail = adjustMediaVolume(1); reply = '네, 소리를 키웠어요. 지금 ' + detail + '%예요.'; }
+    else if(v === 'down' || v === 'lower' || v === 'decrease' || v === '-'){ detail = adjustMediaVolume(-1); reply = '네, 소리를 낮췄어요. 지금 ' + detail + '%예요.'; }
+    else if(v === 'mute' || v === '음소거' || v === 'silent'){
+      var curV = (typeof state.mediaVolume === 'number') ? state.mediaVolume : 60;
+      if(curV > 0) state.mediaVolumeBeforeMute = curV;
+      detail = setMediaVolumePercent(0); reply = '네, 음소거했어요.';
+    } else if(v === 'unmute' || v === '음소거 해제' || v === 'unsilent'){
+      var back = state.mediaVolumeBeforeMute || 60;
+      detail = setMediaVolumePercent(back); reply = '네, 음소거를 풀었어요. 지금 ' + detail + '%예요.';
+    } else {
+      var pct = clampPct(typeof v === 'string' ? v.replace(/[^0-9.\-]/g, '') : v);
+      if(pct === null){ ok = false; reply = '볼륨을 몇 퍼센트로 맞출까요?'; }
+      else { detail = setMediaVolumePercent(pct); reply = '네, 소리를 ' + detail + '%로 맞췄어요.'; }
+    }
+  } else if(act === 'open_summary'){
+    openSummarySheet(); reply = '네, 대화 요약을 열었어요.';
+  } else if(act === 'clear_log'){
+    clearConversationLog(); reply = '네, 대화 기록을 지웠어요.';
+  } else if(act === 'save_memo'){
+    var body = voiceCmdNorm(typeof val === 'string' ? val : (val == null ? '' : String(val)));
+    if(!body){ ok = false; reply = '저장할 메모 내용을 말씀해 주세요.'; }
+    else { saveVoiceMemo(body); addActionCard('memo', '메모 저장', body); recordSummaryAction('memo', body); detail = body; reply = '메모 저장했어요.'; }
+  } else if(act === 'stop_assistant'){
+    stopMic(); reply = '네, 멈췄어요.';
+  } else if(act === 'set_lang'){
+    var lang = (val === 'en' || val === 'ja' || val === 'zh') ? val : null;
+    if(!lang){ ok = false; reply = '어떤 언어로 바꿀까요? 영어, 일본어, 중국어 중에 말씀해 주세요.'; }
+    else {
+      state.dual.lang = lang; if(!state.dual.on) state.dual.on = true;
+      updateDualUI(); restartRecLang(); saveSettings(); detail = lang;
+      var meta = DUAL_LANGS[lang] || { label: lang };
+      reply = '네, 상대 언어를 ' + meta.label + '로 바꿨어요.';
+    }
+  } else {
+    ok = false; reply = '그 기능은 아직 말로 조절할 수 없어요.';
+  }
+  var rec = { ok: ok, app_action: act, value: val, result: detail, reply: reply, by: opts.by || 'local', at: Date.now() };
+  window.__appControlLog.push(rec);
+  if(!opts.quiet){
+    addActionCard('control', ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패', reply, { err: !ok });
+    if(reply) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
+  }
+  return rec;
 }
 
 /* ============ 📋 대화 요약 (자동 정리) ============ */
@@ -1456,8 +1826,9 @@ async function askCoachAI(hit, text, chipEl){
   var prompt = '대화 발화: "' + text + '"\n오프라인 코치 안내: ' + hit.tip + (recent ? '\n최근 대화: ' + recent : '') + '\n이 상황에서 필요한 핵심 정보나 답변 팁을 짧게 알려줘.';
   var r = await askAI(prompt, buildQASystemPrompt(), { maxTokens: 220 });
   if(r.ok){
-    var ans = stripMarkdownForTts(r.answer).replace(/\s+/g, ' ').trim();
-    if(!ans) ans = String(r.answer || '').trim();
+    var pc = parseAIResponse(r.answer);
+    var ans = stripMarkdownForTts(pc.spoken).replace(/\s+/g, ' ').trim();
+    if(!ans) ans = String(pc.spoken || '').trim();
     window.__coachLog.push({ id:hit.id + ':ai', chip:ans.slice(0, 40), tip:ans, text:text, at:Date.now(), ai:true });
     var chip = chipEl || (coachRow ? coachRow.querySelector('.chip[data-rule="' + hit.id + '"]') : null);
     if(chip){ chip.classList.add('ai'); chip.textContent = '🤖 ' + (ans.length > 34 ? ans.slice(0, 34) + '…' : ans); chip.title = ans; }
@@ -1502,8 +1873,64 @@ function buildQASystemPrompt(now){
     + ' 오늘 날씨, 최신 뉴스, 주가·환율·시세, 운영시간, 스포츠 결과처럼 실시간 정보가 필요하거나 잘 모르는 사실은 인터넷 검색으로 찾아서 답하라.'
     + (region ? (' 사용자의 기본 지역은 "' + region + '"이에요. 지역을 말하지 않은 날씨·주변 정보 질문은 이 지역 기준으로 답하고, 다른 지역이 필요하면 지역을 짧게 되물어라.')
               : ' 사용자가 지역을 말하지 않은 날씨·주변 정보 질문은 한국 기준으로 답하고, 정확한 동네가 필요하면 지역을 짧게 되물어라.')
-    + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.';
+    + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.'
+    + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.';
   return QA_SYS_PROMPT + extra;
+}
+/* v1.1.6 — Gemini 답변에서 앱 제어 블록과 chart-json 블록을 꺼낸다.
+   제어/차트 JSON 은 화면·TTS 로 나가지 않고(항상 숨김), 파싱에 성공한 것만 실행·렌더링한다. */
+function normalizeAppControlObj(o){
+  if(!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  var act = o.app_action || o.appAction || o.action || o.app_control || null;
+  if(!act) return null;
+  return { app_action: String(act), value: (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param)) };
+}
+function extractAppControl(text){
+  var raw = String(text == null ? '' : text), ctrl = null;
+  var fenceRe = /```\s*([a-zA-Z_-]+)\s*\n?([\s\S]*?)```/g;
+  var stripped = raw.replace(fenceRe, function(m, lang, body){
+    var o = normalizeAppControlObj(tryJsonLenient(body));
+    if(o){ if(!ctrl) ctrl = o; return ' '; }
+    if(/^(?:app-action|app_action|action|control)$/i.test(String(lang || ''))) return ' ';
+    return m;
+  });
+  var bareRe = /\{[^{}]*"app_action"[^{}]*\}/g;
+  stripped = stripped.replace(bareRe, function(m){
+    var o = normalizeAppControlObj(tryJsonLenient(m));
+    if(o && !ctrl) ctrl = o;
+    return ' ';   /* app_action 이 들어 있는 JSON 은 깨졌어도 화면·TTS 에 노출하지 않는다 */
+  });
+  stripped = stripped.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return { text: stripped, control: ctrl };
+}
+function extractChartBlock(text){
+  var raw = String(text == null ? '' : text), chartRaw = null;
+  var fenceRe = /```\s*([a-zA-Z_-]*)\s*\n?([\s\S]*?)```/g;
+  var isChartObj = function(o){ return !!(o && typeof o === 'object' && /^(bar|line|pie|donut|table)$/i.test(String(o.type || '')) && (Array.isArray(o.values) || Array.isArray(o.rows))); };
+  var stripped = raw.replace(fenceRe, function(m, lang, body){
+    var l = String(lang || '').toLowerCase();
+    if(l === 'chart-json' || l === 'chartjson' || l === 'chart'){
+      if(!chartRaw) chartRaw = body;
+      return ' ';
+    }
+    if(l === 'json' || l === ''){
+      if(isChartObj(tryJsonLenient(body))){ if(!chartRaw) chartRaw = body; return ' '; }
+    }
+    return m;
+  });
+  stripped = stripped.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return { text: stripped, chartRaw: chartRaw };
+}
+function parseAIResponse(raw){
+  var s = String(raw == null ? '' : raw);
+  var ac = extractAppControl(s);
+  var ch = extractChartBlock(ac.text);
+  var chart = ch.chartRaw ? parseChartSpec(ch.chartRaw) : null;
+  var spoken = ch.text;
+  if(!spoken && chart) spoken = '그래프로 정리해서 보여 드릴게요.';
+  if(!spoken && ac.control) spoken = '네, 그렇게 할게요.';
+  return { spoken: spoken, control: ac.control, chart: chart };
 }
 /* 짧은 추임새·감탄사 — AI를 부르지 않는다(API 낭비·수다스러움 방지) */
 var FILLER_ONLY_RE = /^(?:음+|어+|아+|응+|네+|예+|그+|저+|뭐|잠깐만|잠시만|있잖아|그니까|그러니까|뭐라고|어어+|음음+|하아+|에이+|오+|와+|헐|아이고|진짜|맞아|그래|좋아|알았어|오케이|ok|ㅇ+|ㄴ+|ㅋ+|ㅎ+)[\s.?!~…,]*$/i;
@@ -1624,9 +2051,9 @@ function deliverAnswer(text, meta){
   meta = meta || {};
   /* AI·로컬 답변 모두 마크다운·특수기호를 걷어낸 구어체만 남긴다 */
   var ans = stripMarkdownForTts(String(text || '')).replace(/\s+/g, ' ').trim();
-  if(!ans) return false;
-  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, at: Date.now() });
-  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err });
+  if(!ans && !meta.chart) return false;
+  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, chart: meta.chart ? meta.chart.type : null, at: Date.now() });
+  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err, chart: meta.chart || null });
   /* v1.1.4: AI 답변·기기 답변은 양쪽 귀(L+R 동일 음량)로 — 번역만 좌우 분리 */
   speakWhisper(ans, 'answer:' + hashStr(ans), { lang: 'ko-KR', ear: assistantEar(), after: true, tag: 'answer' });
   return true;
@@ -1655,9 +2082,14 @@ async function answerQuestion(t, source){
     var r = null;
     try{ r = await askAI(prompt, buildQASystemPrompt(), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: 700, temperature: 0.65 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
     if(r && r.ok && r.answer){
-      pushAITurn(q, r.answer);
-      deliverAnswer(r.answer, { question: q, source: 'ai', ai: true });
-      return { answer: r.answer, source: 'ai', ai: true };
+      /* v1.1.6: Gemini 답변에서 앱 제어 JSON·chart-json 블록을 분리 — 제어는 즉시 실행하고 블록은 화면/TTS 에서 숨긴다 */
+      var parsedAI = parseAIResponse(r.answer);
+      if(parsedAI.control){
+        try{ executeAppControl(parsedAI.control, { by: 'ai', quiet: true }); }catch(e){}
+      }
+      pushAITurn(q, parsedAI.spoken);
+      deliverAnswer(parsedAI.spoken, { question: q, source: 'ai', ai: true, chart: parsedAI.chart });
+      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control };
     }
     /* AI 실패 → (1) 폴백: 대화에서도 못 찾았음을 솔직히 알린다 */
     var failMsg = '대화에서도 찾지 못했고 AI 연결에 실패했어요.';
@@ -2335,7 +2767,7 @@ function streamOnPartial(rawText, nowMs){
   var out = [];
   var t = streamNorm(rawText);
   if(!t) return out;
-  nowMs = nowMs || Date.now();
+  nowMs = (typeof nowMs === 'number') ? nowMs : Date.now();
   if(t !== streamState.lastRaw){ streamState.lastRaw = t; streamState.lastChangeAt = nowMs; }
   var start = streamRemainderStart(t);
   if(start < 0){ streamState.committed = ''; start = 0; }   /* 인식기가 앞부분을 고쳐 썼다 → 누락 없이 처음부터 */
@@ -2353,11 +2785,25 @@ function streamOnPartial(rawText, nowMs){
   streamState.pending = t.slice(cursor).trim();
   return out;
 }
-/* partial 이 1400ms 동안 그대로면 한 문장이 끝난 것으로 보고 확정 */
+/* v1.1.6 ⏱️ 모드별 문장 끝 대기: 🎧 AI 비서·🔄 자동 경청 상태 = 2.5초 / 🌐 번역 = 1.4초(빠른 통역 템포 유지) */
+function streamListenLike(){ return (state.mode === 'listen') || (state.mode === 'assistant' && !state.autoTranslateActive); }
+function streamModeSilenceMs(){ return streamListenLike() ? STREAM_SILENCE_LISTEN_MS : STREAM_SILENCE_COMMIT_MS; }
+/* 조사(은/는/이/가/을/를/에/에서/으로)나 연결어미(~고·~는데·~면·~해서)로 끝나면 아직 말이 이어질 수 있다 → 1초 여유 */
+function streamEndsIncomplete(text){
+  var s = String(text == null ? '' : text).replace(/[\s.,?!。？！~…]+$/, '');
+  if(!s) return false;
+  var last = s.charAt(s.length - 1);
+  if(!/[가-힣]/.test(last)) return false;
+  return /(?:은|는|이|가|을|를|에|에서|으로|고|는데|면|해서|어서|아서|여서)$/.test(s);
+}
+function streamEffectiveSilenceMs(pending){
+  return streamModeSilenceMs() + ((streamListenLike() && streamEndsIncomplete(pending)) ? STREAM_INCOMPLETE_EXTRA_MS : 0);
+}
+/* partial 이 모드별 숨 고르기(경청 2500ms · 조사/연결어미면 +1000ms · 번역 1400ms) 동안 그대로면 한 문장이 끝난 것으로 보고 확정 */
 function streamOnSilence(nowMs){
-  nowMs = nowMs || Date.now();
+  nowMs = (typeof nowMs === 'number') ? nowMs : Date.now();
   if(!streamState.pending) return '';
-  if(nowMs - streamState.lastChangeAt < STREAM_SILENCE_COMMIT_MS) return '';
+  if(nowMs - streamState.lastChangeAt < streamEffectiveSilenceMs(streamState.pending)) return '';
   var piece = streamCleanPiece(streamState.pending);
   if(piece){ streamState.committed = streamState.lastRaw; streamState.pending = ''; }
   return piece;
@@ -2379,17 +2825,86 @@ function streamFlush(){
   streamReset();
   return piece;
 }
+/* v1.1.6 ⏱️ 조각 이어 붙이기(병합 가드) — 인식기가 말 중간에 한 번 끊어 onResults 가 조각조각 와도
+   (예: 1.5초 간격 “부천 오늘” → “날씨 알아봐 줘”) 직전 미처리 조각이 2.5초 이내이고 아직 질문·문장이
+   미완성이면 합쳐서 AI로 넘긴다. 번역 모드에서는 기존처럼 즉시 처리. */
+function fragmentLooksComplete(t){
+  var s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+  if(!s) return true;
+  if(FILLER_ONLY_RE.test(s) || isShortFiller(s)) return true;
+  if(detectQuestion(s)) return true;   /* 물음표·의문사·요청형(~해 줘)·기기 즉답(시간·날짜·계산) */
+  var core = s.replace(/[\s.,?!。？！~…]+$/, '');
+  if(!core) return true;
+  /* 조사·연결어미로 끝나면 아직 말이 이어진다 → 미완성 */
+  if(streamEndsIncomplete(core)) return false;
+  /* 한국어 문장 종결 어미로 끝나면 완성 */
+  if(/(?:요|다|까|죠|지|어|아|여|해|네|군|냐|니|자|라|야|워|와|봐|줘|음|함|잖아|거든|거야|거예요|할게|할래|습니다|입니다|합니다|됩니다|이에요|예요|세요|십시오)$/.test(core)){
+    return true;
+  }
+  /* 문장 끝 구두점이 있으면 완성 — 단, 한 어절짜리 한국어 조각("부천.")은 이어질 말로 본다 */
+  if(/[.?!。？！]\s*$/.test(s)){
+    if(core.split(/\s+/).length >= 2) return true;
+    if(/^[A-Za-z]/.test(core)) return true;
+    return false;
+  }
+  /* 영어는 여러 어절이면 문장으로 본다 */
+  if(/^[A-Za-z0-9\s'\-]+$/.test(core)) return core.split(/\s+/).length >= 2;
+  /* 한국어 3어절 이상은 종결 어미 없어도 명령·구문으로 보고, 1~2어절 짧은 조각만 다음 말을 기다린다 */
+  if(core.split(/\s+/).length >= 3) return true;
+  return false;
+}
+function dispatchFragmentBuffer(){
+  if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
+  var t = fragmentBuf.text, src = fragmentBuf.source || 'mic';
+  fragmentBuf.text = ''; fragmentBuf.at = 0;
+  if(!t) return null;
+  setLive(t, '🎙️ 인식됨', {interim:false, kind:'rec'});
+  return handleUtterance(t, src);
+}
+function flushFragmentBuffer(){
+  if(!fragmentBuf.text) return null;
+  return dispatchFragmentBuffer();
+}
+function queueRecognizedFragment(piece, src){
+  var t = String(piece == null ? '' : piece).replace(/\s+/g, ' ').trim();
+  if(!t) return false;
+  if(!streamListenLike()){
+    /* 🌐 번역 · 자동 통역 중에는 빠른 통역 템포 — 조각 기다리지 않고 바로 */
+    fragmentBuf.text = ''; fragmentBuf.at = 0;
+    if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
+    setLive(t, '🎙️ 인식됨', {interim:false, kind:'rec'});
+    handleUtterance(t, src || 'mic');
+    return true;
+  }
+  var now = Date.now();
+  if(fragmentBuf.text && (now - fragmentBuf.at) <= FRAGMENT_MERGE_MS && !fragmentLooksComplete(fragmentBuf.text)){
+    /* 직전 미처리 조각이 미완성이고 2.5초 이내 → 이어 붙인다 */
+    fragmentBuf.text = (fragmentBuf.text + ' ' + t).replace(/\s+/g, ' ').trim();
+  } else if(fragmentBuf.text && (now - fragmentBuf.at) > FRAGMENT_MERGE_MS){
+    /* 2.5초를 넘긴 이전 조각은 먼저 처리하고 새 조각을 버퍼에 */
+    dispatchFragmentBuffer();
+    fragmentBuf.text = t;
+  } else {
+    fragmentBuf.text = t;
+  }
+  fragmentBuf.at = now; fragmentBuf.source = src || 'mic';
+  if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
+  if(fragmentLooksComplete(fragmentBuf.text)){
+    dispatchFragmentBuffer();
+  } else {
+    fragmentBuf.timer = setTimeout(dispatchFragmentBuffer, FRAGMENT_MERGE_MS);
+  }
+  return true;
+}
 function streamCommitAndEmit(piece, src){
   if(!piece) return false;
   if(!acceptRecText(piece)) return false;
-  setLive(piece, '🎙️ 인식됨', {interim:false, kind:'rec'});
-  handleUtterance(piece, src || 'mic');
-  return true;
+  return queueRecognizedFragment(piece, src || 'mic');
 }
 function streamScheduleTimer(){
   if(streamState.timer){ clearTimeout(streamState.timer); streamState.timer = null; }
   if(!streamState.pending) return;
-  var wait = Math.max(0, STREAM_SILENCE_COMMIT_MS - (Date.now() - streamState.lastChangeAt));
+  var wait = Math.max(0, streamEffectiveSilenceMs(streamState.pending) - (Date.now() - streamState.lastChangeAt));
   streamState.timer = setTimeout(function(){
     streamState.timer = null;
     var piece = streamOnSilence(Date.now());
@@ -2401,6 +2916,9 @@ function streamScheduleTimer(){
 var AUTO_TRANSLATE_IDLE_MS = 120000;   /* 외국어가 이만큼(2분) 안 들리면 조용한 경청으로 자동 복귀 */
 function autoTranslateOn(){ return state.mode === 'interp' || (state.mode === 'assistant' && !!state.autoTranslateActive); }
 function normalizeMode(mode){ return (mode === 'assistant' || mode === 'interp') ? mode : 'listen'; }
+/* v1.1.6: 앱 네이티브 인식기(StreamingSentenceCommitter)에 모드 전달 — 경청(listen·assistant)은 2.5초 대기, 번역(interp)은 1.4초 */
+function speechModeForNative(){ return (state.mode === 'interp' || (state.mode === 'assistant' && state.autoTranslateActive)) ? 'interp' : state.mode; }
+function pushSpeechModeToNative(){ try{ if(window.WhisperNative && typeof window.WhisperNative.setSpeechMode === 'function') window.WhisperNative.setSpeechMode(speechModeForNative()); }catch(e){} }
 function updateAutoUI(){
   var b = $('#autoBadge');
   var mode = normalizeMode(state.mode);
@@ -2436,6 +2954,7 @@ function updateAutoUI(){
   document.body.classList.toggle('auto-interp', mode === 'assistant' && !!state.autoTranslateActive);
   document.body.classList.toggle('interp-always', mode === 'interp');
   document.body.setAttribute('data-mode', mode);
+  pushSpeechModeToNative();
 }
 function scheduleAutoTranslateIdle(){
   if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
@@ -2567,6 +3086,12 @@ function handleUtterance(text, source){
   if(cmd.type !== 'none'){
     state.lastUtter = t;
     return executeVoiceCommand(cmd, t, source);
+  }
+  /* v1.1.6 🎛️ 말로 앱 조종 — 명확한 직접 명령은 AI 없이 로컬 파서가 즉시 실행 */
+  var appCmd = parseAppCommand(t);
+  if(appCmd.type === 'app'){
+    state.lastUtter = t;
+    return executeAppControl(appCmd, { by: 'local', source: source });
   }
   if(state.mode === 'listen') return handleListeningUtterance(t, source);   /* 🎧 경청 — 번역·자동 통역 없음 */
   if(state.mode === 'assistant'){
@@ -2745,6 +3270,7 @@ function stopMic(){
   var flushed = streamFlush();   /* final 전에 멈춰도 살아 있던 partial 을 버리지 않는다 */
   if(state.rec){ try{ state.rec.onend = null; state.rec.stop(); }catch(e){} state.rec = null; }
   if(flushed) streamCommitAndEmit(flushed, 'mic');
+  flushFragmentBuffer();   /* v1.1.6: 병합 대기 중이던 조각도 멈출 때는 바로 처리(누락 0) */
   updateMicUI();
   if(!state.simRunning) micBoxKind(null);
   setMicStatus('멈췄어요. 다시 누르면 계속 들을게요.', '');
@@ -3044,6 +3570,175 @@ function readAIForm(){
   var el = $(sel); if(!el) return;
   el.addEventListener('change', function(){ readAIForm(); toast(AI.provider === 'off' ? '🤖 선택형 AI 연결 꺼짐 — 0원 오프라인 코치로 동작해요' : '🔌 선택형 AI 연결: ' + aiLabel(AI.provider)); if(typeof updateSummaryAIUI === 'function') updateSummaryAIUI(); });
 });
+/* ============ v1.1.6 🔄 인앱 앱 업데이트 ============
+   구글 드라이브 `아르미 작업물` 폴더의 whisper_version.json 을 읽어 현재 빌드보다 versionCode 가 크면
+   헤더에 `🆕 새 버전` 배지 + 설정 › 🔄 앱 업데이트 에 변경사항과 `⬇️ 새 버전 내려받기` 버튼을 보여 준다.
+   앱에서는 네이티브(WhisperNative.checkForUpdate → __whisperNativeOnUpdate)가 드라이브를 받아 오고,
+   다운로드는 REQUEST_INSTALL_PACKAGES 없이 openExternalUrl(드라이브 직링크)로 브라우저에 넘긴다. */
+var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
+var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
+var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
+var APP_VERSION_FALLBACK = { code: 12, name: '1.1.6' };
+var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
+var APP_UPDATE_KEY = 'whisper-update-state';
+var updateFinish = null;
+function appVersionCode(){
+  var n = 0;
+  try{ if(window.WhisperNative && typeof window.WhisperNative.getAppVersionCode === 'function') n = parseInt(window.WhisperNative.getAppVersionCode(), 10); }catch(e){}
+  return (isFinite(n) && n > 0) ? n : APP_VERSION_FALLBACK.code;
+}
+function appVersionName(){
+  var s = '';
+  try{ if(window.WhisperNative && typeof window.WhisperNative.getAppVersionName === 'function') s = String(window.WhisperNative.getAppVersionName() || ''); }catch(e){}
+  return s || APP_VERSION_FALLBACK.name;
+}
+function appVersionText(){ return 'v' + appVersionName() + ' · 빌드 ' + appVersionCode(); }
+function parseUpdateManifest(text){
+  var t = String(text == null ? '' : text).trim();
+  if(!t || t.charAt(0) === '<' || /<!doctype\s+html|<html/i.test(t.slice(0, 200))) return null;
+  var o = null;
+  try{ o = JSON.parse(t); }catch(e){
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if(a < 0 || b <= a) return null;
+    try{ o = JSON.parse(t.slice(a, b + 1)); }catch(e2){ return null; }
+  }
+  if(!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  var code = parseInt(o.versionCode, 10);
+  if(!isFinite(code) || code <= 0) return null;
+  var fileId = String(o.apkFileId == null ? '' : o.apkFileId).trim();
+  var apkUrl = String(o.apkUrl || o.downloadUrl || '').trim();
+  if(!apkUrl && fileId) apkUrl = 'https://drive.google.com/uc?export=download&id=' + fileId;
+  return {
+    versionCode: code,
+    versionName: String(o.versionName == null ? '' : o.versionName).trim(),
+    apkFileId: fileId, apkUrl: apkUrl,
+    apkSize: parseInt(o.apkSize, 10) || 0,
+    apkMd5: String(o.apkMd5 == null ? '' : o.apkMd5).trim(),
+    releaseNotes: String(o.releaseNotes || o.notes || '').trim(),
+    updatedAt: String(o.updatedAt || '').trim()
+  };
+}
+function isNewerVersion(currentCode, remote){ return !!(remote && remote.versionCode && Number(remote.versionCode) > Number(currentCode)); }
+function refreshUpdateUI(){
+  var info = state.updateInfo;
+  var badge = $('#updateBadge'), dl = $('#updateDownloadBtn'), st = $('#updateStatus'), nowEl = $('#updateNow');
+  if(nowEl) nowEl.textContent = '지금 버전 ' + appVersionText();
+  if(badge){
+    badge.hidden = !info;
+    if(info){ badge.textContent = '🆕 새 버전 v' + (info.versionName || info.versionCode); badge.title = info.releaseNotes || '새 버전이 있어요 — 눌러서 설정에서 내려받기'; }
+  }
+  if(dl) dl.hidden = !info;
+  if(info && st) st.textContent = '🆕 새 버전 v' + (info.versionName || '') + ' (빌드 ' + info.versionCode + ')이 있어요. ' + (info.releaseNotes || '');
+}
+function saveUpdateState(){
+  try{ localStorage.setItem(APP_UPDATE_KEY, JSON.stringify({ checkedAt: state.updateAttemptAt || Date.now(), info: state.updateInfo || null })); }catch(e){}
+}
+function loadUpdateState(){
+  try{
+    var s = JSON.parse(localStorage.getItem(APP_UPDATE_KEY) || 'null');
+    if(s && typeof s.checkedAt === 'number') state.updateAttemptAt = s.checkedAt;
+    if(s && s.info){ var m = parseUpdateManifest(JSON.stringify(s.info)); if(isNewerVersion(appVersionCode(), m)) state.updateInfo = m; }
+  }catch(e){}
+}
+function applyUpdateManifest(manifest, opts){
+  opts = opts || {};
+  var newer = isNewerVersion(appVersionCode(), manifest);
+  state.updateInfo = newer ? manifest : null;
+  state.updateAttemptAt = Date.now();
+  saveUpdateState();
+  refreshUpdateUI();
+  if(newer){
+    if(opts.manual) toast('🆕 새 버전 v' + (manifest.versionName || manifest.versionCode) + '이 있어요');
+    else toast('🆕 새 버전 v' + (manifest.versionName || manifest.versionCode) + '이 있어요 — ⚙️ 설정에서 내려받으세요');
+  } else {
+    var st = $('#updateStatus');
+    if(st) st.textContent = '✅ 최신 버전이에요 (' + appVersionText() + ')';
+    if(opts.manual) toast('✅ 최신 버전이에요 (' + appVersionText() + ')');
+  }
+  return state.updateInfo;
+}
+function receiveUpdateManifest(jsonText, err){
+  var finish = updateFinish; updateFinish = null;
+  if(finish){ finish(jsonText, err); return; }
+  if(jsonText){ var m = parseUpdateManifest(jsonText); if(m) applyUpdateManifest(m, { manual: false }); }
+}
+function checkForUpdate(opts){
+  opts = opts || {};
+  var manual = !!opts.manual;
+  state.updateChecking = true;
+  if(manual){
+    if($('#updateStatus')) $('#updateStatus').textContent = '🔄 업데이트를 확인하는 중…';
+    toast('업데이트를 확인하는 중…');
+  }
+  var done = false;
+  var finish = function(jsonText, err){
+    if(done) return; done = true; updateFinish = null; state.updateChecking = false;
+    if(jsonText){
+      var m = parseUpdateManifest(jsonText);
+      if(m){ applyUpdateManifest(m, opts); return; }
+    }
+    state.updateAttemptAt = Date.now(); saveUpdateState();
+    if(manual){
+      if($('#updateStatus')) $('#updateStatus').textContent = '업데이트를 확인하지 못했어요 — 인터넷 연결을 확인해 주세요';
+      toast('업데이트를 확인하지 못했어요 — 인터넷 연결을 확인해 주세요');
+    }
+  };
+  updateFinish = finish;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.checkForUpdate === 'function'){
+      window.WhisperNative.checkForUpdate();
+      setTimeout(function(){ finish('', 'timeout'); }, 12000);
+      return true;
+    }
+  }catch(e){}
+  var urls = [APP_UPDATE_URL, APP_UPDATE_URL_ALT], idx = 0;
+  var tryNext = function(){
+    if(idx >= urls.length){ finish('', 'network'); return; }
+    var url = urls[idx++];
+    fetch(url, { method: 'GET', cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(function(t){ finish(t, ''); }).catch(function(){ tryNext(); });
+  };
+  try{ tryNext(); }catch(e){ finish('', 'network'); }
+  setTimeout(function(){ finish('', 'timeout'); }, 12000);
+  return true;
+}
+function openUpdateUrl(url){
+  if(!url){ toast('다운로드 주소가 없어요'); return false; }
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.openExternalUrl === 'function'){
+      var ok = window.WhisperNative.openExternalUrl(url);
+      if(ok){ toast('브라우저에서 새 버전을 내려받아 설치해요'); return true; }
+    }
+  }catch(e){}
+  try{
+    window.open(url, '_blank', 'noopener');
+    toast('새 버전을 내려받는 중이에요');
+    return true;
+  }catch(e2){ toast('다운로드 주소를 열지 못했어요'); return false; }
+}
+function downloadUpdate(){
+  var u = state.updateInfo;
+  if(!u){ toast('새 버전이 없어요 — 먼저 업데이트를 확인해 주세요'); return false; }
+  return openUpdateUrl(u.apkUrl);
+}
+function maybeAutoUpdateCheck(){
+  /* 앱(네이티브 브릿지)에서만 자동 확인 — 일반 브라우저는 CORS 로 조용히 실패할 수 있어 수동 버튼만 제공 */
+  if(!(window.WhisperNative && typeof window.WhisperNative.checkForUpdate === 'function')) return false;
+  var now = Date.now();
+  if(state.updateAttemptAt && (now - state.updateAttemptAt) < APP_UPDATE_CHECK_INTERVAL_MS) return false;
+  state.updateAttemptAt = now;
+  saveUpdateState();
+  setTimeout(function(){ try{ checkForUpdate({ manual: false }); }catch(e){} }, 800);
+  return true;
+}
+window.__whisperNativeOnUpdate = function(jsonText, err){ receiveUpdateManifest(jsonText, err); };
+if($('#updateCheckBtn')) $('#updateCheckBtn').addEventListener('click', function(){ checkForUpdate({ manual: true }); });
+if($('#updateDownloadBtn')) $('#updateDownloadBtn').addEventListener('click', function(){ downloadUpdate(); });
+if($('#updateBadge')) $('#updateBadge').addEventListener('click', function(){
+  openModal(settingsModal);
+  try{ var c = $('#updateCard'); if(c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); }catch(e){}
+});
+
 /* ============ 초기화 ============ */
 loadSettings();
 loadAI();
@@ -3060,6 +3755,9 @@ updateCoachUI();
 renderMemoList();
 renderSummarySheet();
 updateSummaryAIUI();
+loadUpdateState();
+refreshUpdateUI();
+maybeAutoUpdateCheck();
 setMicStatus(SR ? '대기 중 — 🎤 비서 시작을 누르면 대화를 듣고, 외국어가 들리면 자동으로 통역해요.' : '이 브라우저는 음성 인식이 없어요 — 직접 문장 입력으로 써 보세요.', SR ? '' : 'err');
 
 /* 테스트·디버그 훅 */
@@ -3099,11 +3797,31 @@ window.__whisper = {
   getSummary: function(){ return summaryState; }, summaryReset: summaryReset, summaryText: summaryAsText, openSummary: openSummarySheet, renderSummarySheet: renderSummarySheet,
   breaker: { BREATH_MS: SPEAK_BREATH_MS, COACH_GAP_MS: COACH_GAP_MS, estimateSpeechMs: estimateSpeechMs },
   BREATH_MS: SPEAK_BREATH_MS,
-  stream: { onPartial: streamOnPartial, onSilence: streamOnSilence, onFinal: streamOnFinal, flush: streamFlush, boundaryEnd: streamBoundaryEnd, state: streamState, SILENCE_MS: STREAM_SILENCE_COMMIT_MS },
+  stream: { onPartial: streamOnPartial, onSilence: streamOnSilence, onFinal: streamOnFinal, flush: streamFlush, boundaryEnd: streamBoundaryEnd, state: streamState, SILENCE_MS: STREAM_SILENCE_COMMIT_MS,
+    LISTEN_SILENCE_MS: STREAM_SILENCE_LISTEN_MS, INCOMPLETE_EXTRA_MS: STREAM_INCOMPLETE_EXTRA_MS, FRAGMENT_MERGE_MS: FRAGMENT_MERGE_MS,
+    effectiveMs: streamEffectiveSilenceMs, endsIncomplete: streamEndsIncomplete, modeSilenceMs: streamModeSilenceMs, listenLike: streamListenLike },
+  /* v1.1.6 — 그래프·표 답변 · 2.5초 문장 끝 대기/조각 병합 · 말로 앱 조종 */
+  parseAIResponse: parseAIResponse, extractAppControl: extractAppControl, extractChartBlock: extractChartBlock,
+  parseChartSpec: parseChartSpec, renderChartSvg: renderChartSvg, renderChartTable: renderChartTable, renderChartCard: renderChartCard,
+  getChartLog: function(){ return window.__chartLog; },
+  parseAppCommand: parseAppCommand, executeAppControl: executeAppControl, normalizeControlAction: normalizeControlAction,
+  clearConversationLog: clearConversationLog, adjustMediaVolume: adjustMediaVolume, setMediaVolumePercent: setMediaVolumePercent,
+  getAppControlLog: function(){ return window.__appControlLog; }, speechModeForNative: speechModeForNative, pushSpeechModeToNative: pushSpeechModeToNative,
+  queueFragment: queueRecognizedFragment, flushFragment: flushFragmentBuffer, fragmentLooksComplete: fragmentLooksComplete, FRAGMENT_MERGE_MS: FRAGMENT_MERGE_MS,
+  /* v1.1.6 — 🔄 인앱 업데이트 */
+  APP_UPDATE_FILE_ID: APP_UPDATE_FILE_ID, APP_UPDATE_URL: APP_UPDATE_URL, APP_UPDATE_CHECK_INTERVAL_MS: APP_UPDATE_CHECK_INTERVAL_MS,
+  appVersionCode: appVersionCode, appVersionName: appVersionName, appVersionText: appVersionText,
+  parseUpdateManifest: parseUpdateManifest, isNewerVersion: isNewerVersion, applyUpdateManifest: applyUpdateManifest,
+  checkForUpdate: checkForUpdate, downloadUpdate: downloadUpdate, openUpdateUrl: openUpdateUrl, maybeAutoUpdateCheck: maybeAutoUpdateCheck,
+  refreshUpdateUI: refreshUpdateUI, receiveUpdateManifest: receiveUpdateManifest, getUpdateInfo: function(){ return state.updateInfo; },
   openSettings: function(){ openModal(settingsModal); }, openHelp: function(){ openModal(helpModal); }, closeModals: closeModals,
   reset: function(){
     window.__whisperLog.length = 0; window.__whisperSkips.length = 0; window.__lrPings.length = 0; window.__echoSkips.length = 0;
     window.__actionCards.length = 0; window.__coachLog.length = 0; window.__answerLog.length = 0; window.__summaryAiLog.length = 0;
+    window.__chartLog.length = 0; window.__appControlLog.length = 0;
+    fragmentBuf.text = ''; fragmentBuf.at = 0; fragmentBuf.source = 'mic'; if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
+    state.mediaVolume = 60; state.mediaVolumeBeforeMute = 60; state.lastUtter = '';
+    state.updateInfo = null; state.updateChecking = false; updateFinish = null; refreshUpdateUI();
     if(typeof clearAITurns === 'function') clearAITurns();
     state.ttsUntil = 0; state.playingUntil = 0;
     if(state.speakTimer){ clearTimeout(state.speakTimer); state.speakTimer = null; }
