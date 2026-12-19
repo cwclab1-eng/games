@@ -36,7 +36,8 @@
     match3: { name: 'Match3 낙하형', icon: '💎', host: true },
     'match3-swap': { name: 'Match3 스왑형', icon: '💠', host: true },
     'slot777': { name: '한판 777 슬롯', icon: '🎰', solo: true },
-    strike1945: { name: '한판 1945', icon: '✈️', host: true }
+    strike1945: { name: '한판 1945', icon: '✈️', host: true },
+    monitor: { name: '접속 모니터', icon: '📊', solo: true }
   };
 
   var LS_KEY = 'gamezone.profile.v1';

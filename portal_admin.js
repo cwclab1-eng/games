@@ -1273,8 +1273,8 @@
       '.paHead h3{margin:0;font-size:16px;font-weight:900;letter-spacing:-.01em;flex:1 1 auto}',
       '.paX{width:34px;height:34px;flex:0 0 auto;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#eef2ff;font-size:14px;cursor:pointer}',
       '.paLbl{font-size:11.5px;font-weight:800;color:#8b9ac0;margin:12px 0 6px;letter-spacing:.02em}',
-      '.paTabs{display:flex;gap:6px;margin:0 0 10px}',
-      '.paTab{flex:1 1 0;min-height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#cbd6f0;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}',
+      '.paTabs{display:flex;gap:5px;margin:0 0 10px}',
+      '.paTab{flex:1 1 0;min-width:0;min-height:38px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#cbd6f0;font:inherit;font-size:11px;font-weight:900;cursor:pointer;padding:5px 2px;line-height:1.2;letter-spacing:-.04em;white-space:nowrap}',
       '.paTab.on{background:linear-gradient(140deg,#ffcb4d,#ffe9a8);color:#0a0d15;border-color:transparent}',
       '.paSel{width:100%;box-sizing:border-box;font:inherit;font-size:13px;font-weight:800;color:#eef2ff;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 10px;outline:none}',
       '.paNickAdd{display:flex;gap:7px;margin-top:8px}',
@@ -1413,15 +1413,17 @@
   }
   function closePanel() {
     pending = null;
+    try { if (window.PortalMonitor && window.PortalMonitor.dashboard) window.PortalMonitor.dashboard.unmount(); } catch (e) {}
     var w = DOC.getElementById('paPanel');
     if (w && w.parentNode) w.parentNode.removeChild(w);
   }
   function renderPanel() {
     var w = DOC.getElementById('paPanel');
     if (!w) return;
+    try { if (window.PortalMonitor && window.PortalMonitor.dashboard) window.PortalMonitor.dashboard.unmount(); } catch (e) {}
     var g = GAME[panelGame] || GAMES[0];
     var adm = isAdmin();
-    if (!adm && panelTab === 'nick') panelTab = 'bg';
+    if (!adm && (panelTab === 'nick' || panelTab === 'mon')) panelTab = 'bg';
     var devRec = dev[g.id] || (dev[g.id] = { game: g.id, activeId: '', list: [] });
     var shRec = shared.games[g.id] || (shared.games[g.id] = { at: 0, activeId: '', list: [] });
     var curDev = pick(devRec.list, devRec.activeId);
@@ -1449,15 +1451,16 @@
     var imgHtml = imgPanelHtml(g);
 
     w.innerHTML = '<div class="paSheet">'
-      + '<div class="paHead"><h3>' + (adm ? '🛡️ 관리자 — 배경·게임 그림' : '🖼️ 이미지 편집') + '</h3><button class="paX" type="button" id="paClose" aria-label="닫기">✕</button></div>'
-      + (adm && panelTab !== 'nick' ? setPanelHtml(g.id) : '')
-      + (adm ? undoPanelHtml() : '')
+      + '<div class="paHead"><h3>' + (adm ? (panelTab === 'mon' ? '📊 접속 모니터' : '🛡️ 관리자 — 배경·게임 그림') : '🖼️ 이미지 편집') + '</h3><button class="paX" type="button" id="paClose" aria-label="닫기">✕</button></div>'
+      + (adm && panelTab !== 'nick' && panelTab !== 'mon' ? setPanelHtml(g.id) : '')
+      + (adm && panelTab !== 'mon' ? undoPanelHtml() : '')
       + '<div class="paTabs">'
       + '<button type="button" class="paTab' + (panelTab === 'bg' ? ' on' : '') + '" data-pa-tab="bg">🖼️ 배경</button>'
       + '<button type="button" class="paTab' + (panelTab === 'img' ? ' on' : '') + '" data-pa-tab="img">🎴 게임 그림</button>'
       + (adm ? '<button type="button" class="paTab' + (panelTab === 'nick' ? ' on' : '') + '" data-pa-tab="nick">👥 닉네임</button>' : '')
+      + (adm ? '<button type="button" class="paTab' + (panelTab === 'mon' ? ' on' : '') + '" data-pa-tab="mon">📊 접속 모니터</button>' : '')
       + '</div>'
-      + '<div id="paGamePick"' + (panelTab === 'nick' ? ' hidden' : '') + '>'
+      + '<div id="paGamePick"' + ((panelTab === 'nick' || panelTab === 'mon') ? ' hidden' : '') + '>'
       + '<div class="paLbl">게임 고르기</div>'
       + '<div class="paChips">' + chips + '</div>'
       + '</div>'
@@ -1487,7 +1490,8 @@
       + '</div>'
       + '<div id="paImgPane"' + (panelTab === 'img' ? '' : ' hidden') + '>' + imgHtml + '</div>'
       + (adm ? '<div id="paNickPane"' + (panelTab === 'nick' ? '' : ' hidden') + '>' + nickPanelHtml() + '</div>' : '')
-      + (adm && panelTab !== 'nick' ? '<div class="paAdultRow"><input type="checkbox" id="paAdultGame"' + (isAdultGame(g.id) ? ' checked' : '') + '>'
+      + (adm ? '<div id="paMonPane"' + (panelTab === 'mon' ? '' : ' hidden') + '><div id="paMonHost"></div></div>' : '')
+      + (adm && panelTab !== 'nick' && panelTab !== 'mon' ? '<div class="paAdultRow"><input type="checkbox" id="paAdultGame"' + (isAdultGame(g.id) ? ' checked' : '') + '>'
         + '<span>이 게임을 <b>성인용</b>으로 지정 — 일반 사용자에게 카드가 숨고 주소로 들어와도 잠깁니다</span></div>' : '')
       + '<div class="paFoot"><button type="button" id="paLogout">' + (adm ? '관리자 로그아웃' : '닫기') + '</button></div>'
       + '<div class="paNote">[🎴 게임 그림] 탭에서는 배경 말고 화투패·카드 뒷면·릴 심볼·퍼즐 그림·편지지 디자인 같은 그림도 바꿀 수 있습니다.<br>' + (g.bg === 'portal' ? '이 게임은 종이 화면이라 게임 안에는 배경을 깔지 않고 포털 카드에만 적용됩니다.'
@@ -1581,6 +1585,7 @@
     });
     wireImgPanel(g);
     if (adm) { wireSetPanel(g); wireNickPanel(); wireUndoPanel(); }
+    if (adm && panelTab === 'mon') wireMonPanel();
     DOC.getElementById('paLogout').addEventListener('click', function () { if (isAdmin()) logout(); else closePanel(); });
   }
   /* ── 🎨 이미지 셋 패널 ────────────────────────────────────── */
@@ -2063,6 +2068,17 @@
       + '<div class="paNickAdd"><input class="paInpX" id="paNickNew" maxlength="10" placeholder="닉네임 직접 입력" autocomplete="off"><button class="paGo" id="paNickAdd" type="button">추가</button></div>'
       + '<div class="paPermList">' + rows + '</div>'
       + '<div class="paNote">🌙 성인입장 — 성인용 게임 카드·성인용 배경/그림이 보입니다.<br>🖼️ 이미지변경 — 이 기기의 배경·게임 그림을 바꾸는 화면이 열립니다(공용 반영은 관리자만).<br>🚫 접속차단 — 그 닉네임으로는 포털·게임을 쓸 수 없습니다. <b>석호</b>는 언제나 모든 권한을 가집니다.</div>';
+  }
+  /* ── 📊 접속 모니터 탭 — portal_monitor.js 대시보드를 패널 안에 붙인다 ── */
+  function wireMonPanel() {
+    var host = DOC.getElementById('paMonHost');
+    if (!host || !isAdmin()) return;
+    if (!root.PortalMonitor || !root.PortalMonitor.dashboard) {
+      host.innerHTML = '<div class="paNote">접속 모니터 모듈(portal_monitor.js)을 불러오지 못했습니다.</div>';
+      return;
+    }
+    var ok = root.PortalMonitor.dashboard.mount(host, { compact: true, fullHref: './monitor/index.html' });
+    if (!ok) host.innerHTML = '<div class="paNote">접속 모니터는 관리자만 열 수 있습니다.</div>';
   }
   function wireNickPanel() {
     var w = DOC.getElementById('paPanel');
