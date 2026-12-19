@@ -754,7 +754,7 @@ def assistant_context(br, url):
     # ── 미니멀 메인 유지 확인 ──
     ck('메인은 여전히 미니멀: 코치칩·결과카드·메모목록·비서설정이 메인에 보이지 않음',
        pg.locator('#coachRow').is_hidden() and pg.locator('#actionList').is_hidden() and pg.locator('#memoCard').is_hidden()
-       and pg.locator('#notifyCard').is_hidden() and pg.locator('#coachCard').is_hidden() and pg.locator('#summaryModal').is_hidden(),
+       and pg.locator('#notifyCard').count() == 0 and pg.locator('#coachCard').is_hidden() and pg.locator('#summaryModal').is_hidden(),
        (pg.locator('#coachRow').is_hidden(), pg.locator('#memoCard').is_hidden()))
     ck('헤더에 📋 요약 버튼 추가(미니멀 유지)', pg.locator('#summaryBtn').is_visible() and pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
     ck('메인 버튼·언어 요약 한 줄 유지', pg.inner_text('#micBtn') == '🎤 통역 시작' and '한국어' in pg.inner_text('#langSummary'))
@@ -775,9 +775,9 @@ def assistant_context(br, url):
     pg.select_option('#whisperEar', 'R'); time.sleep(0.08)
     ck('귓속말 귀 오른쪽 복귀', pg.evaluate("window.__whisper.myEar()") == 'R' and pg.inner_text('#earRName') == '내 귀 · 아르미')
 
-    # ── 설정 섹션: 카톡·문자 음성 비서 · 대화 코치 · 대화 요약 · 음성 메모 ──
-    ck('⚙️ 설정 › 💬 카톡·문자 음성 비서 섹션', pg.locator('#notifyCard').is_visible() and '카톡·문자 음성 비서' in pg.inner_text('#notifyCard'))
-    ck('브라우저에서는 알림 접근 앱 전용 안내 · 자동 읽어주기 비활성', '안드로이드 앱에서만' in pg.inner_text('#notifyPerm') and pg.is_disabled('#autoReadOn'))
+    # ── 설정 섹션: (v1.1.1 카톡·문자 음성 비서 제거) · 대화 코치 · 대화 요약 · 음성 메모 ──
+    ck('⚙️ 설정에 💬 카톡·문자 음성 비서·알림 접근 섹션 없음', pg.locator('#notifyCard').count() == 0 and '카톡·문자 음성 비서' not in pg.inner_text('#settingsModal')
+       and pg.locator('#notifyPermBtn').count() == 0 and pg.locator('#autoReadOn').count() == 0)
     ck('💡 대화 코치 설정 기본 ON', pg.is_checked('#coachOn') and '대화 코치' in pg.inner_text('#coachCard'))
     ck('선택형 AI 연결은 기본 꺼짐(0원 오프라인)', pg.input_value('#aiProvider') == 'off')
     ck('📋 대화 요약 · 📝 음성 메모 목록 섹션', pg.locator('#sumCard').is_visible() and pg.locator('#memoCard').is_visible())
@@ -786,10 +786,8 @@ def assistant_context(br, url):
     # ── 음성 명령 파서(웹 JS 공용 규칙) ──
     pc = pg.evaluate("""() => ['답장해줘 내일 보자','카톡 답장 안녕','문자 답장 곧 갈게','김철수한테 답장 도착했어','방금 카톡 읽어줘','메모해줘 우유 두 개','메모 저장 회의실 예약','노트 내일 9시 치과','기억해줘 열쇠는 왼쪽 주머니','화장실이 어디예요?','노트북 얼마예요?'].map(t => [t, window.__whisper.parseCommand(t)])""")
     P = dict((t, c) for t, c in pc)
-    ck('파서 “답장해줘 [내용]” → reply', P['답장해줘 내일 보자']['type'] == 'reply' and P['답장해줘 내일 보자']['body'] == '내일 보자')
-    ck('파서 “카톡 답장” → reply(kakao) · “문자 답장” → reply(sms)', P['카톡 답장 안녕']['channel'] == 'kakao' and P['문자 답장 곧 갈게']['channel'] == 'sms')
-    ck('파서 “[이름]한테 답장 [내용]” → target+body', P['김철수한테 답장 도착했어']['type'] == 'reply' and P['김철수한테 답장 도착했어']['target'] == '김철수' and P['김철수한테 답장 도착했어']['body'] == '도착했어')
-    ck('파서 “방금 카톡 읽어줘” → read(kakao)', P['방금 카톡 읽어줘']['type'] == 'read' and P['방금 카톡 읽어줘']['channel'] == 'kakao')
+    ck('파서 “답장해줘”·“카톡/문자 답장”·“[이름]한테 답장”·“방금 카톡 읽어줘” → 명령 아님(none)',
+       all(P[k]['type'] == 'none' for k in ['답장해줘 내일 보자', '카톡 답장 안녕', '문자 답장 곧 갈게', '김철수한테 답장 도착했어', '방금 카톡 읽어줘']))
     ck('파서 “메모해줘”·“메모 저장”·“노트”·“기억해줘” → memo', P['메모해줘 우유 두 개']['type'] == 'memo' and P['메모해줘 우유 두 개']['body'] == '우유 두 개'
        and P['메모 저장 회의실 예약']['type'] == 'memo' and P['노트 내일 9시 치과']['type'] == 'memo' and P['기억해줘 열쇠는 왼쪽 주머니']['body'] == '열쇠는 왼쪽 주머니', pc)
     ck('일반 문장은 명령이 아님(번역 그대로)', P['화장실이 어디예요?']['type'] == 'none' and P['노트북 얼마예요?']['type'] == 'none')
@@ -826,12 +824,13 @@ def assistant_context(br, url):
     pg.screenshot(path=os.path.join(SHOT, '09-v110-설정-비서-메모.png'))
     close_modals(pg)
 
-    # ── 웹에서 답장·읽어주기 명령 → 앱 전용 안내 (번역 건너뜀) ──
+    # ── v1.1.1: “답장해줘”·읽어주기는 명령이 아니라 일반 번역으로 흘러간다 ──
     pg.evaluate("window.__whisper.reset()")
-    pg.evaluate("window.__whisper.handleUtterance('김철수한테 답장 도착했어', 'direct')"); time.sleep(0.08)
-    ck('웹에서 “○○한테 답장” → 안드로이드 앱 알림 접근 안내 카드', pg.locator('#actionList .act[data-kind="reply"]').count() == 1 and '안드로이드 앱' in pg.inner_text('#actionList'))
-    ck('답장 명령은 번역 카드를 만들지 않음', pg.evaluate("window.__whisper.getCurrent()") is None)
-    ck('안내 귓속말도 내 귀(R) 채널', pg.evaluate("window.__whisperLog").__len__() >= 1 and pg.evaluate("window.__whisperLog")[-1]['ear'] == 'R')
+    pg.evaluate("window.__whisper.handleUtterance('김철수한테 답장 도착했어', 'direct')"); time.sleep(0.1)
+    ck('“○○한테 답장” → 답장 카드 없음 · 일반 번역 결과 카드로 처리',
+       pg.locator('#actionList .act[data-kind="reply"]').count() == 0 and pg.evaluate("window.__whisper.getCurrent()") is not None,
+       pg.inner_text('#actionList'))
+    ck('일반 통역 귓속말은 상대방 목소리(L) 채널', pg.evaluate("window.__whisperLog")[-1]['ear'] == 'L')
 
     # ── 💡 대화 코치 ──
     pg.evaluate("window.__whisper.reset()")
@@ -869,13 +868,13 @@ def assistant_context(br, url):
     ck('요약 ① 주요 주제 · 핵심 내용', '① 주요 주제' in stxt and '내일 3시에 김철수랑 약속' in stxt and '보증금' in stxt, stxt[:160])
     ck('요약 ② 약속 · 금액 · 날짜 자동 추출', '② 약속 · 금액 · 날짜' in stxt and '30만원' in pg.inner_text('[data-testid="sum-facts"]') and '약속' in pg.inner_text('[data-testid="sum-facts"]'), pg.inner_text('[data-testid="sum-facts"]'))
     ck('요약 ③ 할 일(액션 아이템)', '준비해야 해' in pg.inner_text('[data-testid="sum-todos"]'), pg.inner_text('[data-testid="sum-todos"]'))
-    ck('요약 ④ 저장된 메모·카톡 답장 내역', '주차권 챙기기' in pg.inner_text('[data-testid="sum-actions"]'), pg.inner_text('[data-testid="sum-actions"]'))
+    ck('요약 ④ 저장된 메모 내역 (카톡 답장 없음)', '주차권 챙기기' in pg.inner_text('[data-testid="sum-actions"]') and '④ 저장된 메모' in stxt and '답장' not in pg.inner_text('[data-testid="sum-actions"]'), pg.inner_text('[data-testid="sum-actions"]'))
     pg.screenshot(path=os.path.join(SHOT, '10-v110-대화-요약.png'))
     pg.locator('#sumContent input[data-todo]').first.check(); time.sleep(0.08)
     ck('할 일 체크 → 완료 표시 · 요약 텍스트 [x]', pg.evaluate("window.__whisper.getSummary().todos[0].done") is True and '[x]' in pg.evaluate("window.__whisper.summaryText()"))
     pg.click('#sumCopy'); time.sleep(0.1)
     copied = pg.evaluate("window.__copied || ''")
-    ck('📋 요약 복사 → 클립보드(4개 섹션)', all(k in copied for k in ['① 주요 주제', '② 약속 · 금액 · 날짜', '③ 할 일', '④ 저장된 메모 · 카톡 답장']), copied[:120])
+    ck('📋 요약 복사 → 클립보드(4개 섹션)', all(k in copied for k in ['① 주요 주제', '② 약속 · 금액 · 날짜', '③ 할 일', '④ 저장된 메모']), copied[:120])
     with pg.expect_download() as dli2:
         pg.click('#sumSaveTxt')
     dl2 = dli2.value
@@ -916,13 +915,15 @@ def live_smoke(pg, url):
     pg.click('#helpBtn')
     time.sleep(0.2)
     ck('라이브 ❓ 도움말 모달 + 보안 배지', pg.locator('#helpModal').is_visible() and '기기 안 자체 처리' in pg.inner_text('[data-testid=\"security-badge\"]') and '외부 서버 전송 0' in pg.inner_text('[data-testid=\"security-badge\"]'))
+    htxt = pg.inner_text('#helpModal')
+    ck('라이브 도움말에 갤럭시 웨어러블 앱 › 이어버드 설정 › 알림 읽어주기 1줄 팁', '갤럭시 웨어러블 앱' in htxt and '이어버드 설정' in htxt and '알림 읽어주기' in htxt)
     close_modals(pg)
 
     pg.evaluate("window.__whisper.reset()")
     pg.click('#settingsBtn')
     time.sleep(0.2)
-    ck('라이브 ⚙️ 설정 › 💬 카톡·문자 비서(앱 전용 안내) · 💡 코치 · 📋 요약 · 📝 메모 섹션',
-       pg.locator('#notifyCard').is_visible() and '안드로이드 앱에서만' in pg.inner_text('#notifyPerm') and pg.is_checked('#coachOn')
+    ck('라이브 ⚙️ 설정 › 💡 코치 · 📋 요약 · 📝 메모 섹션 (💬 카톡·문자 비서 없음)',
+       pg.locator('#notifyCard').count() == 0 and pg.is_checked('#coachOn')
        and pg.locator('#sumCard').is_visible() and pg.locator('#memoCard').is_visible())
     ck('라이브 귓속말 귀 기본 = 오른쪽(R)', pg.input_value('#whisperEar') == 'R' and pg.evaluate("window.__whisper.myEar()") == 'R' and pg.evaluate("window.__whisper.otherEar()") == 'L')
     pg.click('[data-testid=\"lr-test\"]')

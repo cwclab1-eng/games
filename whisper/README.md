@@ -1,5 +1,11 @@
-# 🎧 실시간 양방향 통역 (whisper) — v1.1.0 (웹 v2.3)
+# 🎧 실시간 양방향 통역 (whisper) — v1.1.1 (웹 v2.4)
 
+> **v1.1.1 (2026-12-19) — Play 프로텍트 통과**
+> - 구글 Play 프로텍트 사이드로딩 차단("기기 보호를 위해 앱 차단됨 — 민감한 정보에 대한 액세스 권한 요청")을 일으키던 **알림 접근(`NotificationListenerService`)을 완전히 제거**했다(앱 `versionCode 7`).
+> - ⚙️ 설정에서 `💬 카톡·문자 음성 비서` 섹션(알림 접근 허용·자동 읽어주기) 제거. ❓ 도움말에는 카톡 알림 1줄 팁만 — **갤럭시 웨어러블 앱 › 이어버드 설정 › 알림 읽어주기**를 켜면 버즈에서 바로 들을 수 있다.
+> - 음성 명령은 **`📝 음성 메모`(`"메모해줘 …"` / `"기억해줘 …"` / `"노트 …"`)**만 유지. `"답장해줘 …"`·`"방금 카톡 읽어줘"` 명령은 없어졌다(일반 번역으로 흘러간다).
+> - 나머지(귀 채널 R 내 귀/L 상대방 목소리 · 항상 대기·통화 중 일시정지 · 실시간 문장 확정 · 💡 대화 코치 · 📋 대화 요약 · 📝 음성 메모)는 그대로.
+>
 > **v1.1.0 (2026-12-19) 추가**
 > - 🎧 **귀 채널 기본값**: **오른쪽(R) = 내 귀(아르미 귓속말·💡 코치·카톡/문자 안내·시스템 안내)**, **왼쪽(L) = 상대방 목소리(실시간 번역)**. ⚙️ 설정 › **귓속말 귀**(오른쪽 기본/왼쪽/양쪽)에서 변경, `localStorage.whisper-coach-settings.whisperEar`.
 > - 💬 **카톡·문자 음성 비서**(앱 전용): `"답장해줘 …"`, `"카톡 답장 …"`, `"문자 답장 …"`, `"[이름]한테 답장 …"`, `"방금 카톡 읽어줘"` → 외국어 번역을 건너뛰고 명령 실행(앱은 NotificationListenerService+RemoteInput, 웹은 앱 전용 안내 카드).
@@ -15,9 +21,9 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.1.0**, versionCode 6)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.1.1**, versionCode 7)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 245/245 (라이브 스모크: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 161/161
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 240/240 (라이브 스모크: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 156/156
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 실시간 양방향 통역` + 🔒 보안 배지(`기기 안 자체 처리 · 외부 서버 전송 0`) + 출력 배지(`🎧 이어폰 연결됨` / `📢 폰 스피커 출력 중`, 자동 감지 + 탭으로 자동→이어폰→스피커 수동 전환)
