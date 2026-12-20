@@ -1,5 +1,13 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.2.0 (웹 v3.0 · 앱 1.2.0)
+# 🎧 이어폰 AI 비서 (whisper) — v1.2.1 (웹 v3.1 · 앱 1.2.1)
 
+> **v1.2.1 (2026-12-20) — 🔄 한투 방식 인앱 직접 다운로드·설치**
+> - 정석호 님 요청(`#43337`: "업데이트 구글드라이브 말고 한투방식으로해줘")으로 업데이트를 한투 앱(`AppUpdater`·`ApkFileProvider`)과 같은 방식으로 바꿨다.
+> - ⚙️ 설정 › 🔄 앱 업데이트의 **`⬇️ 바로 업데이트`** 버튼(구 `⬇️ 새 버전 내려받기`)이나 헤더 `🆕 새 버전` 배지에서 누르면 외부 브라우저로 나가지 않고 **`WhisperNative.startInAppUpdate(url, md5)`** 가 실행된다 — 앱 안에서 APK를 직접 HTTP 다운로드(네이티브 `ProgressDialog` + 설정 화면 진행률 `%`, `__whisperNativeOnUpdateProgress(pct, phase, message)`)하고, 크기·`PK` ZIP 헤더·MD5를 검증한 뒤 `FileProvider`(`kr.jung.whispercoach.fileprovider`) URI + `Intent.ACTION_VIEW`(`application/vnd.android.package-archive`)로 설치 화면까지 바로 연다.
+> - 버전 파일·APK 주소는 바이러스 검사 HTML 페이지 없이 바이너리가 바로 오는 **`https://drive.usercontent.google.com/download?id=...&export=download&confirm=t`** 를 쓰고(대체 `uc?export=download`), 응답이 HTML이거나 잘렸거나 MD5가 다르면 즉시 거부한다.
+> - 안드로이드에서 `출처를 알 수 없는 앱 설치`가 꺼져 있으면 **한 번만** 켜도록 안내하고, 설정에서 돌아오면 밀려 둔 내려받기를 자동으로 이어서 시작한다. 앱을 열 때 하루 한 번 조용히 확인해 새 버전이 있으면 `[나중에]`/`[바로 업데이트]` 창도 띄운다.
+> - 일반 웹 브라우저에서 열었을 때만 기존처럼 드라이브 다운로드 링크를 새 창으로 연다(폴백).
+> - 테스트: 웹 E2E 529/529 · 앱 에셋 브릿지 481/481 · JUnit/Robolectric 194개 · 라이브 스모크 36/36.
+>
 > **v1.2.0 (2026-12-20) — 📝 메모 모드 · 🔋 상시 대기 안내**
 > - 첫 화면 모드 버튼 4단: `🎧 AI 비서` / `🔄 자동` / `🌐 번역` / **`📝 메모`** (⚙️ 설정 › 동작 방식에도 메모 추가).
 > - **📝 메모 모드**: AI 답변·번역·코치·TTS 없이 **완전 무음 경청**하며 모든 발화를 `[HH:MM:SS]`와 함께 실시간 기록(`🔴 메모 녹취 중 · N문장`). **`💾 메모·요약 저장`**(또는 말로 `메모 모드 켜 줘`·`메모 시작`·`메모 저장해 줘`·`메모 끝내 줘`/다른 모드로 나갈 때 자동 저장)으로 **원문+요약**(AI 키 있으면 Gemini 3~5줄 요약+할 일, 없으면 0원 키워드·문장 요약)을 **📁 저장된 메모함**(localStorage 영구 보관)과 **Download/memo_YYYYMMDD_HHMM.txt**(앱 `WhisperNative.saveGeneratedFile`, 웹 Blob 다운로드)에 저장하고 양쪽 귀(C)로 “대화 N문장과 요약을 메모함과 다운로드 폴더에 저장했어요.” 안내.
@@ -27,9 +35,9 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.0**, versionCode 16)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.1**, versionCode 17)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 529/529 (라이브 스모크 35/35: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 476/476
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 529/529 (라이브 스모크 36/36: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 481/481
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 실시간 양방향 통역` + 🔒 보안 배지(`기기 안 자체 처리 · 외부 서버 전송 0`) + 출력 배지(`🎧 이어폰 연결됨` / `📢 폰 스피커 출력 중`, 자동 감지 + 탭으로 자동→이어폰→스피커 수동 전환)
