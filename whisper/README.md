@@ -1,5 +1,12 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.5 (웹 v3.5 · 앱 1.3.5)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.6 (웹 v3.6 · 앱 1.3.6)
 
+> **v1.3.6 (2026-12-20) — 🔧 정지 후 음성명령 수정 · 🎵 “노래 틀어줘” 폰 안 전체 목록 연속 재생 · ⏭️ 다음 곡 · 🔇 통화 녹음 제외**
+> - 정석호 님 요청(`#43975`: “플레이 중지후 음성명령에 반으이 없어”, `#44008`: “노래틀어줘라고했을때 한곡만 트는게아니라 폰안에 전체목록을 플레이하도록 / 곡을지정하여 요청시는 한곡만”, `#44029`: “통화 녹음 캍은건 제외하겠지?”)을 반영했다. `versionCode 26 · versionName 1.3.6`.
+> - **🔧 정지 직후 음성명령 무반응** — 카드 ⏹️ 정지 버튼(`WhisperNative.stopLocalAudio`)도 “음악 정지” 명령처럼 1초 유예 + 즉시 비서 대기 복귀(`applyMediaActiveState(false,'stop_command')`). 네이티브 `pauseForMedia()` 가 화면에 partial 로 떠 있던 명령을 버리지 않고 확정해 올리고(`flushPendingCommit`), `resumed` 때 실시간 자막을 비운다.
+> - **🎵 전체 목록 연속 재생** — “노래 틀어줘”·“음악 틀어줘”·“음악 켜줘”·“내 폰 노래 재생해줘”·“아무 노래나 틀어줘”처럼 곡을 지정하지 않으면 `MUSIC_PLAY_ALL='__ALL__'` → `searchAndPlayLocalAudio('__ALL__')` → 폰 안 전체 목록(제목 가나다순)을 큐로 1번 곡부터 연속 재생. 카드 `🎵 내 폰 전체 재생 중 (1/N): 제목 - 가수` + **⏭️ 다음 곡**(`nextLocalAudio`) + ⏹️ 정지. “다음 곡/다음 노래/다음 트랙/next song” 명령(`isMediaNextCommandText` → `next_music`). 특정 곡·가수 지정(“투애니원 틀어줘”·“코요태 순정 틀어줘”)은 1곡만. 정지 시 큐를 비운다.
+> - **🔇 통화 녹음·음성 녹음·벨소리·알림음·효과음 제외** — `LocalAudioHelper.isExcludedAudio`: `IS_MUSIC != 0`, 알람·알림·벨소리 플래그 거부, 경로(`Recordings`·`Call`·`Voice Recorder`·`통화 녹음`·`Alarms`·`Notifications`·`Ringtones`·`Android/media`·`KakaoTalk`·`WhatsApp` …)·파일명(`통화 녹음`·`Call recording`·`Voice `·`녹음_` …)·15초 미만 효과음 제외. 전체 목록·검색 모두 적용.
+> - 버전 `APP_VERSION_FALLBACK {code:26,name:'1.3.6'}` · `지금 버전 v1.3.6 · 빌드 26` · `웹 v3.6 / 앱 1.3.6`. 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `2c107334d05bb6764d2818b8f84a1879`.
+>
 > **v1.3.5 (2026-12-20) — 🎵 음악 겹침 없음 · 유사 제목 매칭 · 📐 대화창 크기 고정 · ⏹️ 재생 중 정지 명령**
 > - 정석호 님 요청(`#43917`: 폰 음악 재생 시 안내 멘트와 재생 소리 겹침 · `코요태-순정`/`코요태_순정` 같은 유사 제목 · “대화창 크기 고정. 지금도 조금만 지나면 화면이 바뀜”, `#43933`: “음악이나 동영상 프레이시 이것은 허용 정지 / 정지명렁시 플레이정지하고 대기모드”)을 반영했다. `versionCode 25 · versionName 1.3.5`.
 > - **🎵 음악 겹침(TTS 생략)** — 폰 음악이 바로 재생될 때 로컬·앱 조절·Gemini `play_music` 경로 모두 `speakWhisper` 안내 멘트를 생략하고 카드(`🎵 내 폰 음악 재생 중`)로만 알린다(`tts_skipped`, `skipTtsLocalMusic`). 유튜브 폴백 안내는 유지.
