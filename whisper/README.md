@@ -1,4 +1,10 @@
-# 🎧 실시간 양방향 통역 (whisper) — v1.1.1 (웹 v2.4)
+# 🎧 이어폰 AI 비서 (whisper) — v1.2.0 (웹 v3.0 · 앱 1.2.0)
+
+> **v1.2.0 (2026-12-20) — 📝 메모 모드 · 🔋 상시 대기 안내**
+> - 첫 화면 모드 버튼 4단: `🎧 AI 비서` / `🔄 자동` / `🌐 번역` / **`📝 메모`** (⚙️ 설정 › 동작 방식에도 메모 추가).
+> - **📝 메모 모드**: AI 답변·번역·코치·TTS 없이 **완전 무음 경청**하며 모든 발화를 `[HH:MM:SS]`와 함께 실시간 기록(`🔴 메모 녹취 중 · N문장`). **`💾 메모·요약 저장`**(또는 말로 `메모 모드 켜 줘`·`메모 시작`·`메모 저장해 줘`·`메모 끝내 줘`/다른 모드로 나갈 때 자동 저장)으로 **원문+요약**(AI 키 있으면 Gemini 3~5줄 요약+할 일, 없으면 0원 키워드·문장 요약)을 **📁 저장된 메모함**(localStorage 영구 보관)과 **Download/memo_YYYYMMDD_HHMM.txt**(앱 `WhisperNative.saveGeneratedFile`, 웹 Blob 다운로드)에 저장하고 양쪽 귀(C)로 “대화 N문장과 요약을 메모함과 다운로드 폴더에 저장했어요.” 안내.
+> - **🔋 상시 대기**: ⚙️ 설정 › 🔋 상시 대기 카드 — 앱에서 배터리 최적화 예외 여부 확인·`⚡ 배터리 절전 예외 허용`(위험 권한 없이 일반 설정 화면 열기), 알림 `⏹️ 대기 종료` 안내.
+> - 테스트: 웹 E2E 529/529 · 앱 에셋 브릿지 476/476 · JUnit/Robolectric 181개 · 라이브 스모크 35/35.
 
 > **v1.1.1 (2026-12-19) — Play 프로텍트 통과**
 > - 구글 Play 프로텍트 사이드로딩 차단("기기 보호를 위해 앱 차단됨 — 민감한 정보에 대한 액세스 권한 요청")을 일으키던 **알림 접근(`NotificationListenerService`)을 완전히 제거**했다(앱 `versionCode 7`).
@@ -21,9 +27,9 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.1.1**, versionCode 7)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.0**, versionCode 16)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 240/240 (라이브 스모크: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 156/156
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 529/529 (라이브 스모크 35/35: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 476/476
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 실시간 양방향 통역` + 🔒 보안 배지(`기기 안 자체 처리 · 외부 서버 전송 0`) + 출력 배지(`🎧 이어폰 연결됨` / `📢 폰 스피커 출력 중`, 자동 감지 + 탭으로 자동→이어폰→스피커 수동 전환)
