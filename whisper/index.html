@@ -52,15 +52,46 @@ h1,h2,h3,p{margin:0}
 .autobadge.listen{border-color:rgba(49,214,196,.5);background:rgba(49,214,196,.1);color:#8ff3e8}
 .autobadge.on{border-color:rgba(124,108,255,.7);background:rgba(124,108,255,.2);color:#e6e1ff;box-shadow:0 0 0 3px rgba(124,108,255,.08)}
 .autobadge.interp{border-color:rgba(255,176,32,.65);background:rgba(255,176,32,.16);color:#ffe1a6;box-shadow:0 0 0 3px rgba(255,176,32,.08)}
-/* v1.1.3 — 첫 화면 3단 모드 버튼: 🎧 경청 / 🔄 자동 / 🌐 번역 */
-.modeseg{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:100%;max-width:520px;margin:8px auto 0;
+/* v1.1.3 — 첫 화면 모드 버튼: 🎧 AI 비서 / 🔄 자동 / 🌐 번역 (v1.2.0 📝 메모 4단) */
+.modeseg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:520px;margin:8px auto 0;
   background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:4px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.mseg{display:flex;align-items:center;justify-content:center;gap:5px;border:none;background:transparent;border-radius:12px;
-  min-height:44px;padding:8px 4px;font-size:13.5px;font-weight:900;letter-spacing:-.3px;color:var(--ink2);white-space:nowrap;transition:.15s}
+.mseg{display:flex;align-items:center;justify-content:center;gap:4px;border:none;background:transparent;border-radius:12px;
+  min-height:44px;padding:8px 2px;font-size:12.5px;font-weight:900;letter-spacing:-.4px;color:var(--ink2);white-space:nowrap;transition:.15s;min-width:0;overflow:hidden}
 .mseg:active{transform:scale(.97)}
 .mseg[aria-pressed="true"]{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 14px rgba(92,110,255,.38)}
 .mseg[data-mode="listen"][aria-pressed="true"]{background:linear-gradient(135deg,#17a596,#31d6c4);box-shadow:0 4px 14px rgba(49,214,196,.34);color:#04201c}
 .mseg[data-mode="interp"][aria-pressed="true"]{background:linear-gradient(135deg,#ff8a4c,#ffb020);box-shadow:0 4px 14px rgba(255,176,32,.34);color:#1f1500}
+.mseg[data-mode="memo"][aria-pressed="true"]{background:linear-gradient(135deg,#e8436a,#ff6b81);box-shadow:0 4px 14px rgba(255,93,122,.34);color:#fff}
+.autobadge.memo{border-color:rgba(255,93,122,.6);background:rgba(255,93,122,.14);color:#ffb3c0;box-shadow:0 0 0 3px rgba(255,93,122,.08)}
+/* v1.2.0 📝 메모 모드 패널 · 📁 저장된 메모함 · 🔋 상시 대기 */
+.memopanel{background:rgba(255,93,122,.07);border:1px solid rgba(255,93,122,.4);border-radius:18px;padding:10px 12px;display:grid;gap:8px}
+.memopanel[hidden]{display:none}
+.memo-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;font-weight:900;color:#ffb3c0;letter-spacing:-.2px}
+.memo-head .memo-sub{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--ink3)}
+.memolines{list-style:none;margin:0;padding:0;display:grid;gap:5px;max-height:200px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.memolines:empty{display:none}
+.memolines li{display:flex;gap:8px;align-items:flex-start;background:rgba(10,15,28,.55);border:1px solid var(--line);border-radius:12px;padding:6px 9px;font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
+.memolines li time{flex:none;font-size:11px;color:#ff9ab0;font-weight:800;font-variant-numeric:tabular-nums;padding-top:1px}
+.memo-empty{font-size:12px;color:var(--ink3);line-height:1.5}
+.memo-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.memo-actions .btn{min-height:44px;padding:9px 8px;font-size:13.5px}
+.memoboxlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.memoboxlist:empty{display:none}
+.memobox{background:var(--glass2);border:1px solid var(--line);border-radius:14px;padding:10px 11px;display:grid;gap:6px}
+.memobox-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.memobox-h b{font-size:13.5px;color:var(--ink);letter-spacing:-.2px;margin-right:auto;word-break:break-all}
+.memobox-h time{font-size:10.5px;color:var(--ink3);font-weight:800;font-variant-numeric:tabular-nums}
+.memobox-meta{font-size:11px;font-weight:800;color:#8ff3e8}
+.memobox-sum{font-size:12.5px;color:var(--ink);line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;background:rgba(10,15,28,.5);border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.memobox-tr{margin:0}
+.memobox-tr summary{font-size:12px;font-weight:800;color:var(--ink2);cursor:pointer;min-height:30px;display:flex;align-items:center}
+.memobox-tr pre{margin:4px 0 0;max-height:180px;overflow:auto;background:#0b111c;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11.5px;line-height:1.5;color:#cfe3ff;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-family:inherit}
+.memobox-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.memobox-acts .mini{min-height:32px;padding:4px 10px;font-size:11.5px}
+#standbyStatus{font-size:12.5px;line-height:1.5;font-weight:800;color:var(--ink2);background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+#standbyStatus.ok{color:#8df0b6;border-color:rgba(55,214,122,.45);background:rgba(55,214,122,.1)}
+#standbyStatus.warn{color:#ffd98a;border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.1)}
+#standbyBatteryBtn[hidden]{display:none}
 .mseg .segdot{display:none;width:7px;height:7px;border-radius:50%;background:#d8d2ff;animation:pulse 1s infinite}
 .mseg.auto-on .segdot{display:inline-block}
 
@@ -366,10 +397,11 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
       <button id="helpBtn" class="iconbtn" data-testid="help-btn" aria-label="도움말" title="도움말">❓</button>
     </div>
   </div>
-  <div class="modeseg" id="modeSeg" role="group" aria-label="동작 모드 (AI 비서 · 자동 · 번역)" data-testid="mode-seg">
+  <div class="modeseg" id="modeSeg" role="group" aria-label="동작 모드 (AI 비서 · 자동 · 번역 · 메모)" data-testid="mode-seg">
     <button type="button" class="mseg" id="segListen" data-mode="listen" data-testid="seg-listen" aria-pressed="true" title="번역 없이 받아적기·메모·대화 요약 + 질문·대화에 AI가 양쪽 귀로 답해요">🎧 AI 비서</button>
     <button type="button" class="mseg" id="segAuto" data-mode="assistant" data-testid="seg-auto" aria-pressed="false" title="외국어가 실제로 들리면 자동으로 통역을 켜요 (선택 모드)"><span class="segdot" aria-hidden="true"></span>🔄 자동</button>
     <button type="button" class="mseg" id="segInterp" data-mode="interp" data-testid="seg-interp" aria-pressed="false" title="처음부터 상시 양방향 통역 (좌우 분리)">🌐 번역</button>
+    <button type="button" class="mseg" id="segMemo" data-mode="memo" data-testid="seg-memo" aria-pressed="false" title="조용히 기록만 해요 — AI 답변·번역 없이 모든 말을 시각과 함께 메모하고 💾 메모·요약 저장으로 요약·메모함·Download 폴더에 저장">📝 메모</button>
   </div>
   <button id="autoBadge" class="autobadge listen" data-testid="auto-badge" aria-pressed="false" title="🎧 AI 비서 — 번역 없이 대화·질문에 양쪽 귀로 답해요. 통역은 🌐 번역 버튼으로 켜요">🎧 AI 비서 · 번역 없이 대화·질문에 답해요</button>
   <button id="updateBadge" class="updatebadge" data-testid="update-badge" hidden title="새 버전이 있어요 — 눌러서 설정에서 내려받기">🆕 새 버전</button>
@@ -392,6 +424,16 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
     <div class="coachrow" id="coachRow" data-testid="coach-row" hidden></div>
     <div class="codeprog" id="codeProgress" data-testid="code-progress" hidden></div>
+    <!-- v1.2.0 📝 메모 모드 — 조용히 시각과 함께 기록 · 💾 메모·요약 저장 · 📁 저장된 메모함 -->
+    <section id="memoPanel" class="memopanel" data-testid="memo-panel" hidden>
+      <div class="memo-head"><span id="memoStatus" data-testid="memo-status">🔴 메모 녹취 중 · 0문장</span><span class="memo-sub">조용히 기록만 해요 · AI 답변·번역 없음</span></div>
+      <ol id="memoLines" class="memolines" data-testid="memo-lines"></ol>
+      <p id="memoEmpty" class="memo-empty">말을 걸면 여기에 시각과 함께 기록돼요.</p>
+      <div class="memo-actions">
+        <button type="button" id="memoSaveBtn" class="btn ghost" data-testid="memo-save-btn">💾 메모·요약 저장</button>
+        <button type="button" id="memoBoxBtn" class="btn ghost" data-testid="memo-box-btn">📁 저장된 메모함</button>
+      </div>
+    </section>
     <ul class="acts" id="actionList" data-testid="action-list"></ul>
 
     <section id="resultCard" class="rc" hidden aria-live="assertive" data-testid="result"></section>
@@ -415,7 +457,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.1.8 · 빌드 14</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.2.0 · 빌드 16</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <div class="updbtns">
           <button type="button" id="updateCheckBtn" class="btn ghost" data-testid="update-check">🔄 업데이트 확인</button>
@@ -430,9 +472,10 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
             <option value="listen" selected>🎧 AI 비서(경청) — 번역 없이 질문·대화에 AI가 양쪽 귀로 답해요 (기본)</option>
             <option value="assistant">🔄 자동 — 외국어가 실제로 들리면 자동 통역</option>
             <option value="interp">🌐 번역 — 처음부터 상시 양방향 통역 (좌우 분리)</option>
+            <option value="memo">📝 메모 — 조용히 시각과 함께 기록만 하고 요약·저장 (무음 경청)</option>
           </select>
         </label>
-        <p class="sect-note" id="modeNote" data-testid="mode-note">첫 화면 위의 <b>🎧 AI 비서 / 🔄 자동 / 🌐 번역</b> 버튼과 같아요. 기본 <b>🎧 AI 비서</b>는 번역을 전혀 켜지 않고 외국어가 들려도 자동으로 통역하지 않아요 — 받아적기·메모·대화 요약과, 질문·대화에 AI가 <b>양쪽 귀(L+R)</b>로 답해요(AI 키가 없으면 기기 계산·대화 기록·오프라인 코치). <b>🌐 번역</b>을 눌렀을 때만 번역(L/R 분리)이 켜지고, <b>🔄 자동</b>은 외국어가 실제로 들어오면(외국어 단어 2개 이상 또는 문자 비중 40% 이상) 자동 통역을 켜는 선택 모드예요.</p>
+        <p class="sect-note" id="modeNote" data-testid="mode-note">첫 화면 위의 <b>🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모</b> 버튼과 같아요. 기본 <b>🎧 AI 비서</b>는 번역을 전혀 켜지 않고 외국어가 들려도 자동으로 통역하지 않아요 — 받아적기·메모·대화 요약과, 질문·대화에 AI가 <b>양쪽 귀(L+R)</b>로 답해요(AI 키가 없으면 기기 계산·대화 기록·오프라인 코치). <b>🌐 번역</b>을 눌렀을 때만 번역(L/R 분리)이 켜지고, <b>🔄 자동</b>은 외국어가 실제로 들어오면(외국어 단어 2개 이상 또는 문자 비중 40% 이상) 자동 통역을 켜는 선택 모드예요. <b>📝 메모</b>는 AI 답변·번역 없이 조용히 모든 발화를 [시:분:초]와 함께 기록하고, <b>💾 메모·요약 저장</b>으로 요약과 원문을 <b>📁 저장된 메모함</b>과 폰 <b>Download 폴더(memo_YYYYMMDD_HHMM.txt)</b>에 저장해요.</p>
       </section>
 
       <section class="card" id="dualPanel" data-testid="dual-panel">
@@ -512,6 +555,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         </div>
       </section>
 
+      <!-- v1.2.0 📁 저장된 메모함 — 메모 모드에서 저장한 제목·일시·문장 수·요약·원문 영구 보관 -->
+      <section class="card" id="memoBoxCard" data-testid="memo-box-card">
+        <h3>📁 저장된 메모함 <span class="memo-count" id="memoBoxCount" data-testid="memo-box-count">0개</span></h3>
+        <p class="sect-note" id="memoBoxSettingsPreview" data-testid="memo-box-settings-preview">메모 모드에서 저장한 대화 요약과 원문이 여기에 남아요.</p>
+        <button type="button" id="memoBoxOpenBtn" class="btn ghost" data-testid="memo-box-open">📁 저장된 메모함 보기</button>
+      </section>
+
       <section class="card" id="voicePickCard" data-testid="voice-pick-card">
         <h3>🎙️ 목소리 · 말투</h3>
         <label class="duallang">한국어 목소리
@@ -541,6 +591,15 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button id="wakeBtn" class="btn ghost toggle" aria-pressed="false" data-testid="wake" title="통역을 쓰는 동안 화면이 꺼지지 않게 합니다">☀️ 화면 켜짐 유지</button>
       </section>
 
+      <!-- v1.2.0 🔋 상시 대기 — 배터리 최적화 예외 여부 확인 · ⚡ 배터리 절전 예외 허용(위험 권한 없이 일반 설정 화면으로 안내) -->
+      <section class="card" id="standbyCard" data-testid="standby-card">
+        <h3>🔋 상시 대기</h3>
+        <p class="sect-note">화면을 꺼도 사용자가 ⏹️ 종료를 누르기 전까지 계속 듣고 대기해요. 폰의 배터리 최적화가 앱을 잠재우지 않게 예외로 둘 수 있어요.</p>
+        <p id="standbyStatus" data-testid="standby-status">🔋 상태를 확인하는 중…</p>
+        <button type="button" id="standbyBatteryBtn" class="btn ghost" data-testid="standby-battery-btn" hidden>⚡ 배터리 절전 예외 허용</button>
+        <p class="sect-note">알림바에 있는 <b>⏹️ 대기 종료</b>를 누르거나 앱의 <b>⏹️ 중지</b>를 누를 때만 대기가 끝나요.</p>
+      </section>
+
       <div id="settingsNativeSlot"></div>
 
       <section class="card" id="testCard">
@@ -552,7 +611,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v2.9 / 앱 1.1.9<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.0 / 앱 1.2.0<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -616,7 +675,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>🎧 동작 방식</b> — 첫 화면 위의 <b>🎧 AI 비서 / 🔄 자동 / 🌐 번역</b> 버튼으로 바로 바꿔요(기본 🎧 AI 비서). <b>🎧 AI 비서</b>는 번역·통역을 켜지 않고(외국어가 들려도 자동 통역 안 함) 받아적기·메모·대화 요약과 함께, 질문·요청·대화에 AI가 <b>양쪽 귀(L+R)</b>로 답해요. AI 키가 없으면 기기(시간·날짜·계산)·대화 기록·오프라인 코치로 답해요. <b>🌐 번역</b>을 눌렀을 때만 상시 양방향 통역(L/R 분리)이 켜지고, <b>🔄 자동</b>은 외국어가 실제로 들어오면(외국어 단어 2개 이상 또는 문자 비중 40% 이상 — OK·AI·TV·SNS·와이파이·체크인 같은 짧은 외래어는 무시) 자동으로 통역을 켜는 선택 모드예요. 한국어가 3문장 연속 나오면 경청으로 돌아와요. <b>⚙️ 설정 › 🎧 동작 방식</b>과 같은 설정이에요.</li>
           <li><b>💬 질문하면 귀에 답하기</b> — 듣다가 질문·부탁하면(<b>“~뭐야?” “~알려줘” “~해 줘” “~써 줘” “~하고 싶은데” “~어때?” “~할까?” “~설명해” “~정리해” “~추천해” “~인가요?”</b> 등) 번역만 하지 않고 답을 찾아 <b>양쪽 귀(L+R)</b>로 짧게 귓속말해요. “아까 · 방금 · 전에 · 약속 · 메모”처럼 실제로 과거 대화·메모를 물을 때는 <b>“아까 ‘…’라고 하셨어요”</b>처럼 0원으로 바로 찾고, 시간·날짜·요일·계산은 AI 없이 기기에서 바로 답해요. <b>⚙️ 설정 › AI 연결</b>에 무료 Gemini 키를 넣으면 일반 질문·요청·대화도 최근 대화 맥락을 이어서 똑똑하게 답하고, 📋 대화 요약의 <b>✨ AI 요약 정리</b>도 쓸 수 있어요. Gemini는 필요하면 <b>실시간 구글 검색</b>으로 날씨·뉴스·시세를 찾아 답하고, 오늘 날짜·현재 시각과 <b>⚙️ 설정 › AI 연결 › 📍 기본 지역</b>(기본 <b>부천</b>)을 참고해요. “음 · 어 · 네 · 잠깐만” 같은 짧은 추임새에는 부르지 않아요. <b>⚙️ 설정 › 💡 대화 코치</b>에서 끌 수 있어요.</li>
           <li><b>🛠️ 코딩·파일 저장</b> — 코드·프로그램을 만들어 달라고 하면 AI가 코드 카드를 띄우고, 귀로는 코드 기호 없이 짧은 설명만 읽어 줘요. <b>📄 코드 보기</b>로 펼치고, <b>▶️ 바로 실행</b>(HTML)으로 앱 안에서 실행하거나, <b>⬇️ 파일 저장 (tetris.html 등)</b>으로 폰의 <b>Download</b> 폴더에 실제 파일로 저장해 다른 앱에서 열 수 있어요. (웹 브라우저는 바로 다운로드돼요.)</li>
-          <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. ⏹️ 중지를 누르면 대기가 끝나요.</li>
+          <li><b>📝 메모 모드</b> — 첫 화면 위의 <b>📝 메모</b> 버튼(또는 말로 <b>“메모 모드 켜 줘” “메모 시작”</b>)을 누르면 AI 답변·번역·코치 없이 <b>완전 무음으로 경청</b>하며 들어오는 모든 발화를 <b>[시:분:초]</b>와 함께 실시간으로 기록해요. 화면에는 <b>🔴 메모 녹취 중 · N문장</b> 상태와 기록이 보여요. <b>💾 메모·요약 저장</b> 버튼(또는 말로 <b>“메모 저장해 줘” “메모 끝내 줘”</b>, 다른 모드로 나갈 때는 자동 저장)을 누르면 <b>대화 원문 + 요약본</b>(AI 키가 있으면 Gemini 핵심 3~5줄 요약 + 할 일, 없으면 0원 키워드·문장 요약)을 만들어 <b>📁 저장된 메모함</b>(앱 안 영구 보관 · 다시 보기·복사·삭제)과 폰 <b>Download 폴더의 memo_YYYYMMDD_HHMM.txt</b> 파일로 함께 저장하고 귀에 짧게 안내해요.</li>
+          <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 백그라운드에서도 마이크 대기·인식이 멈추지 않게 <b>포그라운드 서비스(START_STICKY) · PARTIAL_WAKE_LOCK</b>으로 유지하며, 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. 백그라운드 인식 오류가 나도 최대 2.5초 안에 조용히 자동 복구해 계속 대기해요. <b>⚙️ 설정 › 🔋 상시 대기</b>에서 배터리 최적화 예외 여부를 확인하고 <b>⚡ 배터리 절전 예외 허용</b>으로 시스템 설정을 열 수 있어요. 알림바의 <b>⏹️ 대기 종료</b> 또는 앱의 ⏹️ 중지를 누를 때만 대기가 끝나요.</li>
         </ul>
       </section>
 
@@ -658,6 +718,20 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </div>
 </div>
 
+<!-- 📁 v1.2.0 저장된 메모함 (메모 모드에서 저장한 제목·일시·문장 수·요약·원문) -->
+<div class="modal" id="memoBoxModal" hidden data-testid="memo-box-modal">
+  <div class="modal-back" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="memoBoxTitle">
+    <div class="sheet-h"><h2 id="memoBoxTitle">📁 저장된 메모함</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-b" id="memoBoxBody">
+      <p class="sect-note" id="memoBoxPreview" data-testid="memo-box-preview">아직 저장된 메모가 없어요.</p>
+      <ul class="memoboxlist" id="memoBoxList" data-testid="memo-box-list"></ul>
+      <button type="button" id="memoBoxCopyAll" class="btn ghost" data-testid="memo-box-copy-all">📋 전체 복사</button>
+      <p class="foot">메모 모드에서 저장한 대화 요약과 원문을 이 기기에 영구 보관해요 · 앱을 꺼도 남아 있어요</p>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -693,7 +767,9 @@ var state = {
   whisperEar:'R',   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
   ttsVoice:'', ttsRate:1.05, ttsPitch:1.0, ttsVoices:[],   /* v1.1.8 🎙️ TTS 목소리 선택 · 말하기 속도 · 음높이 */
   mediaVolume:60, mediaVolumeBeforeMute:60,  /* v1.1.6 🎛️ 말로 앱 조종 — 미디어 볼륨(%) 시뮬레이션(앱에서는 WhisperNative.adjustVolume/setVolumePercent 로 실제 STREAM_MUSIC 조절) */
-  updateInfo:null, updateAttemptAt:0, updateChecking:false   /* v1.1.6 🔄 인앱 업데이트 — 새 버전 정보 · 마지막 확인 시각 */
+  updateInfo:null, updateAttemptAt:0, updateChecking:false,  /* v1.1.6 🔄 인앱 업데이트 — 새 버전 정보 · 마지막 확인 시각 */
+  /* v1.2.0 📝 메모 모드 — 조용히 시각과 함께 기록하는 세션 버퍼({startedAt, lines:[{ts,text,at}]}) */
+  memoSession:{ active:false, startedAt:0, lines:[] }, memoSaving:false
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
@@ -706,6 +782,10 @@ window.__answerCooldownLog = []; /* v1.1.7 AI 답변 연쇄 루프 방지 쿨다
 window.__codeProgressLog = []; /* v1.1.7 🛠️ 코딩 작업 진행 단계(🧠→💻→✅) 기록(테스트 훅) */
 window.__codeLog = [];         /* v1.1.7 AI 코드 답변 기록(테스트 훅) */
 window.__codePreviewLog = [];  /* v1.1.7 ▶️ 코드 미리보기 실행 기록(테스트 훅) */
+window.__memoLog = [];         /* v1.2.0 📝 메모 모드 기록 발화(테스트 훅) */
+window.__memoSaveLog = [];     /* v1.2.0 💾 메모 파일 저장 기록(테스트 훅) */
+window.__memoSummaryLog = [];  /* v1.2.0 ✨ 메모 요약 생성 기록(테스트 훅) */
+window.__memoBoxLog = [];      /* v1.2.0 📁 메모함 저장·삭제 기록(테스트 훅) */
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
 window.__actionCards = []; /* 메모 저장 작은 결과 카드 */
@@ -745,7 +825,7 @@ function loadSettings(){
     if(typeof s.coachOn === 'boolean') state.coachOn = s.coachOn;
     if(typeof s.qaOn === 'boolean') state.qaOn = s.qaOn;
     if(s.whisperEar === 'L' || s.whisperEar === 'R' || s.whisperEar === 'C') state.whisperEar = s.whisperEar;
-    if(s.mode === 'listen' || s.mode === 'assistant' || s.mode === 'interp') state.mode = s.mode;
+    if(s.mode === 'listen' || s.mode === 'assistant' || s.mode === 'interp' || s.mode === 'memo') state.mode = s.mode;
     /* v1.1.8 🎙️ 목소리 · 말투 저장값 복원 */
     if(typeof s.ttsVoice === 'string') state.ttsVoice = s.ttsVoice.trim();
     if(s.ttsRate !== undefined) state.ttsRate = clampTtsRate(s.ttsRate);
@@ -1385,6 +1465,7 @@ var STT_FIX_RULES = [
   [/(경청)\s*보[드도더]/g, '$1 모드'],
   [/(자동)\s*보[드도더]/g, '$1 모드'],
   [/(비서)\s*보[드도더]/g, '$1 모드'],
+  [/(메모)\s*보[드도더]/g, '$1 모드'],
   [/코드\s*(?:잡아|자바|짜바|자\s*바)\s*(?:줘|주세요|줘요|봐|봐요|줄래|줄래요)?/g, '코드 짜 봐'],
   [/알아\s*바(?=$|[\s.?!,])/g, '알아봐'],
   [/찾아\s*바(?=$|[\s.?!,])/g, '찾아봐'],
@@ -1933,6 +2014,16 @@ var APP_MODE_RES = [
     /^자동(?:으로|로)\s*(?:바꿔|전환)(?:\s*줘|\s*주세요|\s*줘요)?$/
   ] }
 ];
+/* v1.2.0 📝 메모 모드 — 말로 제어: “메모 모드 켜 줘”·“메모 시작”·“메모 저장해 줘”·“메모 끝내 줘” */
+var APP_MEMO_ON_RES = [
+  /^메모\s*모드\s*(?:로|으로)?\s*(?:바꿔|변경|변경해|전환|전환해|켜|시작|시작해|해)(?:\s*해|\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/,
+  /^메모\s*모드(?:로|으로)?$/,
+  /^메모\s*(?:모드\s*)?(?:켜|켜\s*줘|켜\s*주세요|켜\s*줘요|켜\s*줄래|켜\s*줄래요)$/,
+  /^메모\s*(?:시작|시작해|시작해\s*줘|시작해\s*주세요|시작해\s*줘요|시작할래)$/,
+  /^메모\s*(?:로|으로)\s*(?:바꿔|전환|켜)(?:\s*줘|\s*주세요|\s*줘요)?$/
+];
+var APP_MEMO_SAVE_RE = /^메모\s*(?:요약\s*)?저장\s*(?:해\s*줘|해\s*주세요|해\s*줘요|해|줘)?$/;
+var APP_MEMO_END_RE = /^메모\s*(?:모드\s*)?(?:끝내|끝|종료|꺼|끄기|중지|그만)(?:\s*줘|\s*주세요|\s*줘요|\s*해|\s*해\s*줘|\s*해\s*주세요|\s*해\s*줘요|\s*내\s*줘)?$/;
 var APP_VOL_UP_RE = /^(?:소리|볼륨|음량)\s*(?:좀|조금)?\s*(?:키워|올려|높여|크게)(?:\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/;
 var APP_VOL_DOWN_RE = /^(?:소리|볼륨|음량)\s*(?:좀|조금)?\s*(?:낮춰|줄여|내려|작게)(?:\s*줘|\s*주세요|\s*줘요|\s*줄래|\s*줄래요)?$/;
 var APP_VOL_MUTE_RE = /^(?:음소거(?:\s*해|\s*켜|\s*해\s*줘|\s*해\s*주세요|\s*해\s*줘요)?|소리\s*(?:꺼|꺼\s*줘|꺼\s*주세요|꺼\s*줘요|끄기|끄|무음)|무음(?:\s*으로)?)$/;
@@ -1964,6 +2055,12 @@ function parseAppCommand(raw){
         if(APP_MODE_RES[i].res[k].test(cand)) return { type:'app', app_action:'set_mode', value: APP_MODE_RES[i].mode, raw: raw, normalized: nt };
       }
     }
+    /* v1.2.0 📝 메모 모드 제어 — 모드 켜기 · 메모 저장 · 메모 끝내기 */
+    for(i = 0; i < APP_MEMO_ON_RES.length; i++){
+      if(APP_MEMO_ON_RES[i].test(cand)) return { type:'app', app_action:'set_mode', value:'memo', raw: raw, normalized: nt };
+    }
+    if(APP_MEMO_SAVE_RE.test(cand)) return { type:'app', app_action:'save_memo_session', raw: raw, normalized: nt };
+    if(APP_MEMO_END_RE.test(cand)) return { type:'app', app_action:'end_memo', raw: raw, normalized: nt };
     if(APP_VOL_UP_RE.test(cand)) return { type:'app', app_action:'volume', value:'up', raw: raw, normalized: nt };
     if(APP_VOL_DOWN_RE.test(cand)) return { type:'app', app_action:'volume', value:'down', raw: raw, normalized: nt };
     if(APP_VOL_MUTE_RE.test(cand)) return { type:'app', app_action:'volume', value:'mute', raw: raw, normalized: nt };
@@ -2012,11 +2109,14 @@ function normalizeControlAction(ctrl){
   if(action === 'stop') action = 'stop_assistant';
   if(action === 'language') action = 'set_lang';
   if(action === 'memo') action = 'save_memo';
+  if(action === 'memo_mode_on' || action === 'memo_on'){ action = 'set_mode'; if(value == null || value === '') value = 'memo'; }
+  if(action === 'memo_off' || action === 'stop_memo' || action === 'memo_mode_off') action = 'end_memo';
   if(action === 'set_mode' && value != null){
     var v = String(value).trim().toLowerCase();
     if(/^(번역|translate|translation|interp)$/.test(v)) value = 'interp';
     else if(/^(경청|ai|ai\s*비서|ai비서|ai_assistant|listen)$/.test(v)) value = 'listen';
     else if(/^(자동|auto|assistant)$/.test(v)) value = 'assistant';
+    else if(/^(메모|메모\s*모드|memo|memo\s*mode|note)$/.test(v)) value = 'memo';
   }
   if(action === 'set_lang' && value != null){ var lc = appLangCode(value); if(lc) value = lc; }
   if(typeof value === 'string') value = value.trim();
@@ -2037,11 +2137,30 @@ function executeAppControl(ctrl, opts){
   var act = ctrl.app_action, val = ctrl.value;
   var reply = '', ok = true, detail = null;
   if(act === 'set_mode'){
-    var m = (val === 'interp' || val === 'assistant' || val === 'listen') ? val : null;
-    if(!m){ ok = false; reply = '어떤 모드로 바꿀까요? AI 비서, 자동, 번역 중에 말씀해 주세요.'; }
+    var m = (val === 'interp' || val === 'assistant' || val === 'listen' || val === 'memo') ? val : null;
+    if(!m){ ok = false; reply = '어떤 모드로 바꿀까요? AI 비서, 자동, 번역, 메모 중에 말씀해 주세요.'; }
     else {
       setMode(m, false); detail = m;
-      reply = m === 'interp' ? '네, 번역 모드로 바꿨어요.' : (m === 'listen' ? '네, AI 비서 모드로 바꿨어요.' : '네, 자동 모드로 바꿨어요.');
+      reply = m === 'interp' ? '네, 번역 모드로 바꿨어요.'
+        : m === 'listen' ? '네, AI 비서 모드로 바꿨어요.'
+        : m === 'memo' ? '네, 메모 모드로 바꿨어요. 조용히 기록만 할게요.'
+        : '네, 자동 모드로 바꿨어요.';
+    }
+  } else if(act === 'save_memo_session'){
+    /* v1.2.0 📝 메모 모드 — “메모 저장해 줘” → 대화 원문+요약을 메모함·Download 에 저장(안내는 saveMemoSession 이 한다) */
+    var sn = memoLineCount();
+    if(!sn){ ok = false; reply = '저장할 메모 내용이 없어요.'; }
+    else { saveMemoSession({ by: 'voice' }); detail = sn; reply = ''; opts._skipCard = true; }
+  } else if(act === 'end_memo'){
+    /* v1.2.0 “메모 끝내 줘” → 남은 대화가 있으면 저장하고 AI 비서 모드로 복귀 */
+    var hadMemo = state.mode === 'memo';
+    if(!hadMemo){ ok = false; reply = '지금은 메모 모드가 아니에요.'; }
+    else {
+      var sn2 = memoLineCount();
+      detail = 'listen';
+      if(sn2){ saveMemoSession({ by: 'voice-end' }); reply = ''; opts._skipCard = true; }
+      else { reply = '네, 메모 모드를 끝냈어요.'; }
+      setMode('listen', true);
     }
   } else if(act === 'volume'){
     var v = (typeof val === 'string') ? val.trim().toLowerCase() : val;
@@ -2083,7 +2202,7 @@ function executeAppControl(ctrl, opts){
   }
   var rec = { ok: ok, app_action: act, value: val, result: detail, reply: reply, by: opts.by || 'local', at: Date.now() };
   window.__appControlLog.push(rec);
-  if(!opts.quiet){
+  if(!opts.quiet && !opts._skipCard){
     addActionCard('control', ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패', reply, { err: !ok });
     if(reply) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
   }
@@ -2256,6 +2375,353 @@ async function runAISummary(){
   window.__summaryAiLog.push({ ok:false, error: em, at: Date.now() });
   toast('✨ AI 요약에 실패했어요 (' + em + ') — 규칙 요약을 그대로 볼 수 있어요');
   return { ok:false, error: em };
+}
+
+/* ============ v1.2.0 📝 메모 모드 — 조용히 대화 저장 + 요약 저장 ============
+   📝 메모 모드(state.mode='memo') 동안에는 AI 답변·번역·코치·TTS 없이(완전 무음 경청) 들어오는 모든 발화를
+   [HH:MM:SS] 시각과 함께 세션 버퍼(state.memoSession.lines)에 차곡차곡 기록한다.
+   💾 메모·요약 저장(또는 말로 “메모 저장해 줘” · 다른 모드로 나갈 때 자동 저장)을 누르면
+   ① 대화 원문 + 요약본(AI 키가 있으면 Gemini 핵심 3~5줄 요약 + 할 일, 없으면 0원 키워드/문장 요약)
+   ② 앱 내 📁 저장된 메모함(localStorage 'whisper-memo-box' 영구 보관)
+   ③ Download/memo_YYYYMMDD_HHMM.txt (WhisperNative.saveGeneratedFile · 웹은 Blob 다운로드)
+   에 저장하고 귀로 “대화 N문장과 요약을 메모함과 다운로드 폴더에 저장했어요.” 라고 짧게 안내한다. */
+var MEMOBOX_KEY = 'whisper-memo-box';
+var MEMOBOX_MAX = 100;
+var MEMO_SUMMARY_SYS_PROMPT = '너는 사용자의 음성 메모(대화 녹취)를 정리해 주는 친근한 한국어 개인 비서다. 대화 원문에서 핵심 내용 3~5줄과 할 일(있으면)을 뽑아 한국어로 정리하라. 마크다운 기호(**, #, 백틱) 없이 "주제:", "핵심:", "할 일:" 로 시작하는 짧은 줄로만 답하라. 없는 내용은 지어내지 마라.';
+var MEMO_STOPWORDS = { '그리고':1,'그래서':1,'그러면':1,'근데':1,'그냥':1,'너무':1,'정말':1,'진짜':1,'오늘':1,'내일':1,'어제':1,'우리':1,'저기':1,'이거':1,'그거':1,'저거':1,'여기':1,'거기':1,'어디':1,'언제':1,'누구':1,'어떻게':1,'뭐':1,'무슨':1,'왜':1,'좀':1,'다':1,'더':1,'잘':1,'안':1,'못':1,'네':1,'예':1,'응':1,'아니':1,'아니요':1,'있어':1,'있어요':1,'있습니다':1,'해요':1,'합니다':1,'하는':1,'했다':1,'한다':1,'이에요':1,'예요':1,'입니다':1,'같은':1,'이런':1,'그런':1,'저런':1,'때문':1,'그때':1,'이때':1,'먼저':1,'다음':1,'나중':1,'지금':1,'아까':1,'방금':1,'다시':1,'한번':1,'계속':1,'서로':1,'매우':1,'조금':1,'많이':1,'같이':1,'함께':1,'대해':1,'대한':1,'위해':1,'통해':1,'에서':1,'으로':1,'까지':1,'부터':1,'보다':1,'처럼':1,'하고':1,'하는데':1,'는데':1,'지만':1,'면서':1,'라고':1,'이라고':1,'하고요':1,'거예요':1,'거야':1,'게요':1,'세요':1,'나요':1,'인가요':1,'잖아요':1,'죠':1 };
+
+function memoLineCount(){ return (state.memoSession && state.memoSession.lines) ? state.memoSession.lines.length : 0; }
+function memoTranscript(lines){
+  return (lines || []).map(function(l){ return '[' + (l.ts || '') + '] ' + String(l.text || ''); }).join('\n');
+}
+function memoTitle(lines, at){
+  var first = (lines && lines[0] && lines[0].text) ? String(lines[0].text).replace(/\s+/g, ' ').trim() : '';
+  if(first){ return first.length > 24 ? first.slice(0, 24) + '…' : first; }
+  return '메모 ' + fmtStamp(at || Date.now());
+}
+function memoFileStamp(ms){
+  var d = new Date(ms || Date.now()); var p = function(n){ return (n<10?'0':'')+n; };
+  return '' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes());
+}
+function memoFileName(ms){ return 'memo_' + memoFileStamp(ms) + '.txt'; }
+function memoFileContent(entry){
+  var L = [];
+  L.push('📝 메모 — ' + (entry.title || ''));
+  L.push('일시: ' + fmtStamp(entry.at) + ' · 대화 ' + (entry.count || 0) + '문장');
+  L.push('');
+  L.push('[요약' + (entry.summaryAi ? ' · AI' : ' · 자동 요약') + ']');
+  L.push(String(entry.summary || '').trim() || '(요약 없음)');
+  if(entry.todos && entry.todos.length){
+    L.push('');
+    L.push('[할 일]');
+    entry.todos.forEach(function(t){ L.push('- ' + t); });
+  }
+  L.push('');
+  L.push('[대화 원문]');
+  L.push(entry.transcript || memoTranscript(entry.lines || []));
+  return L.join('\n');
+}
+function memoStripParticle(w){
+  var s = String(w || '');
+  var t = s.replace(/(은|는|이|가|을|를|에|에서|으로|로|와|과|의|도|만|까지|부터|한테|에게|입니다|이에요|예요|해요|합니다|했다|한다|하는|하고|라고)$/,'');
+  if(t.length >= 2) return t;
+  return s.length >= 2 ? s : '';
+}
+function memoKeywords(lines, max){
+  var freq = {}, order = [];
+  (lines || []).forEach(function(l){
+    var toks = String(l.text || '').toLowerCase().replace(/[^0-9a-z\uac00-\ud7af]+/g, ' ').trim().split(/\s+/);
+    toks.forEach(function(tok){
+      var k = memoStripParticle(tok);
+      if(!k || k.length < 2) return;
+      if(MEMO_STOPWORDS[k] || MEMO_STOPWORDS[tok]) return;
+      if(/^[0-9]+$/.test(k)) return;
+      if(!freq[k]){ freq[k] = 0; order.push(k); }
+      freq[k]++;
+    });
+  });
+  var firstIdx = {}; order.forEach(function(k, i){ firstIdx[k] = i; });
+  order.sort(function(a, b){ return (freq[b] - freq[a]) || (firstIdx[a] - firstIdx[b]); });
+  return order.slice(0, max || 5);
+}
+/* 0원 폴백 요약 — AI 키가 없거나 AI 요약이 실패해도 키워드·대표 문장·할 일을 스스로 뽑는다 */
+function buildLocalMemoSummary(lines){
+  var texts = (lines || []).map(function(l){ return String(l.text || '').trim(); }).filter(Boolean);
+  if(!texts.length) return { summary: '기록된 대화가 없어요.', todos: [] };
+  var kws = memoKeywords(lines, 5);
+  var sents = [];
+  texts.forEach(function(t){
+    String(t).replace(/\s+/g, ' ').split(/[.?!。？！]+/).forEach(function(s){
+      var c = s.replace(/^[\s,]+|[\s,]+$/g, '').trim();
+      if(c.length >= 2) sents.push(c);
+    });
+  });
+  if(!sents.length) sents = texts.slice();
+  var todoSents = [], factSents = [];
+  sents.forEach(function(s){
+    if(SUM_TODO_RE.test(s) && todoSents.length < 3 && todoSents.indexOf(s) < 0) todoSents.push(s);
+    if((SUM_APPT_RE.test(s) || SUM_MONEY_RE.test(s) || SUM_DATE_RE.test(s)) && factSents.length < 3 && factSents.indexOf(s) < 0) factSents.push(s);
+  });
+  var longest = sents.slice().sort(function(a, b){ return b.length - a.length; })[0] || sents[0];
+  var key = [];
+  factSents.forEach(function(s){ if(key.length < 2 && key.indexOf(s) < 0) key.push(s); });
+  if(key.length < 2 && longest && key.indexOf(longest) < 0) key.push(longest);
+  if(key.length < 2 && sents[0] && key.indexOf(sents[0]) < 0) key.push(sents[0]);
+  var cut = function(s, n){ s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
+  var L = [];
+  L.push('주제: ' + (kws.length ? kws.join(', ') : cut(sents[0], 40)));
+  L.push('핵심: ' + key.map(function(s){ return cut(s, 70); }).join(' / '));
+  if(todoSents.length) L.push('할 일: ' + todoSents.map(function(s){ return cut(s, 60); }).join(' / '));
+  return { summary: L.join('\n'), todos: todoSents.map(function(s){ return cut(s, 70); }) };
+}
+function extractMemoTodos(summaryText, lines){
+  var out = [];
+  String(summaryText || '').split(/\n/).forEach(function(line){
+    var m = /^할\s*일\s*[:：]\s*(.+)$/.exec(line.trim());
+    if(m){
+      m[1].split(/\s*[\/;·]\s*|\s*,\s*/).forEach(function(x){
+        var t = x.replace(/^[-•*\d.)\s]+/, '').trim();
+        if(t && out.indexOf(t) < 0) out.push(t);
+      });
+    }
+  });
+  if(!out.length){ var loc = buildLocalMemoSummary(lines); out = loc.todos || []; }
+  return out.slice(0, 8);
+}
+async function generateMemoSummary(lines, transcript){
+  var local = buildLocalMemoSummary(lines);
+  var res = { summary: local.summary, todos: local.todos, ai: false };
+  if(!aiConnected()){
+    window.__memoSummaryLog.push({ ok:false, ai:false, error:'no-ai', text: local.summary, at: Date.now() });
+    return res;
+  }
+  var prompt = '음성 메모 대화 원문 (' + lines.length + '문장):\n' + transcript + '\n\n위 대화를 주제·핵심(3~5줄)·할 일로 정리해줘.';
+  var r = null;
+  try{ r = await askAI(prompt, MEMO_SUMMARY_SYS_PROMPT, { maxTokens: 700, temperature: 0.3 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+  if(r && r.ok && r.answer){
+    var txt = cleanSummaryText(r.answer);
+    if(txt){
+      res.summary = txt; res.ai = true; res.todos = extractMemoTodos(txt, lines);
+      window.__memoSummaryLog.push({ ok:true, ai:true, text: txt, at: Date.now() });
+      return res;
+    }
+  }
+  window.__memoSummaryLog.push({ ok:false, ai:false, error: (r && r.error) || 'empty', text: local.summary, at: Date.now() });
+  return res;
+}
+function loadMemoBox(){ try{ var a = JSON.parse(localStorage.getItem(MEMOBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function persistMemoBox(list){ try{ localStorage.setItem(MEMOBOX_KEY, JSON.stringify(list)); }catch(e){} }
+function addMemoBoxEntry(entry){
+  var list = loadMemoBox().filter(function(x){ return x && x.id !== entry.id; });
+  list.unshift(entry);
+  if(list.length > MEMOBOX_MAX) list.length = MEMOBOX_MAX;
+  persistMemoBox(list);
+  window.__memoBoxLog.push({ action:'add', id: entry.id, count: entry.count, title: entry.title, at: Date.now() });
+  renderMemoBox();
+  return entry;
+}
+function updateMemoBoxEntry(id, patch){
+  var list = loadMemoBox();
+  for(var i=0;i<list.length;i++){
+    if(list[i] && list[i].id === id){
+      Object.keys(patch || {}).forEach(function(k){ list[i][k] = patch[k]; });
+      persistMemoBox(list); renderMemoBox(); return list[i];
+    }
+  }
+  return null;
+}
+function deleteMemoBoxEntry(id){
+  var list = loadMemoBox(); var n = list.length;
+  list = list.filter(function(x){ return x && x.id !== id; });
+  persistMemoBox(list); renderMemoBox();
+  if(list.length !== n){ window.__memoBoxLog.push({ action:'delete', id: id, at: Date.now() }); return true; }
+  return false;
+}
+function renderMemoBox(){
+  var list = loadMemoBox();
+  var cnt = $('#memoBoxCount'); if(cnt) cnt.textContent = list.length + '개';
+  var prev = $('#memoBoxSettingsPreview');
+  if(prev) prev.textContent = list.length ? ('저장된 메모 ' + list.length + '개 · 가장 최근: ' + fmtStamp(list[0].at) + ' · ' + (list[0].title || '')) : '메모 모드에서 저장한 대화 요약과 원문이 여기에 남아요.';
+  var boxPrev = $('#memoBoxPreview');
+  if(boxPrev) boxPrev.textContent = list.length ? ('저장된 메모 ' + list.length + '개 — 눌러서 원문 보기 · 복사 · 삭제') : '아직 저장된 메모가 없어요. 📝 메모 모드에서 💾 메모·요약 저장을 누르면 여기에 쌓여요.';
+  var ul = $('#memoBoxList'); if(!ul) return;
+  ul.innerHTML = '';
+  list.forEach(function(m){
+    var li = document.createElement('li');
+    li.className = 'memobox'; li.setAttribute('data-testid', 'memo-box-item'); li.setAttribute('data-id', m.id);
+    li.innerHTML = '<div class="memobox-h"><b data-testid="memo-box-title">' + esc(m.title || '메모') + '</b><time>' + esc(fmtStamp(m.at)) + '</time></div>'
+      + '<div class="memobox-meta">📝 ' + (m.count || 0) + '문장 · ' + (m.summaryAi ? '✨ AI 요약' : '자동 요약') + ' · 💾 ' + esc(m.file || memoFileName(m.at)) + '</div>'
+      + '<div class="memobox-sum" data-testid="memo-box-summary">' + esc(m.summary || '') + '</div>'
+      + '<details class="memobox-tr" data-testid="memo-box-transcript"><summary>📄 대화 원문 보기 (' + (m.count || 0) + '문장)</summary><pre>' + esc(m.transcript || memoTranscript(m.lines || [])) + '</pre></details>'
+      + '<div class="memobox-acts">'
+      + '<button type="button" class="mini" data-act="copy" data-testid="memo-box-copy">📋 복사</button>'
+      + '<button type="button" class="mini" data-act="del" data-testid="memo-box-del">🗑 삭제</button>'
+      + '</div>';
+    ul.appendChild(li);
+  });
+}
+function memoBoxEntryText(m){
+  if(!m) return '';
+  return '📝 ' + (m.title || '메모') + ' (' + fmtStamp(m.at) + ' · ' + (m.count || 0) + '문장)\n\n[요약]\n' + (m.summary || '') + (m.todos && m.todos.length ? ('\n\n[할 일]\n' + m.todos.map(function(t){ return '- ' + t; }).join('\n')) : '') + '\n\n[대화 원문]\n' + (m.transcript || '');
+}
+function memoBoxAllText(){
+  var list = loadMemoBox(); if(!list.length) return '';
+  return list.map(memoBoxEntryText).join('\n\n──────────\n\n');
+}
+function saveMemoFile(filename, content){
+  var rec = { filename: filename, mime: 'text/plain', length: String(content || '').length, via:'', ok:false, at: Date.now() };
+  var native = window.WhisperNative;
+  if(native && typeof native.saveGeneratedFile === 'function'){
+    try{
+      var raw = native.saveGeneratedFile(filename, content, 'text/plain');
+      var r = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+      if(r && r.ok){ rec.via='native'; rec.ok=true; rec.path = r.path || r.location || ('Download/' + filename); window.__memoSaveLog.push(rec); return rec; }
+      rec.nativeError = (r && r.error) || 'failed';
+    }catch(e){ rec.nativeError = String(e && e.message || e); }
+  }
+  try{
+    var blob = new Blob([String(content || '')], { type:'text/plain;charset=utf-8' });
+    var a = document.createElement('a'); var url = URL.createObjectURL(blob);
+    a.href = url; a.download = filename; a.style.display='none';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} if(a.parentNode) a.parentNode.removeChild(a); }, 600);
+    rec.via='web'; rec.ok=true; window.__memoSaveLog.push(rec); return rec;
+  }catch(e2){
+    rec.error = String(e2 && e2.message || e2); window.__memoSaveLog.push(rec); return rec;
+  }
+}
+/* 메모 세션 저장 — 원문+요약 생성 → 📁 메모함(localStorage) + Download/memo_YYYYMMDD_HHMM.txt + 귀 안내 */
+var memoSessionSeq = 0;
+async function saveMemoSession(opts){
+  opts = opts || {};
+  var sess = state.memoSession || { lines: [] };
+  var lines = (sess.lines || []).slice();
+  if(!lines.length){ if(!opts.quiet) toast('저장할 메모 내용이 없어요'); return null; }
+  var startedAt = sess.startedAt || Date.now();
+  var stayMemo = (state.mode === 'memo');
+  /* 세션은 즉시 비워 — 저장 중에 새로 들어온 말은 새 세션으로 쌓이고, 모드 이동 시 중복 저장 0 */
+  state.memoSession = { active: stayMemo, startedAt: stayMemo ? Date.now() : 0, lines: [] };
+  renderMemoSession();
+  var at = Date.now();
+  var transcript = memoTranscript(lines);
+  var gen = await generateMemoSummary(lines, transcript);
+  var entry = {
+    id: 'mb' + at + '_' + (++memoSessionSeq), title: memoTitle(lines, at), at: at, startedAt: startedAt,
+    count: lines.length, lines: lines, transcript: transcript, summary: gen.summary, summaryAi: !!gen.ai, todos: gen.todos || [],
+    file: memoFileName(at), filePath: '', fileOk: false, by: opts.by || 'manual'
+  };
+  addMemoBoxEntry(entry);
+  var fileRes = saveMemoFile(entry.file, memoFileContent(entry));
+  entry.filePath = fileRes.path || entry.file; entry.fileOk = !!fileRes.ok; entry.fileVia = fileRes.via || '';
+  updateMemoBoxEntry(entry.id, { filePath: entry.filePath, fileOk: entry.fileOk, fileVia: entry.fileVia });
+  var msg = '대화 ' + lines.length + '문장과 요약을 메모함과 다운로드 폴더에 저장했어요.';
+  addActionCard('memo', '메모 저장 · ' + lines.length + '문장', msg + (fileRes.path ? (' (' + fileRes.path + ')') : (' (' + entry.file + ')')));
+  toast('💾 ' + msg + ' ' + (fileRes.path || entry.file));
+  announce(msg, 'memo:save:' + entry.id);
+  if(typeof renderSummarySheet === 'function') renderSummarySheet();
+  return entry;
+}
+function updateMemoStatus(){
+  var n = memoLineCount();
+  var st = $('#memoStatus'); if(st) st.textContent = '🔴 메모 녹취 중 · ' + n + '문장';
+  var b = $('#autoBadge');
+  if(b && state.mode === 'memo') b.textContent = '🔴 메모 녹취 중 · ' + n + '문장';
+  var empty = $('#memoEmpty'); if(empty) empty.style.display = n ? 'none' : '';
+  var mp = $('#memoPanel'); if(mp) mp.hidden = (state.mode !== 'memo');
+}
+function renderMemoSession(){
+  var lines = (state.memoSession && state.memoSession.lines) || [];
+  var ol = $('#memoLines');
+  if(ol){
+    ol.innerHTML = '';
+    lines.forEach(function(l){
+      var li = document.createElement('li');
+      li.setAttribute('data-testid', 'memo-line');
+      li.innerHTML = '<time>[' + esc(l.ts || '') + ']</time><span>' + esc(l.text || '') + '</span>';
+      ol.appendChild(li);
+    });
+    try{ if(ol.scrollHeight > ol.clientHeight) ol.scrollTop = ol.scrollHeight; }catch(e){}
+  }
+  updateMemoStatus();
+  var b = $('#autoBadge');
+  if(b && state.mode === 'memo') b.textContent = '🔴 메모 녹취 중 · ' + lines.length + '문장';
+}
+function memoAddLine(text, source){
+  var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if(!t) return null;
+  if(!state.memoSession) state.memoSession = { active:true, startedAt: Date.now(), lines: [] };
+  if(!state.memoSession.active){ state.memoSession.active = true; state.memoSession.startedAt = Date.now(); }
+  if(!state.memoSession.startedAt) state.memoSession.startedAt = Date.now();
+  if(!Array.isArray(state.memoSession.lines)) state.memoSession.lines = [];
+  var line = { ts: fmtTime(new Date()), text: t, at: Date.now(), source: source || 'mic' };
+  state.memoSession.lines.push(line);
+  if(state.memoSession.lines.length > 500) state.memoSession.lines.shift();
+  window.__memoLog.push({ ts: line.ts, text: t, at: line.at, source: line.source });
+  renderMemoSession();
+  return line;
+}
+/* 📝 메모 모드 발화 처리 — AI 답변·번역·코치·TTS 없이 조용히 시각과 함께 기록만 한다 */
+function handleMemoUtterance(text, source){
+  var t = String(text == null ? '' : text).trim();
+  if(!t) return null;
+  state.lastUtter = t;
+  var line = memoAddLine(t, source);
+  setLive(t, '🔴 메모 녹취 중', { interim:false, kind:'rec' });
+  try{ liveLabel.textContent = '🔴 메모 녹취 중'; }catch(e){}
+  return { mode:'memo', level:'info', title:'📝 메모 녹취', text:t, main:'', whisper:'', whisperKey:'', ear:null, memoLine: line, at: new Date() };
+}
+
+/* ============ v1.2.0 🔋 상시 대기 · 배터리 최적화 예외 안내 ============ */
+var standbyState = { supported:false, ignoring:false, standby:false, wakeLock:false, sdk:0, canOpenBatterySettings:false };
+function getStandbyStatus(){
+  var st = { supported:false, ignoring:false, standby:false, wakeLock:false, sdk:0, canOpenBatterySettings:false };
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.getStandbyStatus === 'function'){
+      var raw = window.WhisperNative.getStandbyStatus();
+      var o = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null;
+      if(o && typeof o === 'object'){
+        st.supported = true;
+        st.ignoring = !!(o.ignoringBatteryOptimizations != null ? o.ignoringBatteryOptimizations : o.batteryOptimizationExempt);
+        st.standby = !!o.standby; st.wakeLock = !!o.wakeLock; st.sdk = o.sdk || 0;
+        st.canOpenBatterySettings = o.canOpenBatterySettings !== false;
+      }
+    }
+  }catch(e){}
+  return st;
+}
+function refreshStandbyUI(){
+  var st = getStandbyStatus();
+  standbyState = st;
+  var el = $('#standbyStatus'), btn = $('#standbyBatteryBtn');
+  if(el){
+    if(!st.supported){
+      el.className = '';
+      el.textContent = 'ℹ️ 웹 브라우저에서는 화면을 켜 둔 채로 대기해요. 안드로이드 앱에서는 화면이 꺼져도 배터리 최적화 예외를 켜면 계속 대기해요.';
+      if(btn) btn.hidden = true;
+    } else if(st.ignoring){
+      el.className = 'ok';
+      el.textContent = '✅ 배터리 최적화 예외 켜짐 — 화면이 꺼져도 앱을 닫지 않는 한 계속 대기해요.';
+      if(btn) btn.hidden = true;
+    } else {
+      el.className = 'warn';
+      el.textContent = '⚠️ 배터리 최적화 예외가 꺼져 있어요 — 화면을 꺼 두면 시스템이 대기를 잠시 멈출 수 있어요. ⚡ 버튼으로 ‘이어폰 AI 비서’를 제한 없음으로 골라 주세요.';
+      if(btn) btn.hidden = !st.canOpenBatterySettings;
+    }
+  }
+  return st;
+}
+function openBatteryOptimizationSettings(){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.openBatteryOptimizationSettings === 'function'){
+      var ok = !!window.WhisperNative.openBatteryOptimizationSettings();
+      if(ok){ toast('⚡ 배터리 최적화 설정을 열었어요 — ‘이어폰 AI 비서’를 제한 없음으로 골라 주세요'); return true; }
+    } else if(window.WhisperNative && typeof window.WhisperNative.openAppSettings === 'function'){
+      window.WhisperNative.openAppSettings();
+      toast('⚙️ 앱 설정을 열었어요 — 배터리 › 제한 없음으로 골라 주세요'); return true;
+    }
+  }catch(e){}
+  toast('이 브라우저에서는 배터리 최적화 설정을 열 수 없어요');
+  return false;
 }
 
 /* ============ 💡 대화 코치 (0원 오프라인 코치 엔진) ============ */
@@ -2552,7 +3018,7 @@ function buildQASystemPrompt(now, opts){
               : ' 사용자가 지역을 말하지 않은 날씨·주변 정보 질문은 한국 기준으로 답하고, 정확한 동네가 필요하면 지역을 짧게 되물어라.')
     + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.'
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
     + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\'). 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
     + '\n[코딩 요청] 사용자가 코드·프로그램·게임·웹앱을 만들어 달라고 하면(예: “테트리스 코드 짜 줘”, “계산기 프로그램 만들어 줘”, “HTML 코드 작성해 줘”), 바깥 라이브러리나 인터넷 없이 한 파일로 바로 실행되는 완전한 HTML 문서(<!DOCTYPE html> 로 시작하고 <style> 과 <script> 를 포함)를 ```html 코드 블록 하나에 담아라. 키보드와 터치 조작이 모두 되게 하고, 코드 앞에 1~2문장 짧은 설명만 붙여라. 코드 블록 안에는 설명이나 머리말을 넣지 말라.'
     + (opts.coding ? ' 지금 요청은 코딩 요청이 확실하니 반드시 ```html 블록에 실행 가능한 전체 코드를 넣어 답하라.' : '');
@@ -3555,7 +4021,7 @@ function streamOnPartial(rawText, nowMs){
   return out;
 }
 /* v1.1.6 ⏱️ 모드별 문장 끝 대기: 🎧 AI 비서·🔄 자동 경청 상태 = 2.5초 / 🌐 번역 = 1.4초(빠른 통역 템포 유지) */
-function streamListenLike(){ return (state.mode === 'listen') || (state.mode === 'assistant' && !state.autoTranslateActive); }
+function streamListenLike(){ return (state.mode === 'listen') || (state.mode === 'memo') || (state.mode === 'assistant' && !state.autoTranslateActive); }
 function streamModeSilenceMs(){ return streamListenLike() ? STREAM_SILENCE_LISTEN_MS : STREAM_SILENCE_COMMIT_MS; }
 /* 조사(은/는/이/가/을/를/에/에서/으로)나 연결어미(~고·~는데·~면·~해서)로 끝나면 아직 말이 이어질 수 있다 → 1초 여유 */
 function streamEndsIncomplete(text){
@@ -3684,14 +4150,14 @@ function streamScheduleTimer(){
 /* ============ 🎧 동작 방식: 🎧 경청 · 🔄 자동 · 🌐 번역 (v1.1.3) ============ */
 var AUTO_TRANSLATE_IDLE_MS = 120000;   /* 외국어가 이만큼(2분) 안 들리면 조용한 경청으로 자동 복귀 */
 function autoTranslateOn(){ return state.mode === 'interp' || (state.mode === 'assistant' && !!state.autoTranslateActive); }
-function normalizeMode(mode){ return (mode === 'assistant' || mode === 'interp') ? mode : 'listen'; }
-/* v1.1.6: 앱 네이티브 인식기(StreamingSentenceCommitter)에 모드 전달 — 경청(listen·assistant)은 2.5초 대기, 번역(interp)은 1.4초 */
+function normalizeMode(mode){ return (mode === 'assistant' || mode === 'interp' || mode === 'memo') ? mode : 'listen'; }
+/* v1.1.6: 앱 네이티브 인식기(StreamingSentenceCommitter)에 모드 전달 — 경청(listen·assistant·memo)은 2.5초 대기, 번역(interp)은 1.4초 */
 function speechModeForNative(){ return (state.mode === 'interp' || (state.mode === 'assistant' && state.autoTranslateActive)) ? 'interp' : state.mode; }
 function pushSpeechModeToNative(){ try{ if(window.WhisperNative && typeof window.WhisperNative.setSpeechMode === 'function') window.WhisperNative.setSpeechMode(speechModeForNative()); }catch(e){} }
 function updateAutoUI(){
   var b = $('#autoBadge');
   var mode = normalizeMode(state.mode);
-  /* 첫 화면 3단 세그먼트 버튼 — 선택된 버튼을 눈에 띄게 표시 */
+  /* 첫 화면 모드 세그먼트 버튼 — 선택된 버튼을 눈에 띄게 표시 (v1.2.0: AI 비서·자동·번역·메모 4단) */
   $$('.mseg').forEach(function(btn){
     var on = btn.getAttribute('data-mode') === mode;
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -3704,6 +4170,9 @@ function updateAutoUI(){
     if(mode === 'interp'){
       txt = '🗣️ 번역 모드 · 상시 양방향 통역 중'; cls = 'autobadge interp'; pressed = true;
       title = '🌐 번역 모드 — 처음부터 상시 양방향 통역. 위 버튼으로 바로 바꿀 수 있어요';
+    } else if(mode === 'memo'){
+      txt = '🔴 메모 녹취 중 · ' + memoLineCount() + '문장'; cls = 'autobadge memo'; pressed = true;
+      title = '📝 메모 모드 — 조용히 기록만 해요. 💾 메모·요약 저장으로 요약과 원문을 메모함·Download 폴더에 저장해요';
     } else if(mode === 'listen'){
       txt = '🎧 AI 비서 · 번역 없이 대화·질문에 답해요'; cls = 'autobadge listen'; pressed = false;
       title = '🎧 AI 비서 — 번역 없이 받아적기·메모·대화 요약, 질문·대화에 AI가 양쪽 귀로 답해요. 통역은 🌐 번역 버튼으로 켜요';
@@ -3722,7 +4191,10 @@ function updateAutoUI(){
   document.body.classList.toggle('assistant-listen', mode === 'assistant' && !state.autoTranslateActive);
   document.body.classList.toggle('auto-interp', mode === 'assistant' && !!state.autoTranslateActive);
   document.body.classList.toggle('interp-always', mode === 'interp');
+  document.body.classList.toggle('memo-mode', mode === 'memo');
   document.body.setAttribute('data-mode', mode);
+  var mp = $('#memoPanel'); if(mp) mp.hidden = (mode !== 'memo');
+  if(mode === 'memo'){ try{ updateMemoStatus(); }catch(e){} }
   pushSpeechModeToNative();
 }
 function scheduleAutoTranslateIdle(){
@@ -3764,16 +4236,27 @@ function deactivateAutoTranslate(silent){
 }
 function setMode(mode, silent){
   var m = normalizeMode(mode);
-  var changed = state.mode !== m;
+  var prev = state.mode;
+  var changed = prev !== m;
   state.mode = m;
   state.autoTranslateActive = false;
   state.autoTranslateLang = '';
   state.koreanStreak = 0;
   if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
   if(changed){
+    /* v1.2.0 📝 메모 모드 — 들어가면 새 세션 시작, 다른 모드로 나가면 남은 기록은 자동 저장 */
+    if(m === 'memo'){
+      state.memoSession = { active:true, startedAt: Date.now(), lines: [] };
+      try{ renderMemoSession(); }catch(e){}
+    } else if(prev === 'memo'){
+      var hadLines = memoLineCount();
+      if(hadLines > 0){ try{ saveMemoSession({ by: 'mode-change' }); }catch(e){} }
+      else { state.memoSession = { active:false, startedAt:0, lines: [] }; try{ renderMemoSession(); }catch(e){} }
+    }
     saveSettings(); updateAutoUI(); updateDualUI(); restartRecLang();
     if(!silent) toast(m === 'interp' ? '🌐 번역 모드 — 한국어도 바로 양방향 통역해요'
       : m === 'listen' ? '🎧 AI 비서 모드 — 번역 없이 질문·대화에 양쪽 귀로 답해요'
+      : m === 'memo' ? '📝 메모 모드 — 조용히 기록만 해요. 💾 메모·요약 저장으로 요약·메모함·Download 폴더에 저장해요'
       : '🔄 자동 모드 — 외국어가 들리면 자동으로 통역해요');
   } else { updateAutoUI(); }
 }
@@ -3781,8 +4264,9 @@ if($('#modeSelect')) $('#modeSelect').addEventListener('change', function(e){ se
 /* v1.1.3 첫 화면 3단 세그먼트 버튼 */
 $$('.mseg').forEach(function(btn){ btn.addEventListener('click', function(){ setMode(btn.getAttribute('data-mode')); }); });
 if($('#autoBadge')) $('#autoBadge').addEventListener('click', function(){
-  if(state.mode === 'interp'){ toast('🌐 번역 모드 — 위 🎧 AI 비서·🔄 자동 버튼으로 바로 바꿀 수 있어요'); return; }
+  if(state.mode === 'interp'){ toast('🌐 번역 모드 — 위 🎧 AI 비서·🔄 자동·📝 메모 버튼으로 바로 바꿀 수 있어요'); return; }
   if(state.mode === 'listen'){ toast('🎧 AI 비서 모드 — 번역 없이 질문·대화에 양쪽 귀로 답해요. 통역은 🌐 번역 버튼으로 켜요'); return; }
+  if(state.mode === 'memo'){ toast('📝 메모 모드 — 조용히 기록만 해요. 저장은 💾 메모·요약 저장 버튼으로 해요'); return; }
   if(state.autoTranslateActive){ deactivateAutoTranslate(false); return; }
   toast('🔄 자동 모드 — 외국어가 들리면 자동으로 통역을 켜요');
 });
@@ -3850,18 +4334,21 @@ function handleListeningUtterance(t, source){
 function handleUtterance(text, source){
   var t = String(text||'').trim();
   if(!t) return null;
+  /* v1.2.0 🎛️ 말로 앱 조종 — “메모 모드 켜 줘”·“메모 저장해 줘”·“메모 끝내 줘” 같은 직접 명령을 먼저 본다
+     (기존에는 “메모 저장해 줘”가 빈 음성 메모 저장으로 빠져 메모 세션을 저장할 수 없었다) */
+  var appCmd = parseAppCommand(t);
+  if(appCmd.type === 'app'){
+    state.lastUtter = t;
+    return executeAppControl(appCmd, { by: 'local', source: source });
+  }
   /* 음성 명령(메모)이면 외국어 번역을 건너뛰고 명령으로 실행한다 */
   var cmd = parseVoiceCommand(t);
   if(cmd.type !== 'none'){
     state.lastUtter = t;
     return executeVoiceCommand(cmd, t, source);
   }
-  /* v1.1.6 🎛️ 말로 앱 조종 — 명확한 직접 명령은 AI 없이 로컬 파서가 즉시 실행 */
-  var appCmd = parseAppCommand(t);
-  if(appCmd.type === 'app'){
-    state.lastUtter = t;
-    return executeAppControl(appCmd, { by: 'local', source: source });
-  }
+  /* v1.2.0 📝 메모 모드 — AI 답변·번역·코치·TTS 없이 완전 무음 경청, 시각과 함께 기록만 */
+  if(state.mode === 'memo') return handleMemoUtterance(t, source);
   if(state.mode === 'listen') return handleListeningUtterance(t, source);   /* 🎧 경청 — 번역·자동 통역 없음 */
   if(state.mode === 'assistant'){
     var det = langDetectVerdict(t);
@@ -3921,8 +4408,8 @@ function handleTranslation(text, source){
 /* ============ 듀얼 설정 · 언어 ============ */
 var langBadge = $('#langBadge');
 function currentRecLang(){
-  if(state.mode === 'assistant' || state.mode === 'listen'){
-    /* 평소 경청 + 자동 통역 / 경청 모드: 한국어(ko-KR)로 들으며 외국어는 스크립트로 자동 감지 */
+  if(state.mode === 'assistant' || state.mode === 'listen' || state.mode === 'memo'){
+    /* 평소 경청 + 자동 통역 / 경청 · 메모 모드: 한국어(ko-KR)로 들으며 외국어는 스크립트로 자동 감지 */
     if(state.mode === 'assistant' && state.dual && state.dual.on && state.dual.speaker === 'them') return DUAL_LANGS[dualTargetLang()].bcp;
     return 'ko-KR';
   }
@@ -4043,6 +4530,9 @@ function stopMic(){
   updateMicUI();
   if(!state.simRunning) micBoxKind(null);
   setMicStatus('멈췄어요. 다시 누르면 계속 들을게요.', '');
+  /* v1.2.0 📝 메모 모드에서 중지하면 남은 기록을 자동 저장하고, 대화 요약 시트 대신 메모 저장 안내를 한다 */
+  if(state.mode === 'memo' && memoLineCount() > 0){ try{ saveMemoSession({ by:'stop' }); }catch(e){} return; }
+  if(state.mode === 'memo'){ return; }
   /* ⏹️ 통역 중지 → 대화 요약 정리 시트를 바로 보여 준다 */
   if(summaryHasContent()) openSummarySheet();
 }
@@ -4253,24 +4743,28 @@ document.addEventListener('visibilitychange', function(){
 });
 
 /* ============ ⚙️ 설정 · ❓ 도움말 · 📋 대화 요약 모달 ============ */
-var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal'), codePreviewModal = $('#codePreviewModal');
+var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal'), codePreviewModal = $('#codePreviewModal'), memoBoxModal = $('#memoBoxModal');
 function openSummarySheet(){ renderSummarySheet(); openModal(summaryModal); }
+function openMemoBox(){ renderMemoBox(); openModal(memoBoxModal); }
 function openModal(el){
   if(!el) return;
   if(settingsModal) settingsModal.hidden = (el !== settingsModal);
   if(helpModal) helpModal.hidden = (el !== helpModal);
   if(summaryModal) summaryModal.hidden = (el !== summaryModal);
   if(codePreviewModal) codePreviewModal.hidden = (el !== codePreviewModal);
+  if(memoBoxModal) memoBoxModal.hidden = (el !== memoBoxModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
-  if(el === settingsModal){ renderMemoList(); renderSummarySheet(); updateCoachUI(); try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} }
+  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} }
   if(el === summaryModal){ renderSummarySheet(); }
+  if(el === memoBoxModal){ renderMemoBox(); }
 }
 function closeModals(){
   if(settingsModal){ settingsModal.hidden = true; settingsModal.removeAttribute('data-open'); }
   if(helpModal){ helpModal.hidden = true; helpModal.removeAttribute('data-open'); }
   if(summaryModal){ summaryModal.hidden = true; summaryModal.removeAttribute('data-open'); }
   if(codePreviewModal){ codePreviewModal.hidden = true; codePreviewModal.removeAttribute('data-open'); }
+  if(memoBoxModal){ memoBoxModal.hidden = true; memoBoxModal.removeAttribute('data-open'); }
   var fr = $('#codePrevFrame'); if(fr){ try{ fr.setAttribute('srcdoc', ''); }catch(e){} }
   document.body.classList.remove('modal-open');
 }
@@ -4315,6 +4809,41 @@ if($('#memoList')) $('#memoList').addEventListener('click', function(e){
     if(m) copyTextWithToast(m.text, '📋 메모를 복사했어요');
   }
 });
+/* ============ v1.2.0 📝 메모 모드 · 📁 저장된 메모함 · 🔋 상시 대기 UI 연결 ============ */
+if($('#memoSaveBtn')) $('#memoSaveBtn').addEventListener('click', function(){
+  if(state.memoSaving) return;
+  if(memoLineCount() === 0){ toast('저장할 메모 내용이 없어요 — 먼저 말을 걸어 기록해 주세요'); return; }
+  var btn = $('#memoSaveBtn'); state.memoSaving = true;
+  if(btn){ btn.disabled = true; btn.textContent = aiConnected() ? '✨ 요약 정리 중…' : '💾 저장 중…'; }
+  Promise.resolve(saveMemoSession({ by: 'button' })).catch(function(){}).then(function(){
+    state.memoSaving = false;
+    if(btn){ btn.disabled = false; btn.textContent = '💾 메모·요약 저장'; }
+  });
+});
+if($('#memoBoxBtn')) $('#memoBoxBtn').addEventListener('click', function(){ openMemoBox(); });
+if($('#memoBoxOpenBtn')) $('#memoBoxOpenBtn').addEventListener('click', function(){ openMemoBox(); });
+if($('#memoBoxList')) $('#memoBoxList').addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null; if(!b) return;
+  var li = b.closest('li.memobox'); if(!li) return;
+  var id = li.getAttribute('data-id');
+  if(b.getAttribute('data-act') === 'del'){
+    if(deleteMemoBoxEntry(id)){ toast('🗑 메모를 삭제했어요'); renderMemoBox(); }
+  } else if(b.getAttribute('data-act') === 'copy'){
+    var m = loadMemoBox().filter(function(x){ return x && x.id === id; })[0];
+    if(m) copyTextWithToast(memoBoxEntryText(m), '📋 메모를 복사했어요');
+  }
+});
+if($('#memoBoxCopyAll')) $('#memoBoxCopyAll').addEventListener('click', function(){
+  var txt = memoBoxAllText(); if(!txt){ toast('복사할 메모가 없어요'); return; }
+  copyTextWithToast(txt, '📋 저장된 메모 전체를 복사했어요');
+});
+if($('#standbyBatteryBtn')) $('#standbyBatteryBtn').addEventListener('click', function(){ openBatteryOptimizationSettings(); });
+document.addEventListener('visibilitychange', function(){
+  if(document.visibilityState === 'visible'){
+    try{ refreshStandbyUI(); }catch(e){}
+    try{ if(state.mode === 'memo') renderMemoSession(); }catch(e){}
+  }
+});
 if($('#memoCopyAll')) $('#memoCopyAll').addEventListener('click', function(){
   var txt = memosAsText(); if(!txt){ toast('복사할 메모가 없어요'); return; }
   copyTextWithToast(txt, '📋 메모 전체를 복사했어요');
@@ -4351,7 +4880,7 @@ function readAIForm(){
 var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 15, name: '1.1.9' };
+var APP_VERSION_FALLBACK = { code: 16, name: '1.2.0' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -4513,7 +5042,9 @@ if($('#updateBadge')) $('#updateBadge').addEventListener('click', function(){
 });
 
 /* ============ 초기화 ============ */
+/* v1.2.0: 저장된 모드가 📝 메모면 빈 세션으로 시작하고, 📁 메모함·🔋 상시 대기 상태를 그린다 */
 loadSettings();
+if(state.mode === 'memo'){ state.memoSession = { active:true, startedAt: Date.now(), lines: [] }; }
 loadTtsVoices();              /* v1.1.8: 폰 TTS 목소리 목록 불러오기 */
 applyTtsVoiceConfigToUI();    /* 저장된 목소리·말하기 속도·음높이를 UI에 반영 */
 pushTtsVoiceConfigToNative(); /* 앱 시작 시 네이티브 TTS 엔진에 자동 동기화 */
@@ -4529,8 +5060,11 @@ updateMicUI();
 fillAIForm();
 updateCoachUI();
 renderMemoList();
+renderMemoBox();
+renderMemoSession();
 renderSummarySheet();
 updateSummaryAIUI();
+refreshStandbyUI();
 loadUpdateState();
 refreshUpdateUI();
 maybeAutoUpdateCheck();
@@ -4559,6 +5093,19 @@ window.__whisper = {
   codeLangInfo: codeLangInfo, inferCodeFilename: inferCodeFilename, codeMimeFor: codeMimeFor, codeSpokenFallback: codeSpokenFallback,
   prepareCodeForCard: prepareCodeForCard, saveGeneratedCode: saveGeneratedCode, renderCodeCard: renderCodeCard,
   getCodeSaveLog: function(){ return window.__codeSaveLog || []; },
+  /* v1.2.0 📝 메모 모드 · 📁 저장된 메모함 · 🔋 상시 대기 */
+  MEMOBOX_KEY: MEMOBOX_KEY, MEMO_SUMMARY_SYS_PROMPT: MEMO_SUMMARY_SYS_PROMPT,
+  memoTranscript: memoTranscript, memoTitle: memoTitle, memoFileName: memoFileName, memoFileContent: memoFileContent,
+  buildLocalMemoSummary: buildLocalMemoSummary, memoKeywords: memoKeywords, extractMemoTodos: extractMemoTodos,
+  generateMemoSummary: generateMemoSummary, saveMemoSession: saveMemoSession, saveMemoFile: saveMemoFile,
+  loadMemoBox: loadMemoBox, addMemoBoxEntry: addMemoBoxEntry, deleteMemoBoxEntry: deleteMemoBoxEntry, renderMemoBox: renderMemoBox,
+  memoBoxEntryText: memoBoxEntryText, openMemoBox: openMemoBox, memoAddLine: memoAddLine, handleMemoUtterance: handleMemoUtterance,
+  memoLineCount: memoLineCount, renderMemoSession: renderMemoSession, updateMemoStatus: updateMemoStatus,
+  getMemoLog: function(){ return window.__memoLog; }, getMemoSaveLog: function(){ return window.__memoSaveLog; },
+  getMemoSummaryLog: function(){ return window.__memoSummaryLog; }, getMemoBoxLog: function(){ return window.__memoBoxLog; },
+  getMemoSession: function(){ return state.memoSession; },
+  getStandbyStatus: getStandbyStatus, refreshStandbyUI: refreshStandbyUI, openBatteryOptimizationSettings: openBatteryOptimizationSettings,
+  getStandbyState: function(){ return standbyState; },
   myEar: myEar, otherEar: otherEar, chanTitle: chanTitle, earTag: earTag,
   translateKoTo: translateKoTo, translateForeignToKo: translateForeignToKo, singleInterp: singleInterp, dualInterp: dualInterp,
   updateDualUI: updateDualUI,
@@ -4625,6 +5172,9 @@ window.__whisper = {
     if(window.__ttsConfigLog) window.__ttsConfigLog.length = 0; window.__ttsConfigLog = [];
     window.__codeProgressLog.length = 0; window.__codeLog.length = 0; window.__codePreviewLog.length = 0;
     if(window.__codeSaveLog) window.__codeSaveLog.length = 0;
+    window.__memoLog.length = 0; window.__memoSaveLog.length = 0; window.__memoSummaryLog.length = 0; window.__memoBoxLog.length = 0;
+    state.memoSaving = false; state.memoSession = { active: state.mode === 'memo', startedAt: state.mode === 'memo' ? Date.now() : 0, lines: [] };
+    try{ renderMemoSession(); }catch(e){}
     hideCodeProgress(); codeSnippets = {}; codeSnippetSeq = 0;
     state.codeProgressOn = false; state.codeProgressStep = -1;
     fragmentBuf.text = ''; fragmentBuf.at = 0; fragmentBuf.source = 'mic'; if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
