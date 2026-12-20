@@ -559,7 +559,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.6 · 빌드 26</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.7 · 빌드 27</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -739,7 +739,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.6 / 앱 1.3.6<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.7 / 앱 1.3.7<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -807,6 +807,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🔧 정지 직후 인식기 잠김 완전 수정 (v1.3.7)</b> — <b>“음악 정지”</b>를 외치고 <b>“네, 음악을 정지했어요.”</b>가 나온 직후 하단 상태가 <b>다시 듣는 중…</b>에 멈춰 다음 음성 명령에 반응하지 않던 문제를 고쳤어요. 정지 직후 <b>듣던 인식기를 그대로 이어서</b> 쓰고(새로 만들며 껐다 켜지 않아요), 정지 뒤에는 <b>안내 음성을 읽지 않고</b> 화면 카드(<b>⏹️ 음악 정지</b>)로만 알려요. 바로 이어서 <b>“투애니원 틀어줘”</b>처럼 말하면 곧바로 실행돼요.</li>
+          <li><b>🎬 동영상·화면녹화 파일은 음악 목록에서 제외 (v1.3.7)</b> — <b>.mp4 · .mkv · .avi · .mov · .webm · .3gp</b> 같은 동영상 파일과 <b>Screen_Recording 화면녹화 · 스크린샷 · Movies · DCIM · Pictures · Video</b> 폴더의 파일은 <b>“노래 틀어줘” 전체 재생 목록과 곡 검색에서 완전히 빠져요</b>. 확장자가 있는 파일은 순수 오디오(<b>.mp3 · .flac · .m4a · .wav · .ogg · .aac · .opus · .wma · .amr</b>)만 재생해요.</li>
           <li><b>🎵 “노래 틀어줘” → 폰 안 전체 목록 연속 재생 · ⏭️ 다음 곡 (v1.3.6)</b> — 곡 이름·가수를 지정하지 않고 <b>“노래 틀어줘” “음악 틀어줘” “음악 켜줘” “내 폰 노래 재생해줘”</b>라고 말하면 폰에 저장된 <b>전체 음악 목록</b>을 제목 순으로 <b>1번 곡부터 차례로 연속 재생</b>해요. 카드에 <b>🎵 내 폰 전체 재생 중 (1/N): 제목 - 가수</b> 와 <b>⏭️ 다음 곡</b> · <b>⏹️ 정지</b> 버튼이 나타나고 한 곡이 끝나면 자동으로 다음 곡으로 넘어가요(재생 중 <b>“다음 곡” “다음 노래”</b>라고 말해도 넘어가요). <b>“투애니원 틀어줘” “코요태 순정 틀어줘”</b>처럼 <b>곡이나 가수를 지정하면 그 1곡만</b> 재생하고 끝나면 멈춰요. 전체 재생 중에도 <b>“음악 정지” “노래 꺼줘” ⏹️ 정지</b>를 누르면 목록을 비우고 바로 멈춰 비서 대기 모드로 돌아가요.</li>
           <li><b>🔧 정지 직후 음성 명령 바로 듣기 (v1.3.6)</b> — 음악을 <b>⏹️ 정지</b> 버튼으로 멈추거나 말로 <b>“음악 정지”</b>를 외친 직후에 바로 이어서 <b>“투애니원 틀어줘” “오늘 날씨 어때”</b>처럼 말해도 곧바로 인식·실행돼요. 정지 직후 한동안 남아 있는 재생 흔적을 미디어로 오인하지 않고, 이미 화면에 뜬 인식 문장이 정지 처리 중에 버려지지 않게 하여 정지 뒤 첫 음성 명령이 묻히지 않아요.</li>
           <li><b>🎵 음악 겹침 없음 · 유사 제목 매칭 · 대화창 크기 고정 (v1.3.5)</b> — 폰에 있는 노래를 틀면 <b>안내 멘트(TTS)를 읽지 않고</b> 음악만 바로 깨끗하게 재생해요(화면 카드 <b>🎵 내 폰 음악 재생 중</b>으로 알려 줘요). <b>“코요태-순정” “코요태_순정” “순정 - 코요태” “코요테 순정”</b>처럼 조금 다르게 말해도 <b>구분자·트랙번호·모음 흔들림(ㅐ↔ㅔ)·2-gram 유사도</b>로 가장 비슷한 곡을 찾아요. 화면은 <b>대화창 크기가 고정</b>되어 실시간 자막·카드·배지가 바뀌어도 대화 패널 안에서만 스크롤하고, 위로 올려 이전 대화를 읽는 중에는 자동으로 맨 아래로 튕기지 않아요.</li>
@@ -3412,7 +3414,11 @@ function executeAppControl(ctrl, opts){
     /* v1.3.5 🎵 폰 음악이 방금 재생되기 시작한 경우엔 안내 멘트(TTS)를 읽지 않는다 — 재생 소리와 겹치지 않게 카드로만 알린다 */
     var skipTtsLocalMusic = ((act === 'play_music' || act === 'next_music') && detail && (detail.local || detail.playing));
     if(skipTtsLocalMusic) musicLog({ op:'tts_skipped', reason:'local_music_playing', label: (detail && detail.label) || '', by: opts.by || 'local' });
-    if(reply && !skipTtsLocalMusic) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
+    /* v1.3.7 🎵 “음악 정지” 경로에서는 안내 TTS(“네, 음악을 정지했어요.”·“지금 재생 중인 음악이 없어요.”)를 읽지 않는다 —
+       정지 직후 TTS 가 onTtsStart/ttsHold/마이크와 겹쳐 인식기 재시작을 방해하지 않게 카드 문구와 본문으로만 알린다. */
+    var skipTtsStopMusic = (act === 'stop_music');
+    if(skipTtsStopMusic) musicLog({ op:'tts_skipped', reason:'stop_music', by: opts.by || 'local' });
+    if(reply && !skipTtsLocalMusic && !skipTtsStopMusic) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
   }
   return rec;
 }
@@ -7276,7 +7282,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 26, name: '1.3.6' };
+var APP_VERSION_FALLBACK = { code: 27, name: '1.3.7' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;

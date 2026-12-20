@@ -1,5 +1,13 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.6 (웹 v3.6 · 앱 1.3.6)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.7 (웹 v3.7 · 앱 1.3.7)
 
+> **v1.3.7 (2026-12-20) — 🔧 정지 직후 인식기 잠김 완전 수정 · 🎵 정지 안내 TTS 생략 · 🎬 .mp4/화면녹화 파일 제외**
+> - 정석호 님 실기기 스크린샷(`attachments/2026-12-20/17991-5296648e615243778d47e3487ba6714a.jpg`) 제보(`#44095`)를 반영했다. `versionCode 27 · versionName 1.3.7`.
+> - **🔧 “음악 정지” 직후 인식기 잠김(“다시 듣는 중…” 먹통) 완전 수정 (`SpeechBridge.resumeAfterMedia`)** — v1.3.6 은 “음악 정지” onResults 가 `scheduleRestart(0)` 로 방금 연 세션을 `resumeAfterMedia()` 가 `recreateNext = true; sessionActive = false; newSession();` 으로 destroy 하고 0ms 만에 다시 만들어 삼성 SpeechRecognizer 가 잠겼다. 이제 `resumeAfterMedia()` 는 `pausedByMedia=false; ttsHold=false; silenceStreak=0; recoveryStreak=0;` 만 정리하고 `resumed` 를 알릴 뿐 **절대 `recreateNext = true`·`destroyRecognizer()` 로 인식기를 파괴하지 않는다**. 이미 `sessionActive` 이거나 `restartPending`(restartRunner 예약)이면 그대로 두고, 세션도 예약도 없을 때만 `scheduleRestart(120ms)` 로 기존 인식기를 재사용해 부드럽게 다시 연다. `newSession()` reuse 분기에서 `pausedByMedia=false` 이면 `muter.mute(READY_GUARD_MS)` 가 정상 적용된다. `stop()`·`enterTtsHold()` 에서 `restartPending` 도 함께 정리.
+> - **🎵 정지 안내 TTS 생략 (`index.html` `executeAppControl`)** — `stop_music`(“네, 음악을 정지했어요.”·“지금 재생 중인 음악이 없어요.”)은 `speakWhisper` 를 부르지 않고(`skipTtsStopMusic`, `musicLog({op:'tts_skipped', reason:'stop_music'})`) 화면 카드 `⏹️ 음악 정지` 로만 알린다 — 정지 직후 TTS 가 `onTtsStart`/`ttsHold`/마이크와 겹쳐 인식기 재시작을 방해하지 않게.
+> - **🎬 .mp4·동영상·화면녹화 파일 제외 (`LocalAudioHelper.isExcludedAudio`)** — `Screen_Recording_20261107_074217_Brave.mp4` 같은 영상이 `MediaStore.Audio.Media` 목록에 섞이던 문제. 확장자가 있으면 순수 오디오(`.mp3 .flac .m4a .wav .ogg .aac .opus .wma .amr`)만 허용하고 `.mp4 .mkv .avi .mov .webm .3gp .m4v .ts .wmv .flv` 는 무조건 제외(확장자 없는 시험용 DISPLAY_NAME 은 기존 호환 유지). 경로·파일명에 `Screen_Recording`·`Screenshot`·`Movies`·`DCIM`·`Pictures`·`Video`·`화면 녹화`·`화면녹화` 가 있으면 무조건 제외. 전체 목록(`listAllAudio`)·검색(`searchAudio`) 모두 적용.
+> - 도움말 `🔧 정지 직후 인식기 잠김 완전 수정 (v1.3.7)` · `🎬 동영상·화면녹화 파일은 음악 목록에서 제외 (v1.3.7)` · 버전 `APP_VERSION_FALLBACK {code:27,name:'1.3.7'}` · `지금 버전 v1.3.7 · 빌드 27` · `웹 v3.7 / 앱 1.3.7`. 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `c8c69a2fe309ed579dbf1afb194274a1`.
+> - 테스트: JUnit/Robolectric **296개**(+10 `WhisperV137Test`) · `verify_web_bridge.py` **656/656**(+4 `[W]`) · `test_whisper.py` **722/722**(+8 `[33]`) · 라이브 스모크 **46/46**(+1).
+>
 > **v1.3.6 (2026-12-20) — 🔧 정지 후 음성명령 수정 · 🎵 “노래 틀어줘” 폰 안 전체 목록 연속 재생 · ⏭️ 다음 곡 · 🔇 통화 녹음 제외**
 > - 정석호 님 요청(`#43975`: “플레이 중지후 음성명령에 반으이 없어”, `#44008`: “노래틀어줘라고했을때 한곡만 트는게아니라 폰안에 전체목록을 플레이하도록 / 곡을지정하여 요청시는 한곡만”, `#44029`: “통화 녹음 캍은건 제외하겠지?”)을 반영했다. `versionCode 26 · versionName 1.3.6`.
 > - **🔧 정지 직후 음성명령 무반응** — 카드 ⏹️ 정지 버튼(`WhisperNative.stopLocalAudio`)도 “음악 정지” 명령처럼 1초 유예 + 즉시 비서 대기 복귀(`applyMediaActiveState(false,'stop_command')`). 네이티브 `pauseForMedia()` 가 화면에 partial 로 떠 있던 명령을 버리지 않고 확정해 올리고(`flushPendingCommit`), `resumed` 때 실시간 자막을 비운다.
