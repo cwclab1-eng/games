@@ -144,6 +144,7 @@ def main():
             v116_context(br, url)
             v117_context(br, url)
             v118_context(br, url)
+            v119_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -1641,25 +1642,25 @@ def v116_context(br, url):
     # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
     pg.click('#settingsBtn'); time.sleep(0.15)
     uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
-    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.1.8 · 빌드 14 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.1.8' in uc['now'] and '빌드 14' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.1.9 · 빌드 15 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.1.9' in uc['now'] and '빌드 15' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
     pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
     pg.evaluate("""() => { window.fetch = function(url, opts){
-      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:15, versionName:'1.1.9', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:16, versionName:'1.2.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
       return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
     }; return 0; }""")
     pg.click('#updateCheckBtn'); time.sleep(0.4)
     u1 = pg.evaluate("({ badgeVis: !document.querySelector('#updateBadge').hidden, badge: document.querySelector('#updateBadge').innerText, status: document.querySelector('#updateStatus').innerText, dl: !document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.1.9 배지 · 변경사항 · 내려받기 버튼', u1['badgeVis'] and '새 버전 v1.1.9' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'], u1)
+    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.2.0 배지 · 변경사항 · 내려받기 버튼', u1['badgeVis'] and '새 버전 v1.2.0' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'], u1)
     pg.click('#updateDownloadBtn'); time.sleep(0.15)
     opened = pg.evaluate("window.__opened")
     ck('[19] ⬇️ 새 버전 내려받기 → 드라이브 직링크 열기', len(opened) >= 1 and opened[-1] == 'https://drive.google.com/uc?export=download&id=NEWID', opened)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:14, versionName:'1.1.8'}, {manual:true})"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:15, versionName:'1.1.9'}, {manual:true})"); time.sleep(0.15)
     u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 최신 버전 응답(14) → 배지 숨김 · “최신 버전이에요 (v1.1.8 · 빌드 14)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.1.8' in u2['status'] and '빌드 14' in u2['status'], u2)
+    ck('[19] 최신 버전 응답(15) → 배지 숨김 · “최신 버전이에요 (v1.1.9 · 빌드 15)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.1.9' in u2['status'] and '빌드 15' in u2['status'], u2)
     upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
     ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 주소 생성', upj['m'] and upj['m']['apkUrl'].endswith('id=NEWID') and upj['badHtml'] is None and upj['badJson'] is None, upj)
     close_modals(pg)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:15, versionName:'1.1.9', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:16, versionName:'1.2.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
     o = body_no_overflow(pg)
     ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
@@ -2041,6 +2042,150 @@ def v118_context(br, url):
     ctx.close()
 
 
+def v119_context(br, url):
+    print('\n[22] 🎧 v1.1.9 — 🔇 소스코드 TTS 절대 차단 · ⬇️ 코드 답변 파일로 다운로드 저장(웹 Blob)')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_V118_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    # 1) 훅 · 코드 위주 답변 짧은 안내 문구
+    hooks = pg.evaluate("""() => { const W = window.__whisper; return {
+      fns: [W.stripCodeForTts, W.ttsLineLooksLikeCode, W.ttsInlineCodeLooksLikeCode, W.inferCodeFilename, W.codeLangInfo, W.codeMimeFor, W.codeSpokenFallback, W.prepareCodeForCard, W.saveGeneratedCode, W.renderCodeCard].map(f => typeof f).join(','),
+      fb: W.codeSpokenFallback({lang:'html'}), py: W.codeSpokenFallback({lang:'py'}) }; }""")
+    ck('[22] v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · 파일 저장) · HTML 코드 위주 답변 안내 문구',
+       hooks['fns'] == 'function,function,function,function,function,function,function,function,function,function'
+       and hooks['fb'] == '요청하신 HTML 파일을 만들었어요. 아래에서 바로 실행하거나 파일로 내려받으실 수 있어요.' and 'Python 파일' in hooks['py'], hooks)
+
+    # 2) stripMarkdownForTts — 코드 블록 · 인라인 백틱 · HTML 태그 · CSS/JS 코드 줄을 읽지 않는다
+    strip = pg.evaluate(r"""() => { const S = window.__whisper.stripMarkdownForTts;
+      const codeAns = S('테트리스 게임을 만들었어요. 방향키로 조작해요.\n```html\n<!DOCTYPE html><html><body><div id="a">hi</div><script>const x = 1; function f(){ return x; } document.getElementById("a");</script></body></html>\n```');
+      const inline = S('`const x = 1;` 변수이고 `function foo(){ return 1; }` 는 함수예요');
+      const tags = S('<div class="box">안녕하세요</div>\n<p>반갑습니다</p>');
+      const cssjs = S('body { color: red; }\n.wrap { margin: 0; }\nfunction foo() { return 1; }\nconst bar = 2;\n이것은 설명입니다.');
+      const natural = S('`코드`를 확인하세요');
+      return { codeAns, inline, tags, cssjs, natural }; }""")
+    bad = ['<', '>', '{', '}', ';', 'DOCTYPE', 'const', 'function', 'document', 'getElementById', 'color:']
+    ck('[22] 코드 블록 답변 TTS 정제 → 설명만 (HTML/JS 문법 0: 태그·중괄호·세미콜론·const·function 없음)',
+       strip['codeAns'] == '테트리스 게임을 만들었어요. 방향키로 조작해요.' and all(b not in strip['codeAns'] for b in bad), strip['codeAns'])
+    ck('[22] 인라인 백틱 코드 · HTML 태그 · CSS/JS 코드 줄 제거 (자연어 인라인 `코드` 는 유지)',
+       '변수이고' in strip['inline'] and 'const' not in strip['inline'] and 'function' not in strip['inline'] and '`' not in strip['inline']
+       and '안녕하세요' in strip['tags'] and '반갑습니다' in strip['tags'] and '<' not in strip['tags'] and 'div' not in strip['tags']
+       and '이것은 설명입니다' in strip['cssjs'] and all(b not in strip['cssjs'] for b in ['{', 'function', 'const', 'color', 'margin'])
+       and strip['natural'] == '코드를 확인하세요', strip)
+
+    # 3) parseAIResponse — 코드만 있는 답변은 짧은 안내만, 설명+코드는 설명만
+    parsed = pg.evaluate(r"""() => { const W = window.__whisper;
+      const html = '<!DOCTYPE html><html><body><canvas id="c"></canvas><script>const x=1;</script></body></html>';
+      const only = W.parseAIResponse('```html\n' + html + '\n```');
+      const withExp = W.parseAIResponse('테트리스 게임을 만들었어요. 방향키로 조작해요.\n```html\n' + html + '\n```');
+      const py = W.parseAIResponse('```py\nprint("안녕")\n```');
+      return { onlySpoken: only.spoken, onlyCode: !!(only.code && only.code.lang === 'html' && only.code.mime === 'text/html' && only.code.preview === true),
+        expSpoken: withExp.spoken, pySpoken: py.spoken, pyCode: py.code || null }; }""")
+    ck('[22] parseAIResponse: 코드만 있는 답변 → 짧은 자연어 안내만 · 설명+코드 → 설명 본문만 · Python 블록 추출',
+       parsed['onlySpoken'] == '요청하신 HTML 파일을 만들었어요. 아래에서 바로 실행하거나 파일로 내려받으실 수 있어요.' and parsed['onlyCode']
+       and parsed['expSpoken'] == '테트리스 게임을 만들었어요. 방향키로 조작해요.' and 'DOCTYPE' not in parsed['expSpoken']
+       and 'Python 파일' in parsed['pySpoken'] and parsed['pyCode'] and parsed['pyCode']['lang'] == 'py' and parsed['pyCode']['mime'] == 'text/x-python' and parsed['pyCode']['preview'] is False, parsed)
+
+    # 4) 파일명 추론 · MIME
+    names = pg.evaluate("""() => { const W = window.__whisper; const F = W.inferCodeFilename;
+      return { t: F({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘'), c: F({lang:'html', code:'<!DOCTYPE html>'}, '계산기 프로그램 만들어 줘'),
+        p: F({lang:'py', code:'print(1)'}, '파이썬으로 더하기 코드 짜 줘'), j: F({lang:'json', code:'{}'}, '설정 파일 만들어 줘'),
+        title: F({lang:'html', code:'<!DOCTYPE html><title>스네이크 게임</title>'}, ''), none: F({lang:'html', code:'<!DOCTYPE html>'}, ''),
+        mHtml: W.codeMimeFor({lang:'html'}), mPy: W.codeMimeFor({lang:'py'}), mJson: W.codeMimeFor({lang:'json'}) }; }""")
+    ck('[22] 파일명 자동 추론: 테트리스→tetris.html · 계산기→calculator.html · 파이썬→code.py · JSON→code.json · <title>→snake.html',
+       names['t'] == 'tetris.html' and names['c'] == 'calculator.html' and names['p'] == 'code.py' and names['j'] == 'code.json'
+       and names['title'] == 'snake.html' and names['none'] == 'code.html' and names['mHtml'] == 'text/html' and names['mPy'] == 'text/x-python' and names['mJson'] == 'application/json', names)
+
+    # 5) 실제 Gemini 흐름 — “테트리스 코드 짜 줘” → 코드 카드 + ⬇️ 파일 저장 (웹 Blob 다운로드)
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    code_html = '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><canvas id="c"></canvas><div id="score">0</div><script>const step = 2; function tick(){ document.getElementById("score").textContent = String(step); } tick();</script></body></html>'
+    code_answer = '테트리스 게임을 만들었어요. 방향키와 터치로 조작할 수 있어요.\n```html\n' + code_html + '\n```'
+    pg.evaluate("""(ans) => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}});
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: ans }] } }] }); } }); }; }""", code_answer)
+    pg.evaluate("window.__whisper.handleUtterance('테트리스 코드 짜 줘', 'mic')")
+    time.sleep(0.62)
+    card = pg.evaluate("""() => { const c = document.querySelector('#actionList .act[data-kind="answer"]'); const sv = c && c.querySelector('[data-testid="code-save"]');
+        const box = c && c.querySelector('.codebox'); const sp = (window.__spoken || []).slice(-1)[0] || {};
+        return { hasBox: !!box, saveLabel: sv ? sv.innerText : '', saveFile: sv ? sv.getAttribute('data-filename') : '', boxFile: box ? box.getAttribute('data-filename') : '',
+          hasCopy: !!(c && c.querySelector('[data-testid="code-copy"]')), hasRun: !!(c && c.querySelector('[data-testid="code-run"]')),
+          body: c ? c.querySelector('.ab p').innerText : '', spoken: sp.text || '', code: c && c.querySelector('[data-testid="code-text"]') ? c.querySelector('[data-testid="code-text"]').textContent : '' }; }""")
+    ck('[22] “테트리스 코드 짜 줘” → 코드 카드에 ⬇️ 파일 저장 (tetris.html) · 📋 복사 · ▶️ 바로 실행 나란히',
+       card['hasBox'] and card['saveLabel'] == '⬇️ 파일 저장 (tetris.html)' and card['saveFile'] == 'tetris.html' and card['boxFile'] == 'tetris.html'
+       and card['hasCopy'] and card['hasRun'] and 'DOCTYPE html' in card['code'], card)
+    ck('[22] 귀(TTS)에는 설명만 — 코드 기호·태그·const·function 없음 · 카드 본문도 설명만',
+       card['spoken'] == '테트리스 게임을 만들었어요. 방향키와 터치로 조작할 수 있어요.' and card['body'] == card['spoken']
+       and all(b not in card['spoken'] for b in ['<', '>', '{', '}', 'const', 'function', 'document']), (card['spoken'], card['body']))
+    with pg.expect_download(timeout=5000) as dl_info:
+        pg.click('#actionList .act[data-kind="answer"] [data-testid="code-save"]')
+    dl = dl_info.value
+    dpath = dl.path()
+    dcontent = open(dpath, encoding='utf-8').read() if dpath else ''
+    sav = pg.evaluate("({ log: window.__whisper.getCodeSaveLog().slice(-1)[0] || null, toast: document.querySelector('#toast').innerText })")
+    ck('[22] ⬇️ 파일 저장 클릭 → 웹 <a download> Blob 다운로드(tetris.html) · 내용이 코드와 일치',
+       dl.suggested_filename == 'tetris.html' and dcontent == code_html, (dl.suggested_filename, len(dcontent)))
+    ck('[22] 저장 기록 __codeSaveLog(via web · ok · filename tetris.html) · 토스트 안내',
+       sav['log'] and sav['log']['via'] == 'web' and sav['log']['ok'] and sav['log']['filename'] == 'tetris.html' and 'tetris.html' in sav['toast'], sav)
+
+    # 6) 코드만 있는 답변(설명 없음) → TTS 는 짧은 안내만 · 계산기 파일 다운로드
+    pg.evaluate("window.__whisper.reset()")
+    only_html = code_html.replace('</body>', '<h1 id="calc">계산기</h1></body>')
+    pg.evaluate("""(ans) => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}});
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: ans }] } }] }); } }); }; }""", '```html\n' + only_html + '\n```')
+    pg.evaluate("window.__whisper.handleUtterance('계산기 프로그램 만들어 줘', 'mic')")
+    time.sleep(0.62)
+    k2 = pg.evaluate("""() => { const c = document.querySelector('#actionList .act[data-kind="answer"]'); const sv = c && c.querySelector('[data-testid="code-save"]');
+        const sp = (window.__spoken || []).slice(-1)[0] || {}; return { spoken: sp.text || '', body: c ? c.querySelector('.ab p').innerText : '', saveLabel: sv ? sv.innerText : '' }; }""")
+    ck('[22] 설명 없는 코드 답변 → 귀·카드에 “요청하신 HTML 파일을 만들었어요…” 짧은 자연어 안내만',
+       k2['spoken'] == '요청하신 HTML 파일을 만들었어요. 아래에서 바로 실행하거나 파일로 내려받으실 수 있어요.' and k2['body'] == k2['spoken'], k2)
+    ck('[22] “계산기 프로그램 만들어 줘” → ⬇️ 파일 저장 (calculator.html)', k2['saveLabel'] == '⬇️ 파일 저장 (calculator.html)', k2['saveLabel'])
+    with pg.expect_download(timeout=5000) as dl_info2:
+        pg.click('#actionList .act[data-kind="answer"] [data-testid="code-save"]')
+    dl2 = dl_info2.value
+    dcontent2 = open(dl2.path(), encoding='utf-8').read() if dl2.path() else ''
+    ck('[22] 계산기 파일 다운로드(calculator.html) · 코드 내용 일치', dl2.suggested_filename == 'calculator.html' and dcontent2 == only_html, dl2.suggested_filename)
+
+    # 7) Python 코드 카드 — code.py · ▶️ 미리보기 없음 · 📋 복사·⬇️ 저장 있음 · 다운로드
+    pg.evaluate("window.__whisper.reset()")
+    py_code = 'print("안녕하세요")\nfor i in range(3):\n    print(i)'
+    pg.evaluate("""(ans) => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}});
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: ans }] } }] }); } }); }; }""", '```py\n' + py_code + '\n```')
+    pg.evaluate("window.__whisper.handleUtterance('파이썬으로 인사하는 코드 짜 줘', 'mic')")
+    time.sleep(0.62)
+    k3 = pg.evaluate("""() => { const c = document.querySelector('#actionList .act[data-kind="answer"]'); const sv = c && c.querySelector('[data-testid="code-save"]');
+        const box = c && c.querySelector('.codebox'); const sp = (window.__spoken || []).slice(-1)[0] || {};
+        return { spoken: sp.text || '', saveLabel: sv ? sv.innerText : '', saveFile: sv ? sv.getAttribute('data-filename') : '', mime: box ? box.getAttribute('data-mime') : '',
+          hasRun: !!(c && c.querySelector('[data-testid="code-run"]')), hasCopy: !!(c && c.querySelector('[data-testid="code-copy"]')) }; }""")
+    ck('[22] Python 코드 카드 → ⬇️ 파일 저장 (code.py) · text/x-python · ▶️ 없음 · 📋 있음 · TTS 는 Python 파일 안내만',
+       k3['saveLabel'] == '⬇️ 파일 저장 (code.py)' and k3['saveFile'] == 'code.py' and k3['mime'] == 'text/x-python' and not k3['hasRun'] and k3['hasCopy']
+       and 'Python 파일' in k3['spoken'] and 'print' not in k3['spoken'] and 'range' not in k3['spoken'], k3)
+    with pg.expect_download(timeout=5000) as dl_info3:
+        pg.click('#actionList .act[data-kind="answer"] [data-testid="code-save"]')
+    dl3 = dl_info3.value
+    dcontent3 = open(dl3.path(), encoding='utf-8').read() if dl3.path() else ''
+    ck('[22] Python 파일 다운로드(code.py) · 코드 내용(들여쓰기 포함) 일치', dl3.suggested_filename == 'code.py' and dcontent3 == py_code, dl3.suggested_filename)
+
+    # 8) 390×844 코드 카드 넘침 0 · 코드 없는 답변엔 저장 버튼 없음
+    ov = pg.evaluate("""() => { const cb = document.querySelector('#actionList .codebox'); if (!cb) return { over: 99, bad: ['nocodebox'] };
+        const over = document.documentElement.scrollWidth - window.innerWidth; const bad = [];
+        cb.querySelectorAll('button').forEach(b => { const r = b.getBoundingClientRect(); if (r.width === 0) return; if (r.right > window.innerWidth + 1 || r.left < -1) bad.push(b.innerText); });
+        return { over, bad, btns: Array.from(cb.querySelectorAll('button')).map(b => b.innerText) }; }""")
+    ck('[22] 코드 카드(⬇️ 파일 저장 버튼 포함) 390×844 가로 넘침 0', ov['over'] <= 0 and not ov['bad'], ov)
+    pg.screenshot(path=os.path.join(SHOT, '09-v119-코드-파일저장.png'))
+    pg.evaluate("window.__whisper.reset(); window.__whisper.deliverAnswer('오늘 날씨는 맑아요.', {question:'오늘 날씨 어때', source:'ai', ai:true})"); time.sleep(0.15)
+    ck('[22] 코드가 없는 일반 답변 카드에는 ⬇️ 파일 저장 버튼이 붙지 않는다', pg.locator('#actionList .act[data-kind="answer"] [data-testid="code-save"]').count() == 0)
+    pg.evaluate("localStorage.removeItem('whisper-coach-ai-v2'); window.__whisper.reset()")
+    ck('[22] v1.1.9 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -2127,6 +2272,7 @@ def live_smoke(pg, url):
     ck('라이브 v1.1.6 훅 존재(차트·앱 조종·업데이트 · 경청 2500ms)', pg.evaluate("!!(window.__whisper.parseAIResponse && window.__whisper.parseAppCommand && window.__whisper.parseChartSpec && window.__whisper.parseUpdateManifest && window.__whisper.APP_UPDATE_FILE_ID === '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP' && window.__whisper.stream.LISTEN_SILENCE_MS === 2500 && window.__whisper.stream.FRAGMENT_MERGE_MS === 2500)"))
     ck('라이브 v1.1.7 훅 존재(잔향 1500ms·쿨다운 3000ms·자기 목소리 필터·코딩 요청/미리보기·진행 배너)', pg.evaluate("!!(window.__whisper.isSelfEcho && window.__whisper.SPEAKER_ECHO_TAIL_MS === 1500 && window.__whisper.ANSWER_CHAIN_COOLDOWN_MS === 3000 && typeof window.__whisper.isCodingRequest === 'function' && window.__whisper.isCodingRequest('테트리스 코드 짜 줘') === true && typeof window.__whisper.openCodePreview === 'function' && document.querySelector('#codeProgress') && document.querySelector('#codePreviewModal'))"))
     ck('라이브 v1.1.8 훅 존재(목소리·속도·음높이 설정 · 미리듣기 · STT 보정)', pg.evaluate("!!(window.__whisper.normalizeSttKorean && window.__whisper.normalizeSttKorean('번역보드 켜 줘') === '번역 모드 켜 줘' && window.__whisper.isCodingRequest('테트리스 코드 잡아') === true && typeof window.__whisper.previewTtsVoice === 'function' && document.querySelector('#voicePickCard') && document.querySelector('#ttsVoiceSelect') && document.querySelector('#ttsRate') && document.querySelector('#ttsPitch') && window.__whisper.TTS_RATE_DEFAULT === 1.05 && window.__whisper.TTS_PITCH_DEFAULT === 1 && window.__whisper.buildQASystemPrompt().indexOf('음성인식 오타 보정') >= 0)"))
+    ck('라이브 v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · ⬇️ 파일 저장 버튼)', pg.evaluate("!!(typeof window.__whisper.stripCodeForTts === 'function' && window.__whisper.stripMarkdownForTts('테트리스 게임\\n```html\\n<div>hi</div><script>const x=1;</script>\\n```') === '테트리스 게임' && window.__whisper.inferCodeFilename({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘') === 'tetris.html' && window.__whisper.codeSpokenFallback({lang:'html'}).indexOf('HTML 파일을 만들었어요') >= 0 && typeof window.__whisper.saveGeneratedCode === 'function' && typeof window.__whisper.renderCodeCard === 'function' && window.__whisper.renderCodeCard({lang:'html', code:'<!DOCTYPE html><html></html>', html:'<!DOCTYPE html><html></html>', filename:'tetris.html', mime:'text/html', preview:true}, '테트리스').indexOf('⬇️ 파일 저장 (tetris.html)') >= 0)"))
 
 
 if __name__ == '__main__':
