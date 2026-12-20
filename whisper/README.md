@@ -1,5 +1,14 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.2.1 (웹 v3.1 · 앱 1.2.1)
+# 🎧 이어폰 AI 비서 (whisper) — v1.2.2 (웹 v3.1 · 앱 1.2.2)
 
+> **v1.2.2 (2026-12-20) — ✨ 음성인식 단어·문맥 자동 보정 · 📖 나만의 단어 보정 사전**
+> - 정석호 님 요청(`#43374`: "단어보정") + 실기기 메모 스크린샷 피드백(`#43387`: "바라봤느냐→알아봤느냐, 6시→역시")으로 음성인식(STT) 오인식을 문맥으로 고치는 기능을 넣었다.
+> - **🧹 규칙 기반 보정 확장 (`normalizeSttKorean` · `STT_SAFE_RULES`)** — 시간·날짜 숫자의 뜻은 바꾸지 않고(6시·3.5 그대로) 붙여 쓴 시각·날짜(`6시30분`→`6시 30분`)와 뜻이 하나뿐인 표기 오류(`몇일`→`며칠`, `역활`→`역할`, `안되요`→`안 돼요`, `할께요`→`할게요`, `예기`→`얘기`(예기치 제외), `이예요`→`이에요`, `됬`→`됐` 등)와 문장부호 뒤 띄어쓰기를 안전하게 고친다. 일반 모드(🎧 AI 비서·🔄 자동·🌐 번역)는 입력 확정 시 이 보정본으로 진행한다.
+> - **📝 메모 모드 실시간 무음 문맥 보정 (`proofreadMemoLineWithGemini`)** — AI 키가 있으면 문장이 추가될 때마다 직전 2~3문장 문맥과 사용자 사전을 힌트로 넘겨 백그라운드의 가벼운 Gemini 호출로 발음이 비슷해 잘못 들린 단어·숫자·동음이의어·띄어쓰기만 보정한다(**“바라봤느냐”↔“알아봤느냐”, “6시”↔“역시”** 같은 예시를 프롬프트에 명시). **TTS 0 · 카드 0 · 번역 0 · UI 블로킹 0**으로 해당 `memoLines` 항목을 즉시 갱신하고 원문은 `orig`에 보관하며, 화면에는 ✨ 표시(툴팁에 원문)가 붙는다.
+> - **💾 저장 시 전체 대화 원문 보정 (`proofreadMemoTranscriptWithGemini`)** — `💾 메모·요약 저장` 때 AI 키가 있으면 `[요약]`과 병렬로 전체 대화를 문맥(인명·지명·전문용어·앞뒤 흐름)으로 일괄 교정해 **`[보정된 대화 원문]`** 과 **`[보정 전 원문]`** 을 함께 `📁 저장된 메모함`·`Download/memo_YYYYMMDD_HHMM.txt`에 저장한다. AI 키가 없거나 꺼져 있으면 `normalizeSttKorean` 보정본만 저장한다.
+> - **🎧 AI 비서 질문 카드 `corrected_query`** — Gemini가 답변 끝에 `{"corrected_query":"보정된 질문"}`을 붙이면 JSON은 화면·TTS에서 숨기고 화면의 사용자 질문 카드만 깔끔하게 고쳐 ✨ 단어 보정 배지를 단다.
+> - **⚙️ 설정 › ✨ 음성인식 단어 자동 보정(기본 ON)** 토글 + **📖 나만의 단어 보정 사전** — `잘못 인식된 말 → 바른 말`(예: `바라봤느냐 → 알아봤느냐`)을 직접 추가·삭제(`localStorage` `whisper-word-fixes`)하면 즉시 치환되고 Gemini 보정 프롬프트에도 힌트로 전달된다. 기본 규칙은 `6시`처럼 실제 시간으로도 쓰이는 말을 강제 치환하지 않는다(토글 OFF 시 모든 보정 없이 원문 유지).
+> - 테스트: 웹 E2E 554/554 · 앱 에셋 브릿지 500/500 · JUnit/Robolectric 194개 · 라이브 스모크 37/37.
+>
 > **v1.2.1 (2026-12-20) — 🔄 한투 방식 인앱 직접 다운로드·설치**
 > - 정석호 님 요청(`#43337`: "업데이트 구글드라이브 말고 한투방식으로해줘")으로 업데이트를 한투 앱(`AppUpdater`·`ApkFileProvider`)과 같은 방식으로 바꿨다.
 > - ⚙️ 설정 › 🔄 앱 업데이트의 **`⬇️ 바로 업데이트`** 버튼(구 `⬇️ 새 버전 내려받기`)이나 헤더 `🆕 새 버전` 배지에서 누르면 외부 브라우저로 나가지 않고 **`WhisperNative.startInAppUpdate(url, md5)`** 가 실행된다 — 앱 안에서 APK를 직접 HTTP 다운로드(네이티브 `ProgressDialog` + 설정 화면 진행률 `%`, `__whisperNativeOnUpdateProgress(pct, phase, message)`)하고, 크기·`PK` ZIP 헤더·MD5를 검증한 뒤 `FileProvider`(`kr.jung.whispercoach.fileprovider`) URI + `Intent.ACTION_VIEW`(`application/vnd.android.package-archive`)로 설치 화면까지 바로 연다.
@@ -35,9 +44,9 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.1**, versionCode 17)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.2**, versionCode 18)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 529/529 (라이브 스모크 36/36: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 481/481
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 554/554 (라이브 스모크 37/37: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 500/500
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 실시간 양방향 통역` + 🔒 보안 배지(`기기 안 자체 처리 · 외부 서버 전송 0`) + 출력 배지(`🎧 이어폰 연결됨` / `📢 폰 스피커 출력 중`, 자동 감지 + 탭으로 자동→이어폰→스피커 수동 전환)
