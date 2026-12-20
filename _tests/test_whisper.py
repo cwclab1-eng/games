@@ -146,6 +146,7 @@ def main():
             v118_context(br, url)
             v119_context(br, url)
             v120_context(br, url)
+            v122_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -1643,10 +1644,10 @@ def v116_context(br, url):
     # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
     pg.click('#settingsBtn'); time.sleep(0.15)
     uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
-    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.2.1 · 빌드 17 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.2.1' in uc['now'] and '빌드 17' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.2.2 · 빌드 18 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.2.2' in uc['now'] and '빌드 18' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
     pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
     pg.evaluate("""() => { window.fetch = function(url, opts){
-      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:18, versionName:'1.3.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:19, versionName:'1.3.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
       return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
     }; return 0; }""")
     pg.click('#updateCheckBtn'); time.sleep(0.4)
@@ -1655,13 +1656,13 @@ def v116_context(br, url):
     pg.click('#updateDownloadBtn'); time.sleep(0.15)
     opened = pg.evaluate("window.__opened")
     ck('[19] ⬇️ 바로 업데이트(일반 웹) → 드라이브 confirm=t 직접 주소를 새 창으로 열기', len(opened) >= 1 and opened[-1] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t', opened)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:17, versionName:'1.2.1'}, {manual:true})"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:18, versionName:'1.2.2'}, {manual:true})"); time.sleep(0.15)
     u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 최신 버전 응답(17) → 배지 숨김 · “최신 버전이에요 (v1.2.1 · 빌드 17)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.2.1' in u2['status'] and '빌드 17' in u2['status'], u2)
+    ck('[19] 최신 버전 응답(18) → 배지 숨김 · “최신 버전이에요 (v1.2.2 · 빌드 18)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.2.2' in u2['status'] and '빌드 18' in u2['status'], u2)
     upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
     ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 confirm=t 직접 주소 생성', upj['m'] and upj['m']['apkUrl'] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t' and upj['badHtml'] is None and upj['badJson'] is None, upj)
     close_modals(pg)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:18, versionName:'1.3.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:19, versionName:'1.3.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
     o = body_no_overflow(pg)
     ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
@@ -2029,7 +2030,7 @@ def v118_context(br, url):
           progLog: W.getCodeProgressLog().map(x => x.step), progDone: document.querySelector('#codeProgress').getAttribute('data-done'),
           hasCode: !!(card && card.querySelector('details.code-view')), codeLog: W.getCodeLog().length }; }""")
     ck('[21] “테트리스 코드 잡아” → Gemini 코딩 요청(```html · maxOutputTokens 3200 · STT 보정 지침 포함) · 배너 0→1→2 완성 · 코드 카드',
-       end['fc'] == 1 and end['sysStt'] and end['sysHtml'] and end['sysCoding'] and end['maxTok'] == 3200 and '테트리스 코드 잡아' in end['prompt']
+       end['fc'] == 1 and end['sysStt'] and end['sysHtml'] and end['sysCoding'] and end['maxTok'] == 3200 and '테트리스 코드 짜 봐' in end['prompt']
        and end['progLog'][:3] == [0, 1, 2] and end['progDone'] == '1' and end['hasCode'] and end['codeLog'] == 1, end)
 
     # 13) 390×844 설정 넘침 0
@@ -2341,26 +2342,39 @@ def v120_context(br, url):
        and ac4['box'][0].get('count') == 1 and dl_info5.value.suggested_filename.startswith('memo_') and '거래처 미팅' in ac4['box'][0].get('title', ''), ac4['box'][0].get('by'))
     pg.evaluate("localStorage.removeItem('whisper-memo-box'); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
 
-    # 7) AI 키 있음 — Gemini 핵심 3~5줄 요약 + 할 일 추출 · 메모 모드 중에는 여전히 AI 호출 0
+    # 7) AI 키 있음 — v1.2.2: 메모 문장 실시간 무음 문맥 보정(✨) + 저장 시 전체 원문 보정 + AI 요약
     pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
     pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('memo', true)")
-    pg.evaluate("""() => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}}); return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text:'주제: 거래처 미팅 준비\\n핵심: 금요일 오후에 거래처 미팅이 있어요.\\n핵심: 발표 자료를 미리 점검해야 해요.\\n할 일: 목요일까지 발표 자료 점검하기' }] } }] }); } }); }; return 0; }""")
-    pg.evaluate("window.__whisper.handleUtterance('금요일 오후에 거래처 미팅이 있어요.', 'mic')"); time.sleep(0.1)
-    pg.evaluate("window.__whisper.handleUtterance('목요일까지 발표 자료를 점검해야 해요.', 'mic')"); time.sleep(0.1)
-    ck('[23] AI 키가 있어도 메모 모드 기록 중에는 Gemini 호출 0 (무음 경청 · AI가 끼어들지 않음)', pg.evaluate("window.__fetchCalls.length") == 0, pg.evaluate("window.__fetchCalls.length"))
+    pg.evaluate("""() => { var NL = String.fromCharCode(10); window.__fetchCalls = []; window.fetch = function(url, opts){
+        var body = String((opts && opts.body) || ''); var pt = body;
+        try { var bo = JSON.parse(body); pt = (((bo.contents||[])[0]||{}).parts||[]).map(function(x){ return (x&&x.text)||''; }).join(NL) + NL + ((((bo.systemInstruction||{}).parts||[])[0])||{}).text || ''; } catch(e){}
+        window.__fetchCalls.push({ url: String(url), prompt: pt, at: Date.now() });
+        var txt = '';
+        if (pt.indexOf('보정할 문장') >= 0) { var m = /보정할 문장: "([^"]*)"/.exec(pt); var src = m ? m[1] : ''; txt = src.replace(/바라봤느냐/g, '알아봤느냐').replace(/6시까지/g, '역시까지'); }
+        else if (pt.indexOf('녹취 전체를 문맥에 맞게') >= 0) { var ls = (pt.split('원문:' + NL)[1] || '').split(NL); var out = []; ls.forEach(function(l){ var l2 = l.trim(); var sp = l2.indexOf('] '); if (l2.charAt(0) !== '[' || sp < 0) return; out.push(l2.slice(0, sp+1) + ' ' + l2.slice(sp+2).replace(/바라봤느냐/g, '알아봤느냐').replace(/6시까지/g, '역시까지')); }); txt = out.join(NL); }
+        else { txt = '주제: 거래처 미팅 준비' + NL + '핵심: 금요일 오후에 거래처 미팅이 있어요.' + NL + '핵심: 발표 자료를 미리 점검해야 해요.' + NL + '할 일: 목요일까지 발표 자료 점검하기'; }
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: txt }] } }] }); } }); }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('어제 그 사람을 바라봤느냐', 'mic')"); time.sleep(0.12)
+    pg.evaluate("window.__whisper.handleUtterance('6시까지 쉬었던 것 같습니다', 'mic')"); time.sleep(0.12)
+    pg.wait_for_function("() => window.__whisper.getMemoCorrectLog().length >= 2 && !window.__whisper.isMemoProofreading()", timeout=6000)
+    ck('[23] AI 키가 있으면 메모 문장마다 조용한 문맥 보정 호출 2회(무음 · TTS 0 · 화면만 갱신)', pg.evaluate("window.__fetchCalls.length") == 2
+       and len(pg.evaluate("window.__spoken")) == 0 and len(pg.evaluate("window.__whisperLog")) == 0 and pg.evaluate("document.querySelectorAll('#memoLines [data-testid=\"memo-corrected\"]').length") == 2, pg.evaluate("window.__fetchCalls.length"))
     with pg.expect_download(timeout=5000) as dl_info6:
         pg.click('#memoSaveBtn')
-        pg.wait_for_timeout(400)
+        pg.wait_for_timeout(500)
     dl6 = dl_info6.value
     time.sleep(0.25)
-    ai = pg.evaluate("({ box: window.__whisper.loadMemoBox(), fetchCalls: window.__fetchCalls.length, sLog: window.__whisper.getMemoSummaryLog().slice(-1)[0] || null, whisper: window.__whisperLog.slice(-1)[0] || null })")
+    ai = pg.evaluate("({ box: window.__whisper.loadMemoBox(), fetchCalls: window.__fetchCalls.length, sLog: window.__whisper.getMemoSummaryLog().slice(-1)[0] || null, tLog: window.__whisper.getMemoTranscriptLog().slice(-1)[0] || null, whisper: window.__whisperLog.slice(-1)[0] || null })")
     ae = ai['box'][0] if ai['box'] else None
-    ck('[23] 💾 메모·요약 저장 → Gemini 1회 호출 · AI 핵심 3~5줄 요약(summaryAi=true) 적용', ai['fetchCalls'] == 1 and ae and ae.get('summaryAi') is True and '거래처 미팅 준비' in ae.get('summary', '')
-       and ai['sLog'] and ai['sLog']['ok'] and ai['sLog']['ai'], ae and ae.get('summary'))
+    ck('[23] 💾 메모·요약 저장 → Gemini 2회 더 호출(전체 대화 원문 보정 + AI 요약) · AI 핵심 3~5줄 요약(summaryAi=true) 적용', ai['fetchCalls'] == 4 and ae and ae.get('summaryAi') is True and '거래처 미팅 준비' in ae.get('summary', '')
+       and ai['sLog'] and ai['sLog']['ok'] and ai['sLog']['ai'] and ai['tLog'] and ai['tLog']['ok'] and ai['tLog']['ai'], ae and ae.get('summary'))
     ck('[23] AI 요약에서 할 일 추출(목요일까지 발표 자료 점검하기)', ae and ae.get('todos') and any('발표 자료' in t for t in ae['todos']), ae and ae.get('todos'))
     dl6content = open(dl6.path(), encoding='utf-8').read() if dl6.path() else ''
-    ck('[23] AI 요약 파일 내용 = [요약 · AI] + [할 일] + [대화 원문](시각)', '[요약 · AI]' in dl6content and '[할 일]' in dl6content and '[대화 원문]' in dl6content and re.search(r'\[\d\d:\d\d:\d\d\] 금요일 오후에 거래처 미팅', dl6content) is not None, dl6content[:200])
+    ck('[23] v1.2.2 AI 요약·보정 파일 내용 = [요약 · AI] + [할 일] + [보정된 대화 원문 · AI 문맥 보정](알아봤느냐·역시까지) + [보정 전 원문](바라봤느냐·6시까지)',
+       '[요약 · AI]' in dl6content and '[할 일]' in dl6content and '[보정된 대화 원문 · AI 문맥 보정]' in dl6content and '[보정 전 원문]' in dl6content
+       and '알아봤느냐' in dl6content and '역시까지' in dl6content and '바라봤느냐' in dl6content.split('[보정 전 원문]')[1] and '6시까지' in dl6content.split('[보정 전 원문]')[1]
+       and re.search(r'\[\d\d:\d\d:\d\d\] 어제 그 사람을 알아봤느냐', dl6content) is not None, dl6content[:260])
     ck('[23] AI 요약 저장 뒤에도 같은 귀 안내 “대화 2문장과 요약을 메모함과 다운로드 폴더에 저장했어요.”', ai['whisper'] and ai['whisper']['text'] == '대화 2문장과 요약을 메모함과 다운로드 폴더에 저장했어요.', ai['whisper'])
 
     # 8) 390×844 · 360×740 가로 넘침 0 (4단 모드 버튼 · 메모 패널 · 메모함 모달)
@@ -2380,6 +2394,190 @@ def v120_context(br, url):
     pg.screenshot(path=os.path.join(SHOT, '11-v120-메모모드-360.png'))
     pg.evaluate("localStorage.removeItem('whisper-coach-ai-v2'); localStorage.removeItem('whisper-memo-box'); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
     ck('[23] v1.2.0 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
+def v122_context(br, url):
+    print('')
+    print('[24] 🎧 v1.2.2 — ✨ 음성인식 단어·문맥 자동 보정(규칙 확장 · Gemini 실시간 무음 보정 · 저장 시 전체 원문 보정 · 보정 전 원문 보관) · 📖 나만의 단어 보정 사전 · 🎧 질문 카드 corrected_query')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_V118_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("['whisper-memo-box','whisper-coach-ai-v2','whisper-word-fixes','whisper-coach-settings'].forEach(k => localStorage.removeItem(k))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+
+    # 1) v1.2.2 훅 · normalizeSttKorean 확장 규칙(안전한 오타·띄어쓰기만, 시간·숫자 뜻 보존)
+    rules = pg.evaluate("""() => { const W = window.__whisper; const n = W.normalizeSttKorean; const cases = [
+        ['번역보드 켜 줘', '번역 모드 켜 줘'], ['몇일 뒤에 볼까', '며칠 뒤에 볼까'], ['6시30분에 만나요', '6시 30분에 만나요'],
+        ['6시 30분에 만나요', '6시 30분에 만나요'], ['역활을 다했어요', '역할을 다했어요'], ['안되요', '안 돼요'], ['안돼', '안 돼'],
+        ['안되는 거야', '안 되는 거야'], ['할께요', '할게요'], ['예기 좀 해', '얘기 좀 해'], ['예기치 못한 일', '예기치 못한 일'],
+        ['이예요', '이에요'], ['아니예요', '아니에요'], ['거에요', '거예요'], ['됬어요', '됐어요'], ['오랫만이에요', '오랜만이에요'],
+        ['할수있어요', '할 수 있어요'], ['안녕하세요.반갑습니다', '안녕하세요. 반갑습니다'], ['3.5 점이에요', '3.5 점이에요'],
+        ['6시까지 쉬었던 것 같습니다', '6시까지 쉬었던 것 같습니다'], ['바라봤느냐', '바라봤느냐'], ['소리 낮춰조', '소리 낮춰 줘'] ];
+        const res = cases.map(c => ({ src: c[0], got: n(c[0]), want: c[1], ok: n(c[0]) === c[1] }));
+        const fns = [W.proofreadMemoLineWithGemini, W.proofreadMemoTranscriptWithGemini, W.scheduleMemoProofread, W.cleanProofreadLine, W.extractCorrectedQuery, W.applyCorrectedQuestionCard, W.addWordFix, W.deleteWordFix, W.loadWordFixes, W.applyUserWordFixes, W.renderWordFixList, W.wordFixesPromptHint, W.buildMemoLineProofreadPrompt, W.buildMemoTranscriptProofreadPrompt].map(f => typeof f).join(',');
+        return { res, fns, key: W.WORD_FIX_KEY, def: W.state.autoCorrectOn, sys1: W.MEMO_PROOFREAD_SYS_PROMPT, sys2: W.MEMO_TRANSCRIPT_PROOFREAD_SYS_PROMPT,
+                 lp: W.buildMemoLineProofreadPrompt('바라봤느냐', ['앞 문장']), tp: W.buildMemoTranscriptProofreadPrompt([{ts:'11:03:44', text:'바라봤느냐'}], '[11:03:44] 바라봤느냐') }; }""")
+    ck('[24] v1.2.2 훅 존재(실시간·저장 문맥 보정 · corrected_query · 단어 보정 사전) · 기본 자동 보정 ON · WORD_FIX_KEY', rules['fns'] == ','.join(['function'] * 14) and rules['key'] == 'whisper-word-fixes' and rules['def'] is True, rules['fns'])
+    ck('[24] normalizeSttKorean 확장 규칙 — 오타·띄어쓰기 보정 + 시간·숫자(6시·3.5)와 문맥 의존 단어(바라봤느냐)는 그대로', all(x['ok'] for x in rules['res']), [x for x in rules['res'] if not x['ok']])
+    ck('[24] Gemini 문맥 보정 프롬프트 — “바라봤느냐↔알아봤느냐” · “6시↔역시” 발음 유사 교정 지침 + 직전 문맥 + 시각·줄 수 유지',
+       '알아봤느냐' in rules['lp'] and '바라봤느냐' in rules['lp'] and '역시' in rules['lp'] and '6시' in rules['lp'] and '발음은 비슷하지만' in rules['lp']
+       and '직전 문맥' in rules['lp'] and '앞 문장' in rules['lp'] and '알아봤느냐' in rules['tp'] and '역시' in rules['tp'] and 'HH:MM:SS' in rules['sys2'] and '줄 수·순서' in rules['tp'], rules['lp'][:220])
+
+    # 2) ⚙️ 설정 › ✨ 음성인식 단어 자동 보정 + 📖 나만의 단어 보정 사전 추가/치환/삭제/유지
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    ui = pg.evaluate("""() => ({ card: !!document.querySelector('#correctCard'), on: document.querySelector('#autoCorrectOn').checked,
+        txt: document.querySelector('#correctCard').innerText, wf: !!document.querySelector('#wordFixWrong') && !!document.querySelector('#wordFixRight') && !!document.querySelector('#wordFixAddBtn'),
+        listN: document.querySelectorAll('#wordFixList li').length })""")
+    ck('[24] ⚙️ 설정 › ✨ 음성인식 단어 자동 보정(기본 ON · 토글) + 📖 나만의 단어 보정 사전 입력 UI', ui['card'] and ui['on'] and '✨ 음성인식 단어 자동 보정' in ui['txt']
+       and '📖 나만의 단어 보정 사전' in ui['txt'] and '6시 ↔ 역시' in ui['txt'] and ui['wf'] and ui['listN'] == 0, ui)
+    pg.fill('#wordFixWrong', '바라봤느냐'); pg.fill('#wordFixRight', '알아봤느냐'); pg.click('#wordFixAddBtn'); time.sleep(0.12)
+    wf1 = pg.evaluate("""() => ({ list: window.__whisper.loadWordFixes(), items: Array.from(document.querySelectorAll('#wordFixList li')).map(li => li.innerText),
+        stored: JSON.parse(localStorage.getItem('whisper-word-fixes') || '[]'), n: window.__whisper.normalizeSttKorean('어제 그 사람을 바라봤느냐'), toast: document.querySelector('#toast').innerText })""")
+    ck('[24] 📖 단어 보정 사전 추가(바라봤느냐 → 알아봤느냐) → localStorage 저장 · 목록 표시 · normalizeSttKorean 즉시 치환 · 안내 토스트',
+       len(wf1['list']) == 1 and wf1['list'][0]['wrong'] == '바라봤느냐' and wf1['list'][0]['right'] == '알아봤느냐' and len(wf1['stored']) == 1 and len(wf1['items']) == 1
+       and '바라봤느냐' in wf1['items'][0] and '알아봤느냐' in wf1['items'][0] and wf1['n'] == '어제 그 사람을 알아봤느냐' and '단어 보정 사전' in wf1['toast'], wf1)
+    # Enter 키로 두 번째 항목 추가 (“6시 → 역시” — 사용자가 직접 등록한 항목만 즉시 치환)
+    pg.fill('#wordFixWrong', '6시'); pg.fill('#wordFixRight', '역시'); pg.press('#wordFixRight', 'Enter'); time.sleep(0.12)
+    wf2 = pg.evaluate("""() => ({ n: window.__whisper.normalizeSttKorean('6시까지 기다렸다'), list: window.__whisper.loadWordFixes(), hint: window.__whisper.wordFixesPromptHint(),
+        qa: window.__whisper.buildQASystemPrompt(), lp: window.__whisper.buildMemoLineProofreadPrompt('6시', []) })""")
+    ck('[24] 📖 사용자가 직접 등록한 “6시 → 역시”만 즉시 치환 · Gemini 질문·메모 보정 프롬프트에 사용자 사전 힌트 포함',
+       wf2['n'] == '역시까지 기다렸다' and len(wf2['list']) == 2 and '6시 → 역시' in wf2['hint'] and '6시 → 역시' in wf2['qa'] and '사용자 단어 사전' in wf2['qa'] and '6시 → 역시' in wf2['lp'], (wf2['n'], wf2['hint']))
+    pg.click('#wordFixList li[data-wrong="6시"] [data-testid="word-fix-del"]'); time.sleep(0.1)
+    wf3 = pg.evaluate("() => ({ n: window.__whisper.normalizeSttKorean('6시까지 기다렸다'), list: window.__whisper.loadWordFixes(), n2: window.__whisper.normalizeSttKorean('바라봤느냐') })")
+    ck('[24] 📖 사전 항목 삭제 → “6시”는 다시 시간 표현 그대로 유지(문맥 의존 단어는 기본 규칙이 강제 치환하지 않음) · 남은 항목만 치환',
+       wf3['n'] == '6시까지 기다렸다' and len(wf3['list']) == 1 and wf3['n2'] == '알아봤느냐', wf3)
+    # step 3 에서는 바라봤느냐가 Gemini 로 가야 하므로 정리하고, 힌트 확인용 '소환로 → 소안로'만 남긴다
+    pg.evaluate("window.__whisper.addWordFix('소환로', '소안로', {quiet:true})")
+    pg.click('#wordFixList li[data-wrong="바라봤느냐"] [data-testid="word-fix-del"]'); time.sleep(0.1)
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+
+    # 3) 📝 메모 모드 실시간 무음 문맥 단어 보정 (AI 키 있음 · TTS 0 · UI 블로킹 0 · 화면 문장 업데이트)
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('memo', true)")
+    pg.evaluate(r"""() => { var NL = String.fromCharCode(10); window.__mockMode = 'line'; window.__fetchCalls = [];
+      window.fetch = function(url, opts){
+        var body = String((opts && opts.body) || ''); var pt = body;
+        try { var bo = JSON.parse(body); pt = (((bo.contents||[])[0]||{}).parts||[]).map(function(x){ return (x&&x.text)||''; }).join(NL) + NL + ((((bo.systemInstruction||{}).parts||[])[0])||{}).text || ''; } catch(e){}
+        window.__fetchCalls.push({ url: String(url), prompt: pt, at: Date.now() });
+        var txt = '';
+        if (pt.indexOf('보정할 문장') >= 0) { var m = /보정할 문장: "([^"]*)"/.exec(pt); var src = m ? m[1] : ''; txt = (window.__mockMode === 'save') ? src : src.replace(/바라봤느냐/g, '알아봤느냐').replace(/6시까지/g, '역시까지'); }
+        else if (pt.indexOf('녹취 전체를 문맥에 맞게') >= 0) { var ls = (pt.split('원문:' + NL)[1] || '').split(NL); var out = []; ls.forEach(function(l){ var l2 = l.trim(); var sp = l2.indexOf('] '); if (l2.charAt(0) !== '[' || sp < 0) return; out.push(l2.slice(0, sp+1) + ' ' + l2.slice(sp+2).replace(/바라봤느냐/g, '알아봤느냐').replace(/6시까지/g, '역시까지')); }); txt = out.join(NL); }
+        else { txt = '주제: 거래처 미팅 준비' + NL + '핵심: 어제 그 사람을 알아봤느냐고 물었어요.' + NL + '핵심: 역시까지 기다린 이야기예요.' + NL + '할 일: 목요일까지 발표 자료 점검하기'; }
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: txt }] } }] }); } });
+      }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('어제 그 사람을 바라봤느냐', 'mic')"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.handleUtterance('6시까지 쉬었던 것 같습니다', 'mic')"); time.sleep(0.15)
+    pg.wait_for_function("() => window.__whisper.getMemoCorrectLog().length >= 2 && !window.__whisper.isMemoProofreading()", timeout=6000)
+    m3 = pg.evaluate("""() => ({ lines: Array.from(document.querySelectorAll('#memoLines li')).map(li => { const f = li.querySelector('[data-testid="memo-corrected"]'); return { text: (li.querySelector('span')||{}).innerText || '', orig: f ? f.getAttribute('data-orig') : null, title: f ? f.getAttribute('title') : '', by: f ? f.getAttribute('data-by') : '' }; }),
+        log: window.__whisper.getMemoCorrectLog().slice(), calls: window.__fetchCalls.slice(), spoken: (window.__spoken || []).length, whisperLog: window.__whisperLog.slice(), cards: document.querySelectorAll('#actionList .act').length,
+        cur: window.__whisper.state.current, live: document.querySelector('#liveText').innerText, badge: document.querySelector('#autoBadge').innerText })""")
+    ck('[24] v1.2.2 📝 메모 문장 추가 → 실시간 무음 문맥 보정 2회(“바라봤느냐”→“알아봤느냐” · “6시까지”→“역시까지”)', len(m3['calls']) == 2 and len(m3['log']) == 2
+       and m3['log'][0]['from'] == '어제 그 사람을 바라봤느냐' and m3['log'][0]['to'] == '어제 그 사람을 알아봤느냐' and m3['log'][0]['changed']
+       and m3['log'][1]['from'] == '6시까지 쉬었던 것 같습니다' and m3['log'][1]['to'] == '역시까지 쉬었던 것 같습니다' and m3['log'][1]['changed'], m3['log'])
+    ck('[24] v1.2.2 화면 memoLines 즉시 보정 문장으로 갱신 · ✨ 표시(클릭/툴팁 원문 · data-by=ai)', m3['lines'][0]['text'] == '어제 그 사람을 알아봤느냐' and m3['lines'][1]['text'] == '역시까지 쉬었던 것 같습니다'
+       and m3['lines'][0]['orig'] == '어제 그 사람을 바라봤느냐' and m3['lines'][1]['orig'] == '6시까지 쉬었던 것 같습니다' and '원문:' in m3['lines'][0]['title'] and m3['lines'][0]['by'] == 'ai', m3['lines'])
+    ck('[24] v1.2.2 메모 모드 실시간 보정은 완전 무음 — 웹 TTS 0 · 귓속말 0 · 카드 0 · 번역/답변 없음(state.current null) · 메모 모드 유지', m3['spoken'] == 0 and len(m3['whisperLog']) == 0
+       and m3['cards'] == 0 and not m3['cur'] and '메모 녹취 중' in m3['badge'], (m3['spoken'], m3['whisperLog'], m3['cards'], m3['badge']))
+    ck('[24] v1.2.2 두 번째 문장 보정 프롬프트에 직전 2~3문장 문맥 · 사용자 단어 사전 힌트(“소환로 → 소안로”) · 발음 유사 예시 포함',
+       any('직전 문맥' in c['prompt'] and ('어제 그 사람을' in c['prompt']) for c in m3['calls']) and any('소환로 → 소안로' in c['prompt'] for c in m3['calls'])
+       and all('알아봤느냐' in c['prompt'] and '역시' in c['prompt'] for c in m3['calls']), [c['prompt'][:160] for c in m3['calls']])
+
+    # 4) 💾 메모 저장 시 전체 대화 원문 보정 + 요약 저장 (줄 단위 보정은 그대로 둔 채 저장 시점 일괄 교정 확인)
+    pg.evaluate("window.__whisper.reset(); window.__mockMode = 'save'; window.__fetchCalls.length = 0; window.__spoken.length = 0")
+    pg.evaluate("window.__whisper.handleUtterance('어제 그 사람을 바라봤느냐', 'mic')"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.handleUtterance('6시까지 쉬었던 것 같습니다', 'mic')"); time.sleep(0.15)
+    pg.wait_for_function("() => window.__whisper.getMemoCorrectLog().length >= 2 && !window.__whisper.isMemoProofreading()", timeout=6000)
+    with pg.expect_download(timeout=5000) as dl_info:
+        pg.click('#memoSaveBtn')
+        pg.wait_for_timeout(500)
+    dl = dl_info.value
+    dcontent = open(dl.path(), encoding='utf-8').read() if dl.path() else ''
+    time.sleep(0.2)
+    s4 = pg.evaluate("""() => { const b = window.__whisper.loadMemoBox(); const m = b[0] || null; return { m, calls: window.__fetchCalls.slice(), tLog: window.__whisper.getMemoTranscriptLog().slice(-1)[0] || null,
+        sLog: window.__whisper.getMemoSummaryLog().slice(-1)[0] || null, whisper: window.__whisperLog.slice(-1)[0] || null }; }""")
+    em = s4['m']
+    ck('[24] v1.2.2 💾 저장 → 줄 보정 2회 + 전체 대화 원문 보정 1회 + AI 요약 1회(병렬) · __memoTranscriptLog ok', len(s4['calls']) == 4 and any('녹취 전체를 문맥에 맞게' in c['prompt'] for c in s4['calls'])
+       and any('음성 메모 대화 원문' in c['prompt'] for c in s4['calls']) and s4['tLog'] and s4['tLog']['ok'] and s4['tLog']['ai'] and s4['sLog'] and s4['sLog']['ok'] and s4['sLog']['ai'], s4['tLog'])
+    ck('[24] v1.2.2 저장된 메모함 — correctedAi=true · 보정된 transcript(알아봤느냐·역시까지) + 보정 전 origTranscript(바라봤느냐·6시까지) 함께 보관',
+       em and em.get('correctedAi') is True and '어제 그 사람을 알아봤느냐' in em.get('transcript', '') and '역시까지' in em.get('transcript', '') and '바라봤느냐' in em.get('origTranscript', '') and '6시까지' in em.get('origTranscript', ''), em and {'tr': em.get('transcript'), 'orig': em.get('origTranscript')})
+    ck('[24] v1.2.2 Download/memo 파일 = [요약 · AI] + [할 일] + [보정된 대화 원문 · AI 문맥 보정] + [보정 전 원문]', '[요약 · AI]' in dcontent and '[할 일]' in dcontent and '[보정된 대화 원문 · AI 문맥 보정]' in dcontent and '[보정 전 원문]' in dcontent
+       and re.search(r'\[\d\d:\d\d:\d\d\] 어제 그 사람을 알아봤느냐', dcontent) is not None and '바라봤느냐' in dcontent.split('[보정 전 원문]')[1] and re.search(r'\[\d\d:\d\d:\d\d\] 6시까지', dcontent.split('[보정 전 원문]')[1]) is not None and '거래처 미팅 준비' in dcontent, dcontent[:260])
+    ck('[24] v1.2.2 저장 뒤 귀 안내 · 세션 비움', s4['whisper'] and s4['whisper']['text'] == '대화 2문장과 요약을 메모함과 다운로드 폴더에 저장했어요.' and pg.evaluate("window.__whisper.memoLineCount()") == 0, s4['whisper'])
+    pg.click('#memoBoxBtn'); time.sleep(0.15)
+    bx = pg.evaluate("""() => ({ meta: (document.querySelector('.memobox-meta')||{}).innerText || '', tr: (document.querySelector('[data-testid="memo-box-transcript"] pre')||{}).textContent || '',
+        orig: (document.querySelector('[data-testid="memo-box-orig-transcript"] pre')||{}).textContent || '', metaHead: (document.querySelector('[data-testid="memo-box-transcript"] summary')||{}).innerText || '' })""")
+    ck('[24] v1.2.2 📁 메모함 모달 — ✨ AI 문맥 보정 표시 · 보정된 대화 원문 + 보정 전 원문 토글', 'AI 문맥 보정' in bx['meta'] and '보정된 대화 원문' in bx['metaHead'] and '알아봤느냐' in bx['tr']
+       and '바라봤느냐' in bx['orig'] and '6시까지' in bx['orig'], bx['meta'])
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+    pg.evaluate("localStorage.removeItem('whisper-memo-box'); window.__whisper.reset()")
+
+    # 5) 🎧 AI 비서 질문 카드 corrected_query — 화면의 사용자 질문 텍스트만 보정 · JSON 은 TTS·카드에서 숨김
+    pg.evaluate("localStorage.removeItem('whisper-word-fixes'); localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__spoken.length = 0")
+    pg.evaluate(r"""() => { var NL = String.fromCharCode(10); window.__fetchCalls = []; window.fetch = function(url, opts){
+        var body = String((opts && opts.body) || ''); var pt = body;
+        try { var bo = JSON.parse(body); pt = (((bo.contents||[])[0]||{}).parts||[]).map(function(x){ return (x&&x.text)||''; }).join(NL) + NL + ((((bo.systemInstruction||{}).parts||[])[0])||{}).text || ''; } catch(e){}
+        window.__fetchCalls.push({ url: String(url), prompt: pt, at: Date.now() });
+        var txt = '어제 그 사람을 알아보셨군요. 기억이 나요.' + NL + '{"corrected_query":"어제 그 사람을 알아봤느냐"}';
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: txt }] } }] }); } }); }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('어제 그 사람을 바라봤느냐', 'mic')"); time.sleep(0.55)
+    qc = pg.evaluate("""() => ({ src: (document.querySelector('[data-testid="result-src"]')||{}).innerText || '', badge: !!document.querySelector('[data-testid="question-corrected"]'),
+        badgeTitle: document.querySelector('[data-testid="question-corrected"]') ? document.querySelector('[data-testid="question-corrected"]').getAttribute('title') : '',
+        log: window.__whisper.getQuestionCorrectLog().slice(), answer: window.__whisper.getAnswerLog().slice(-1)[0] || null,
+        whisper: window.__whisperLog.filter(x => x.tag === 'answer').slice(-1)[0] || null, prompt: (window.__fetchCalls[0]||{}).prompt || '' })""")
+    ck('[24] v1.2.2 🎧 AI 비서 질문 카드 corrected_query 반영 — 화면 질문이 “알아봤느냐”로 고쳐지고 ✨ 단어 보정 배지·원문 툴팁', qc['src'] == '어제 그 사람을 알아봤느냐' and qc['badge'] and '원문:' in qc['badgeTitle'] and '바라봤느냐' in qc['badgeTitle']
+       and qc['log'] and qc['log'][0]['from'] == '어제 그 사람을 바라봤느냐' and qc['log'][0]['to'] == '어제 그 사람을 알아봤느냐', qc['log'])
+    ck('[24] v1.2.2 corrected_query JSON 은 답변 카드·TTS 에서 숨김 · 답변 질문 기록은 보정문 · 프롬프트에 [질문 보정] 지침·발음 유사 예시 포함', qc['answer'] and 'corrected_query' not in qc['answer']['text']
+       and qc['answer']['question'] == '어제 그 사람을 알아봤느냐' and qc['whisper'] and 'corrected_query' not in qc['whisper']['text'] and '{' not in qc['whisper']['text']
+       and '[질문 보정]' in qc['prompt'] and 'corrected_query' in qc['prompt'] and '바라봤느냐' in qc['prompt'] and '알아봤느냐' in qc['prompt'], (qc['answer'], qc['whisper']))
+
+    # 6) ✨ 단어 자동 보정 OFF — 원문 유지 · AI 보정 호출 0 · 저장도 원문 그대로 · 새로고침 뒤 설정 유지
+    pg.click('#settingsBtn'); time.sleep(0.12)
+    pg.uncheck('#autoCorrectOn'); time.sleep(0.1)
+    off1 = pg.evaluate("() => ({ st: window.__whisper.state.autoCorrectOn, saved: JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').autoCorrect, toast: document.querySelector('#toast').innerText })")
+    ck('[24] ✨ 단어 자동 보정 OFF 토글 → state=false · localStorage 저장 · 안내 토스트', off1['st'] is False and off1['saved'] is False and '꺼짐' in off1['toast'], off1)
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('memo', true); window.__fetchCalls.length = 0; window.__spoken.length = 0")
+    pg.evaluate("window.__whisper.handleUtterance('몇일 뒤에 바라봤느냐', 'mic')"); time.sleep(0.3)
+    off2 = pg.evaluate("""() => ({ lines: Array.from(document.querySelectorAll('#memoLines li')).map(li => (li.querySelector('span')||{}).innerText || ''), fix: document.querySelectorAll('[data-testid="memo-corrected"]').length,
+        calls: window.__fetchCalls.length, log: window.__whisper.getMemoCorrectLog().slice(), session: window.__whisper.getMemoSession().lines.map(l => ({ text: l.text, orig: l.orig })) })""")
+    ck('[24] 보정 OFF → 메모 문장은 규칙·AI 보정 없이 원문 그대로(“몇일 뒤에 바라봤느냐”) · ✨ 0 · Gemini 보정 호출 0', off2['lines'] and off2['lines'][0] == '몇일 뒤에 바라봤느냐'
+       and off2['session'][0]['text'] == '몇일 뒤에 바라봤느냐' and off2['session'][0]['orig'] == '몇일 뒤에 바라봤느냐' and off2['fix'] == 0 and off2['calls'] == 0 and len(off2['log']) == 0, off2)
+    with pg.expect_download(timeout=5000) as dl_info2:
+        pg.click('#memoSaveBtn')
+        pg.wait_for_timeout(400)
+    time.sleep(0.2)
+    off3 = pg.evaluate("""() => { const b = window.__whisper.loadMemoBox(); const m = b[0] || null; return { m, tLog: window.__whisper.getMemoTranscriptLog().slice(-1)[0] || null, calls: window.__fetchCalls.slice() }; }""")
+    om = off3['m']
+    offc = open(dl_info2.value.path(), encoding='utf-8').read() if dl_info2.value.path() else ''
+    ck('[24] 보정 OFF 저장 → 전체 원문 보정 호출 생략(skipped off) · 요약만 1회 · transcript=origTranscript 원문 그대로 · 파일은 [대화 원문]', om and om.get('transcript') == om.get('origTranscript') and '몇일' in om.get('transcript', '')
+       and om.get('corrected') is False and om.get('correctedAi') is False and off3['tLog'] and off3['tLog'].get('skipped') == 'off'
+       and len([c for c in off3['calls'] if '녹취 전체를 문맥에 맞게' in c['prompt']]) == 0 and len([c for c in off3['calls'] if '음성 메모 대화 원문' in c['prompt']]) == 1
+       and '[대화 원문]' in offc and '[보정된 대화 원문' not in offc and '[보정 전 원문]' not in offc, (om and om.get('transcript'), off3['tLog']))
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    off4 = pg.evaluate("() => ({ st: window.__whisper.state.autoCorrectOn, checked: document.querySelector('#autoCorrectOn').checked, mode: window.__whisper.state.mode })")
+    ck('[24] 새로고침 뒤에도 ✨ 단어 자동 보정 OFF 설정 유지(체크 해제 · state=false)', off4['st'] is False and off4['checked'] is False, off4)
+
+    # 7) 390×844 · 360×740 가로 넘침 0 (설정 ✨ 보정 카드 · 사전 입력/목록)
+    pg.evaluate("window.__whisper.openSettings()"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.addWordFix('바라봤느냐', '알아봤느냐', {quiet:true})"); time.sleep(0.1)
+    ov = pg.evaluate("""() => { const d = document.documentElement; const over = d.scrollWidth - window.innerWidth; const bad = [];
+        document.querySelectorAll('#correctCard, #correctCard input, #correctCard button, #wordFixList li').forEach(el => { const r = el.getBoundingClientRect(); if (r.width === 0) return; if (r.right > window.innerWidth + 1 || r.left < -1) bad.push((el.id || el.className || el.tagName) + ' ' + Math.round(r.left) + '~' + Math.round(r.right)); });
+        return { over, bad: bad.slice(0, 6) }; }""")
+    ck('[24] 390×844 ✨ 단어 자동 보정 카드 · 사전 입력/목록 가로 넘침 0', ov['over'] <= 0 and not ov['bad'], ov)
+    pg.set_viewport_size({'width': 360, 'height': 740}); time.sleep(0.2)
+    ov2 = body_no_overflow(pg)
+    ck('[24] 360×740 ✨ 단어 자동 보정 카드 포함 가로 넘침 0', ov2['over'] <= 0 and not ov2['bad'], ov2)
+    pg.screenshot(path=os.path.join(SHOT, '12-v122-단어자동보정-설정.png'))
+    pg.evaluate("['whisper-memo-box','whisper-coach-ai-v2','whisper-word-fixes','whisper-coach-settings'].forEach(k => localStorage.removeItem(k)); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    ck('[24] v1.2.2 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
     ctx.close()
 
 
@@ -2471,7 +2669,8 @@ def live_smoke(pg, url):
     ck('라이브 v1.1.8 훅 존재(목소리·속도·음높이 설정 · 미리듣기 · STT 보정)', pg.evaluate("!!(window.__whisper.normalizeSttKorean && window.__whisper.normalizeSttKorean('번역보드 켜 줘') === '번역 모드 켜 줘' && window.__whisper.isCodingRequest('테트리스 코드 잡아') === true && typeof window.__whisper.previewTtsVoice === 'function' && document.querySelector('#voicePickCard') && document.querySelector('#ttsVoiceSelect') && document.querySelector('#ttsRate') && document.querySelector('#ttsPitch') && window.__whisper.TTS_RATE_DEFAULT === 1.05 && window.__whisper.TTS_PITCH_DEFAULT === 1 && window.__whisper.buildQASystemPrompt().indexOf('음성인식 오타 보정') >= 0)"))
     ck('라이브 v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · ⬇️ 파일 저장 버튼)', pg.evaluate("!!(typeof window.__whisper.stripCodeForTts === 'function' && window.__whisper.stripMarkdownForTts('테트리스 게임\\n```html\\n<div>hi</div><script>const x=1;</script>\\n```') === '테트리스 게임' && window.__whisper.inferCodeFilename({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘') === 'tetris.html' && window.__whisper.codeSpokenFallback({lang:'html'}).indexOf('HTML 파일을 만들었어요') >= 0 && typeof window.__whisper.saveGeneratedCode === 'function' && typeof window.__whisper.renderCodeCard === 'function' && window.__whisper.renderCodeCard({lang:'html', code:'<!DOCTYPE html><html></html>', html:'<!DOCTYPE html><html></html>', filename:'tetris.html', mime:'text/html', preview:true}, '테트리스').indexOf('⬇️ 파일 저장 (tetris.html)') >= 0)"))
     ck('라이브 v1.2.0 훅 존재(📝 메모 모드 · 📁 메모함 · 🔋 상시 대기 · 4단 모드 버튼)', pg.evaluate("!!(typeof window.__whisper.saveMemoSession === 'function' && typeof window.__whisper.loadMemoBox === 'function' && window.__whisper.MEMOBOX_KEY === 'whisper-memo-box' && typeof window.__whisper.buildLocalMemoSummary === 'function' && typeof window.__whisper.refreshStandbyUI === 'function' && document.querySelector('#segMemo') && document.querySelector('#memoPanel') && document.querySelector('#standbyCard') && document.querySelector('#memoBoxModal') && document.querySelectorAll('.mseg').length === 4 && window.__whisper.parseAppCommand('메모 모드 켜 줘').value === 'memo' && window.__whisper.parseAppCommand('메모 저장해 줘').app_action === 'save_memo_session' && window.__whisper.parseAppCommand('메모 끝내 줘').app_action === 'end_memo')"))
-    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.2.1/빌드 17)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 17 && window.__whisper.appVersionName() === '1.2.1' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:18, versionName:'1.3.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
+    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.2.2/빌드 18)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 18 && window.__whisper.appVersionName() === '1.2.2' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:19, versionName:'1.3.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
+    ck('라이브 v1.2.2 훅 존재(✨ 음성인식 단어 자동 보정 · 📖 나만의 단어 보정 사전 · corrected_query)', pg.evaluate("!!(typeof window.__whisper.proofreadMemoLineWithGemini === 'function' && typeof window.__whisper.proofreadMemoTranscriptWithGemini === 'function' && typeof window.__whisper.addWordFix === 'function' && window.__whisper.WORD_FIX_KEY === 'whisper-word-fixes' && window.__whisper.normalizeSttKorean('몇일 뒤에 볼까') === '며칠 뒤에 볼까' && window.__whisper.normalizeSttKorean('6시30분에 만나요') === '6시 30분에 만나요' && window.__whisper.normalizeSttKorean('6시까지') === '6시까지' && window.__whisper.extractCorrectedQuery('답이에요. ' + JSON.stringify({corrected_query:'질문 보정'})).correctedQuery === '질문 보정' && window.__whisper.buildQASystemPrompt().indexOf('[질문 보정]') >= 0 && window.__whisper.buildMemoLineProofreadPrompt('바라봤느냐', []).indexOf('알아봤느냐') >= 0 && document.querySelector('#correctCard') && document.querySelector('#autoCorrectOn') && document.querySelector('#wordFixList') && document.querySelector('#wordFixWrong') && document.querySelector('#wordFixAddBtn')"))
 
 
 if __name__ == '__main__':

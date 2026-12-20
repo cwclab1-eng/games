@@ -88,6 +88,21 @@ h1,h2,h3,p{margin:0}
 .memobox-tr pre{margin:4px 0 0;max-height:180px;overflow:auto;background:#0b111c;border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:11.5px;line-height:1.5;color:#cfe3ff;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;font-family:inherit}
 .memobox-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 .memobox-acts .mini{min-height:32px;padding:4px 10px;font-size:11.5px}
+/* v1.2.2 ✨ 음성인식 단어 자동 보정 · 📖 나만의 단어 보정 사전 */
+.memolines li .memofix{flex:none;font-size:11px;color:#ffe08a;margin-left:auto;padding-left:4px;cursor:help}
+.memolines li.corrected{border-color:rgba(255,224,138,.38)}
+.wordfix-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.wordfix-row input{flex:1 1 96px;min-width:0;background:var(--glass2);border:1.5px solid var(--line);border-radius:11px;padding:8px 10px;color:var(--ink);font-size:13px;letter-spacing:-.2px;min-height:40px}
+.wordfix-row input::placeholder{color:#5f7089}
+.wordfix-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,108,255,.25)}
+.wordfix-row .btn{width:auto;flex:none;min-height:40px;padding:6px 10px;font-size:12px}
+.wordfix-row .arr{color:var(--ink3);font-weight:900;flex:none}
+.wordfixlist{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.wordfixlist:empty{display:none}
+.wordfixlist li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12px;font-weight:800;color:var(--ink)}
+.wordfixlist li .wfw{color:#ff9ab0;text-decoration:line-through;text-decoration-thickness:1px}
+.wordfixlist li .wfr{color:#8ff3e8}
+.wordfixlist li .mini{margin-left:auto;min-height:30px;padding:3px 8px;font-size:11px}
 #standbyStatus{font-size:12.5px;line-height:1.5;font-weight:800;color:var(--ink2);background:var(--glass2);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 #standbyStatus.ok{color:#8df0b6;border-color:rgba(55,214,122,.45);background:rgba(55,214,122,.1)}
 #standbyStatus.warn{color:#ffd98a;border-color:rgba(255,176,32,.5);background:rgba(255,176,32,.1)}
@@ -182,6 +197,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;width:100%;padding-top:12px}
 .card{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:grid;gap:8px}
 .card>h3{font-size:13px;font-weight:900;color:#d7e0f4;letter-spacing:-.2px}
 .sect-note{font-size:11.5px;color:var(--ink3);line-height:1.5;letter-spacing:-.1px}
+.sect-sub{margin:2px 0 0;font-size:12.5px;font-weight:900;color:var(--ink2);letter-spacing:-.2px}
 
 /* 듀얼 이어폰 L/R 양방향 통역 (설정 안) */
 .switchrow{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--ink);background:var(--glass2);
@@ -457,7 +473,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.2.1 · 빌드 17</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.2.2 · 빌드 18</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -477,6 +493,22 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           </select>
         </label>
         <p class="sect-note" id="modeNote" data-testid="mode-note">첫 화면 위의 <b>🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모</b> 버튼과 같아요. 기본 <b>🎧 AI 비서</b>는 번역을 전혀 켜지 않고 외국어가 들려도 자동으로 통역하지 않아요 — 받아적기·메모·대화 요약과, 질문·대화에 AI가 <b>양쪽 귀(L+R)</b>로 답해요(AI 키가 없으면 기기 계산·대화 기록·오프라인 코치). <b>🌐 번역</b>을 눌렀을 때만 번역(L/R 분리)이 켜지고, <b>🔄 자동</b>은 외국어가 실제로 들어오면(외국어 단어 2개 이상 또는 문자 비중 40% 이상) 자동 통역을 켜는 선택 모드예요. <b>📝 메모</b>는 AI 답변·번역 없이 조용히 모든 발화를 [시:분:초]와 함께 기록하고, <b>💾 메모·요약 저장</b>으로 요약과 원문을 <b>📁 저장된 메모함</b>과 폰 <b>Download 폴더(memo_YYYYMMDD_HHMM.txt)</b>에 저장해요.</p>
+      </section>
+
+      <!-- v1.2.2 ✨ 음성인식 단어 자동 보정 · 📖 나만의 단어 보정 사전 -->
+      <section class="card" id="correctCard" data-testid="correct-card">
+        <h3>✨ 음성인식 단어 자동 보정</h3>
+        <label class="switchrow"><input type="checkbox" id="autoCorrectOn" data-testid="auto-correct-on" checked> 음성인식 단어 자동 보정 <small>잘못 들린 단어·띄어쓰기를 규칙과 AI 문맥으로 조용히 고쳐요</small></label>
+        <p class="sect-note">음성인식이 발음이 비슷한 다른 단어·숫자로 받아 적은 것을 고쳐요. <b>📝 메모</b> 모드에서는 <b>소리 없이</b> 문장이 추가될 때마다 앞뒤 문맥으로 조용히 보정해 화면에 ✨ 로 표시하고(눌러 보면 원문 확인), <b>💾 메모·요약 저장</b> 때는 전체 대화를 한 번 더 문맥 교정해 <b>[보정된 대화 원문]</b>과 <b>[보정 전 원문]</b>을 함께 저장해요. <b>🎧 AI 비서</b>에서는 AI가 질문을 보정해 주면 질문 카드도 깔끔하게 고쳐요. 끄면 원문 그대로 남겨요.</p>
+        <h4 class="sect-sub">📖 나만의 단어 보정 사전</h4>
+        <div class="wordfix-row">
+          <input id="wordFixWrong" data-testid="word-fix-wrong" type="text" autocomplete="off" enterkeyhint="done" placeholder="잘못 인식된 말 (예: 바라봤느냐)">
+          <span class="arr" aria-hidden="true">→</span>
+          <input id="wordFixRight" data-testid="word-fix-right" type="text" autocomplete="off" enterkeyhint="done" placeholder="바른 말 (예: 알아봤느냐)">
+          <button type="button" id="wordFixAddBtn" class="btn ghost" data-testid="word-fix-add">➕ 추가</button>
+        </div>
+        <ul id="wordFixList" class="wordfixlist" data-testid="word-fix-list"></ul>
+        <p class="sect-note">여기에 등록한 <b>잘못 인식된 말 → 바른 말</b>만 즉시 바꿔 주고, AI 문맥 보정에도 힌트로 함께 넘겨요. <b>“6시 ↔ 역시”</b>처럼 실제 시간으로도 쓰이는 말은 강제로 바꾸면 시간이 망가질 수 있으니 사전에 넣지 말고 ✨ AI 문맥 보정에 맡기세요 — 기본 규칙도 시간·날짜를 바꾸지 않는 확실한 오타만 고쳐요.</p>
       </section>
 
       <section class="card" id="dualPanel" data-testid="dual-panel">
@@ -612,7 +644,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.0 / 앱 1.2.0<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.1 / 앱 1.2.2<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -677,6 +709,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>💬 질문하면 귀에 답하기</b> — 듣다가 질문·부탁하면(<b>“~뭐야?” “~알려줘” “~해 줘” “~써 줘” “~하고 싶은데” “~어때?” “~할까?” “~설명해” “~정리해” “~추천해” “~인가요?”</b> 등) 번역만 하지 않고 답을 찾아 <b>양쪽 귀(L+R)</b>로 짧게 귓속말해요. “아까 · 방금 · 전에 · 약속 · 메모”처럼 실제로 과거 대화·메모를 물을 때는 <b>“아까 ‘…’라고 하셨어요”</b>처럼 0원으로 바로 찾고, 시간·날짜·요일·계산은 AI 없이 기기에서 바로 답해요. <b>⚙️ 설정 › AI 연결</b>에 무료 Gemini 키를 넣으면 일반 질문·요청·대화도 최근 대화 맥락을 이어서 똑똑하게 답하고, 📋 대화 요약의 <b>✨ AI 요약 정리</b>도 쓸 수 있어요. Gemini는 필요하면 <b>실시간 구글 검색</b>으로 날씨·뉴스·시세를 찾아 답하고, 오늘 날짜·현재 시각과 <b>⚙️ 설정 › AI 연결 › 📍 기본 지역</b>(기본 <b>부천</b>)을 참고해요. “음 · 어 · 네 · 잠깐만” 같은 짧은 추임새에는 부르지 않아요. <b>⚙️ 설정 › 💡 대화 코치</b>에서 끌 수 있어요.</li>
           <li><b>🛠️ 코딩·파일 저장</b> — 코드·프로그램을 만들어 달라고 하면 AI가 코드 카드를 띄우고, 귀로는 코드 기호 없이 짧은 설명만 읽어 줘요. <b>📄 코드 보기</b>로 펼치고, <b>▶️ 바로 실행</b>(HTML)으로 앱 안에서 실행하거나, <b>⬇️ 파일 저장 (tetris.html 등)</b>으로 폰의 <b>Download</b> 폴더에 실제 파일로 저장해 다른 앱에서 열 수 있어요. (웹 브라우저는 바로 다운로드돼요.)</li>
           <li><b>📝 메모 모드</b> — 첫 화면 위의 <b>📝 메모</b> 버튼(또는 말로 <b>“메모 모드 켜 줘” “메모 시작”</b>)을 누르면 AI 답변·번역·코치 없이 <b>완전 무음으로 경청</b>하며 들어오는 모든 발화를 <b>[시:분:초]</b>와 함께 실시간으로 기록해요. 화면에는 <b>🔴 메모 녹취 중 · N문장</b> 상태와 기록이 보여요. <b>💾 메모·요약 저장</b> 버튼(또는 말로 <b>“메모 저장해 줘” “메모 끝내 줘”</b>, 다른 모드로 나갈 때는 자동 저장)을 누르면 <b>대화 원문 + 요약본</b>(AI 키가 있으면 Gemini 핵심 3~5줄 요약 + 할 일, 없으면 0원 키워드·문장 요약)을 만들어 <b>📁 저장된 메모함</b>(앱 안 영구 보관 · 다시 보기·복사·삭제)과 폰 <b>Download 폴더의 memo_YYYYMMDD_HHMM.txt</b> 파일로 함께 저장하고 귀에 짧게 안내해요.</li>
+          <li><b>✨ 음성인식 단어 자동 보정 (v1.2.2)</b> — ⚙️ 설정 › ✨ 음성인식 단어 자동 보정(기본 켜짐)이 켜져 있으면 음성인식이 발음이 비슷해 잘못 받아 적은 단어·숫자·띄어쓰기를 고쳐요(예: <b>“바라봤느냐”→“알아봤느냐”</b>, <b>“6시”→“역시”</b>처럼 앞뒤 문맥으로 판단). <b>📝 메모</b> 모드에서는 소리 없이 문장이 추가될 때마다 Gemini가 앞뒤 2~3문장을 보고 조용히 보정해 화면에 <b>✨</b> 로 표시하고(✨ 를 길게 누르거나 마우스를 대면 원문 확인), <b>💾 메모·요약 저장</b> 때는 <b>[보정된 대화 원문]</b>과 <b>[보정 전 원문]</b>을 함께 저장해요. AI 키가 없거나 꺼져 있으면 한국어 규칙 보정(시간·날짜는 건드리지 않는 확실한 오타만)만 적용해요. ⚙️ 설정 › <b>📖 나만의 단어 보정 사전</b>에 <b>잘못 인식된 말 → 바른 말</b>(예: 바라봤느냐 → 알아봤느냐)을 직접 등록하면 즉시 바꿔 주고 AI 보정에도 힌트로 넘겨요.</li>
           <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 백그라운드에서도 마이크 대기·인식이 멈추지 않게 <b>포그라운드 서비스(START_STICKY) · PARTIAL_WAKE_LOCK</b>으로 유지하며, 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. 백그라운드 인식 오류가 나도 최대 2.5초 안에 조용히 자동 복구해 계속 대기해요. <b>⚙️ 설정 › 🔋 상시 대기</b>에서 배터리 최적화 예외 여부를 확인하고 <b>⚡ 배터리 절전 예외 허용</b>으로 시스템 설정을 열 수 있어요. 알림바의 <b>⏹️ 대기 종료</b> 또는 앱의 ⏹️ 중지를 누를 때만 대기가 끝나요.</li>
         </ul>
       </section>
@@ -765,6 +798,7 @@ var state = {
   mode:'listen', autoTranslateActive:false, autoTranslateLang:'', autoTranslateLastAt:0, autoTranslateTimer:null,
   koreanStreak:0,   /* v1.1.3 자동 통역 중 연속 한국어 문장 수(히스테리시스 — 3문장 연속이면 경청 복귀) */
   qaOn:true,        /* v1.1.3 💬 질문하면 귀에 답하기 */
+  autoCorrectOn:true,  /* v1.2.2 ✨ 음성인식 단어 자동 보정 (기본 켜짐 · ⚙️ 설정 토글) */
   whisperEar:'R',   /* 귓속말 귀(아르미 목소리): 'R' 오른쪽(기본) | 'L' 왼쪽 | 'C' 양쪽. 반대쪽은 상대방 목소리(번역) */
   ttsVoice:'', ttsRate:1.05, ttsPitch:1.0, ttsVoices:[],   /* v1.1.8 🎙️ TTS 목소리 선택 · 말하기 속도 · 음높이 */
   mediaVolume:60, mediaVolumeBeforeMute:60,  /* v1.1.6 🎛️ 말로 앱 조종 — 미디어 볼륨(%) 시뮬레이션(앱에서는 WhisperNative.adjustVolume/setVolumePercent 로 실제 STREAM_MUSIC 조절) */
@@ -787,6 +821,11 @@ window.__memoLog = [];         /* v1.2.0 📝 메모 모드 기록 발화(테스
 window.__memoSaveLog = [];     /* v1.2.0 💾 메모 파일 저장 기록(테스트 훅) */
 window.__memoSummaryLog = [];  /* v1.2.0 ✨ 메모 요약 생성 기록(테스트 훅) */
 window.__memoBoxLog = [];      /* v1.2.0 📁 메모함 저장·삭제 기록(테스트 훅) */
+window.__memoCorrectLog = [];  /* v1.2.2 ✨ 메모 문장 실시간 무음 문맥 보정 기록(테스트 훅) */
+window.__memoTranscriptLog = []; /* v1.2.2 💾 메모 저장 시 전체 대화 원문 보정 기록(테스트 훅) */
+window.__questionCorrectLog = []; /* v1.2.2 🎧 AI 비서 질문 카드 corrected_query 보정 기록(테스트 훅) */
+window.__wordFixLog = [];      /* v1.2.2 📖 나만의 단어 보정 사전 추가·삭제 기록(테스트 훅) */
+window.__memoProofreadPending = 0;
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
 window.__actionCards = []; /* 메모 저장 작은 결과 카드 */
@@ -811,7 +850,7 @@ function refreshSettingOutputs(){
 function saveSettings(){
   try{
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, qaOn: !!state.qaOn, whisperEar: state.whisperEar, mode: state.mode,
+      vol: volSlider.value, rate: rateSlider.value, coachOn: !!state.coachOn, qaOn: !!state.qaOn, autoCorrect: !!state.autoCorrectOn, whisperEar: state.whisperEar, mode: state.mode,
       ttsVoice: state.ttsVoice || '', ttsRate: state.ttsRate, ttsPitch: state.ttsPitch,
       dual: { on: state.dual.on, lang: state.dual.lang, speaker: state.dual.speaker, autoTargetLang: state.dual.autoTargetLang }
     }));
@@ -825,6 +864,7 @@ function loadSettings(){
     if(s.rate) rateSlider.value = s.rate;
     if(typeof s.coachOn === 'boolean') state.coachOn = s.coachOn;
     if(typeof s.qaOn === 'boolean') state.qaOn = s.qaOn;
+    if(typeof s.autoCorrect === 'boolean') state.autoCorrectOn = s.autoCorrect;   /* v1.2.2 ✨ 음성인식 단어 자동 보정 */
     if(s.whisperEar === 'L' || s.whisperEar === 'R' || s.whisperEar === 'C') state.whisperEar = s.whisperEar;
     if(s.mode === 'listen' || s.mode === 'assistant' || s.mode === 'interp' || s.mode === 'memo') state.mode = s.mode;
     /* v1.1.8 🎙️ 목소리 · 말투 저장값 복원 */
@@ -1476,12 +1516,118 @@ var STT_FIX_RULES = [
   [/(소리|볼륨|음량)\s*(?:키워|키우어|키워조|올려|올리어|높여|높이어)\s*(?:줘|조|저)?(?=$|[\s.?!,])/g, '$1 키워 줘'],
   [/(바꿔|켜|꺼|해|알려|열어|지워|맞춰|불러|읽어|만들어)\s*조(?=$|[\s.?!,])/g, '$1 줘']
 ];
+/* v1.2.2 ✨ 안전한 한국어 STT 오타·띄어쓰기 보정 — 시간·날짜 숫자의 뜻은 바꾸지 않고,
+   뜻이 하나뿐인 표기 오류와 붙여 쓴 날짜·시각만 바르게 고친다.
+   “바라봤느냐↔알아봤느냐”·“6시↔역시”처럼 앞뒤 문맥이 필요한 말은 여기서 억지로 바꾸지 않고
+   Gemini 문맥 보정(proofreadMemoLineWithGemini · proofreadMemoTranscriptWithGemini · buildQASystemPrompt)이 맡는다. */
+var STT_SAFE_RULES = [
+  /* 시각·날짜 붙여쓰기만 띄어 쓴다 (숫자 자체는 그대로 — “6시30분”→ “6시 30분”) */
+  [/(\d{1,2})\s*시\s*(\d{1,2})\s*분/g, '$1시 $2분'],
+  [/(\d{1,2})\s*월\s*(\d{1,2})\s*일/g, '$1월 $2일'],
+  [/(\d{1,2})\s*년\s*(\d{1,2})\s*월/g, '$1년 $2월'],
+  /* 뜻이 하나뿐인 표기·띄어쓰기 오류 */
+  [/몇일/g, '며칠'],
+  [/몇\s*(개|명|시|분|월|번|살|층|잔|가지|군데)/g, '몇 $1'],
+  [/오랫만/g, '오랜만'],
+  [/왠일/g, '웬일'],
+  [/왠만/g, '웬만'],
+  [/역활/g, '역할'],
+  [/어의없/g, '어이없'],
+  [/금새/g, '금세'],
+  [/설겆이/g, '설거지'],
+  [/깨끗히/g, '깨끗이'],
+  [/일일히/g, '일일이'],
+  [/희안하/g, '희한하'],
+  [/댓가/g, '대가'],
+  [/됬/g, '됐'],
+  [/이예요/g, '이에요'],
+  [/아니예요/g, '아니에요'],
+  [/거에요/g, '거예요'],
+  [/예기(?!치)/g, '얘기'],
+  [/(할|갈|볼|될|올|줄|드릴|만들|먹을|보낼|받을|줄일|늘릴)께/g, '$1게'],
+  [/않해/g, '안 해'],
+  [/않돼/g, '안 돼'],
+  [/않되/g, '안 되'],
+  [/안되요/g, '안 돼요'],
+  [/안되서/g, '안 돼서'],
+  [/안돼/g, '안 돼'],
+  [/(^|[^가-힣])안되(?=[가-힣])/g, '$1안 되'],
+  [/(할|될|볼|갈|올)수\s*(있|없)/g, '$1 수 $2'],
+  [/(^|[\s이가저])거같/g, '$1거 같'],
+  [/(^|[\s이그저])것같/g, '$1것 같'],
+  [/(할|갈|볼|될|줄)거(?=(야|예|에|다|고|지|니|면|란|든))/g, '$1 거']
+];
+/* v1.2.2 📖 나만의 단어 보정 사전 — 사용자가 직접 등록한 “잘못 인식된 말 → 바른 말”만 즉시 치환한다.
+   “6시↔역시”처럼 실제 시간으로도 쓰이는 말은 사용자가 직접 넣지 않는 한 건드리지 않는다. */
+var WORD_FIX_KEY = 'whisper-word-fixes';
+var WORD_FIX_MAX = 100;
+function wordFixNorm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function loadWordFixes(){
+  try{
+    var a = JSON.parse(localStorage.getItem(WORD_FIX_KEY) || '[]');
+    if(!Array.isArray(a)) return [];
+    return a.filter(function(x){ return x && wordFixNorm(x.wrong) && wordFixNorm(x.right) && wordFixNorm(x.wrong) !== wordFixNorm(x.right); })
+      .map(function(x){ return { wrong: wordFixNorm(x.wrong), right: wordFixNorm(x.right), at: x.at || 0 }; }).slice(0, WORD_FIX_MAX);
+  }catch(e){ return []; }
+}
+function persistWordFixes(list){ try{ localStorage.setItem(WORD_FIX_KEY, JSON.stringify((list || []).slice(0, WORD_FIX_MAX))); }catch(e){} }
+function applyUserWordFixes(text){
+  var t = String(text == null ? '' : text);
+  var list = loadWordFixes().sort(function(a, b){ return b.wrong.length - a.wrong.length; });
+  for(var i = 0; i < list.length; i++){ if(t.indexOf(list[i].wrong) >= 0) t = t.split(list[i].wrong).join(list[i].right); }
+  return t;
+}
+function renderWordFixList(){
+  var ul = $('#wordFixList'); if(!ul) return 0;
+  var list = loadWordFixes();
+  ul.innerHTML = '';
+  list.forEach(function(x){
+    var li = document.createElement('li');
+    li.setAttribute('data-testid', 'word-fix-item'); li.setAttribute('data-wrong', x.wrong); li.setAttribute('data-right', x.right);
+    li.innerHTML = '<span class="wfw">' + esc(x.wrong) + '</span><span aria-hidden="true">→</span><span class="wfr">' + esc(x.right) + '</span>'
+      + '<button type="button" class="mini" data-act="del" data-testid="word-fix-del" aria-label="삭제">🗑 삭제</button>';
+    ul.appendChild(li);
+  });
+  var cnt = $('#wordFixCount'); if(cnt) cnt.textContent = list.length + '개';
+  return list.length;
+}
+function addWordFix(wrong, right, opts){
+  opts = opts || {};
+  var w = wordFixNorm(wrong), r = wordFixNorm(right);
+  if(!w || !r) return { ok:false, error:'empty' };
+  if(w === r) return { ok:false, error:'same' };
+  if(w.length > 40 || r.length > 40) return { ok:false, error:'too-long' };
+  var list = loadWordFixes().filter(function(x){ return x.wrong !== w; });
+  list.unshift({ wrong: w, right: r, at: Date.now() });
+  if(list.length > WORD_FIX_MAX) list.length = WORD_FIX_MAX;
+  persistWordFixes(list);
+  window.__wordFixLog.push({ action:'add', wrong: w, right: r, at: Date.now() });
+  renderWordFixList();
+  if(!opts.quiet) toast('📖 단어 보정 사전에 추가했어요 — ' + w + ' → ' + r);
+  return { ok:true, wrong: w, right: r, count: list.length };
+}
+function deleteWordFix(wrong, opts){
+  var w = wordFixNorm(wrong);
+  var list = loadWordFixes(), before = list.length;
+  list = list.filter(function(x){ return x.wrong !== w; });
+  persistWordFixes(list);
+  if(list.length !== before){
+    window.__wordFixLog.push({ action:'del', wrong: w, at: Date.now() });
+    renderWordFixList();
+    if(!opts || !opts.quiet) toast('🗑 단어 보정 사전에서 삭제했어요');
+    return true;
+  }
+  return false;
+}
 function normalizeSttKorean(text){
   var t = String(text == null ? '' : text);
   if(!t) return '';
-  for(var i = 0; i < STT_FIX_RULES.length; i++){
-    t = t.replace(STT_FIX_RULES[i][0], STT_FIX_RULES[i][1]);
-  }
+  var i;
+  for(i = 0; i < STT_FIX_RULES.length; i++){ t = t.replace(STT_FIX_RULES[i][0], STT_FIX_RULES[i][1]); }
+  for(i = 0; i < STT_SAFE_RULES.length; i++){ t = t.replace(STT_SAFE_RULES[i][0], STT_SAFE_RULES[i][1]); }
+  t = applyUserWordFixes(t);
+  t = t.replace(/\s+([,.?!。？！])/g, '$1');
+  t = t.replace(/([.?!。？！])(?=[가-힣A-Za-z])/g, '$1 ');
   return t.replace(/\s+/g, ' ').trim();
 }
 
@@ -2418,8 +2564,14 @@ function memoFileContent(entry){
     entry.todos.forEach(function(t){ L.push('- ' + t); });
   }
   L.push('');
-  L.push('[대화 원문]');
+  var fixed = !!(entry.corrected || entry.correctedAi);
+  L.push(fixed ? '[보정된 대화 원문' + (entry.correctedAi ? ' · AI 문맥 보정' : ' · 규칙 보정') + ']' : '[대화 원문]');
   L.push(entry.transcript || memoTranscript(entry.lines || []));
+  if(fixed && entry.origTranscript && entry.origTranscript !== (entry.transcript || '')){
+    L.push('');
+    L.push('[보정 전 원문]');
+    L.push(entry.origTranscript);
+  }
   return L.join('\n');
 }
 function memoStripParticle(w){
@@ -2510,6 +2662,143 @@ async function generateMemoSummary(lines, transcript){
   window.__memoSummaryLog.push({ ok:false, ai:false, error: (r && r.error) || 'empty', text: local.summary, at: Date.now() });
   return res;
 }
+/* ============ v1.2.2 ✨ 무음 문맥 단어 보정 (Gemini · TTS 0 · UI 블로킹 0) ============
+   스마트폰 음성인식(STT)은 발음이 비슷한 다른 단어·숫자로 받아 적곤 한다
+   (예: “알아봤느냐”→“바라봤느냐”, “역시”→“6시”).
+   · 📝 메모 모드: 문장이 추가될 때마다 직전 2~3문장 문맥과 사용자 단어 사전을 힌트로 넘겨
+     백그라운드의 가벼운 Gemini 호출(proofreadMemoLineWithGemini)로 잘못 들린 단어·동음이의어·띄어쓰기만
+     보정해 해당 memoLines 항목을 조용히 갱신한다(소리·카드·번역 0).
+   · 💾 저장: 전체 대화를 한 번 더 문맥 교정(proofreadMemoTranscriptWithGemini)해
+     [보정된 대화 원문]과 [보정 전 원문]을 함께 남긴다. */
+var MEMO_PROOFREAD_SYS_PROMPT = '너는 한국어 음성인식(STT) 녹취의 오인식만 고치는 교정자다. 발음이 비슷해서 잘못 받아 적은 단어·숫자·동음이의어·띄어쓰기만 원래 의도한 한국어로 고쳐 보정된 문장 한 줄만 답하라. 뜻이 통하면 원문을 그대로 둔다. 설명·따옴표·번호·따라쓰기 금지.';
+var MEMO_TRANSCRIPT_PROOFREAD_SYS_PROMPT = '너는 한국어 음성인식(STT) 녹취 전체를 문맥에 맞게 교정하는 교정자다. 발음이 비슷해 잘못 들린 단어·숫자·동음이의어·띄어쓰기만 원래 의도한 말로 일괄 교정하라. 각 줄의 [HH:MM:SS] 시각과 줄 수·순서는 절대 바꾸지 말고, 설명·머리말 없이 “[HH:MM:SS] 교정된 문장” 형식으로 한 줄에 하나씩만 답하라.';
+function wordFixesPromptHint(){
+  var list = loadWordFixes();
+  if(!list.length) return '';
+  return list.slice(0, 40).map(function(x){ return x.wrong + ' → ' + x.right; }).join(', ');
+}
+function buildMemoLineProofreadPrompt(src, contextTexts){
+  var dict = wordFixesPromptHint();
+  var L = [];
+  L.push('아래 문장은 스마트폰 음성인식(STT)이 받아 적은 한국어 메모의 한 문장이다.');
+  if(contextTexts && contextTexts.length) L.push('직전 문맥(앞 2~3문장):\n' + contextTexts.map(function(x){ return '- ' + x; }).join('\n'));
+  if(dict) L.push('사용자 단어 사전(힌트): ' + dict);
+  L.push('[교정 지침]');
+  L.push('① 단순 띄어쓰기만 보지 말고, 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라.');
+  L.push('② 예) “바라봤느냐” ↔ “알아봤느냐”, “6시” ↔ “역시”, “조식” ↔ “주식”, “소환로” ↔ “소안로” — 문맥이 통하는 쪽으로 판단하라.');
+  L.push('③ 뜻이 자연스러우면 원문 그대로 둔다. ④ 설명·따옴표·번호 없이 보정된 문장 한 줄만 답하라.');
+  L.push('보정할 문장: "' + src + '"');
+  return L.join('\n');
+}
+function buildMemoTranscriptProofreadPrompt(lines, transcript){
+  var dict = wordFixesPromptHint();
+  var L = [];
+  L.push('아래는 스마트폰 음성인식(STT)으로 받아 적은 대화 녹취다. 전체 문맥(인명·지명·전문용어·앞뒤 흐름)을 보고 잘못 들린 부분을 일괄 교정하라.');
+  if(dict) L.push('사용자 단어 사전(우선 적용): ' + dict);
+  L.push('[교정 지침]');
+  L.push('① 단순 띄어쓰기만 고치지 말고, 발음은 비슷하지만 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라.');
+  L.push('② 예) “바라봤느냐” ↔ “알아봤느냐”, “6시” ↔ “역시” 처럼 앞뒤 2~3문장 흐름을 보고 판단하라.');
+  L.push('③ 줄 수·순서와 각 줄의 [HH:MM:SS] 시각은 절대 바꾸지 마라. ④ 없는 내용을 지어내거나 말투를 바꾸지 마라.');
+  L.push('⑤ 설명·머리말 없이 "[HH:MM:SS] 교정된 문장" 형식으로 한 줄에 하나씩만 답하라.');
+  L.push('');
+  L.push('원문:');
+  L.push(String(transcript || memoTranscript(lines || [])));
+  return L.join('\n');
+}
+function cleanProofreadLine(raw, src){
+  var s = String(raw == null ? '' : raw).trim();
+  if(!s) return '';
+  s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```$/, '').trim();
+  var lines = s.split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  s = lines[0] || '';
+  s = s.replace(/^(?:보정(?:된)?\s*(?:문장|결과)?|수정(?:된)?\s*(?:문장|결과)?|결과|답|문장)\s*[:：]\s*/, '').trim();
+  s = s.replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+  s = s.replace(/\s+/g, ' ').trim();
+  if(!s) return '';
+  if(src && s.length > Math.max(String(src).length * 3, 80)) return '';   /* 폭주 응답 거르기 */
+  if(/^\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*$/.test(s)) return '';
+  return s;
+}
+async function proofreadMemoLineWithGemini(line, contextLines){
+  if(!state.autoCorrectOn) return { ok:false, skipped:'off' };
+  if(!aiConnected()) return { ok:false, skipped:'no-ai' };
+  if(!line || !line.text) return { ok:false, skipped:'empty' };
+  var src = String(line.text || '').trim();
+  if(!src || src.length < 2 || !/[가-힣]/.test(src)) return { ok:false, skipped:'not-korean' };
+  var ctxTexts = Array.isArray(contextLines) ? contextLines.map(function(x){ return String(x && x.text != null ? x.text : x || '').trim(); }).filter(Boolean).slice(-3) : [];
+  var prompt = buildMemoLineProofreadPrompt(src, ctxTexts);
+  var r = null;
+  try{ r = await askAI(prompt, MEMO_PROOFREAD_SYS_PROMPT, { maxTokens: 160, temperature: 0.1 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+  if(!r || !r.ok || !r.answer){
+    window.__memoCorrectLog.push({ ts: line.ts, from: src, to: src, orig: line.orig || src, changed:false, ok:false, error: (r && r.error) || 'empty', at: Date.now() });
+    return { ok:false, error: (r && r.error) || 'empty' };
+  }
+  var corr = cleanProofreadLine(r.answer, src) || src;
+  var sess = state.memoSession;
+  var live = !!(sess && sess.lines && sess.lines.indexOf(line) >= 0);
+  if(!live) return { ok:false, skipped:'stale', text: src };   /* 이미 저장·비워진 세션은 건드리지 않는다 */
+  var changed = corr !== src;
+  if(changed){
+    line.correctedFrom = src;
+    line.text = corr;
+    line.corrected = true;
+    line.correctedBy = 'ai';
+    line.correctedAt = Date.now();
+    try{ renderMemoSession(); }catch(e){}
+  }
+  window.__memoCorrectLog.push({ ts: line.ts, from: src, to: corr, orig: line.orig || src, changed: changed, ok:true, ai:true, at: Date.now() });
+  return { ok:true, changed: changed, text: corr };
+}
+function scheduleMemoProofread(line, contextLines){
+  /* TTS 0 · UI 블로킹 0: await 하지 않고 백그라운드에서 조용히 보정한다 */
+  if(!state.autoCorrectOn || !aiConnected()) return null;
+  if(!line || !line.text || !/[가-힣]/.test(String(line.text))) return null;
+  window.__memoProofreadPending = (window.__memoProofreadPending || 0) + 1;
+  return Promise.resolve()
+    .then(function(){ return proofreadMemoLineWithGemini(line, contextLines || []); })
+    .catch(function(e){ return { ok:false, error: String(e && e.message || e) }; })
+    .then(function(res){ window.__memoProofreadPending = Math.max(0, (window.__memoProofreadPending || 1) - 1); return res; });
+}
+async function proofreadMemoTranscriptWithGemini(lines, transcript){
+  var lineArr = (lines || []).map(function(l){ return { ts: l.ts || '', text: String(l.text || ''), orig: l.orig != null ? l.orig : String(l.text || ''), at: l.at || 0, source: l.source || 'mic', corrected: !!l.corrected, correctedBy: l.correctedBy || '' }; });
+  var src = String(transcript == null ? memoTranscript(lineArr) : transcript);
+  var base = { ok:false, skipped:'', ai:false, changed:false, lines: lineArr, transcript: src };
+  if(!state.autoCorrectOn){ base.skipped = 'off'; window.__memoTranscriptLog.push({ ok:false, skipped:'off', changed:false, at: Date.now() }); return base; }
+  if(!aiConnected()){ base.skipped = 'no-ai'; window.__memoTranscriptLog.push({ ok:false, skipped:'no-ai', changed:false, at: Date.now() }); return base; }
+  if(!lineArr.length){ base.skipped = 'empty'; return base; }
+  var prompt = buildMemoTranscriptProofreadPrompt(lineArr, src);
+  var r = null;
+  try{ r = await askAI(prompt, MEMO_TRANSCRIPT_PROOFREAD_SYS_PROMPT, { maxTokens: Math.min(1600, 120 + lineArr.length * 60), temperature: 0.1 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+  if(!r || !r.ok || !r.answer){
+    window.__memoTranscriptLog.push({ ok:false, error: (r && r.error) || 'empty', changed:false, at: Date.now() });
+    return base;
+  }
+  var rawLines = String(r.answer).replace(/```[a-zA-Z]*\s*/g, '').replace(/```/g, '').split(/\r?\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  var parsed = [];
+  for(var i = 0; i < rawLines.length; i++){
+    var m = /^\[?\s*(\d{1,2}:\d{2}:\d{2})\s*\]?\s*(?:[-–—:]\s*)?(.+)$/.exec(rawLines[i]);
+    if(m){ parsed.push({ ts: m[1], text: m[2].trim() }); }
+    else if(/^\[?\d{1,2}:\d{2}\]?/.test(rawLines[i])){ /* 형식이 어긋난 줄은 버린다 */ }
+    else if(parsed.length < lineArr.length && /[가-힣]/.test(rawLines[i])){ parsed.push({ ts: '', text: rawLines[i].replace(/^(?:보정(?:된)?\s*(?:문장|원문)?|수정(?:된)?\s*(?:문장|원문)?)\s*[:：]\s*/, '').trim() }); }
+  }
+  if(parsed.length !== lineArr.length){
+    window.__memoTranscriptLog.push({ ok:false, error:'line-count', got: parsed.length, expect: lineArr.length, changed:false, at: Date.now() });
+    return base;
+  }
+  var changed = false, outLines = [], outText = [];
+  for(var j = 0; j < lineArr.length; j++){
+    var srcLine = lineArr[j];
+    var clean = cleanProofreadLine(parsed[j].text || srcLine.text, srcLine.text) || srcLine.text;
+    var nl = { ts: srcLine.ts, text: clean, orig: srcLine.orig, at: srcLine.at, source: srcLine.source, corrected: clean !== srcLine.orig, correctedBy: clean !== srcLine.text ? 'ai' : srcLine.correctedBy };
+    if(clean !== srcLine.text) changed = true;
+    outLines.push(nl);
+    outText.push('[' + (srcLine.ts || '') + '] ' + clean);
+  }
+  var outTranscript = outText.join('\n');
+  if(outTranscript !== src) changed = true;
+  window.__memoTranscriptLog.push({ ok:true, ai:true, changed: changed, count: lineArr.length, at: Date.now() });
+  return { ok:true, ai:true, changed: changed, lines: outLines, transcript: outTranscript };
+}
 function loadMemoBox(){ try{ var a = JSON.parse(localStorage.getItem(MEMOBOX_KEY) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function persistMemoBox(list){ try{ localStorage.setItem(MEMOBOX_KEY, JSON.stringify(list)); }catch(e){} }
 function addMemoBoxEntry(entry){
@@ -2551,9 +2840,10 @@ function renderMemoBox(){
     var li = document.createElement('li');
     li.className = 'memobox'; li.setAttribute('data-testid', 'memo-box-item'); li.setAttribute('data-id', m.id);
     li.innerHTML = '<div class="memobox-h"><b data-testid="memo-box-title">' + esc(m.title || '메모') + '</b><time>' + esc(fmtStamp(m.at)) + '</time></div>'
-      + '<div class="memobox-meta">📝 ' + (m.count || 0) + '문장 · ' + (m.summaryAi ? '✨ AI 요약' : '자동 요약') + ' · 💾 ' + esc(m.file || memoFileName(m.at)) + '</div>'
+      + '<div class="memobox-meta">📝 ' + (m.count || 0) + '문장 · ' + (m.summaryAi ? '✨ AI 요약' : '자동 요약') + (m.correctedAi ? ' · ✨ AI 문맥 보정' : (m.corrected ? ' · ✨ 규칙 보정' : '')) + ' · 💾 ' + esc(m.file || memoFileName(m.at)) + '</div>'
       + '<div class="memobox-sum" data-testid="memo-box-summary">' + esc(m.summary || '') + '</div>'
-      + '<details class="memobox-tr" data-testid="memo-box-transcript"><summary>📄 대화 원문 보기 (' + (m.count || 0) + '문장)</summary><pre>' + esc(m.transcript || memoTranscript(m.lines || [])) + '</pre></details>'
+      + '<details class="memobox-tr" data-testid="memo-box-transcript"><summary>📄 ' + (m.corrected || m.correctedAi ? '보정된 대화 원문' : '대화 원문') + ' 보기 (' + (m.count || 0) + '문장)</summary><pre>' + esc(m.transcript || memoTranscript(m.lines || [])) + '</pre></details>'
+      + ((m.corrected || m.correctedAi) && m.origTranscript && m.origTranscript !== (m.transcript || '') ? '<details class="memobox-tr" data-testid="memo-box-orig-transcript"><summary>📜 보정 전 원문 보기</summary><pre>' + esc(m.origTranscript) + '</pre></details>' : '')
       + '<div class="memobox-acts">'
       + '<button type="button" class="mini" data-act="copy" data-testid="memo-box-copy">📋 복사</button>'
       + '<button type="button" class="mini" data-act="del" data-testid="memo-box-del">🗑 삭제</button>'
@@ -2563,7 +2853,8 @@ function renderMemoBox(){
 }
 function memoBoxEntryText(m){
   if(!m) return '';
-  return '📝 ' + (m.title || '메모') + ' (' + fmtStamp(m.at) + ' · ' + (m.count || 0) + '문장)\n\n[요약]\n' + (m.summary || '') + (m.todos && m.todos.length ? ('\n\n[할 일]\n' + m.todos.map(function(t){ return '- ' + t; }).join('\n')) : '') + '\n\n[대화 원문]\n' + (m.transcript || '');
+  var fixed = !!(m.corrected || m.correctedAi);
+  return '📝 ' + (m.title || '메모') + ' (' + fmtStamp(m.at) + ' · ' + (m.count || 0) + '문장)\n\n[요약]\n' + (m.summary || '') + (m.todos && m.todos.length ? ('\n\n[할 일]\n' + m.todos.map(function(t){ return '- ' + t; }).join('\n')) : '') + '\n\n[' + (fixed ? '보정된 대화 원문' : '대화 원문') + ']\n' + (m.transcript || '') + (fixed && m.origTranscript && m.origTranscript !== (m.transcript || '') ? ('\n\n[보정 전 원문]\n' + m.origTranscript) : '');
 }
 function memoBoxAllText(){
   var list = loadMemoBox(); if(!list.length) return '';
@@ -2596,7 +2887,12 @@ var memoSessionSeq = 0;
 async function saveMemoSession(opts){
   opts = opts || {};
   var sess = state.memoSession || { lines: [] };
-  var lines = (sess.lines || []).slice();
+  var lines = (sess.lines || []).map(function(l){
+    var txt = String(l.text || '');
+    var rawOrig = (l.orig != null ? String(l.orig) : txt);
+    var curTxt = state.autoCorrectOn ? normalizeSttKorean(txt) : txt;
+    return { ts: l.ts || '', text: curTxt, orig: rawOrig, at: l.at || 0, source: l.source || 'mic', corrected: curTxt !== rawOrig, correctedBy: l.correctedBy || (curTxt !== rawOrig ? 'rule' : '') };
+  });
   if(!lines.length){ if(!opts.quiet) toast('저장할 메모 내용이 없어요'); return null; }
   var startedAt = sess.startedAt || Date.now();
   var stayMemo = (state.mode === 'memo');
@@ -2605,10 +2901,20 @@ async function saveMemoSession(opts){
   renderMemoSession();
   var at = Date.now();
   var transcript = memoTranscript(lines);
-  var gen = await generateMemoSummary(lines, transcript);
+  var origTranscript = memoTranscript(lines.map(function(l){ return { ts: l.ts, text: l.orig }; }));
+  /* v1.2.2 💾 저장 시: 전체 대화 원문 문맥 보정 + 요약을 병렬로 — 키 없음/토글 꺼짐이면 규칙 보정본 그대로 */
+  var corrP = proofreadMemoTranscriptWithGemini(lines, transcript).catch(function(e){ return { ok:false, error: String(e && e.message || e), changed:false }; });
+  var genP = generateMemoSummary(lines, transcript).catch(function(e){ return { summary: buildLocalMemoSummary(lines).summary, todos: buildLocalMemoSummary(lines).todos, ai:false, error: String(e && e.message || e) }; });
+  var both = await Promise.all([corrP, genP]);
+  var corr = both[0] || {}, gen = both[1] || {};
+  var finalLines = (corr && corr.ok && corr.lines) ? corr.lines : lines;
+  var finalTranscript = (corr && corr.ok && corr.transcript) ? corr.transcript : transcript;
+  var isCorrected = finalTranscript !== origTranscript;
   var entry = {
-    id: 'mb' + at + '_' + (++memoSessionSeq), title: memoTitle(lines, at), at: at, startedAt: startedAt,
-    count: lines.length, lines: lines, transcript: transcript, summary: gen.summary, summaryAi: !!gen.ai, todos: gen.todos || [],
+    id: 'mb' + at + '_' + (++memoSessionSeq), title: memoTitle(finalLines, at), at: at, startedAt: startedAt,
+    count: lines.length, lines: finalLines, transcript: finalTranscript, origTranscript: origTranscript,
+    corrected: isCorrected, correctedAi: !!(corr && corr.ok && corr.ai),
+    summary: gen.summary, summaryAi: !!gen.ai, todos: gen.todos || [],
     file: memoFileName(at), filePath: '', fileOk: false, by: opts.by || 'manual'
   };
   addMemoBoxEntry(entry);
@@ -2616,7 +2922,7 @@ async function saveMemoSession(opts){
   entry.filePath = fileRes.path || entry.file; entry.fileOk = !!fileRes.ok; entry.fileVia = fileRes.via || '';
   updateMemoBoxEntry(entry.id, { filePath: entry.filePath, fileOk: entry.fileOk, fileVia: entry.fileVia });
   var msg = '대화 ' + lines.length + '문장과 요약을 메모함과 다운로드 폴더에 저장했어요.';
-  addActionCard('memo', '메모 저장 · ' + lines.length + '문장', msg + (fileRes.path ? (' (' + fileRes.path + ')') : (' (' + entry.file + ')')));
+  addActionCard('memo', '메모 저장 · ' + lines.length + '문장', msg + (entry.corrected ? ' (✨ 단어 보정)' : '') + (fileRes.path ? (' (' + fileRes.path + ')') : (' (' + entry.file + ')')));
   toast('💾 ' + msg + ' ' + (fileRes.path || entry.file));
   announce(msg, 'memo:save:' + entry.id);
   if(typeof renderSummarySheet === 'function') renderSummarySheet();
@@ -2638,7 +2944,9 @@ function renderMemoSession(){
     lines.forEach(function(l){
       var li = document.createElement('li');
       li.setAttribute('data-testid', 'memo-line');
-      li.innerHTML = '<time>[' + esc(l.ts || '') + ']</time><span>' + esc(l.text || '') + '</span>';
+      if(l.corrected) li.className = 'corrected';
+      li.innerHTML = '<time>[' + esc(l.ts || '') + ']</time><span>' + esc(l.text || '') + '</span>'
+        + (l.corrected ? '<span class="memofix" data-testid="memo-corrected" title="원문: ' + esc(l.orig || l.correctedFrom || '') + '" data-orig="' + esc(l.orig || l.correctedFrom || '') + '" data-by="' + esc(l.correctedBy || 'ai') + '">✨</span>' : '');
       ol.appendChild(li);
     });
     try{ if(ol.scrollHeight > ol.clientHeight) ol.scrollTop = ol.scrollHeight; }catch(e){}
@@ -2648,28 +2956,37 @@ function renderMemoSession(){
   if(b && state.mode === 'memo') b.textContent = '🔴 메모 녹취 중 · ' + lines.length + '문장';
 }
 function memoAddLine(text, source){
-  var t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  var raw = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  if(!raw) return null;
+  /* v1.2.2 ✨ 음성인식 단어 자동 보정 — 켜져 있으면 규칙 보정(시간·날짜 안전)을 먼저 적용하고 원문은 orig 에 보관 */
+  var t = state.autoCorrectOn ? normalizeSttKorean(raw) : raw;
   if(!t) return null;
   if(!state.memoSession) state.memoSession = { active:true, startedAt: Date.now(), lines: [] };
   if(!state.memoSession.active){ state.memoSession.active = true; state.memoSession.startedAt = Date.now(); }
   if(!state.memoSession.startedAt) state.memoSession.startedAt = Date.now();
   if(!Array.isArray(state.memoSession.lines)) state.memoSession.lines = [];
-  var line = { ts: fmtTime(new Date()), text: t, at: Date.now(), source: source || 'mic' };
+  var line = { ts: fmtTime(new Date()), text: t, orig: raw, at: Date.now(), source: source || 'mic', corrected: (t !== raw), correctedBy: (t !== raw ? 'rule' : '') };
   state.memoSession.lines.push(line);
   if(state.memoSession.lines.length > 500) state.memoSession.lines.shift();
-  window.__memoLog.push({ ts: line.ts, text: t, at: line.at, source: line.source });
+  window.__memoLog.push({ ts: line.ts, text: t, orig: raw, at: line.at, source: line.source, corrected: (t !== raw) });
   renderMemoSession();
+  /* 직전 2~3문장 문맥 + 사용자 단어 사전을 같이 넘겨 백그라운드에서 조용히 문맥 보정 (TTS 0 · UI 블로킹 0) */
+  var ctx = state.memoSession.lines.slice(Math.max(0, state.memoSession.lines.length - 4), state.memoSession.lines.length - 1);
+  var p = scheduleMemoProofread(line, ctx);
+  if(p) line._proofread = p;
   return line;
 }
-/* 📝 메모 모드 발화 처리 — AI 답변·번역·코치·TTS 없이 조용히 시각과 함께 기록만 한다 */
+/* 📝 메모 모드 발화 처리 — AI 답변·번역·코치·TTS 없이 조용히 시각과 함께 기록만 한다
+   v1.2.2: 규칙·AI 문맥 보정은 소리(TTS) 없이 조용히 문장만 고친다 */
 function handleMemoUtterance(text, source){
   var t = String(text == null ? '' : text).trim();
   if(!t) return null;
   state.lastUtter = t;
   var line = memoAddLine(t, source);
-  setLive(t, '🔴 메모 녹취 중', { interim:false, kind:'rec' });
+  var shown = line ? line.text : t;
+  setLive(shown, '🔴 메모 녹취 중', { interim:false, kind:'rec' });
   try{ liveLabel.textContent = '🔴 메모 녹취 중'; }catch(e){}
-  return { mode:'memo', level:'info', title:'📝 메모 녹취', text:t, main:'', whisper:'', whisperKey:'', ear:null, memoLine: line, at: new Date() };
+  return { mode:'memo', level:'info', title:'📝 메모 녹취', text:shown, main:'', whisper:'', whisperKey:'', ear:null, memoLine: line, at: new Date() };
 }
 
 /* ============ v1.2.0 🔋 상시 대기 · 배터리 최적화 예외 안내 ============ */
@@ -3020,7 +3337,9 @@ function buildQASystemPrompt(now, opts){
     + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.'
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
     + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
-    + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\'). 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
+    + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어·숫자 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\', \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'). 단순 띄어쓰기뿐 아니라 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라. 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
+    + (opts.autoCorrect === false ? '' : '\n[질문 보정] 사용자의 발화에 음성인식(STT) 오인식이 있어 문맥상 원래 말을 분명히 알 수 있으면(예: \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'), 답변 끝에 별도 줄로 {"corrected_query":"보정된 사용자 질문"} JSON 한 덩어리만 덧붙여라. 보정할 것이 없으면 붙이지 말라. 이 JSON 은 화면에만 반영되고 음성으로 읽지 않으니 평소처럼 자연스러운 말로만 답하라.')
+    + (wordFixesPromptHint() ? ('\n[사용자 단어 사전] 사용자가 자주 틀리는 STT 단어를 직접 등록해 두었습니다: ' + wordFixesPromptHint() + ' — 문맥상 맞으면 이 표기를 우선 적용하세요.') : '')
     + '\n[코딩 요청] 사용자가 코드·프로그램·게임·웹앱을 만들어 달라고 하면(예: “테트리스 코드 짜 줘”, “계산기 프로그램 만들어 줘”, “HTML 코드 작성해 줘”), 바깥 라이브러리나 인터넷 없이 한 파일로 바로 실행되는 완전한 HTML 문서(<!DOCTYPE html> 로 시작하고 <style> 과 <script> 를 포함)를 ```html 코드 블록 하나에 담아라. 키보드와 터치 조작이 모두 되게 하고, 코드 앞에 1~2문장 짧은 설명만 붙여라. 코드 블록 안에는 설명이나 머리말을 넣지 말라.'
     + (opts.coding ? ' 지금 요청은 코딩 요청이 확실하니 반드시 ```html 블록에 실행 가능한 전체 코드를 넣어 답하라.' : '');
   return QA_SYS_PROMPT + extra;
@@ -3050,6 +3369,28 @@ function extractAppControl(text){
   });
   stripped = stripped.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
   return { text: stripped, control: ctrl };
+}
+/* v1.2.2 🎧 AI 비서 질문 카드 보정 — Gemini가 답변 끝에 붙인 {"corrected_query":"..."} JSON을 꺼낸다.
+   JSON 은 화면·TTS 에 노출하지 않고, 보정된 질문이 있으면 화면의 사용자 질문 카드만 깔끔하게 고친다. */
+function extractCorrectedQuery(text){
+  var raw = String(text == null ? '' : text), cq = '';
+  var fenceRe = /```\s*([a-zA-Z_-]+)\s*\n?([\s\S]*?)```/g;
+  var stripped = raw.replace(fenceRe, function(m, lang, body){
+    var o = tryJsonLenient(body);
+    if(o && (o.corrected_query || o.correctedQuery)){
+      if(!cq) cq = String(o.corrected_query || o.correctedQuery).replace(/\s+/g, ' ').trim();
+      return ' ';
+    }
+    return m;
+  });
+  var bareRe = /\{[^{}]*"corrected_?query"[^{}]*\}/gi;
+  stripped = stripped.replace(bareRe, function(m){
+    var o = tryJsonLenient(m);
+    if(o){ var v = o.corrected_query || o.correctedQuery; if(v && !cq) cq = String(v).replace(/\s+/g, ' ').trim(); }
+    return ' ';   /* corrected_query JSON 은 깨졌어도 화면·TTS 에 노출하지 않는다 */
+  });
+  stripped = stripped.replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+  return { text: stripped, correctedQuery: cq };
 }
 function extractChartBlock(text){
   var raw = String(text == null ? '' : text), chartRaw = null;
@@ -3129,7 +3470,8 @@ function extractCodeBlock(text){
 function parseAIResponse(raw){
   var s = String(raw == null ? '' : raw);
   var ac = extractAppControl(s);
-  var ch = extractChartBlock(ac.text);
+  var cq = extractCorrectedQuery(ac.text);
+  var ch = extractChartBlock(cq.text);
   var chart = ch.chartRaw ? parseChartSpec(ch.chartRaw) : null;
   var cb = extractCodeBlock(ch.text);
   var spoken = cb.text;
@@ -3140,7 +3482,7 @@ function parseAIResponse(raw){
   }
   if(!spoken && chart) spoken = '그래프로 정리해서 보여 드릴게요.';
   if(!spoken && ac.control) spoken = '네, 그렇게 할게요.';
-  return { spoken: spoken, control: ac.control, chart: chart, code: cb.code };
+  return { spoken: spoken, control: ac.control, chart: chart, code: cb.code, correctedQuery: cq.correctedQuery || '' };
 }
 /* 짧은 추임새·감탄사 — AI를 부르지 않는다(API 낭비·수다스러움 방지) */
 var FILLER_ONLY_RE = /^(?:음+|어+|아+|응+|네+|예+|그+|저+|뭐|잠깐만|잠시만|있잖아|그니까|그러니까|뭐라고|어어+|음음+|하아+|에이+|오+|와+|헐|아이고|진짜|맞아|그래|좋아|알았어|오케이|ok|ㅇ+|ㄴ+|ㅋ+|ㅎ+)[\s.?!~…,]*$/i;
@@ -3283,6 +3625,22 @@ function deliverAnswer(text, meta){
   }
   return true;
 }
+/* v1.2.2 🎧 AI 비서 질문 카드 보정 — Gemini가 준 corrected_query 로 화면의 사용자 질문 텍스트만 깔끔하게 고친다.
+   답변 TTS·카드는 그대로이고, “✨ 단어 보정” 배지와 툴팁으로 원문을 확인할 수 있다. */
+function applyCorrectedQuestionCard(origQ, correctedQ){
+  var oq = String(origQ == null ? '' : origQ).replace(/\s+/g, ' ').trim();
+  var cq = String(correctedQ == null ? '' : correctedQ).replace(/\s+/g, ' ').trim();
+  if(!cq || cq === oq) return false;
+  var cur = state.current;
+  if(cur && cur.mode === 'listen' && String(cur.text || '').replace(/\s+/g, ' ').trim() === oq){
+    cur.origText = cur.origText || cur.text;
+    cur.text = cq;
+    cur.corrected = true;
+    try{ renderResult(cur); }catch(e){}
+  }
+  window.__questionCorrectLog.push({ from: oq, to: cq, at: Date.now() });
+  return true;
+}
 async function answerQuestion(t, source){
   var q = String(t || '').replace(/\s+/g, ' ').trim();
   if(!q) return null;
@@ -3314,7 +3672,8 @@ async function answerQuestion(t, source){
     var prompt = '사용자 발화: "' + q + '"' + (ctxLines.length ? '\n방금 나눈 대화:\n' + ctxLines.join('\n') : '')
       + '\n방금 나눈 대화 흐름을 이어서, 사용자의 개인 비서처럼 친근한 존댓말(~예요, ~해요)로 핵심만 대답해줘. 소설·설명·정리처럼 길이가 필요한 요청이면 듣기 편하게 3~5문장까지 자연스럽게. 마크다운 기호 없이 바로 귀로 듣기 좋은 구어체로만.';
     var r = null;
-    try{ r = await askAI(prompt, buildQASystemPrompt(null, { coding: coding }), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: coding ? 3200 : 700, temperature: coding ? 0.5 : 0.65 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+    var autoFix = state.autoCorrectOn !== false;
+    try{ r = await askAI(prompt, buildQASystemPrompt(null, { coding: coding, autoCorrect: autoFix }), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: coding ? 3200 : 700, temperature: coding ? 0.5 : 0.65 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
     if(r && r.ok && r.answer){
       /* v1.1.6: Gemini 답변에서 앱 제어 JSON·chart-json 블록을 분리 — 제어는 즉시 실행하고 블록은 화면/TTS 에서 숨긴다 */
       var parsedAI = parseAIResponse(r.answer);
@@ -3322,9 +3681,13 @@ async function answerQuestion(t, source){
         try{ executeAppControl(parsedAI.control, { by: 'ai', quiet: true }); }catch(e){}
       }
       if(coding || parsedAI.code){ finishCodeProgress(!!parsedAI.code); }
-      pushAITurn(q, parsedAI.spoken);
-      deliverAnswer(parsedAI.spoken, { question: q, source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null });
-      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, code: parsedAI.code || null };
+      /* v1.2.2: Gemini가 질문을 보정해 줬으면(corrected_query) 화면의 사용자 질문 카드도 고친다 */
+      var correctedQ = (autoFix && parsedAI.correctedQuery) ? parsedAI.correctedQuery : '';
+      if(correctedQ && correctedQ !== q){ applyCorrectedQuestionCard(q, correctedQ); }
+      var finalQ = correctedQ || q;
+      pushAITurn(finalQ, parsedAI.spoken);
+      deliverAnswer(parsedAI.spoken, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null });
+      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, code: parsedAI.code || null, correctedQuery: correctedQ };
     }
     if(coding) finishCodeProgress(false);
     /* AI 실패 → (1) 폴백: 대화에서도 못 찾았음을 솔직히 알린다 */
@@ -3873,6 +4236,7 @@ function renderResult(res){
     resultCard.innerHTML = ''
       + '<div class="rc-top"><span class="lvpill" data-testid="card-dir">🎧 AI 비서 · 한국어</span>'
       +   '<span class="earpill l" data-testid="card-listen-tag">기록 + AI 응답 · 번역 안 함</span>'
+      +   (res.corrected ? '<span class="mltag" data-testid="question-corrected" title="원문: ' + esc(res.origText || '') + '" data-orig="' + esc(res.origText || '') + '">✨ 단어 보정</span>' : '')
       + '</div>'
       + '<div class="bubble src"><div class="srctext" id="srcText" data-testid="result-src">'+esc(res.text)+'</div></div>'
       + '<div class="rc-foot"><button class="mini" id="copyBtn" data-testid="copy" aria-label="복사">📋 복사</button></div>';
@@ -4348,28 +4712,31 @@ function handleUtterance(text, source){
     state.lastUtter = t;
     return executeVoiceCommand(cmd, t, source);
   }
-  /* v1.2.0 📝 메모 모드 — AI 답변·번역·코치·TTS 없이 완전 무음 경청, 시각과 함께 기록만 */
+  /* v1.2.2 📝 메모 모드 — AI 답변·번역·코치·TTS 없이 완전 무음 경청, 시각과 함께 기록만.
+     memoAddLine 이 원문(orig)을 보관하며 규칙·AI 문맥 단어 보정을 조용히 적용한다 */
   if(state.mode === 'memo') return handleMemoUtterance(t, source);
-  if(state.mode === 'listen') return handleListeningUtterance(t, source);   /* 🎧 경청 — 번역·자동 통역 없음 */
+  /* v1.2.2 ✨ 음성인식 단어 자동 보정 — 일반 모드(🎧 AI 비서·🔄 자동·🌐 번역)는 입력 확정 시 규칙 보정본으로 진행 */
+  var nt = state.autoCorrectOn ? normalizeSttKorean(t) : t;
+  if(state.mode === 'listen') return handleListeningUtterance(nt, source);   /* 🎧 경청 — 번역·자동 통역 없음 */
   if(state.mode === 'assistant'){
-    var det = langDetectVerdict(t);
+    var det = langDetectVerdict(nt);
     if(det.foreign){
       state.koreanStreak = 0;
       activateAutoTranslate(det.script);   /* 외국어가 실제로 들어오면 자동 통역 ON (어절 2개↑ 또는 문자 비중 40%↑) */
-      return handleTranslation(t, source);
+      return handleTranslation(nt, source);
     }
     if(state.autoTranslateActive){
       /* 히스테리시스: 한국어가 연속 KOREAN_OFF_STREAK(3)문장 나오면 경청으로 복귀 */
       state.koreanStreak = (state.koreanStreak || 0) + 1;
       if(state.koreanStreak >= LANG_DETECT.KOREAN_OFF_STREAK){
         deactivateAutoTranslate(false);
-        return handleListeningUtterance(t, source);
+        return handleListeningUtterance(nt, source);
       }
-      return handleTranslation(t, source);
+      return handleTranslation(nt, source);
     }
-    return handleListeningUtterance(t, source);   /* 평소 한국어 대화 = 조용히 경청 */
+    return handleListeningUtterance(nt, source);   /* 평소 한국어 대화 = 조용히 경청 */
   }
-  return handleTranslation(t, source);
+  return handleTranslation(nt, source);
 }
 function handleTranslation(text, source){
   var t = String(text||'').trim();
@@ -4756,7 +5123,7 @@ function openModal(el){
   if(memoBoxModal) memoBoxModal.hidden = (el !== memoBoxModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
-  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} }
+  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} }
   if(el === summaryModal){ renderSummarySheet(); }
   if(el === memoBoxModal){ renderMemoBox(); }
 }
@@ -4778,7 +5145,7 @@ $$('[data-close]').forEach(function(el){ el.addEventListener('click', function()
 document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeModals(); });
 
 /* ============ 💡 코치 · 📋 요약 · 📝 메모 UI 연결 ============ */
-function updateCoachUI(){ var c = $('#coachOn'); if(c) c.checked = !!state.coachOn; var q = $('#qaOn'); if(q) q.checked = !!state.qaOn; }
+function updateCoachUI(){ var c = $('#coachOn'); if(c) c.checked = !!state.coachOn; var q = $('#qaOn'); if(q) q.checked = !!state.qaOn; var ac = $('#autoCorrectOn'); if(ac) ac.checked = !!state.autoCorrectOn; }
 if($('#coachOn')) $('#coachOn').addEventListener('change', function(e){
   state.coachOn = !!e.target.checked; saveSettings();
   toast(state.coachOn ? '💡 대화 코치 켜짐 — 필요한 정보를 귓속말로 알려드려요' : '💡 대화 코치 꺼짐');
@@ -4786,6 +5153,32 @@ if($('#coachOn')) $('#coachOn').addEventListener('change', function(e){
 if($('#qaOn')) $('#qaOn').addEventListener('change', function(e){
   state.qaOn = !!e.target.checked; saveSettings();
   toast(state.qaOn ? '💬 질문하면 귀에 답하기 켜짐 — 질문에 짧게 답해 드려요' : '💬 질문하면 귀에 답하기 꺼짐');
+});
+/* v1.2.2 ✨ 음성인식 단어 자동 보정 토글·📖 나만의 단어 보정 사전 */
+if($('#autoCorrectOn')) $('#autoCorrectOn').addEventListener('change', function(e){
+  state.autoCorrectOn = !!e.target.checked; saveSettings();
+  toast(state.autoCorrectOn ? '✨ 음성인식 단어 자동 보정 켜짐 — 잘못 들린 단어를 조용히 고쳐요' : '✨ 음성인식 단어 자동 보정 꺼짐 — 원문 그대로 기록해요');
+});
+function submitWordFixFromForm(){
+  var w = ($('#wordFixWrong') || {}).value || '', r = ($('#wordFixRight') || {}).value || '';
+  var res = addWordFix(w, r);
+  if(!res.ok){
+    toast(res.error === 'same' ? '잘못 인식된 말과 바른 말이 같아요' : '잘못 인식된 말과 바른 말을 모두 입력해 주세요');
+    return null;
+  }
+  if($('#wordFixWrong')) $('#wordFixWrong').value = '';
+  if($('#wordFixRight')) $('#wordFixRight').value = '';
+  return res;
+}
+if($('#wordFixAddBtn')) $('#wordFixAddBtn').addEventListener('click', function(){ submitWordFixFromForm(); });
+['#wordFixWrong', '#wordFixRight'].forEach(function(sel){
+  var el = $(sel); if(!el) return;
+  el.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submitWordFixFromForm(); } });
+});
+if($('#wordFixList')) $('#wordFixList').addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('button[data-act="del"]') : null; if(!b) return;
+  var li = b.closest('li'); if(!li) return;
+  deleteWordFix(li.getAttribute('data-wrong'));
 });
 if($('#sumOpenBtn')) $('#sumOpenBtn').addEventListener('click', function(){ openSummarySheet(); });
 if($('#sumCopy')) $('#sumCopy').addEventListener('click', function(){
@@ -4884,7 +5277,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 17, name: '1.2.1' };
+var APP_VERSION_FALLBACK = { code: 18, name: '1.2.2' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -5110,6 +5503,7 @@ updateWakeUI();
 updateMicUI();
 fillAIForm();
 updateCoachUI();
+renderWordFixList();
 renderMemoList();
 renderMemoBox();
 renderMemoSession();
@@ -5208,7 +5602,18 @@ window.__whisper = {
   refreshUpdateUI: refreshUpdateUI, receiveUpdateManifest: receiveUpdateManifest, getUpdateInfo: function(){ return state.updateInfo; },
   getUpdateProgress: function(){ return updateProgressState; }, driveDirectUrl: driveDirectUrl, APP_UPDATE_APK_FILE_ID: APP_UPDATE_APK_FILE_ID,
   /* v1.1.8 🎙️ TTS 목소리 · 말투 + 🧠 STT 발음 오인식 보정 */
-  normalizeSttKorean: normalizeSttKorean, STT_FIX_RULES: STT_FIX_RULES,
+  normalizeSttKorean: normalizeSttKorean, STT_FIX_RULES: STT_FIX_RULES, STT_SAFE_RULES: STT_SAFE_RULES,
+  WORD_FIX_KEY: WORD_FIX_KEY, loadWordFixes: loadWordFixes, persistWordFixes: persistWordFixes, applyUserWordFixes: applyUserWordFixes,
+  addWordFix: addWordFix, deleteWordFix: deleteWordFix, renderWordFixList: renderWordFixList, wordFixNorm: wordFixNorm,
+  /* v1.2.2 ✨ 음성인식 단어·문맥 자동 보정 · 🎧 질문 카드 corrected_query */
+  MEMO_PROOFREAD_SYS_PROMPT: MEMO_PROOFREAD_SYS_PROMPT, MEMO_TRANSCRIPT_PROOFREAD_SYS_PROMPT: MEMO_TRANSCRIPT_PROOFREAD_SYS_PROMPT,
+  wordFixesPromptHint: wordFixesPromptHint, buildMemoLineProofreadPrompt: buildMemoLineProofreadPrompt, buildMemoTranscriptProofreadPrompt: buildMemoTranscriptProofreadPrompt,
+  cleanProofreadLine: cleanProofreadLine, proofreadMemoLineWithGemini: proofreadMemoLineWithGemini, scheduleMemoProofread: scheduleMemoProofread,
+  proofreadMemoTranscriptWithGemini: proofreadMemoTranscriptWithGemini,
+  extractCorrectedQuery: extractCorrectedQuery, applyCorrectedQuestionCard: applyCorrectedQuestionCard,
+  getMemoCorrectLog: function(){ return window.__memoCorrectLog; }, getMemoTranscriptLog: function(){ return window.__memoTranscriptLog; },
+  getQuestionCorrectLog: function(){ return window.__questionCorrectLog; }, getWordFixLog: function(){ return window.__wordFixLog; },
+  isMemoProofreading: function(){ return (window.__memoProofreadPending || 0) > 0; },
   clampTtsRate: clampTtsRate, clampTtsPitch: clampTtsPitch, normalizeTtsVoiceConfig: normalizeTtsVoiceConfig,
   loadTtsVoices: loadTtsVoices, renderTtsVoiceOptions: renderTtsVoiceOptions, applyTtsVoiceConfigToUI: applyTtsVoiceConfigToUI,
   pushTtsVoiceConfigToNative: pushTtsVoiceConfigToNative, previewTtsVoice: previewTtsVoice, resetTtsVoiceConfig: resetTtsVoiceConfig,
@@ -5225,6 +5630,8 @@ window.__whisper = {
     window.__codeProgressLog.length = 0; window.__codeLog.length = 0; window.__codePreviewLog.length = 0;
     if(window.__codeSaveLog) window.__codeSaveLog.length = 0;
     window.__memoLog.length = 0; window.__memoSaveLog.length = 0; window.__memoSummaryLog.length = 0; window.__memoBoxLog.length = 0;
+    window.__memoCorrectLog.length = 0; window.__memoTranscriptLog.length = 0; window.__questionCorrectLog.length = 0; window.__wordFixLog.length = 0;
+    window.__memoProofreadPending = 0;
     state.memoSaving = false; state.memoSession = { active: state.mode === 'memo', startedAt: state.mode === 'memo' ? Date.now() : 0, lines: [] };
     try{ renderMemoSession(); }catch(e){}
     hideCodeProgress(); codeSnippets = {}; codeSnippetSeq = 0;
