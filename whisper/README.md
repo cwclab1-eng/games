@@ -1,4 +1,15 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.2 (웹 v3.2 · 앱 1.3.2)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.3 (웹 v3.3 · 앱 1.3.3)
+
+> **v1.3.3 (2026-12-20) — 🎵 폰 안 음악(MP3) 우선 검색·재생 → 없으면 유튜브**
+> - 정석호 님 요청(`#43617`, `#43622`: "틀어달라고할때 폰안에 있는지 먼저검색하고 없으면 유트브로")을 반영했다. `versionCode 23 · versionName 1.3.3`.
+> - **🎵 로컬 파서 `play_music` · `stop_music`** — `parseMusicRequest` 가 **"꿈꾸는 어른이 되었나요 틀어줘"**, **"OOO 노래 재생해줘"**, **"OOO mp3 틀어줘"**, **"OOO 들려줘"**, **"OOO 노래 켜줘"**, **"내 폰에 있는 OOO 틀어줘"** 같은 노래 재생 요청을 감지해 `play_music`(검색어 정리: `cleanMusicQuery` — "노래/음악/mp3/파일" 끝말·목적격 조사·"내 폰에 있는" 접두어 제거)으로 만든다. **"유튜브에서 ~ 찾아줘/틀어줘"** 처럼 유튜브를 직접 말하면 기존대로 `open_youtube`(곧바로 유튜브)이고, **"찾아서 들려줘"** 같은 검색 요청은 기존 검색·AI 흐름을 그대로 지킨다. **"음악 정지해줘"·"노래 꺼줘"** 는 비서 중지(`stop_assistant`)와 구분해 `stop_music` 으로 실행한다.
+> - **① 폰 안 먼저 — `WhisperNative.searchAndPlayLocalAudio(query)`** — 앱이 `MediaStore.Audio.Media.EXTERNAL_CONTENT_URI` 에서 제목·가수·앨범·파일명을 조회해 **띄어쓰기·대소문자 무시 정확/부분/가수/2-gram 유사도(STT 오인식) 점수**로 가장 잘 맞는 곡(상위 5개)을 찾고, 찾으면 **우리 앱 내장 `MediaPlayer` 로 광고 없이 즉시 재생**한다. 화면 카드 **`🎵 내 폰 음악 재생 중: 제목 - 가수`** 와 **`⏹️ 정지`** 버튼(`button.act-music-stop`)을 보여 주고, 버튼을 누르면 `WhisperNative.stopLocalAudio()` 로 멈춘다. `playLocalAudio(uriOrId)`(MediaStore 오디오 content URI·숫자 id 만 허용) · `isLocalAudioPlaying()` 도 제공.
+> - **② 없으면 유튜브 폴백** — 폰에 없거나(`not_found`), 오디오 권한이 없거나(`no_permission`), 재생 실패(`play_failed`), 웹 브라우저(브릿지 없음)면 곧바로 **유튜브**(Gemini 검색의 실제 영상 링크 `groundingChunks` 가 있으면 그 영상 → `▶️ 바로 보기`, 없으면 유튜브 검색 화면 → `▶️ 유튜브에서 바로 보기`)를 열고 **"폰에 저장된 파일이 없어 유튜브에서 바로 열었어요."** 라고 안내한다.
+> - **오디오 권한** — `AndroidManifest.xml` 에 `READ_MEDIA_AUDIO`(Android 13+) · `READ_EXTERNAL_STORAGE` `maxSdkVersion="32"`(Android 12 이하, 읽기 전용 · 쓰기 권한 없음) 선언. 권한이 없으면 런타임 **1회만** 요청하고 결과를 `window.__whisperNativeOnAudioPermissionResult(granted, resultJson)` 로 JS 에 알려 이어서 처리하며, 거부됐으면 다시 묻지 않고 즉시 유튜브로 폴백한다.
+> - **음악 재생 중 질문 오인 방지** — 우리 앱 내장 음악이 재생되는 동안(`isLocalAudioPlaying()==true`)에는 `WhisperBridge` 미디어 가드가 **질문 대기를 잠시 멈추고**, **`⏹️ 정지`** 를 누르거나 곡이 끝나면(`OnCompletionListener` → `__whisperNativeOnLocalAudioEnded`) **800ms 뒤 자동으로 다시 질문 대기**로 복귀한다. 우리 앱 TTS 안내와는 별개로 동작한다.
+> - **Gemini `app_action` 통합** — `play_music(value: 검색어)`·`stop_music` 을 프롬프트에 추가했고, Gemini 가 노래 재생 요청에 `open_youtube` 를 줘도 **play_music(폰 먼저)** 로 돌려 실행한다. AI 경로에서도 폰에 없으면 grounding 실제 영상/유튜브 검색으로 폴백하며 폴백 안내 문구를 그대로 쓴다.
+> - 도움말에 `🎵 폰 안 음악 먼저 재생 → 없으면 유튜브 (v1.3.3)` 항목 추가. 버전 표기 `APP_VERSION_FALLBACK {code:23,name:'1.3.3'}` · `지금 버전 v1.3.3 · 빌드 23` · `웹 v3.3 / 앱 1.3.3`. 테스트 훅 `parseMusicRequest`·`cleanMusicQuery`·`startMusicPlayback`·`finishMusicLocalResult`·`isImplicitMusicPlayQuestion`·`stopLocalMusicFromCard`·`getMusicLog`·`__musicLog` · 브릿지 메서드 +4(`searchAndPlayLocalAudio`·`playLocalAudio`·`stopLocalAudio`·`isLocalAudioPlaying`).
+> - 테스트: JUnit/Robolectric **251개**(+17: `LocalAudioTest` 16 신규 · `NativeBridgeContractTest` +1 계약) · `verify_web_bridge.py` **610/610**(+22 `[S]`) · `test_whisper.py` **676/676**(+12, `[29] v1.3.3`) · 라이브 스모크 **42/42**(+1).
 
 > **v1.3.2 (2026-12-20) — 🎵 미디어 '실제 재생 중'일 때만 질문 대기 멈춤 정밀화 · 배지 탭 이번 재생만 듣기 안전망**
 > - 정석호 님 실기기 제보(`#43599`: "유트브창이 열려만 있어도 플래이중일때만 정지 열려만있을땐 들어야할텐데")를 해결했다. `versionCode 22 · versionName 1.3.2`.
@@ -82,9 +93,9 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.3.2**, versionCode 22)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.3.3**, versionCode 23)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 664/664 (라이브 스모크 41/41: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 588/588
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 676/676 (라이브 스모크 42/42: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 610/610 · JUnit/Robolectric 251/251
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 이어폰 AI 비서` + 출력 배지 + 모드 버튼 4단(`🎧 AI 비서` / `🔄 자동` / `🌐 번역` / `📝 메모`)

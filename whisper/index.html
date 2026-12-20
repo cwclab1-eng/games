@@ -331,6 +331,14 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   letter-spacing:-.2px;text-decoration:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .act-link[data-kind="web"]{background:linear-gradient(135deg,#4b8bff,#31d6c4);border-color:rgba(120,190,255,.6)}
 .act-link:active{transform:scale(.98)}
+/* v1.3.3 🎵 내 폰 음악 재생 카드 — ⏹️ 정지 버튼 */
+.act.music{background:rgba(124,92,255,.12);border-color:rgba(150,130,255,.5)}
+.act.music b{color:#cfc4ff}
+.act-music{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.act-music-stop{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:999px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(180,190,230,.5);color:#eef3fb;font-size:13px;font-weight:900;letter-spacing:-.2px}
+.act-music-stop:active{transform:scale(.98)}
+.act-music-stop:disabled{opacity:.55}
 /* v1.3.1 🎵 미디어 재생 중 질문 대기 멈춤 배지 */
 .mediabadge{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:520px;margin:8px auto 0;
   border-radius:14px;padding:8px 12px;font-size:12.5px;font-weight:900;letter-spacing:-.2px;
@@ -538,7 +546,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.2 · 빌드 22</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.3 · 빌드 23</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -718,7 +726,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.2 / 앱 1.3.2<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.3 / 앱 1.3.3<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -785,6 +793,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>📝 메모 모드</b> — 첫 화면 위의 <b>📝 메모</b> 버튼(또는 말로 <b>“메모 모드 켜 줘” “메모 시작”</b>)을 누르면 AI 답변·번역·코치 없이 <b>완전 무음으로 경청</b>하며 들어오는 모든 발화를 <b>[시:분:초]</b>와 함께 실시간으로 기록해요. 화면에는 <b>🔴 메모 녹취 중 · N문장</b> 상태와 기록이 보여요. <b>💾 메모·요약 저장</b> 버튼(또는 말로 <b>“메모 저장해 줘” “메모 끝내 줘”</b>, 다른 모드로 나갈 때는 자동 저장)을 누르면 <b>대화 원문 + 요약본</b>(AI 키가 있으면 Gemini 핵심 3~5줄 요약 + 할 일, 없으면 0원 키워드·문장 요약)을 만들어 <b>📁 저장된 메모함</b>(앱 안 영구 보관 · 다시 보기·복사·삭제)과 폰 <b>Download 폴더의 memo_YYYYMMDD_HHMM.txt</b> 파일로 함께 저장하고 귀에 짧게 안내해요.</li>
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
+          <li><b>🎵 폰 안 음악 먼저 재생 → 없으면 유튜브 (v1.3.3)</b> — <b>“꿈꾸는 어른이 되었나요 틀어줘” “OOO 노래 재생해줘” “OOO mp3 틀어줘”</b>처럼 노래를 틀어 달라고 하면, 먼저 <b>폰에 저장된 음악(MP3)</b>에서 제목·가수를 찾아 <b>광고 없이 앱 안에서 바로 재생</b>하고 카드에 <b>🎵 내 폰 음악 재생 중: 제목 - 가수</b>와 <b>⏹️ 정지</b> 버튼을 보여 줘요. 처음 한 번은 음악 파일 접근 권한(Android 13+ 오디오 권한 · 12 이하 저장소 권한)을 묻고, 폰에 없거나 권한이 없거나 웹 브라우저면 <b>유튜브</b>(AI 검색에 실제 영상 주소가 있으면 그 영상, 없으면 유튜브 검색 화면)를 바로 열고 “폰에 저장된 파일이 없어 유튜브에서 바로 열었어요.”라고 안내해요. <b>“유튜브에서 ~ 찾아줘”</b>처럼 유튜브를 직접 말하면 곧바로 유튜브만 열어요. 음악이 재생되는 동안에는 가사·소리가 질문으로 잡히지 않게 질문 대기를 잠시 멈추고, <b>⏹️ 정지</b>를 누르거나 곡이 끝나면 약 0.8초 뒤 다시 들어요.</li>
           <li><b>🎵 미디어 재생 정밀 감지 · 배지 탭 안전망 (v1.3.2)</b> — 유튜브 창이 열려만 있거나 일시정지·무음 미리보기 상태처럼 <b>소리가 실제로 나지 않을 때는</b> 질문 대기를 멈추지 않고 그대로 들어요. <b>볼륨 0</b>이거나 <b>일시정지·정지된 미디어</b>, <b>내비 안내·알람·벨소리</b>, <b>우리 앱 목소리</b>는 외부 미디어로 치지 않아요. 실제로 소리가 나는 미디어(유튜브 재생 등)가 시작되면 재생 시작·일시정지를 1초보다 빠르게 감지해 질문 대기를 잠시 멈춰요(배지 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b>). 어떤 앱이 멈춰 있어도 재생 중으로 잡히는 예외 상황에는 <b>그 배지를 한 번 탭(또는 Enter)</b>하면 이번 재생 동안만 그대로 듣고, 미디어가 멈췄다 다시 재생되면 자동 보호로 돌아와요. ⚙️ 설정 토글은 없어요(항상 자동).</li>
           <li><b>▶️ 유튜브 · 웹 검색 바로 열기 (v1.3.1)</b> — <b>“유튜브에서 ‘꿈꾸던 어린이 되었나요’ 찾아줘” “그 노래 유튜브에서 틀어줘” “~ 유튜브 검색”</b>처럼 말하면 <b>유튜브 앱(없으면 브라우저)의 검색 결과 화면을 바로 열고</b>, 카드에 <b>▶️ 유튜브에서 바로 보기</b> 버튼을 함께 보여 줘요. <b>“구글에서 ~ 검색해줘”</b>는 구글 검색 결과를 바로 열어요. AI가 “찾아드릴게요, 잠시만 기다려 주세요”처럼 미루는 말만 하고 실제로 열지 않으면, 앱이 질문과 답변을 보고 유튜브·웹 검색을 대신 바로 열어 드려요. 답변에 링크 주소(https://…)가 있으면 카드에서 눌러 바로 열 수 있어요. AI 검색 결과(grounding)에 실제 유튜브 영상·웹 페이지 주소가 있으면 검색 화면 대신 그 영상을 <b>▶️ 바로 보기</b> 버튼으로 바로 열어요. 또 <b>유튜브·MP3·동영상을 다른 앱에서 재생 중이면</b> 🎧 AI 비서·↔ 자동 모드의 질문 대기가 자동으로 잠시 멈추고(배지 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b>), 재생이 끝나면 다시 들을게요. 이 때도 하단 입력창에 글로 적어 보내는 것은 그대로 동작해요.</li>
           <li><b>✨ 음성인식 단어 자동 보정 (v1.2.2)</b> — ⚙️ 설정 › ✨ 음성인식 단어 자동 보정(기본 켜짐)이 켜져 있으면 음성인식이 발음이 비슷해 잘못 받아 적은 단어·숫자·띄어쓰기를 고쳐요(예: <b>“바라봤느냐”→“알아봤느냐”</b>, <b>“6시”→“역시”</b>처럼 앞뒤 문맥으로 판단). <b>📝 메모</b> 모드에서는 소리 없이 문장이 추가될 때마다 Gemini가 앞뒤 2~3문장을 보고 조용히 보정해 화면에 <b>✨</b> 로 표시하고(✨ 를 길게 누르거나 마우스를 대면 원문 확인), <b>💾 메모·요약 저장</b> 때는 <b>[보정된 대화 원문]</b>과 <b>[보정 전 원문]</b>을 함께 저장해요. AI 키가 없거나 꺼져 있으면 한국어 규칙 보정(시간·날짜는 건드리지 않는 확실한 오타만)만 적용해요. ⚙️ 설정 › <b>📖 나만의 단어 보정 사전</b>에 <b>잘못 인식된 말 → 바른 말</b>(예: 바라봤느냐 → 알아봤느냐)을 직접 등록하면 즉시 바꿔 주고 AI 보정에도 힌트로 넘겨요.</li>
@@ -909,7 +918,9 @@ var state = {
   /* v1.3.1 🎵 다른 앱 미디어(유튜브·MP3·동영상) 재생 중 — 질문 대기 자동 멈춤 */
   mediaActive:false,
   /* v1.3.2 🎵 배지 탭 수동 안전망 — 이번 미디어 재생 세션 동안만 듣기를 계속(재생 전환 시 자동 보호로 복귀) */
-  mediaOverride:false
+  mediaOverride:false,
+  /* v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·내장 재생 → 없으면 유튜브 */
+  musicPlaying:false, musicItem:null, pendingMusic:null, lastMusicQuery:''
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
@@ -940,6 +951,7 @@ window.__visionLog = [];       /* v1.3.0 📸 사진 보고 답하기 요청·�
 window.__searchLog = [];       /* v1.3.1 ▶️ 유튜브·🔎 웹 검색 열기·안전망·링크 클릭 기록(테스트 훅) */
 window.__mediaLog = [];        /* v1.3.1 🎵 외부 미디어 재생 감지·질문 대기 멈춤 기록(테스트 훅) */
 window.__mediaSkipLog = [];    /* v1.3.1 🎵 미디어 재생 중 질문으로 오인해 무시한 마이크 발화 기록(테스트 훅) */
+window.__musicLog = [];        /* v1.3.3 🎵 폰 안 음악 우선 검색·재생 → 유튜브 폴백 기록(테스트 훅) */
 window.__memoProofreadPending = 0;
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
@@ -2270,22 +2282,25 @@ function addActionCard(kind, title, body, opts){
   opts = opts || {};
   if(!actionListEl) return null;
   var li = document.createElement('li');
-  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (kind === 'search' ? ' search' : '') + (opts.code ? ' hascode' : '');
+  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (kind === 'search' ? ' search' : '') + (kind === 'music' ? ' music' : '') + (opts.code ? ' hascode' : '');
   li.setAttribute('data-testid', 'action-card');
   li.setAttribute('data-kind', kind);
-  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : (kind === 'search' ? '🔎' : '💡')));
+  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : (kind === 'search' ? '🔎' : (kind === 'music' ? '🎵' : '💡'))));
   var chartHtml = opts.chart ? renderChartCard(opts.chart) : '';
   var codeHtml = opts.code ? renderCodeCard(opts.code, body) : '';
   var linksHtml = renderCardLinks(opts.links);
+  /* v1.3.3 🎵 내 폰 음악 재생 중 카드 — ⏹️ 정지 버튼 */
+  var musicHtml = opts.music ? '<div class="act-music"><button type="button" class="act-music-stop" data-testid="music-stop" aria-label="음악 정지">⏹️ 정지</button></div>' : '';
   /* v1.3.0 📸 사진 보고 답하기 — 답변 카드에 질문한 사진 썸네일을 함께 보여 준다 */
   var imageHtml = (opts.image && opts.image.dataUrl) ? ('<img class="act-img" data-testid="action-image" src="' + esc(opts.image.dataUrl) + '" alt="첨부한 사진">') : '';
-  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + renderCardBodyHtml(body || '') + '</p>' + linksHtml + imageHtml + chartHtml + codeHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
+  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + renderCardBodyHtml(body || '') + '</p>' + linksHtml + imageHtml + chartHtml + codeHtml + musicHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
   /* v1.1.7: 메신저처럼 최신 카드를 아래(입력 영역 쪽)에 쌓고, 오래된 카드는 위에서 버린다 */
   actionListEl.appendChild(li);
   while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.firstChild);
-  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, image: opts.image ? { name: opts.image.name || '' } : null, links: opts.links ? opts.links.slice() : null, at: Date.now() });
+  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, image: opts.image ? { name: opts.image.name || '' } : null, links: opts.links ? opts.links.slice() : null, music: opts.music ? { label: (opts.music.label || ''), uri: (opts.music.item && opts.music.item.uri) || '' } : null, at: Date.now() });
   bindCodeCard(li, opts.code || null);
   bindCardLinks(li);
+  if(opts.music) bindMusicCard(li);
   /* v1.1.7: 새 카드가 추가되면 즉시 화면 안에 들어오도록 자동 스크롤 — 답변이 많아도 최신 답변이 위로 밀리지 않는다 */
   var scrollLatest = function(){ try{ if(li.scrollIntoView) li.scrollIntoView({ block:'nearest' }); }catch(e){} };
   scrollLatest();
@@ -2611,6 +2626,184 @@ function detectSearchPromise(question, spoken){
   if(!query) return null;
   return { kind: kind, query: query };
 }
+/* ============ v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·재생 → 없으면 유튜브 ============
+   “꿈꾸는 어른이 되었나요 틀어줘” “OOO 노래 재생해줘” “OOO mp3 틀어줘” 같은 음악 재생 요청은
+   ① WhisperNative.searchAndPlayLocalAudio(검색어) 로 폰 저장소 음악을 먼저 찾아 광고 없이 내장 플레이어로 재생하고,
+   ② 폰에 없거나 권한이 없거나 웹 브라우저면 그대로 유튜브(AI 검색의 실제 영상 링크 → 유튜브 검색 화면)를 바로 연다.
+   “유튜브에서 ~ 찾아줘”처럼 유튜브를 직접 말한 경우엔 곧바로 유튜브만 연다. */
+var APP_MUSIC_STOP_RE = /^(?:음악|노래|곡|음악\s*재생|노래\s*재생|재생\s*중|틀고\s*있는\s*(?:음악|노래))\s*(?:좀\s*)?(?:정지|중지|멈춰|그만|꺼|꺼\s*줘|꺼\s*주세요|꺼\s*줘요|끄기|끄|스톱|stop)(?:\s*해|\s*해\s*줘|\s*해\s*주세요|\s*해\s*줘요|\s*줘|\s*주세요|\s*줘요)?$/i;
+var MUSIC_QUERY_GENERIC_RE = /^(?:노래|음악|곡|동요|가요|팝|뮤직|음원|mp3|엠피쓰리|mp3\s*파일|음악\s*파일|파일|틀어|재생|들려|다시|또|좀|한\s*번|한번|그|이|저|아까\s*그|방금\s*그|그거|그것|이거|저거|나|해|줘|제발)$/i;
+var MUSIC_FIND_VERB_RE = /찾아|검색|알아봐|알아\s*봐|확인해|확인\s*해/;
+function isExplicitYoutubeRequest(raw){ return /유튜브|youtube/i.test(String(raw == null ? '' : raw)); }
+function cleanMusicQuery(raw){
+  var q = String(raw == null ? '' : raw).replace(/["'“”‘’`「」『』]/g, ' ').replace(/\s+/g, ' ').trim();
+  q = q.replace(/\.(?:mp3|m4a|flac|wav|ogg|aac)\s*$/i, '').trim();
+  q = q.replace(/^(?:내\s*)?(?:폰|휴대폰|핸드폰|기기)\s*(?:에|안|속)?\s*(?:있는|저장된|저장되어\s*있는|들어\s*있는)?\s*/g, '').trim();
+  q = q.replace(/^(?:을|를|이|가|은|는|좀)\s+/, '').trim();
+  var prev;
+  do {
+    prev = q;
+    q = q.replace(/(?:^|\s)(?:노래|음악|곡|동요|가요|뮤직|음원|mp3|엠피쓰리|mp3\s*파일|음악\s*파일|파일)\s*(?:을|를|이|가|은|는)?\s*$/i, '').trim();
+  } while(q !== prev);
+  q = q.replace(/\s*(?:을|를)\s*$/, '').trim();
+  return q.trim();
+}
+function parseMusicRequest(raw){
+  var t = appCmdNorm(raw); if(!t) return '';
+  if(isExplicitYoutubeRequest(t)) return '';       /* 유튜브를 직접 말했으면 open_youtube 로 */
+  if(MUSIC_FIND_VERB_RE.test(t)) return '';         /* “찾아서 들려줘” 같은 검색 요청은 기존 검색·AI 흐름으로 */
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  for(var c = 0; c < cands.length; c++){
+    var s = cands[c].replace(/["'“”‘’]/g, ' ').replace(/\s+/g, ' ').trim(), m;
+    m = /^(.+?)\s*(?:을|를|이|가|은|는)?\s*(?:틀어\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?|재생\s*해?\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?|재생|들려\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?|들려|돌려\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?|돌려)$/.exec(s);
+    if(m){
+      var q1 = cleanMusicQuery(m[1]);
+      if(q1 && !MUSIC_QUERY_GENERIC_RE.test(q1)) return q1;
+    }
+    /* “OOO 노래 켜줘” · “OOO 음악 켜 줘” — ‘켜다’는 노래·음악·곡·mp3 단어가 있을 때만 */
+    m = /^(.+?)\s*(?:을|를|이|가|은|는)?\s*켜\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?$/.exec(s);
+    if(m && /(?:노래|음악|곡|mp3|엠피쓰리|동요|음원)/i.test(s)){
+      var q2 = cleanMusicQuery(m[1]);
+      if(q2 && !MUSIC_QUERY_GENERIC_RE.test(q2)) return q2;
+    }
+  }
+  return '';
+}
+function isMusicPlayQuestion(raw){
+  var s = String(raw == null ? '' : raw);
+  if(isExplicitYoutubeRequest(s)) return false;
+  if(MUSIC_FIND_VERB_RE.test(s)) return false;
+  return /(?:노래|음악|곡|mp3|엠피쓰리|동요|음원|뮤직)/i.test(s) && /(?:틀어|틀고|틀까|틀게|재생|들려|돌려|켜|play)/i.test(s);
+}
+function isImplicitMusicPlayQuestion(raw){
+  if(isExplicitYoutubeRequest(raw)) return false;
+  if(isMusicPlayQuestion(raw)) return true;
+  var pq = parseMusicRequest(raw);
+  return !!pq && /(?:틀어|재생|들려|돌려|play)/i.test(String(raw || ''));
+}
+function musicLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__musicLog.push(o); }catch(e){} }
+function musicLabel(item){
+  if(!item) return '';
+  var t = String(item.title || item.displayName || '').trim();
+  var a = String(item.artist || '').trim();
+  if(/^(?:<unknown>|unknown)$/i.test(a)) a = '';
+  return a ? (t + ' - ' + a) : t;
+}
+function nativeSearchAndPlayLocalAudio(query){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.searchAndPlayLocalAudio === 'function'){
+      var raw = window.WhisperNative.searchAndPlayLocalAudio(String(query == null ? '' : query));
+      var o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+      return (o && typeof o === 'object') ? o : { ok:false, found:false, reason:'bad_result' };
+    }
+  }catch(e){}
+  return null;
+}
+function localMusicOutcome(item, opts){
+  opts = opts || {};
+  var label = musicLabel(item) || '알 수 없는 곡';
+  var title = '🎵 내 폰 음악 재생 중: ' + label;
+  var reply = '내 폰에 있던 ' + label + ', 광고 없이 바로 틀었어요.';
+  state.musicPlaying = true; state.musicItem = item || null;
+  musicLog({ op:'local_playing', query: opts.query || '', title: (item && item.title) || '', artist: (item && item.artist) || '', uri: (item && item.uri) || '', by: opts.by || 'local' });
+  return { ok:true, local:true, kind:'local', playing:true, cardTitle: title, reply: reply, label: label, item: item || null };
+}
+function youtubeFallbackOutcome(query, opts){
+  opts = opts || {};
+  var q = cleanSearchQuery(query);
+  var actualLink = (opts.groundingLinks && opts.groundingLinks.length) ? pickActualLink(opts.groundingLinks, 'youtube', q) : null;
+  var url = '', actual = false, title = '';
+  if(actualLink){
+    var ar = openActualLink(actualLink.url, 'youtube', { by: opts.by || 'local' });
+    url = actualLink.url; actual = true; title = actualLink.title || '';
+    musicLog({ op:'youtube_fallback', query:q, url:url, actual:true, via:(ar && ar.native ? 'external' : 'window'), by:opts.by || 'local', reason:opts.reason || '' });
+  } else {
+    var sr = openSearchAction('youtube', q, { by: opts.by || 'local' });
+    url = (sr && sr.url) || youtubeSearchUrl(q); actual = false;
+    musicLog({ op:'youtube_fallback', query:q, url:url, actual:false, via:(sr && sr.via) || 'window', by:opts.by || 'local', reason:opts.reason || '' });
+  }
+  var reply = '폰에 저장된 파일이 없어 유튜브에서 바로 열었어요.';
+  var link = { label: searchLinkLabel('youtube', actual), url: url, kind:'youtube', source: opts.by || 'local', actual: actual, title: title };
+  return { ok:true, local:false, kind:'youtube', query:q, url:url, actual:actual, title:title, reply:reply, links:[link],
+           cardTitle: (actual ? '▶️ 유튜브 바로 보기' : (q ? '▶️ 유튜브 검색' : '▶️ 유튜브 열기')) };
+}
+function renderMusicOutcome(m, opts){
+  opts = opts || {};
+  if(!m) return m;
+  if(m.local){
+    addActionCard('music', m.cardTitle, m.reply, { music: { item: m.item || null, label: m.label || '' } });
+    if(m.reply) speakWhisper(m.reply, 'music:local:' + hashStr(m.label || ''), { lang:'ko-KR', ear: assistantEar(), tag: opts.ai ? 'answer' : 'cmd', after: !!opts.ai });
+  } else if(m.kind === 'youtube'){
+    if(opts.ai){
+      deliverAnswer(m.reply, { question: m.query || '', source:'ai', ai:true, links: m.links || null });
+    } else {
+      addActionCard('search', m.cardTitle, m.reply, { links: m.links || null });
+      if(m.reply) speakWhisper(m.reply, 'music:yt:' + hashStr(m.query || ''), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+    }
+  }
+  return m;
+}
+/* 게임·앱 공통 결과 처리 — 폰에 있으면 광고 없는 내장 재생, 없으면 유튜브 폴백 */
+function finishMusicLocalResult(res, query, opts){
+  opts = opts || {};
+  var q = String(query == null ? '' : query);
+  if(!res || typeof res !== 'object') res = {};
+  var out;
+  if(res.found && res.playing !== false){
+    var item = res.item || { title: res.title || q, artist: res.artist || '', uri: res.uri || '', label: res.label || '' };
+    out = localMusicOutcome(item, { query: q, by: opts.by || 'local' });
+  } else {
+    var reason = res.reason || 'not_found';
+    musicLog({ op:'local_miss', query:q, reason:reason, by: opts.by || 'local' });
+    out = youtubeFallbackOutcome(q, { by: opts.by || 'local', groundingLinks: opts.groundingLinks, reason: reason });
+  }
+  if(!opts.quiet) renderMusicOutcome(out, opts);
+  return out;
+}
+/* 음악 재생 요청 진입점 — ① 폰 저장소 음악 먼저(광고 없는 내장 재생) ② 없으면 유튜브.
+   런타임 오디오 권한 요청이 필요하면 pending 을 돌려주고, __whisperNativeOnAudioPermissionResult 콜백에서 이어서 마무리한다. */
+function startMusicPlayback(query, opts){
+  opts = opts || {};
+  var q = String(query == null ? '' : query).trim();
+  if(!q) return { ok:false, local:false, kind:'empty', reply:'어떤 노래를 틀어 드릴까요? 제목이나 가수를 말해 주세요.' };
+  state.lastMusicQuery = q;
+  var nativeRes = nativeSearchAndPlayLocalAudio(q);
+  if(!nativeRes){
+    /* 웹 브라우저(네이티브 브릿지 없음) → 유튜브 폴백 */
+    musicLog({ op:'no_native', query:q, by: opts.by || 'local' });
+    return finishMusicLocalResult({ found:false, reason:'no_native' }, q, opts);
+  }
+  if(nativeRes.pending){
+    /* 기기 오디오 권한 요청 중 — 결과 콜백(__whisperNativeOnAudioPermissionResult)에서 이어서 처리 */
+    state.pendingMusic = { query: q, opts: { by: opts.by || 'local', quiet: false, ai: opts.by === 'ai', groundingLinks: opts.groundingLinks || null }, at: Date.now() };
+    musicLog({ op:'permission_requested', query:q, by: opts.by || 'local' });
+    return { ok:true, pending:true, local:false, kind:'pending', reply:'' };
+  }
+  return finishMusicLocalResult(nativeRes, q, opts);
+}
+function stopLocalMusicFromCard(btn, cardEl){
+  var stopped = false;
+  try{ if(window.WhisperNative && typeof window.WhisperNative.stopLocalAudio === 'function') stopped = !!window.WhisperNative.stopLocalAudio(); }catch(e){}
+  state.musicPlaying = false; state.musicItem = null;
+  musicLog({ op:'stop', by:'button', wasPlaying: stopped });
+  if(btn){ btn.disabled = true; btn.textContent = '⏹️ 정지됨'; btn.classList.add('stopped'); }
+  if(cardEl){ try{ var b = cardEl.querySelector('b'); if(b) b.textContent = String(b.textContent || '').replace('🎵 내 폰 음악 재생 중:', '⏹️ 음악 정지됨:'); }catch(e){} }
+  toast('⏹️ 음악을 정지했어요');
+  try{ refreshMediaActiveFromNative(); }catch(e){}
+  return stopped;
+}
+function bindMusicCard(li){
+  if(!li) return;
+  var b = li.querySelector('button.act-music-stop');
+  if(b) b.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); stopLocalMusicFromCard(b, li); });
+}
+function markMusicCardsEnded(text){
+  try{
+    var bs = document.querySelectorAll('#actionList .act[data-kind="music"] button.act-music-stop');
+    for(var i = 0; i < bs.length; i++){ if(!bs[i].disabled){ bs[i].disabled = true; bs[i].textContent = text || '재생 끝'; } }
+  }catch(e){}
+}
 function parseAppCommand(raw){
   var t = appCmdNorm(raw);
   if(!t) return { type:'none' };
@@ -2638,6 +2831,8 @@ function parseAppCommand(raw){
     if(pm){ return { type:'app', app_action:'volume', value: parseInt(pm[1], 10), raw: raw, normalized: nt }; }
     if(APP_SUMMARY_RE.test(cand) || APP_SUMMARY2_RE.test(cand)) return { type:'app', app_action:'open_summary', raw: raw, normalized: nt };
     if(APP_CLEAR_RE.test(cand)) return { type:'app', app_action:'clear_log', raw: raw, normalized: nt };
+    /* v1.3.3 🎵 “음악 정지”·“노래 꺼줘” — 비서 중지(stop_assistant)와 구분해 재생 중인 음악만 멈춘다 */
+    if(APP_MUSIC_STOP_RE.test(cand)) return { type:'app', app_action:'stop_music', raw: raw, normalized: nt };
     if(APP_STOP_RE.test(cand) || APP_STOP2_RE.test(cand)) return { type:'app', app_action:'stop_assistant', raw: raw, normalized: nt };
     var lm = APP_LANG_RE.exec(cand);
     if(lm){ var code = appLangCode(lm[1] || lm[2] || lm[3]); if(code) return { type:'app', app_action:'set_lang', value: code, raw: raw, normalized: nt }; }
@@ -2645,6 +2840,9 @@ function parseAppCommand(raw){
     var ytq = parseYoutubeSearch(cand);
     if(ytq) return { type:'app', app_action:'open_youtube', value: ytq, raw: raw, normalized: nt };
     if(/^(?:유튜브|youtube)\s*(?:틀어|열어|켜|시작|검색|열기)\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?$/i.test(cand)) return { type:'app', app_action:'open_youtube', value:{ query:'', openHome:true }, raw: raw, normalized: nt };
+    /* v1.3.3 🎵 음악 재생 — 폰 안 음악(MP3) 먼저 검색·재생, 없으면 유튜브 (유튜브를 직접 말한 경우는 위 open_youtube 로) */
+    var mq = parseMusicRequest(cand);
+    if(mq) return { type:'app', app_action:'play_music', value: mq, raw: raw, normalized: nt };
     var wsq = parseWebSearch(cand);
     if(wsq) return { type:'app', app_action:'open_web_search', value: wsq, raw: raw, normalized: nt };
     if(/^(?:구글|google|인터넷)\s*(?:검색|열어|켜)\s*(?:줘|주세요|줘요|해\s*줘|해\s*주세요|해|해\s*줘요)?$/i.test(cand)) return { type:'app', app_action:'open_web_search', value:{ query:'', openHome:true }, raw: raw, normalized: nt };
@@ -2687,7 +2885,10 @@ function normalizeControlAction(ctrl){
   /* v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 별칭 */
   if(action === 'openyoutube' || action === 'youtube' || action === 'youtube_search' || action === 'play_youtube' || action === 'open_yt') action = 'open_youtube';
   if(action === 'openwebsearch' || action === 'web_search' || action === 'google_search' || action === 'search_web' || action === 'open_web' || action === 'websearch') action = 'open_web_search';
-  if((action === 'open_youtube' || action === 'open_web_search') && value != null && typeof value === 'object'){
+  /* v1.3.3 🎵 음악 재생·정지 별칭 */
+  if(action === 'playmusic' || action === 'music' || action === 'music_play' || action === 'play_audio' || action === 'play_song' || action === 'play_music_local') action = 'play_music';
+  if(action === 'stopmusic' || action === 'music_stop' || action === 'stop_audio' || action === 'stop_music_local') action = 'stop_music';
+  if((action === 'open_youtube' || action === 'open_web_search' || action === 'play_music') && value != null && typeof value === 'object'){
     if(value.openHome){ value = { query: (value.query !== undefined ? value.query : ''), openHome: true }; }
     else {
       var qv = (value.query !== undefined ? value.query : (value.q !== undefined ? value.q : (value.keyword !== undefined ? value.keyword : (value.text !== undefined ? value.text : value.value))));
@@ -2829,6 +3030,35 @@ function executeAppControl(ctrl, opts){
       opts._cardKind = 'search';
       opts._links = [{ label: sq ? searchLinkLabel(skind) : (skind === 'youtube' ? '▶️ 유튜브 열기' : '🔎 구글 열기'), url: sr.url, kind: skind, source: opts.by || 'local' }];
     }
+  /* ==================== v1.3.3 🎵 폰 안 음악(MP3) 먼저 → 없으면 유튜브 ==================== */
+  } else if(act === 'play_music'){
+    var mqraw = '';
+    if(val && typeof val === 'object') mqraw = String(val.query !== undefined ? val.query : (val.q !== undefined ? val.q : (val.value !== undefined ? val.value : (val.title !== undefined ? val.title : ''))));
+    else mqraw = (val == null ? '' : String(val));
+    var mq = cleanMusicQuery(mqraw);
+    if(!mq){ ok = false; reply = '어떤 노래를 틀어 드릴까요? 제목이나 가수를 말해 주세요.'; }
+    else {
+      var mp = startMusicPlayback(mq, { by: opts.by || 'local', quiet: true, groundingLinks: opts.groundingLinks || null });
+      if(mp && mp.pending){
+        ok = true; reply = ''; detail = { pending:true, query: mq };
+        opts._skipCard = true;   /* 권한 결과 콜백(__whisperNativeOnAudioPermissionResult)이 카드·안내를 마저 보여 준다 */
+      } else {
+        ok = true; detail = mp;
+        reply = (mp && mp.reply) || '';
+        opts._cardTitle = (mp && mp.cardTitle) || '🎵 내 폰 음악 재생 중';
+        if(mp && mp.local){ opts._cardKind = 'music'; opts._music = { item: mp.item || null, label: mp.label || '' }; opts._links = null; }
+        else { opts._cardKind = 'search'; opts._links = (mp && mp.links) || null; opts._music = null; }
+      }
+    }
+  } else if(act === 'stop_music'){
+    var wasMusicPlaying = false;
+    try{ if(window.WhisperNative && typeof window.WhisperNative.stopLocalAudio === 'function') wasMusicPlaying = !!window.WhisperNative.stopLocalAudio(); }catch(e){}
+    state.musicPlaying = false; state.musicItem = null;
+    musicLog({ op:'stop', by: opts.by || 'local', wasPlaying: wasMusicPlaying });
+    ok = true; detail = { stopped: wasMusicPlaying };
+    reply = wasMusicPlaying ? '네, 음악을 정지했어요.' : '지금 재생 중인 음악이 없어요.';
+    opts._cardKind = 'music';
+    opts._cardTitle = wasMusicPlaying ? '⏹️ 음악 정지' : '⏹️ 음악 정지';
   /* ==================== v1.3.0 🧠 장기 기억 · ⏰ 알림/타이머 · 📞 전화·문자·길찾기 ==================== */
   } else if(act === 'save_memory'){
     var mt = cleanMemoryText(typeof val === 'string' ? val : (val == null ? '' : String(val)));
@@ -2932,7 +3162,7 @@ function executeAppControl(ctrl, opts){
   var rec = { ok: ok, app_action: act, value: val, result: detail, reply: reply, by: opts.by || 'local', at: Date.now() };
   if(!opts._skipLog) window.__appControlLog.push(rec);
   if(!opts.quiet && !opts._skipCard){
-    addActionCard(opts._cardKind || 'control', opts._cardTitle || (ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패'), reply, { err: !ok, links: opts._links || null });
+    addActionCard(opts._cardKind || 'control', opts._cardTitle || (ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패'), reply, { err: !ok, links: opts._links || null, music: opts._music || null });
     if(reply) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
   }
   return rec;
@@ -4490,8 +4720,8 @@ function buildQASystemPrompt(now, opts){
     + (state.location ? (' 사용자의 현재 위치는 ' + (state.location.address ? ('"' + state.location.address + '"') : (state.location.area ? ('"' + state.location.area + '"') : '')) + ' (위도 ' + state.location.lat + ', 경도 ' + state.location.lng + ')이에요. "지금 여기 날씨"·"근처 맛집·주유소·카페" 같은 위치 기반 질문은 이 현재 위치 기준으로 찾아서 답하라.') : '')
     + longMemoryPromptBlock()
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용}), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
-    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브·노래·영상·동영상을 찾아 달라는 요청(예: “유튜브에서 ~ 찾아줘”, “~ 노래 틀어줘”, “~ 영상 보여줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용}), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}), play_music(value: 검색어 — 노래·음악 재생 요청: 폰에 저장된 음악을 먼저 찾아 없으면 유튜브), stop_music(value: 없음 — 재생 중인 음악 정지). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브·노래·영상·동영상을 찾아 달라는 요청(예: “유튜브에서 ~ 찾아줘”, “~ 노래 틀어줘”, “~ 영상 보여줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 노래·음악을 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_music","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 음악을 먼저 찾아 광고 없이 재생하고, 없으면 유튜브에서 바로 연다. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
     + '\n[장기 기억] 사용자가 “이거 기억해 둬”처럼 자신에 대한 사실(가족·차·생일·취향·연락처·약속)을 저장해 달라고 하면 답변 끝에 별도 줄로 {"app_action":"save_memory","value":"저장할 내용"} JSON 한 덩어리만 덧붙여라. 기억을 지워 달라고 하면 {"app_action":"delete_memory","value":"지울 기억의 핵심 단어"} 를 붙여라. 이미 [사용자 장기 기억] 에 있는 사실을 물으면 그 기억을 근거로 답하라.'
     + (opts.hasImage ? '\n[첨부 사진] 사용자가 사진 한 장을 함께 보냈어요. 사진 속 글자·주소·물건·영수증·숫자를 최대한 정확히 읽고 질문에 답하라. 흐리거나 가려 잘 안 보이는 부분은 추측하지 말고 못 읽겠다고 말하라.' : '')
     + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어·숫자 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\', \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'). 단순 띄어쓰기뿐 아니라 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라. 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
@@ -4516,7 +4746,7 @@ function normalizeAppControlObj(o){
     if(inner.mode !== undefined) outN.mode = inner.mode;
     return outN;
   }
-  if(!act && o.type && /^(?:open_youtube|open_web_search)$/i.test(String(o.type))){
+  if(!act && o.type && /^(?:open_youtube|open_web_search|play_music|stop_music)$/i.test(String(o.type))){
     act = o.type;
     if(o.value === undefined && o.query !== undefined) return { app_action: String(act), value: o.query };
   }
@@ -4908,15 +5138,45 @@ async function answerQuestion(t, source){
       /* v1.3.1 실제 링크 — Gemini google_search 응답의 groundingMetadata.groundingChunks(실제 유튜브 영상·웹페이지 URL)와
          답변 본문의 URL 을 모은다. 실제 링크가 있으면 검색 결과 페이지보다 그 링크를 먼저 쓴다. */
       var allLinks = (r.groundingLinks || []).concat(extractLinksFromText(r.answer));
+      /* v1.3.3 🎵 폰 안 음악 먼저 → 없으면 유튜브 — Gemini 가 노래 재생 요청에 open_youtube 를 주면 play_music(폰 우선)으로 돌린다 */
+      var aiControl = parsedAI.control ? normalizeControlAction(parsedAI.control) : null;
+      if(aiControl && aiControl.app_action === 'open_youtube' && isImplicitMusicPlayQuestion(q)){
+        var yv = aiControl.value;
+        var yq = (yv && typeof yv === 'object') ? String(yv.query || '') : String(yv == null ? '' : yv);
+        yq = cleanSearchQuery(yq);
+        if(yq && !isGenericSearchQuery(yq)) aiControl = { app_action:'play_music', value: yq };
+      }
       var ctrlResult = null;
-      if(parsedAI.control){
-        try{ ctrlResult = executeAppControl(parsedAI.control, { by: 'ai', quiet: true, groundingLinks: allLinks }); }catch(e){ ctrlResult = null; }
+      if(aiControl){
+        try{ ctrlResult = executeAppControl(aiControl, { by: 'ai', quiet: true, groundingLinks: allLinks }); }catch(e){ ctrlResult = null; }
       }
       if(coding || parsedAI.code){ finishCodeProgress(!!parsedAI.code); }
       /* v1.2.2: Gemini가 질문을 보정해 줬으면(corrected_query) 화면의 사용자 질문 카드도 고친다 */
       var correctedQ = (autoFix && parsedAI.correctedQuery) ? parsedAI.correctedQuery : '';
       if(correctedQ && correctedQ !== q){ applyCorrectedQuestionCard(q, correctedQ); }
       var finalQ = correctedQ || q;
+      /* v1.3.3 🎵 음악 재생(play_music) 결과 처리 — ① 폰 안 음악 카드(⏹️ 정지) ② 없으면 유튜브 폴백 카드 */
+      if(ctrlResult && ctrlResult.app_action === 'play_music' && ctrlResult.ok){
+        var mdet = ctrlResult.result || null;
+        if(ctrlResult.pending || (mdet && mdet.pending)){
+          /* 오디오 권한 요청 중 — 콜백(__whisperNativeOnAudioPermissionResult)이 카드·안내를 마저 보여 준다 */
+          return { answer:'', source:'ai', pending:true, control: parsedAI.control, controlResult: ctrlResult };
+        }
+        if(mdet && mdet.local){
+          var mreply = mdet.reply || ('내 폰에 있던 ' + (mdet.label || '') + ', 광고 없이 바로 틀었어요.');
+          pushAITurn(finalQ, mreply);
+          addActionCard('music', mdet.cardTitle, mreply, { music: { item: mdet.item || null, label: mdet.label || '' } });
+          speakWhisper(mreply, 'music:local:' + hashStr(mdet.label || finalQ), { lang:'ko-KR', ear: assistantEar(), tag:'answer', after:true });
+          if(!isEarbud()){ state.answerCooldownUntil = Date.now() + ANSWER_CHAIN_COOLDOWN_MS; state.lastAnswerQuestion = finalQ; state.lastAnswerText = mreply; }
+          return { answer: mreply, source:'ai', ai:true, control: parsedAI.control, controlResult: ctrlResult, localMusic:true };
+        }
+        if(mdet && mdet.kind === 'youtube'){
+          var mreply2 = mdet.reply || '폰에 저장된 파일이 없어 유튜브에서 바로 열었어요.';
+          pushAITurn(finalQ, mreply2);
+          deliverAnswer(mreply2, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, links: (mdet.links && mdet.links.length) ? mdet.links : null });
+          return { answer: mreply2, source: 'ai', ai: true, control: parsedAI.control, controlResult: ctrlResult, links: mdet.links || [] };
+        }
+      }
       /* v1.3.1 ▶️ 유튜브·웹 검색 링크 버튼 — ① app_action(open_youtube/open_web_search) 실행 결과(실제 링크 우선)
          ② Gemini가 “찾아드릴게요 · 잠시만 기다려 주세요” 같은 미루는 말만 하고 app_action을 빠뜨린 경우 안전망(실제 링크가 있으면 그 링크, 없으면 검색 화면)
          ③ 유튜브·노래·영상 요청인데 groundingChunks 에 실제 유튜브 영상 URL 이 있으면 바로 열기 */
@@ -6744,7 +7004,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 22, name: '1.3.2' };
+var APP_VERSION_FALLBACK = { code: 23, name: '1.3.3' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -7120,6 +7380,13 @@ window.__whisper = {
   toggleMediaOverride: toggleMediaOverride, isMediaOverrideActive: function(){ return !!state.mediaOverride; },
   nativeMediaActive: function(active){ return applyMediaActiveState(!!active, 'callback'); },
   getMediaLog: function(){ return window.__mediaLog || []; }, getMediaSkipLog: function(){ return window.__mediaSkipLog || []; },
+  /* v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·재생 → 없으면 유튜브 */
+  parseMusicRequest: parseMusicRequest, cleanMusicQuery: cleanMusicQuery, isMusicPlayQuestion: isMusicPlayQuestion, isImplicitMusicPlayQuestion: isImplicitMusicPlayQuestion,
+  startMusicPlayback: startMusicPlayback, finishMusicLocalResult: finishMusicLocalResult, renderMusicOutcome: renderMusicOutcome, musicLabel: musicLabel,
+  stopLocalMusicFromCard: stopLocalMusicFromCard, markMusicCardsEnded: markMusicCardsEnded,
+  isMusicPlaying: function(){ return !!state.musicPlaying; }, getMusicItem: function(){ return state.musicItem; },
+  getMusicLog: function(){ return window.__musicLog || []; },
+  nativeAudioPermissionResult: function(granted, resultJson){ return window.__whisperNativeOnAudioPermissionResult(granted, resultJson); },
   nativeContacts: function(reqId, json, err){
     var cb = window.__nativeContactCbs && window.__nativeContactCbs[reqId];
     if(!cb) return;
@@ -7161,6 +7428,8 @@ window.__whisper = {
     if(window.__mediaSkipLog) window.__mediaSkipLog.length = 0;
     /* state.mediaActive 는 네이티브 소유 상태라 reset 에서 건드리지 않는다(테스트에서는 __whisperNativeOnMediaActive 로 바꿈) */
     state.mediaOverride = false;   /* v1.3.2: 배지 탭 수동 듣기 예외 초기화 */
+    if(window.__musicLog) window.__musicLog.length = 0;
+    state.pendingMusic = null; state.musicPlaying = false; state.musicItem = null; state.lastMusicQuery = '';
     try{ updateMediaActiveUI(); }catch(e){}
     try{ (state.reminders || []).forEach(function(r){ if(r.timer) clearTimeout(r.timer); }); }catch(e){}
     state.reminders = []; state.pendingImage = null; state.location = null; window.__memoryEditingId = ''; window.__locationWaiters = [];
@@ -7194,6 +7463,33 @@ window.__whisper = {
 /* v1.3.1 🎵 네이티브 미디어 감지 콜백 — 다른 앱(유튜브·MP3·동영상) 재생 시작/종료 */
 window.__whisperNativeOnMediaActive = function(active){
   try{ if(window.__whisper && window.__whisper.nativeMediaActive) window.__whisper.nativeMediaActive(!!active); }catch(e){}
+};
+/* v1.3.3 🎵 오디오 권한 요청 결과 — 허용하면 폰 음악 검색·재생 결과로 카드/안내, 거부하면 유튜브 폴백 */
+window.__whisperNativeOnAudioPermissionResult = function(granted, resultJson){
+  try{
+    var res = null;
+    try{ res = (typeof resultJson === 'string') ? JSON.parse(resultJson || '{}') : resultJson; }catch(e){ res = null; }
+    var pm = state.pendingMusic; state.pendingMusic = null;
+    var query = (pm && pm.query) || (res && res.query) || '';
+    var opts = (pm && pm.opts) ? pm.opts : { by:'local', quiet:false };
+    musicLog({ op:'permission_result', granted: !!granted, query: query, reason: (res && res.reason) || '' });
+    if(!query) return;
+    if(granted && res) finishMusicLocalResult(res, query, opts);
+    else finishMusicLocalResult({ found:false, reason:'no_permission' }, query, opts);
+  }catch(e){}
+};
+/* v1.3.3 🎵 내장 플레이어 재생 시작·자연 종료·정지 콜백 */
+window.__whisperNativeOnLocalAudioStarted = function(itemJson){
+  try{
+    var it = null; try{ it = JSON.parse(itemJson || '{}'); }catch(e){}
+    if(it){ state.musicPlaying = true; state.musicItem = it; musicLog({ op:'native_started', title: it.title || '', artist: it.artist || '', uri: it.uri || '' }); }
+  }catch(e){}
+};
+window.__whisperNativeOnLocalAudioEnded = function(){
+  try{ state.musicPlaying = false; state.musicItem = null; musicLog({ op:'ended' }); markMusicCardsEnded('재생 끝'); }catch(e){}
+};
+window.__whisperNativeOnLocalAudioStopped = function(wasPlaying){
+  try{ state.musicPlaying = false; state.musicItem = null; musicLog({ op:'native_stopped', wasPlaying: !!wasPlaying }); markMusicCardsEnded('⏹️ 정지됨'); }catch(e){}
 };
 })();
 </script>
