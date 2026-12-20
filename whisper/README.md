@@ -1,4 +1,13 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.4.0 (웹 v4.0 · 앱 1.4.0)
+# 🎧 이어폰 AI 비서 (whisper) — v1.4.1 (웹 v4.1 · 앱 1.4.1)
+
+> **v1.4.1 (2026-12-21) — 🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (`#44357`)**
+> - 정석호 님 제보(`#44357`: “유튜브나 미디어 창이 열려 있는 경우 음성인식 안 됨” → “2번: 유튜브를 멈추고 비서 화면으로 돌아왔는데도 안 됨”) 반영. `versionCode 31 · versionName 1.4.1`.
+> - **원인** — Brave/크롬/유튜브 앱은 영상을 일시정지하고 비서 앱으로 돌아와도 OS(`AudioPlaybackConfiguration` · `isMusicActive()`)에 무음 `AudioTrack` 을 `STARTED` 또는 `STATE_UNREADABLE + isMusicActive=true` 로 남겨 둔다. 그 때문에 비서 화면으로 복귀(`onResume`)해도 `pausedByMedia=true` · `state.mediaActive=true` 가 풀리지 않아 음성인식이 먹통이 됐다.
+> - **앱 네이티브 (`WhisperBridge.onAppForegrounded()` · `MainActivity.onPause()` → `onAppBackgrounded()`)** — 내장 MP3 재생 중이 아니면 비서 화면 복귀 즉시 `pausedByMedia=false` · `mediaResumeRunner` 취소 · `window.__whisperNativeOnMediaActive(false)` 통지 · `speechBridge.resumeAfterMedia()` + `speechBridge.onAppForegrounded()` 로 복구한다. 포그라운드에 있는 동안은 `foregroundMediaCleared=true` 로 남아 있는 외부 트랙 스냅샷 때문에 다시 잠기지 않게 하고, `MainActivity.onPause()`(백그라운드)에서 `foregroundMediaCleared=false` 로 리셋해 상시 대기 중 외부 음악 보호를 다시 켠다. 내장 MP3 재생 중에는 화면 위에서도 질문 대기를 멈춘다.
+> - **`MediaPlaybackDetector` STATE_UNREADABLE 폴백 제거** — `decide()` · `decideOtherApps()` 에서 `getPlayerState()` 를 읽지 못한 트랙을 `isMusicActive` 만으로 재생 중이라 보던 폴백을 제거했다(트랙 목록 자체를 못 읽는 환경도 `false`). **명확히 `PLAYER_STATE_STARTED` 가 확인된 외부 미디어 트랙만 `true`** — 일시정지/창 열림 상태의 오탐을 막는다.
+> - **웹/JS (`work/gh_games/whisper/index.html` → `python3 tools/patch_html.py`)** — `APP_VERSION_FALLBACK { code: 31, name: '1.4.1' }` · `지금 버전 v1.4.1 · 빌드 31` · `웹 v4.1 / 앱 1.4.1` · 도움말 `🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (v1.4.1)` 추가.
+> - 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `2bbd063d3ec6230e145c51eee3c51e52` · APK MD5 `a4f3f359ac1b235a57ed9dbcea6b9dae` (31,403,459바이트).
+> - 테스트: JUnit/Robolectric **353개**(+8 `WhisperV141Test`) · `verify_web_bridge.py` **713/713**(+4 `[AA]`) · `test_whisper.py` **781/781**(+8 `[37]`) · 라이브 스모크 **50/50**(+1).
 
 > **v1.4.0 (2026-12-21) — ⚡ 일시정지·정지·자연 종료·미디어 멈춤 즉시(0초~0.2초) 음성인식 복귀 (`#44296`)**
 > - 정석호 님 제보(`#44296`: “일시정지 나 미디어가 멈추면 바로 음성인식 대기로 돌아가도록 / 지금도 정지중에 인식이 잘안되”) 반영. `versionCode 30 · versionName 1.4.0`.
