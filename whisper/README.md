@@ -1,4 +1,13 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.4 (웹 v3.4 · 앱 1.3.4)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.5 (웹 v3.5 · 앱 1.3.5)
+
+> **v1.3.5 (2026-12-20) — 🎵 음악 겹침 없음 · 유사 제목 매칭 · 📐 대화창 크기 고정 · ⏹️ 재생 중 정지 명령**
+> - 정석호 님 요청(`#43917`: 폰 음악 재생 시 안내 멘트와 재생 소리 겹침 · `코요태-순정`/`코요태_순정` 같은 유사 제목 · “대화창 크기 고정. 지금도 조금만 지나면 화면이 바뀜”, `#43933`: “음악이나 동영상 프레이시 이것은 허용 정지 / 정지명렁시 플레이정지하고 대기모드”)을 반영했다. `versionCode 25 · versionName 1.3.5`.
+> - **🎵 음악 겹침(TTS 생략)** — 폰 음악이 바로 재생될 때 로컬·앱 조절·Gemini `play_music` 경로 모두 `speakWhisper` 안내 멘트를 생략하고 카드(`🎵 내 폰 음악 재생 중`)로만 알린다(`tts_skipped`, `skipTtsLocalMusic`). 유튜브 폴백 안내는 유지.
+> - **🔎 유사 제목 매칭** — `LocalAudioHelper` 에 `tokenize`(구분자·트랙번호 분리) · `foldVowels`(ㅐ↔ㅔ·ㅓ↔ㅗ 등 모음 접기) · `tokenMatch` · `tokenCoverageScore` 추가. “코요태 순정/코요태-순정/코요태_순정/순정 - 코요태/코요테 순정” 모두 90점 이상, 다른 가수는 낮은 점수.
+> - **📐 대화창 크기 고정** — 루트 `100dvh` 고정(`overflow:hidden`) · 대화 패널 `#transcriptList`(`flex:1 1 0;min-height:0;overflow-y:auto`) 안에서만 스크롤 · `.live` 높이 104px 고정(`overflow-y:auto`) · `#micStatus` 한 줄 고정 · 미디어/업데이트 배지는 헤더 아래 겹쳐 띄우는 배너(헤더 높이 불변) · 바닥 추적(`transcriptPinned`, 96px) 중일 때만 자동 스크롤(`scrollTranscriptIntoView`), 위로 올려 읽는 중엔 튕기지 않음.
+> - **⏹️ 재생 중 정지 명령** — `APP_MUSIC_STOP_RE` 확장(“음악 정지”·“노래 꺼”·“재생 중지”·“동영상 멈춰”·“영상 꺼”·“그만 틀어”…) · `isMediaStopCommandText` · `shouldPauseListeningForMedia(source, text)` 가 재생 중에도 정지 명령만 통과(`stop_command_allowed`) · `stopMusic` 이 `stopMediaPlayback()`(내장 정지 + 외부 미디어 `KEYCODE_MEDIA_PAUSE` + 즉시 대기 복귀) 호출 후 배지 즉시 해제.
+> - 버전 `APP_VERSION_FALLBACK {code:25,name:'1.3.5'}` · `지금 버전 v1.3.5 · 빌드 25` · `웹 v3.5 / 앱 1.3.5`.
+> - 테스트: `verify_web_bridge.py` **635/635**(+18 `[U]`) · `test_whisper.py` **704/704**(+19 `[31]`).
 
 > **v1.3.4 (2026-12-20) — 🌐 유튜브 링크 Brave 브라우저 우선 열기**
 > - 정석호 님 요청(유튜브 앱 광고 재생 대신 폰에 설치된 `com.brave.browser` 로 먼저 열기 · `"그래"` 승인)을 반영했다. `versionCode 24 · versionName 1.3.4`.
