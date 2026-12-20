@@ -1,4 +1,12 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.9 (웹 v3.9 · 앱 1.3.9)
+# 🎧 이어폰 AI 비서 (whisper) — v1.4.0 (웹 v4.0 · 앱 1.4.0)
+
+> **v1.4.0 (2026-12-21) — ⚡ 일시정지·정지·자연 종료·미디어 멈춤 즉시(0초~0.2초) 음성인식 복귀 (`#44296`)**
+> - 정석호 님 제보(`#44296`: “일시정지 나 미디어가 멈추면 바로 음성인식 대기로 돌아가도록 / 지금도 정지중에 인식이 잘안되”) 반영. `versionCode 30 · versionName 1.4.0`.
+> - **⚡ JS 선제 해제 0ms** — `pause_music`(음성 “일시정지”) · `proMusicPause`(플레이어 ⏯️) · `stop_music`(음성 “음악 정지”) · `stopLocalMusicFromCard`(카드 ⏹️ 정지) 4곳 모두 네이티브 통지를 기다리지 않고 즉시 `applyMediaActiveState(false, 'local-stop')` → 미디어 배지(`#mediaBadge`)·질문 필터(`shouldPauseListeningForMedia`)를 0ms 만에 해제한다.
+> - **⚡ 앱 네이티브(함께 배포된 v1.4.0 APK)** — `WhisperBridge.forceResumeFromLocalMedia()` 로 정지·일시정지·자연 종료·목록 끝에서 즉시 `pausedByMedia=false` + `__whisperNativeOnMediaActive(false)` + 1.8초 잔향 가드(`LOCAL_AUDIO_STOP_GUARD_MS=1800L`) + `speechBridge.resumeAfterMedia()`. 삼성 One UI 의 `MediaPlayer` 잔향(우리 앱 UID 트랙 STARTED)은 `MediaPlaybackDetector.isOtherAppActiveNow()` 로 무시하고 다른 앱 트랙만 감지한다. `SpeechBridge.resumeAfterMedia()` 는 같은 인식기를 80ms(`MEDIA_RESUME_FAST_DELAY_MS`) 만에 재사용해 다시 듣고, 외부 미디어 멈춤 지연은 `MEDIA_RESUME_DELAY_MS` 800ms → **200ms** 로 단축했다.
+> - 도움말 `⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)` · `APP_VERSION_FALLBACK { code: 30, name: '1.4.0' }` · `지금 버전 v1.4.0 · 빌드 30` · `웹 v4.0 / 앱 1.4.0`. 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `7d89756d55ba9c5787e70eb75dc66ccb` · APK MD5 `da28dd80a51e0717d3ba67549cb8c7c4` (31,403,107바이트).
+> - 테스트: JUnit/Robolectric **345개**(+11 `WhisperV140Test`) · `verify_web_bridge.py` **709/709**(+7 `[Z]`) · `test_whisper.py` **773/773**(+9 `[36]`) · 라이브 스모크 **49/49**(+1).
+>
 
 > **v1.3.9 (2026-12-20) — 🎶 프로 뮤직 플레이어(정지한 곡 다시 재생 · 일시정지 · 이전곡 · 시크바 · 셔플/반복) + 🛟 음성인식 멈춤 자가복구 3종 (`#44183`, `#44245`)**
 > - 정석호 님 지시(`#44183`: “한번정지한 음악은 다플레이 할수없는데 다시플레이 할수있게해주고 전문가수준의 플레이어로 업그레이드해줘”)와 `v1.3.8` 실기기 스크린샷 제보(`#44245`: Brave 복귀 + 스피커 모드 + 음악 재생 뒤 “다시 듣는 중… (ko-KR)”에 멈춰 음성인식이 안 됨)를 함께 반영했다. `versionCode 29 · versionName 1.3.9`.
