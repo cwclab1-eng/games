@@ -321,6 +321,21 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .act.err b{color:#ff9aa4}
 .act p{font-size:13.5px;font-weight:700;color:var(--ink);letter-spacing:-.2px;word-break:keep-all;overflow-wrap:anywhere}
 .act time{margin-left:auto;font-size:10.5px;color:var(--ink3);font-variant-numeric:tabular-nums;flex:none;font-weight:700}
+/* v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 링크 버튼 · 답변 카드 URL 클릭 링크 */
+.act.search{background:rgba(255,93,122,.08);border-color:rgba(255,93,122,.42)}
+.act.search b{color:#ffb3b3}
+.act-url{color:#8ff3e8;font-weight:800;text-decoration:underline;overflow-wrap:anywhere;word-break:break-all}
+.act-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.act-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 14px;border-radius:999px;
+  background:linear-gradient(135deg,#ff4d4d,#ff7a59);border:1px solid rgba(255,120,120,.6);color:#fff;font-size:13px;font-weight:900;
+  letter-spacing:-.2px;text-decoration:none;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.act-link[data-kind="web"]{background:linear-gradient(135deg,#4b8bff,#31d6c4);border-color:rgba(120,190,255,.6)}
+.act-link:active{transform:scale(.98)}
+/* v1.3.1 🎵 미디어 재생 중 질문 대기 멈춤 배지 */
+.mediabadge{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;max-width:520px;margin:8px auto 0;
+  border-radius:14px;padding:8px 12px;font-size:12.5px;font-weight:900;letter-spacing:-.2px;
+  border:1px solid rgba(255,176,32,.65);background:rgba(255,176,32,.16);color:#ffe1a6;text-align:center}
+.mediabadge[hidden]{display:none}
 
 /* 설정: 메모 목록 · 요약 */
 .sect-note b{color:#d7e0ff}
@@ -451,6 +466,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <button type="button" class="mseg" id="segMemo" data-mode="memo" data-testid="seg-memo" aria-pressed="false" title="조용히 기록만 해요 — AI 답변·번역 없이 모든 말을 시각과 함께 메모하고 💾 메모·요약 저장으로 요약·메모함·Download 폴더에 저장">📝 메모</button>
   </div>
   <button id="autoBadge" class="autobadge listen" data-testid="auto-badge" aria-pressed="false" title="🎧 AI 비서 — 번역 없이 대화·질문에 양쪽 귀로 답해요. 통역은 🌐 번역 버튼으로 켜요">🎧 AI 비서 · 번역 없이 대화·질문에 답해요</button>
+  <!-- v1.3.1 🎵 외부 미디어(유튜브·MP3·동영상) 재생 중 질문 오인 방지 — 🎧 AI 비서·↔ 자동 모드에서 자동으로 질문 대기 멈춤 -->
+  <div id="mediaBadge" class="mediabadge" data-testid="media-badge" role="status" hidden>🎵 미디어 재생 중 · 질문 대기 멈춤</div>
   <button id="updateBadge" class="updatebadge" data-testid="update-badge" hidden title="새 버전이 있어요 — 눌러서 설정에서 내려받기">🆕 새 버전</button>
 </header>
 
@@ -517,7 +534,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.0 · 빌드 20</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.1 · 빌드 21</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -697,7 +714,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.2 / 앱 1.3.0<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.2 / 앱 1.3.1<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -764,6 +781,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>📝 메모 모드</b> — 첫 화면 위의 <b>📝 메모</b> 버튼(또는 말로 <b>“메모 모드 켜 줘” “메모 시작”</b>)을 누르면 AI 답변·번역·코치 없이 <b>완전 무음으로 경청</b>하며 들어오는 모든 발화를 <b>[시:분:초]</b>와 함께 실시간으로 기록해요. 화면에는 <b>🔴 메모 녹취 중 · N문장</b> 상태와 기록이 보여요. <b>💾 메모·요약 저장</b> 버튼(또는 말로 <b>“메모 저장해 줘” “메모 끝내 줘”</b>, 다른 모드로 나갈 때는 자동 저장)을 누르면 <b>대화 원문 + 요약본</b>(AI 키가 있으면 Gemini 핵심 3~5줄 요약 + 할 일, 없으면 0원 키워드·문장 요약)을 만들어 <b>📁 저장된 메모함</b>(앱 안 영구 보관 · 다시 보기·복사·삭제)과 폰 <b>Download 폴더의 memo_YYYYMMDD_HHMM.txt</b> 파일로 함께 저장하고 귀에 짧게 안내해요.</li>
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
+          <li><b>▶️ 유튜브 · 웹 검색 바로 열기 (v1.3.1)</b> — <b>“유튜브에서 ‘꿈꾸던 어린이 되었나요’ 찾아줘” “그 노래 유튜브에서 틀어줘” “~ 유튜브 검색”</b>처럼 말하면 <b>유튜브 앱(없으면 브라우저)의 검색 결과 화면을 바로 열고</b>, 카드에 <b>▶️ 유튜브에서 바로 보기</b> 버튼을 함께 보여 줘요. <b>“구글에서 ~ 검색해줘”</b>는 구글 검색 결과를 바로 열어요. AI가 “찾아드릴게요, 잠시만 기다려 주세요”처럼 미루는 말만 하고 실제로 열지 않으면, 앱이 질문과 답변을 보고 유튜브·웹 검색을 대신 바로 열어 드려요. 답변에 링크 주소(https://…)가 있으면 카드에서 눌러 바로 열 수 있어요. AI 검색 결과(grounding)에 실제 유튜브 영상·웹 페이지 주소가 있으면 검색 화면 대신 그 영상을 <b>▶️ 바로 보기</b> 버튼으로 바로 열어요. 또 <b>유튜브·MP3·동영상을 다른 앱에서 재생 중이면</b> 🎧 AI 비서·↔ 자동 모드의 질문 대기가 자동으로 잠시 멈추고(배지 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b>), 재생이 끝나면 다시 들을게요. 이 때도 하단 입력창에 글로 적어 보내는 것은 그대로 동작해요.</li>
           <li><b>✨ 음성인식 단어 자동 보정 (v1.2.2)</b> — ⚙️ 설정 › ✨ 음성인식 단어 자동 보정(기본 켜짐)이 켜져 있으면 음성인식이 발음이 비슷해 잘못 받아 적은 단어·숫자·띄어쓰기를 고쳐요(예: <b>“바라봤느냐”→“알아봤느냐”</b>, <b>“6시”→“역시”</b>처럼 앞뒤 문맥으로 판단). <b>📝 메모</b> 모드에서는 소리 없이 문장이 추가될 때마다 Gemini가 앞뒤 2~3문장을 보고 조용히 보정해 화면에 <b>✨</b> 로 표시하고(✨ 를 길게 누르거나 마우스를 대면 원문 확인), <b>💾 메모·요약 저장</b> 때는 <b>[보정된 대화 원문]</b>과 <b>[보정 전 원문]</b>을 함께 저장해요. AI 키가 없거나 꺼져 있으면 한국어 규칙 보정(시간·날짜는 건드리지 않는 확실한 오타만)만 적용해요. ⚙️ 설정 › <b>📖 나만의 단어 보정 사전</b>에 <b>잘못 인식된 말 → 바른 말</b>(예: 바라봤느냐 → 알아봤느냐)을 직접 등록하면 즉시 바꿔 주고 AI 보정에도 힌트로 넘겨요.</li>
           <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 백그라운드에서도 마이크 대기·인식이 멈추지 않게 <b>포그라운드 서비스(START_STICKY) · PARTIAL_WAKE_LOCK</b>으로 유지하며, 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. 백그라운드 인식 오류가 나도 최대 2.5초 안에 조용히 자동 복구해 계속 대기해요. <b>⚙️ 설정 › 🔋 상시 대기</b>에서 배터리 최적화 예외 여부를 확인하고 <b>⚡ 배터리 절전 예외 허용</b>으로 시스템 설정을 열 수 있어요. 알림바의 <b>⏹️ 대기 종료</b> 또는 앱의 ⏹️ 중지를 누를 때만 대기가 끝나요.</li>
         </ul>
@@ -880,7 +898,11 @@ var state = {
   /* v1.2.0 📝 메모 모드 — 조용히 시각과 함께 기록하는 세션 버퍼({startedAt, lines:[{ts,text,at}]}) */
   memoSession:{ active:false, startedAt:0, lines:[] }, memoSaving:false,
   /* v1.3.0 📍 현재 위치 · 📸 첨부 사진 · ⏰ 예약된 알림 */
-  location:null, pendingImage:null, reminders:[]
+  location:null, pendingImage:null, reminders:[],
+  /* v1.3.1 ▶️ 유튜브·웹 검색 — 마지막으로 검색한 검색어(문맥 이어 찾기용) */
+  lastSearchQuery:'',
+  /* v1.3.1 🎵 다른 앱 미디어(유튜브·MP3·동영상) 재생 중 — 질문 대기 자동 멈춤 */
+  mediaActive:false
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
@@ -908,6 +930,9 @@ window.__contactLog = [];      /* v1.3.0 📞 연락처 검색·전화·문자·
 window.__locationLog = [];     /* v1.3.0 📍 현재 위치 조회·업데이트 기록(테스트 훅) */
 window.__photoLog = [];        /* v1.3.0 📸 사진 첨부·해제 기록(테스트 훅) */
 window.__visionLog = [];       /* v1.3.0 📸 사진 보고 답하기 요청·응답 기록(테스트 훅) */
+window.__searchLog = [];       /* v1.3.1 ▶️ 유튜브·🔎 웹 검색 열기·안전망·링크 클릭 기록(테스트 훅) */
+window.__mediaLog = [];        /* v1.3.1 🎵 외부 미디어 재생 감지·질문 대기 멈춤 기록(테스트 훅) */
+window.__mediaSkipLog = [];    /* v1.3.1 🎵 미디어 재생 중 질문으로 오인해 무시한 마이크 발화 기록(테스트 훅) */
 window.__memoProofreadPending = 0;
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
@@ -1416,19 +1441,29 @@ function stripCodeForTts(text){
   t = t.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
   return t;
 }
-function stripMarkdownForTts(text){
+function stripMarkdownForTts(text, keepUrls){
   var t = String(text == null ? '' : text);
   if(!t) return '';
+  /* v1.3.1: 답변 카드용(keepUrls=true) — https:// 주소는 지우지 않고 자리표시자로 지킨 뒤 맨 끝에 원래대로 돌린다 */
+  var urlStore = [];
+  if(keepUrls){
+    t = t.replace(/!?\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, function(m, label, url){ urlStore.push({ label: label, url: url }); return ' \u0001' + (urlStore.length - 1) + '\u0001 '; });
+    t = t.replace(/https?:\/\/[^\s<>"”’]+/g, function(m){ var u = m.replace(/[.,;:!?]+$/, ''); var tail = m.slice(u.length); urlStore.push({ label:'', url:u }); return ' \u0001' + (urlStore.length - 1) + '\u0001 ' + tail; });
+  }
   t = stripCodeForTts(t);
   if(!t) return '';
-  t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');     /* 이미지 ![설명](url) → 설명 */
-  t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');      /* 링크 [글](url) → 글 */
+  if(!keepUrls){
+    t = t.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');     /* 이미지 ![설명](url) → 설명 */
+    t = t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');      /* 링크 [글](url) → 글 */
+  }
   /* v1.1.5: 구글 검색 근거 각주 [1] [1][2] [1, 2] 와 URL·출처 괄호는 귀로 읽지 않는다 */
   t = t.replace(/\[\s*\d{1,3}(?:\s*[,·\-–~]\s*\d{1,3})*\s*\]/g, ' ');
   t = t.replace(/[【［]\s*\d{1,3}(?:\s*[,·\-–~]\s*\d{1,3})*\s*[】］]/g, ' ');
   t = t.replace(/\(\s*(?:출처|참고|자료|source|ref)\s*[:：]?\s*[^)]{0,80}\)/gi, ' ');
-  t = t.replace(/https?:\/\/[^\s)\]>"'“”]+/gi, ' ');
-  t = t.replace(/\bwww\.[^\s)\]>"'“”]+/gi, ' ');
+  if(!keepUrls){
+    t = t.replace(/https?:\/\/[^\s)\]>"'“”]+/gi, ' ');
+    t = t.replace(/\bwww\.[^\s)\]>"'“”]+/gi, ' ');
+  }
   t = t.replace(/^\s{0,3}#{1,6}\s*/gm, '');             /* 제목 # ## ### */
   t = t.replace(/^\s{0,3}>\s?/gm, '');                  /* 인용 > */
   t = t.replace(/^\s*(?:[-*+•]|\d{1,2}[.)])\s+/gm, ''); /* 목록 기호·번호 매기기 */
@@ -1437,6 +1472,9 @@ function stripMarkdownForTts(text){
   t = t.replace(/~~(.*?)~~/g, '$1');                    /* 취소선 */
   t = t.replace(/[*#`~|＿_]/g, ' ');                    /* 남은 마크다운 기호 */
   t = t.replace(/\s+/g, ' ').trim();
+  if(keepUrls && urlStore.length){
+    t = t.replace(/\u0001(\d+)\u0001/g, function(m, idx){ var e = urlStore[+idx]; if(!e) return ''; return e.label ? (e.label + ' (' + e.url + ')') : e.url; });
+  }
   return t;
 }
 
@@ -2162,26 +2200,85 @@ function replayCodePreview(){
   return true;
 }
 
+/* ============ v1.3.1 ▶️ 답변 카드 URL 링크 · 유튜브/웹 검색 버튼 ============
+   답변에 https://… 주소가 들어 있으면 카드 안에서 눌러 열 수 있는 링크로 그리고,
+   유튜브/웹 검색 결과를 열었을 때는 카드에 ‘▶️ 유튜브에서 바로 보기’ 같은 링크 버튼을 붙인다. */
+function renderCardBodyHtml(text){
+  var s = String(text == null ? '' : text), out = '', last = 0;
+  var re = /https?:\/\/[^\s<>"')\]\u3000]+/g, m;
+  while((m = re.exec(s))){
+    out += esc(s.slice(last, m.index));
+    var rawUrl = m[0];
+    var url = rawUrl.replace(/[.,;:!?]+$/, '');
+    var tail = rawUrl.slice(url.length);
+    out += '<a class="act-url" href="' + esc(url) + '" data-url="' + esc(url) + '" rel="noopener" target="_blank">' + esc(url) + '</a>' + esc(tail);
+    last = m.index + rawUrl.length;
+  }
+  out += esc(s.slice(last));
+  return out;
+}
+function searchLinkLabel(kind){ return kind === 'youtube' ? '▶️ 유튜브에서 바로 보기' : '🔎 구글에서 검색 결과 보기'; }
+function renderCardLinks(links){
+  if(!links || !links.length) return '';
+  var h = '<div class="act-links">';
+  for(var i = 0; i < links.length; i++){
+    var L = links[i]; if(!L || !L.url) continue;
+    var kd = L.kind === 'web' ? 'web' : 'youtube';
+    h += '<a class="act-link" href="' + esc(L.url) + '" data-url="' + esc(L.url) + '" data-kind="' + kd + '" data-testid="search-link" rel="noopener" target="_blank">' + esc(L.label || searchLinkLabel(kd)) + '</a>';
+  }
+  h += '</div>';
+  return h;
+}
+function openCardUrl(url, kind){
+  var u = String(url || '').trim();
+  if(!/^https?:\/\//i.test(u)) return false;
+  var used = false, via = '';
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.openExternalUrl === 'function'){
+      used = !!window.WhisperNative.openExternalUrl(u);
+      if(used) via = 'external';
+    }
+  }catch(e){}
+  if(!used){
+    try{ if(typeof window.open === 'function'){ window.open(u, '_blank', 'noopener'); via = 'window'; } }catch(e){}
+  }
+  try{ window.__searchLog.push({ op:'click', url:u, kind: kind || '', native:!!used, via:via || 'window', at:Date.now() }); }catch(e){}
+  return used;
+}
+function bindCardLinks(root){
+  if(!root) return;
+  var as = root.querySelectorAll('a.act-link, a.act-url');
+  for(var i = 0; i < as.length; i++){
+    as[i].addEventListener('click', function(ev){
+      ev.preventDefault();
+      var el = ev.currentTarget || ev.target;
+      openCardUrl(el.getAttribute('data-url') || el.getAttribute('href'), el.getAttribute('data-kind') || '');
+    });
+  }
+}
+
 /* ============ 메인 대화창 작은 결과 카드 (메모 저장 · 답변 · 그래프 · 앱 조절 · 코드) ============ */
 var actionListEl = $('#actionList');
 function addActionCard(kind, title, body, opts){
   opts = opts || {};
   if(!actionListEl) return null;
   var li = document.createElement('li');
-  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (opts.code ? ' hascode' : '');
+  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (kind === 'search' ? ' search' : '') + (opts.code ? ' hascode' : '');
   li.setAttribute('data-testid', 'action-card');
   li.setAttribute('data-kind', kind);
-  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : '💡'));
+  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : (kind === 'search' ? '🔎' : '💡')));
   var chartHtml = opts.chart ? renderChartCard(opts.chart) : '';
   var codeHtml = opts.code ? renderCodeCard(opts.code, body) : '';
+  var linksHtml = renderCardLinks(opts.links);
   /* v1.3.0 📸 사진 보고 답하기 — 답변 카드에 질문한 사진 썸네일을 함께 보여 준다 */
   var imageHtml = (opts.image && opts.image.dataUrl) ? ('<img class="act-img" data-testid="action-image" src="' + esc(opts.image.dataUrl) + '" alt="첨부한 사진">') : '';
-  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p>' + imageHtml + chartHtml + codeHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
+  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + renderCardBodyHtml(body || '') + '</p>' + linksHtml + imageHtml + chartHtml + codeHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
   /* v1.1.7: 메신저처럼 최신 카드를 아래(입력 영역 쪽)에 쌓고, 오래된 카드는 위에서 버린다 */
   actionListEl.appendChild(li);
   while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.firstChild);
-  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, image: opts.image ? { name: opts.image.name || '' } : null, at: Date.now() });
+  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, image: opts.image ? { name: opts.image.name || '' } : null, links: opts.links ? opts.links.slice() : null, at: Date.now() });
   bindCodeCard(li, opts.code || null);
+  bindCardLinks(li);
   /* v1.1.7: 새 카드가 추가되면 즉시 화면 안에 들어오도록 자동 스크롤 — 답변이 많아도 최신 답변이 위로 밀리지 않는다 */
   var scrollLatest = function(){ try{ if(li.scrollIntoView) li.scrollIntoView({ block:'nearest' }); }catch(e){} };
   scrollLatest();
@@ -2274,6 +2371,239 @@ function appLangCode(word){
   if(/^(zh|chinese|중국어|중문)$/.test(w)) return 'zh';
   return null;
 }
+/* ============ v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 즉시 열기 ============
+   “유튜브에서 ~ 찾아줘/틀어줘/열어줘”, “~ 유튜브 검색”, “구글에서 ~ 검색해줘” 같은 표현을
+   로컬 파서가 즉시 감지해(parseAppCommand → open_youtube · open_web_search) 유튜브/구글 검색 화면을 바로 연다.
+   Gemini 가 {"app_action":{"type":"open_youtube","query":"…"}} 를 주거나,
+   “찾아드릴게요 · 잠시만 기다려 주세요” 같은 말만 하고 app_action 을 빠뜨려도
+   안전망(detectSearchPromise)이 링크 버튼을 붙이고 실제로 열어 준다. */
+var YOUTUBE_SEARCH_BASE = 'https://www.youtube.com/results?search_query=';
+var WEB_SEARCH_BASE = 'https://www.google.com/search?q=';
+var SEARCH_GENERIC_RE = /^(?:검색|검색해|재생|재생해|틀어|열어|찾아|보여|들려|해|그거|그것|이거|저거|그|좀|한번|한\s*번|유튜브|youtube|구글|google|인터넷|웹)$/i;
+var SEARCH_GENERIC_REF_RE = /^(?:(?:그|이|저|아까\s*그|방금\s*그)\s*)?(?:노래|곡|동요|영상|동영상|뮤직비디오|음악)(?:들|이랑|좀)?$/;
+var SEARCH_VERB_SRC = '(?:찾아|틀어|열어|재생해|재생|검색해|검색|보여|들려|켜|해)\\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요|달라고|달라고요|고|라)?';
+var SEARCH_VERB_END_RE = /\s*(?:을|를|이|가|은|는)?\s*(?:좀\s*)?(?:찾아\s*줘|찾아\s*주세요|찾아\s*줘요|찾아\s*줄래|찾아\s*줄래요|찾아\s*봐|찾아\s*봐\s*줘|찾아\s*달라고|찾아\s*달라고요|찾아|틀어\s*줘|틀어\s*주세요|틀어\s*줘요|틀어\s*줄래|틀어\s*줄래요|틀어|열어\s*줘|열어\s*주세요|열어\s*줘요|열어\s*줄래|열어\s*줄래요|열어|재생해\s*줘|재생해\s*주세요|재생해\s*줘요|재생해|재생|검색해\s*줘|검색해\s*주세요|검색해\s*줘요|검색해|검색|보여\s*줘|보여\s*주세요|보여\s*줘요|보여줘|보여|들려\s*줘|들려\s*주세요|들려줘|들려|켜\s*줘|켜\s*주세요|켜\s*줘요|켜|알아봐\s*줘|알아봐|확인해\s*줘|확인해|해\s*줘|해\s*주세요|해\s*줘요|해)\s*$/g;
+function youtubeSearchUrl(query){ var q = String(query == null ? '' : query).trim(); return q ? (YOUTUBE_SEARCH_BASE + encodeURIComponent(q)) : 'https://www.youtube.com/'; }
+function webSearchUrl(query){ var q = String(query == null ? '' : query).trim(); return q ? (WEB_SEARCH_BASE + encodeURIComponent(q)) : 'https://www.google.com/'; }
+function isGenericSearchQuery(q){ var s = String(q == null ? '' : q).trim(); return !s || SEARCH_GENERIC_RE.test(s) || SEARCH_GENERIC_REF_RE.test(s); }
+function cleanSearchQuery(raw){
+  var q = String(raw == null ? '' : raw).replace(/["'“”‘’`「」『』]/g, ' ').replace(/\s+/g, ' ').trim();
+  /* “아직 못 찾았어? 유튜브에서 찾아줘” 처럼 앞에 꿀어쓰는 말이 붙으면 마지막 문장부호 뒤만 검색어로 쓴다 */
+  q = q.replace(/^.*[?!。？！]\s*/, '').trim();
+  q = q.replace(/^(?:에서|에|로|검색창|검색|좀|한\s*번|한번|다시)\s+/, '').trim();
+  q = q.replace(/^(?:을|를|이|가|은|는)\s+/, '').trim();
+  q = q.replace(/\s*(?:찾아서|찾아|찾고|찾는|찾을|틀어서|틀고|열어서|열고|검색해서|검색하고|들려서|보여서)\s*$/g, '').trim();
+  q = q.replace(/\s*(?:좀|한\s*번|한번)\s*$/, '').trim();
+  q = q.replace(/\s*(?:이라는|라는|이라고\s*하는|이란)\s*(?:노래|동요|영상|동영상|음악|곡|제목|채널|강의)?\s*$/g, '').trim();
+  q = q.replace(/\s*(?:좀|한\s*번|한번)\s*$/, '').trim();
+  return q;
+}
+function parseYoutubeSearch(raw){
+  var t = appCmdNorm(raw); if(!t) return '';
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  for(var c = 0; c < cands.length; c++){
+    var s = cands[c].replace(/["'“”‘’]/g, ' ').replace(/\s+/g, ' ').trim(), m;
+    /* ① 유튜브에서 ~ 찾아줘 / 틀어줘 / 열어줘 / 검색해줘 */
+    m = new RegExp('^(?:유튜브|youtube)\\s*(?:에서|에|로|검색창|검색)?\\s*(.+?)\\s*(?:을|를|이|가|은|는)?\\s*' + SEARCH_VERB_SRC + '\\s*$', 'i').exec(s);
+    if(m){ var q1 = cleanSearchQuery(m[1]); if(q1 && !SEARCH_GENERIC_RE.test(q1)) return q1; }
+    /* ② ~ 유튜브에서 찾아줘 / ~ 유튜브 검색 */
+    m = new RegExp('^(.+?)\\s*(?:을|를|이|가|은|는)?\\s*(?:유튜브|youtube)\\s*(?:에서|에|로)?\\s*(?:검색\\s*(?:해\\s*줘|해\\s*주세요|해\\s*줘요|해|줘|주세요)?|' + SEARCH_VERB_SRC + ')\\s*$', 'i').exec(s);
+    if(m){ var q2 = cleanSearchQuery(m[1]); if(q2 && !SEARCH_GENERIC_RE.test(q2)) return q2; }
+    /* ③ 유튜브에서 <검색어> — 동사 없이 검색어만 말한 경우(질문·감상은 제외) */
+    m = /^(?:유튜브|youtube)\s*(?:에서|에|로)\s*(.+)$/i.exec(s);
+    if(m){ var q3 = cleanSearchQuery(m[1]); if(q3 && !SEARCH_GENERIC_RE.test(q3) && !/(?:봤|보고|있어|있었|없어|같아|어때|왜|뭐야)/.test(q3)) return q3; }
+  }
+  return '';
+}
+function parseWebSearch(raw){
+  var t = appCmdNorm(raw); if(!t) return '';
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  for(var c = 0; c < cands.length; c++){
+    var s = cands[c].replace(/["'“”‘’]/g, ' ').replace(/\s+/g, ' ').trim(), m;
+    /* ① 구글에서 ~ 검색해줘 / 찾아줘 / 알아봐줘 */
+    m = new RegExp('^(?:구글|google|인터넷|웹)\\s*(?:에서|에|로|검색)?\\s*(.+?)\\s*(?:을|를|이|가|은|는)?\\s*(?:' + SEARCH_VERB_SRC + '|알아봐\\s*(?:줘|주세요|줘요|봐)?|확인해\\s*(?:줘|주세요|줘요|봐)?)\\s*$', 'i').exec(s);
+    if(m){ var q1 = cleanSearchQuery(m[1]); if(q1 && !SEARCH_GENERIC_RE.test(q1)) return q1; }
+    /* ② ~ 구글 검색 / ~ 인터넷 검색 */
+    m = new RegExp('^(.+?)\\s*(?:을|를|이|가|은|는)?\\s*(?:구글|google|인터넷)\\s*(?:에서|에|로)?\\s*(?:검색\\s*(?:해\\s*줘|해\\s*주세요|해\\s*줘요|해|줘|주세요)?|' + SEARCH_VERB_SRC + ')\\s*$', 'i').exec(s);
+    if(m){ var q2 = cleanSearchQuery(m[1]); if(q2 && !SEARCH_GENERIC_RE.test(q2)) return q2; }
+    /* ③ ~ 웹 검색 */
+    m = /^(.+?)\s*(?:을|를|이|가|은|는)?\s*웹\s*검색\s*(?:해\s*줘|해\s*주세요|해\s*줘요|해|줘|주세요)?$/.exec(s);
+    if(m){ var q3 = cleanSearchQuery(m[1]); if(q3 && !SEARCH_GENERIC_RE.test(q3)) return q3; }
+  }
+  return '';
+}
+function searchLinkLabel(kind, actual){
+  if(actual) return kind === 'web' ? '🔎 바로 보기' : '▶️ 바로 보기';
+  return kind === 'youtube' ? '▶️ 유튜브에서 바로 보기' : '🔎 구글에서 검색 결과 보기';
+}
+/* v1.3.1 실제 링크 우선 실행 — Gemini google_search groundingChunks 에 실제 유튜브 영상(watch/youtu.be)이나
+   요청한 웹페이지의 진짜 URL 이 있으면 검색 결과 페이지 대신 그 링크를 카드 버튼에 넣고 바로 열어 준다. */
+var YOUTUBE_WATCH_RE = /^https?:\/\/(?:(?:www|m)\.)?youtube\.com\/(?:watch\?(?:[^#]*\bv=)|shorts\/|live\/)|^https?:\/\/youtu\.be\//i;
+function isYoutubeWatchUrl(u){ return YOUTUBE_WATCH_RE.test(String(u || '').trim()); }
+function isGroundingRedirectUrl(u){ return /^https?:\/\/(?:vertexaisearch\.cloud\.google\.com|www\.google\.com\/url)\b/i.test(String(u || '').trim()); }
+function extractLinksFromText(text){
+  var out = [], seen = {}, s = String(text || ''), m;
+  var re = /https?:\/\/[^\s<>"')\]\u3000]+/g;
+  while((m = re.exec(s))){
+    var u = m[0].replace(/[.,;:!?]+$/, '');
+    if(!/^https?:\/\//i.test(u) || seen[u]) continue;
+    seen[u] = 1; out.push({ url: u, title: '' });
+  }
+  return out;
+}
+function extractGroundingLinks(j){
+  var out = [], seen = {};
+  var cand = ((j && j.candidates) || [])[0] || {};
+  var gm = cand.groundingMetadata || cand.grounding_metadata || null;
+  if(!gm || typeof gm !== 'object') return out;
+  var chunks = gm.groundingChunks || gm.grounding_chunks || [];
+  if(!Array.isArray(chunks)) return out;
+  for(var i = 0; i < chunks.length; i++){
+    var ch = chunks[i] || {};
+    var w = ch.web || ch.retrievedContext || ch.retrieved_context || ch.youtube || null;
+    if(!w || typeof w !== 'object'){
+      for(var k in ch){ if(ch[k] && typeof ch[k] === 'object' && (ch[k].uri || ch[k].url)){ w = ch[k]; break; } }
+    }
+    var uri = w && (w.uri || w.url || '');
+    var title = w && (w.title || w.name || '');
+    uri = String(uri || '').trim();
+    if(!/^https?:\/\//i.test(uri) || seen[uri]) continue;
+    seen[uri] = 1;
+    out.push({ url: uri, title: String(title || '').trim() });
+  }
+  return out;
+}
+function pickActualLink(links, kind, query){
+  if(!links || !links.length) return null;
+  var q = String(query || '').toLowerCase().trim();
+  var cands = links.filter(function(l){ return l && typeof l.url === 'string' && /^https?:\/\//i.test(l.url); });
+  if(!cands.length) return null;
+  if(kind === 'youtube'){
+    var yt = cands.filter(function(l){ return isYoutubeWatchUrl(l.url); });
+    if(!yt.length) return null;
+    if(q){ for(var i = 0; i < yt.length; i++){ var t = String(yt[i].title || '').toLowerCase(); if(t && (t.indexOf(q) >= 0 || q.indexOf(t) >= 0)) return yt[i]; } }
+    return yt[0];
+  }
+  var direct = cands.filter(function(l){ return !isGroundingRedirectUrl(l.url) && !isYoutubeWatchUrl(l.url) && !/^https?:\/\/(?:www\.)?google\.[a-z.]+\/search/i.test(l.url); });
+  var web = direct.length ? direct : cands.filter(function(l){ return !isYoutubeWatchUrl(l.url) && !/^https?:\/\/(?:www\.)?google\.[a-z.]+\/search/i.test(l.url); });
+  if(!web.length) return null;
+  if(q){ for(var j = 0; j < web.length; j++){ var t2 = String(web[j].title || '').toLowerCase(); if(t2 && (t2.indexOf(q) >= 0 || q.indexOf(t2) >= 0)) return web[j]; } }
+  return web[0];
+}
+function openActualLink(url, kind, opts){
+  opts = opts || {};
+  var u = String(url || '').trim();
+  var k = (kind === 'web') ? 'web' : 'youtube';
+  if(!/^https?:\/\//i.test(u)) return { ok:false, error:'bad_url' };
+  var nativeUsed = false, via = '';
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.openExternalUrl === 'function'){
+      nativeUsed = !!window.WhisperNative.openExternalUrl(u);
+      if(nativeUsed) via = 'external';
+    }
+  }catch(e){}
+  if(!nativeUsed){
+    try{ if(typeof window.open === 'function'){ window.open(u, '_blank', 'noopener'); via = 'window'; } }catch(e){}
+  }
+  var rec = { ok:true, op:'open', kind:k, query:'', url:u, actual:true, native:!!nativeUsed, via:via || 'window', by:opts.by || 'local', at:Date.now() };
+  try{ window.__searchLog.push(rec); }catch(e){}
+  return rec;
+}
+function isYoutubeIntentQuestion(q){
+  var s = String(q || '');
+  if(/유튜브|youtube/i.test(s)) return true;
+  return /(?:노래|동요|영상|동영상|뮤직비디오|mv|가사).*(?:찾아|틀어|재생|보여|들려|열어)|(?:찾아|틀어|재생|보여|들려|열어).*(?:노래|동요|영상|동영상|뮤직비디오)/i.test(s);
+}
+function openSearchAction(kind, query, opts){
+  opts = opts || {};
+  var k = (kind === 'web') ? 'web' : 'youtube';
+  var q = String(query == null ? '' : query).trim();
+  var url = k === 'youtube' ? youtubeSearchUrl(q) : webSearchUrl(q);
+  var nativeUsed = false, via = '';
+  try{
+    if(window.WhisperNative){
+      var fn = k === 'youtube' ? window.WhisperNative.openYoutubeSearch : window.WhisperNative.openWebSearch;
+      if(typeof fn === 'function'){
+        var raw = fn.call(window.WhisperNative, q);
+        var o = null; try{ o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw; }catch(e){ o = null; }
+        if(o && typeof o === 'object') nativeUsed = !!o.ok;
+        else nativeUsed = !!raw;
+        if(nativeUsed) via = 'search';
+      }
+      if(!nativeUsed && typeof window.WhisperNative.openExternalUrl === 'function'){
+        nativeUsed = !!window.WhisperNative.openExternalUrl(url);
+        if(nativeUsed) via = 'external';
+      }
+    }
+  }catch(e){}
+  if(!nativeUsed){
+    try{ if(typeof window.open === 'function'){ window.open(url, '_blank', 'noopener'); via = 'window'; } }catch(e){}
+  }
+  if(q && !isGenericSearchQuery(q)) state.lastSearchQuery = q;
+  var rec = { ok:true, op:'open', kind:k, query:q, url:url, native:!!nativeUsed, via:via || 'window', by:opts.by || 'local', at:Date.now() };
+  try{ window.__searchLog.push(rec); }catch(e){}
+  return rec;
+}
+/* 질문 문장에서 검색어를 뽑는다(따옴표 안 · 유튜브/구글 명령 · 동사 어미 제거 순) */
+function extractSearchQueryFromQuestion(raw){
+  var s = String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim();
+  if(!s) return '';
+  var qm = /["“'‘「『](.+?)["”'’」』]/.exec(s);
+  if(qm && qm[1].trim() && !SEARCH_GENERIC_RE.test(qm[1].trim())) return cleanSearchQuery(qm[1]);
+  var yt = parseYoutubeSearch(s); if(yt) return yt;
+  var ws = parseWebSearch(s); if(ws) return ws;
+  var t = s
+    .replace(/(?:유튜브|youtube)\s*(?:에서|에|로|검색창|검색)?/gi, ' ')
+    .replace(/(?:구글|google|인터넷|웹)\s*(?:에서|에|로)?/gi, ' ')
+    .replace(SEARCH_VERB_END_RE, ' ')
+    .replace(/알아봐\s*(?:줘|주세요|줘요|봐)?/g, ' ')
+    .replace(/확인해\s*(?:줘|주세요|줘요|봐)?/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  return cleanSearchQuery(t);
+}
+/* Gemini 가 “잠시만 기다려 주세요 · 유튜브에서 찾아드릴게요” 처럼 미루는 말만 하고 끝냈는지 감지 */
+var SEARCH_PROMISE_RE = /(?:(?:잠시만|잠깐만|조금만|잠시)\s*기다려|기다려\s*(?:주세요|줘|줘요|보세요|보아요|봐요)|(?:찾아|열어|틀어|재생해|검색해)\s*(?:드릴게요|드릴게|줄게요|줄게|볼게요|볼게|보겠습니다|보겠어요|보겠어|드립니다|줄까요)|(?:찾아|열어|틀어|검색해)\s*드릴\s*(?:게요|게|테니까|테니|까요)|(?:찾아서|찾는\s*대로|찾자마자)\s*(?:알려|보여|열어)|(?:곧|금방|이따가)\s*(?:알려|찾아|열어|보여))/;
+function detectSearchPromiseKind(question, spoken){
+  var s = String(question || '') + ' ' + String(spoken || '');
+  if(/유튜브|youtube/i.test(s)) return 'youtube';
+  if(/노래|동요|영상|동영상|뮤직비디오|티저|재생|틀어/i.test(s)) return 'youtube';
+  if(/검색|구글|인터넷|찾아서\s*알려/i.test(s)) return 'web';
+  return '';
+}
+function inferSearchQueryFromHistory(){
+  try{
+    for(var i = AI_TURNS.length - 1; i >= 0; i--){
+      var t = String((AI_TURNS[i] && AI_TURNS[i].q) || '');
+      if(!t) continue;
+      if(!/유튜브|youtube|노래|동요|영상|동영상|틀어|재생/i.test(t)) continue;
+      var q = extractSearchQueryFromQuestion(t);
+      if(q && !isGenericSearchQuery(q)) return q;
+    }
+  }catch(e){}
+  if(state.lastSearchQuery && !isGenericSearchQuery(state.lastSearchQuery)) return state.lastSearchQuery;
+  return '';
+}
+function inferSearchQuery(question, spoken){
+  var q = extractSearchQueryFromQuestion(question);
+  if(q && !isGenericSearchQuery(q)) return q;
+  var hist = inferSearchQueryFromHistory();
+  if(hist) return hist;
+  var sp = String(spoken || '');
+  var m = /[‘'"“]([^’'"”]{2,60})[’'"”]/.exec(sp);
+  if(m){ var qs = cleanSearchQuery(m[1]); if(qs && !isGenericSearchQuery(qs) && !/^(?:검색|유튜브|지금|잠시|조금)/.test(qs)) return qs; }
+  return '';
+}
+function detectSearchPromise(question, spoken){
+  var sp = String(spoken || '');
+  if(!SEARCH_PROMISE_RE.test(sp)) return null;
+  var kind = detectSearchPromiseKind(question, spoken);
+  if(!kind) return null;
+  var query = inferSearchQuery(question, spoken);
+  if(!query) return null;
+  return { kind: kind, query: query };
+}
 function parseAppCommand(raw){
   var t = appCmdNorm(raw);
   if(!t) return { type:'none' };
@@ -2304,6 +2634,13 @@ function parseAppCommand(raw){
     if(APP_STOP_RE.test(cand) || APP_STOP2_RE.test(cand)) return { type:'app', app_action:'stop_assistant', raw: raw, normalized: nt };
     var lm = APP_LANG_RE.exec(cand);
     if(lm){ var code = appLangCode(lm[1] || lm[2] || lm[3]); if(code) return { type:'app', app_action:'set_lang', value: code, raw: raw, normalized: nt }; }
+    /* v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 즉시 실행 */
+    var ytq = parseYoutubeSearch(cand);
+    if(ytq) return { type:'app', app_action:'open_youtube', value: ytq, raw: raw, normalized: nt };
+    if(/^(?:유튜브|youtube)\s*(?:틀어|열어|켜|시작|검색|열기)\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?$/i.test(cand)) return { type:'app', app_action:'open_youtube', value:{ query:'', openHome:true }, raw: raw, normalized: nt };
+    var wsq = parseWebSearch(cand);
+    if(wsq) return { type:'app', app_action:'open_web_search', value: wsq, raw: raw, normalized: nt };
+    if(/^(?:구글|google|인터넷)\s*(?:검색|열어|켜)\s*(?:줘|주세요|줘요|해\s*줘|해\s*주세요|해|해\s*줘요)?$/i.test(cand)) return { type:'app', app_action:'open_web_search', value:{ query:'', openHome:true }, raw: raw, normalized: nt };
   }
   return { type:'none' };
 }
@@ -2332,9 +2669,24 @@ function adjustMediaVolume(delta){
 }
 function normalizeControlAction(ctrl){
   var o = ctrl || {};
+  /* v1.3.1: {"app_action":{"type":"open_youtube","query":"…"}} 중첩 형식도 받는다 */
+  if(o.app_action && typeof o.app_action === 'object' && !Array.isArray(o.app_action)){
+    var innerA = o.app_action;
+    o = { app_action: (innerA.type || innerA.action || innerA.name || ''), value: (innerA.query !== undefined ? innerA.query : (innerA.value !== undefined ? innerA.value : (innerA.q !== undefined ? innerA.q : innerA.arg))), mode: innerA.mode };
+  }
   var action = String(o.app_action || o.action || '').trim().toLowerCase();
   var value = (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param));
   if(action === 'mode' || action === 'setmode' || action === 'switch_mode') action = 'set_mode';
+  /* v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 별칭 */
+  if(action === 'openyoutube' || action === 'youtube' || action === 'youtube_search' || action === 'play_youtube' || action === 'open_yt') action = 'open_youtube';
+  if(action === 'openwebsearch' || action === 'web_search' || action === 'google_search' || action === 'search_web' || action === 'open_web' || action === 'websearch') action = 'open_web_search';
+  if((action === 'open_youtube' || action === 'open_web_search') && value != null && typeof value === 'object'){
+    if(value.openHome){ value = { query: (value.query !== undefined ? value.query : ''), openHome: true }; }
+    else {
+      var qv = (value.query !== undefined ? value.query : (value.q !== undefined ? value.q : (value.keyword !== undefined ? value.keyword : (value.text !== undefined ? value.text : value.value))));
+      value = qv == null ? '' : String(qv).trim();
+    }
+  }
   if(action === 'setvolume' || action === 'volume_control' || action === 'sound') action = 'volume';
   if(action === 'summary' || action === 'show_summary') action = 'open_summary';
   if(action === 'clear' || action === 'clear_history') action = 'clear_log';
@@ -2431,6 +2783,44 @@ function executeAppControl(ctrl, opts){
       updateDualUI(); restartRecLang(); saveSettings(); detail = lang;
       var meta = DUAL_LANGS[lang] || { label: lang };
       reply = '네, 상대 언어를 ' + meta.label + '로 바꿨어요.';
+    }
+  /* ==================== v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 즉시 열기 ==================== */
+  } else if(act === 'open_youtube' || act === 'open_web_search'){
+    var skind = act === 'open_youtube' ? 'youtube' : 'web';
+    var qraw = '', openHome = false;
+    if(val && typeof val === 'object'){
+      qraw = (val.query !== undefined ? val.query : (val.q !== undefined ? val.q : (val.value !== undefined ? val.value : '')));
+      openHome = !!val.openHome;
+    } else qraw = (val == null ? '' : String(val));
+    var sq = cleanSearchQuery(qraw);
+    /* v1.3.1: “그 노래 유튜브에서 찾아줘” 처럼 대명사만 말하면 최근 대화·마지막 검색어에서 찾는다 */
+    var unresolvedGeneric = false;
+    if(sq && isGenericSearchQuery(sq)){
+      var hq = inferSearchQueryFromHistory();
+      if(hq) sq = hq; else unresolvedGeneric = true;
+    }
+    /* v1.3.1 실제 링크 우선 — groundingChunks 의 실제 유튜브 영상/웹페이지 URL 이 있으면 검색 화면 대신 그 링크를 즉시 연다 */
+    var actualLink = (opts.groundingLinks && opts.groundingLinks.length) ? pickActualLink(opts.groundingLinks, skind, sq) : null;
+    if(actualLink){
+      var ar = openActualLink(actualLink.url, skind, { by: opts.by || 'local' });
+      detail = { ok:true, op:'open', kind:skind, query:sq, url:actualLink.url, actual:true, title:actualLink.title || '', native:ar.native, via:ar.via, by: opts.by || 'local' };
+      reply = skind === 'youtube'
+        ? ('유튜브에서 ' + (actualLink.title ? ("'" + actualLink.title + "'") : '찾은') + ' 영상을 바로 열었어요.')
+        : ('요청하신 페이지를 바로 열었어요.' + (actualLink.title ? (' (' + actualLink.title + ')') : ''));
+      opts._cardTitle = skind === 'youtube' ? '▶️ 유튜브 바로 보기' : '🔎 바로 보기';
+      opts._cardKind = 'search';
+      opts._links = [{ label: searchLinkLabel(skind, true), url: actualLink.url, kind: skind, source: opts.by || 'local', actual: true, title: actualLink.title || '' }];
+    }
+    else if(unresolvedGeneric){ ok = false; reply = '어떤 것을 찾아 드릴까요? 제목이나 검색어를 말해 주세요.'; }
+    else if(!sq && !openHome){ ok = false; reply = skind === 'youtube' ? '유튜브에서 무엇을 찾아 드릴까요? 검색어를 말해 주세요.' : '무엇을 검색해 드릴까요? 검색어를 말해 주세요.'; }
+    else {
+      var sr = openSearchAction(skind, sq, { by: opts.by || 'local' });
+      detail = sr;
+      if(sq) reply = skind === 'youtube' ? ("유튜브에서 '" + sq + "' 검색 화면을 바로 열었어요.") : ("구글에서 '" + sq + "' 검색 결과를 바로 열었어요.");
+      else reply = skind === 'youtube' ? '유튜브를 바로 열었어요.' : '구글을 바로 열었어요.';
+      opts._cardTitle = skind === 'youtube' ? (sq ? '▶️ 유튜브 검색' : '▶️ 유튜브 열기') : (sq ? '🔎 웹 검색' : '🔎 구글 열기');
+      opts._cardKind = 'search';
+      opts._links = [{ label: sq ? searchLinkLabel(skind) : (skind === 'youtube' ? '▶️ 유튜브 열기' : '🔎 구글 열기'), url: sr.url, kind: skind, source: opts.by || 'local' }];
     }
   /* ==================== v1.3.0 🧠 장기 기억 · ⏰ 알림/타이머 · 📞 전화·문자·길찾기 ==================== */
   } else if(act === 'save_memory'){
@@ -2535,7 +2925,7 @@ function executeAppControl(ctrl, opts){
   var rec = { ok: ok, app_action: act, value: val, result: detail, reply: reply, by: opts.by || 'local', at: Date.now() };
   if(!opts._skipLog) window.__appControlLog.push(rec);
   if(!opts.quiet && !opts._skipCard){
-    addActionCard(opts._cardKind || 'control', opts._cardTitle || (ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패'), reply, { err: !ok });
+    addActionCard(opts._cardKind || 'control', opts._cardTitle || (ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패'), reply, { err: !ok, links: opts._links || null });
     if(reply) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
   }
   return rec;
@@ -3957,6 +4347,7 @@ async function askAI(q, sysPrompt, opts){
   if(!p || p === 'off') return { ok:false, error:'off' };
   var sys = sysPrompt || AI_SYS_PROMPT;
   var t0 = Date.now(), out = '';
+  var groundingLinks = [];
   var hist = Array.isArray(opts.history) ? opts.history : [];
   var maxTokens = opts.maxTokens || 200;
   var temp = (typeof opts.temperature === 'number') ? opts.temperature : 0.4;
@@ -3988,6 +4379,9 @@ async function askAI(q, sysPrompt, opts){
         var jj = await rr.json();
         var txt = extractGeminiText(jj);
         if(!txt) throw new Error('빈 응답');
+        /* v1.3.1: groundingMetadata.groundingChunks 의 실제 출처 URL(유튜브 영상·웹페이지)을 보관한다 */
+        var gl = extractGroundingLinks(jj);
+        if(gl.length) groundingLinks = gl;
         return txt;
       };
       try{
@@ -4025,7 +4419,7 @@ async function askAI(q, sysPrompt, opts){
     }
     if(!out) throw new Error('빈 응답');
     window.__aiLog.push({ provider:p, model: cfg.model || (AI_DEFAULTS[p] ? AI_DEFAULTS[p].model : ''), ok:true, ms: Date.now() - t0 });
-    return { ok:true, answer: out, provider:p };
+    return { ok:true, answer: out, provider:p, groundingLinks: groundingLinks };
   }catch(err){
     var msg = String(err && err.message || err);
     window.__aiLog.push({ provider:p, model: cfg.model || '', ok:false, ms: Date.now() - t0, error: msg });
@@ -4089,7 +4483,8 @@ function buildQASystemPrompt(now, opts){
     + (state.location ? (' 사용자의 현재 위치는 ' + (state.location.address ? ('"' + state.location.address + '"') : (state.location.area ? ('"' + state.location.area + '"') : '')) + ' (위도 ' + state.location.lat + ', 경도 ' + state.location.lng + ')이에요. "지금 여기 날씨"·"근처 맛집·주유소·카페" 같은 위치 기반 질문은 이 현재 위치 기준으로 찾아서 답하라.') : '')
     + longMemoryPromptBlock()
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용}), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용}), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브·노래·영상·동영상을 찾아 달라는 요청(예: “유튜브에서 ~ 찾아줘”, “~ 노래 틀어줘”, “~ 영상 보여줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
     + '\n[장기 기억] 사용자가 “이거 기억해 둬”처럼 자신에 대한 사실(가족·차·생일·취향·연락처·약속)을 저장해 달라고 하면 답변 끝에 별도 줄로 {"app_action":"save_memory","value":"저장할 내용"} JSON 한 덩어리만 덧붙여라. 기억을 지워 달라고 하면 {"app_action":"delete_memory","value":"지울 기억의 핵심 단어"} 를 붙여라. 이미 [사용자 장기 기억] 에 있는 사실을 물으면 그 기억을 근거로 답하라.'
     + (opts.hasImage ? '\n[첨부 사진] 사용자가 사진 한 장을 함께 보냈어요. 사진 속 글자·주소·물건·영수증·숫자를 최대한 정확히 읽고 질문에 답하라. 흐리거나 가려 잘 안 보이는 부분은 추측하지 말고 못 읽겠다고 말하라.' : '')
     + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어·숫자 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\', \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'). 단순 띄어쓰기뿐 아니라 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라. 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
@@ -4104,9 +4499,52 @@ function buildQASystemPrompt(now, opts){
 function normalizeAppControlObj(o){
   if(!o || typeof o !== 'object' || Array.isArray(o)) return null;
   var act = o.app_action || o.appAction || o.action || o.app_control || null;
+  /* v1.3.1: {"app_action":{"type":"open_youtube","query":"검색어"}} 중첩 형식 */
+  if(act && typeof act === 'object' && !Array.isArray(act)){
+    var inner = act;
+    var it = inner.type || inner.action || inner.app_action || inner.name || '';
+    var iv = (inner.query !== undefined ? inner.query : (inner.value !== undefined ? inner.value : (inner.q !== undefined ? inner.q : inner.arg)));
+    if(!it) return null;
+    var outN = { app_action: String(it), value: iv };
+    if(inner.mode !== undefined) outN.mode = inner.mode;
+    return outN;
+  }
+  if(!act && o.type && /^(?:open_youtube|open_web_search)$/i.test(String(o.type))){
+    act = o.type;
+    if(o.value === undefined && o.query !== undefined) return { app_action: String(act), value: o.query };
+  }
   if(!act) return null;
-  var out = { app_action: String(act), value: (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param)) };
+  var value = (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param));
+  if(value === undefined && o.query !== undefined) value = o.query;
+  var out = { app_action: String(act), value: value };
   if(o.mode !== undefined) out.mode = o.mode;
+  return out;
+}
+/* v1.3.1: 중괄호가 겹치는 중첩 JSON({"app_action":{"type":...,"query":...}})을 통째로 찾는 균형 스캐너 */
+function findJsonObjectSpans(s, keyHint){
+  var out = [], src = String(s == null ? '' : s);
+  var keyRe = new RegExp('"' + keyHint + '"\\s*:');
+  for(var i = 0; i < src.length; i++){
+    if(src.charAt(i) !== '{') continue;
+    var depth = 0, inStr = false, escp = false, end = -1;
+    for(var j = i; j < src.length; j++){
+      var ch = src.charAt(j);
+      if(inStr){
+        if(escp) escp = false;
+        else if(ch === '\\') escp = true;
+        else if(ch === '"') inStr = false;
+      } else {
+        if(ch === '"') inStr = true;
+        else if(ch === '{') depth++;
+        else if(ch === '}'){ depth--; if(depth === 0){ end = j; break; } }
+      }
+    }
+    if(end > i){
+      var sub = src.slice(i, end + 1);
+      if(keyRe.test(sub)) out.push({ start:i, end:end + 1, raw:sub });
+      i = end;   /* 가장 바깥 덩어리만 꺼낸다 */
+    }
+  }
   return out;
 }
 function extractAppControl(text){
@@ -4118,6 +4556,14 @@ function extractAppControl(text){
     if(/^(?:app-action|app_action|action|control)$/i.test(String(lang || ''))) return ' ';
     return m;
   });
+  /* v1.3.1: 중첩 JSON 도 꺼낸다 — 뒤에서부터 지워 인덱스를 유지 */
+  var spans = findJsonObjectSpans(stripped, 'app_action');
+  for(var si = spans.length - 1; si >= 0; si--){
+    var sp = spans[si];
+    var o2 = normalizeAppControlObj(tryJsonLenient(sp.raw));
+    if(o2 && !ctrl) ctrl = o2;
+    stripped = stripped.slice(0, sp.start) + ' ' + stripped.slice(sp.end);
+  }
   var bareRe = /\{[^{}]*"app_action"[^{}]*\}/g;
   stripped = stripped.replace(bareRe, function(m){
     var o = normalizeAppControlObj(tryJsonLenient(m));
@@ -4363,14 +4809,19 @@ function answerFromConversation(t){
 function pushAnswerLog(rec){ try{ window.__answerLog.push(rec); }catch(e){} }
 function deliverAnswer(text, meta){
   meta = meta || {};
-  /* AI·로컬 답변 모두 마크다운·특수기호·소스코드를 걷어낸 구어체만 남긴다 */
-  var ans = stripMarkdownForTts(String(text || '')).replace(/\s+/g, ' ').trim();
+  /* AI·로컬 답변 모두 마크다운·특수기호·소스코드를 걷어낸 구어체만 남긴다
+     v1.3.1: 카드에는 https:// 링크를 살린 표시용 문장(display)을 쓰고, 귀로 읽는 ans 에서는 링크를 지운다 */
+  var rawAns = String(text || '');
+  var ans = stripMarkdownForTts(rawAns).replace(/\s+/g, ' ').trim();
+  var display = stripMarkdownForTts(rawAns, true).replace(/\s+/g, ' ').trim();
   /* v1.1.9 ⬇️ 코드 답변 카드 — 파일명 추론(질문·설명·<title> 기준)과 MIME 을 붙인다 */
   var code = meta.code ? prepareCodeForCard(meta.code, meta.question || '', ans) : null;
   if(code && !ans) ans = codeSpokenFallback(code);   /* 코드 위주 답변은 짧은 자연어 안내만 */
-  if(!ans && !meta.chart) return false;
-  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, chart: meta.chart ? meta.chart.type : null, code: code ? { lang: code.lang || 'html', length: String(code.code || '').length, filename: code.filename || '' } : null, at: Date.now() });
-  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err, chart: meta.chart || null, code: code, image: meta.image || null });
+  if(code) display = ans;
+  if(!display && ans) display = ans;
+  if(!ans && !meta.chart && !(meta.links && meta.links.length)) return false;
+  pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, chart: meta.chart ? meta.chart.type : null, code: code ? { lang: code.lang || 'html', length: String(code.code || '').length, filename: code.filename || '' } : null, links: meta.links ? meta.links.map(function(l){ return { label: l.label || '', url: l.url || '', kind: l.kind || '' }; }) : null, at: Date.now() });
+  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', display, { err: !!meta.err, chart: meta.chart || null, code: code, image: meta.image || null, links: meta.links || null });
   if(code){ try{ window.__codeLog.push({ lang: code.lang || 'html', length: String(code.code || '').length, filename: code.filename || '', at: Date.now() }); }catch(e){} }
   /* v1.1.4: AI 답변·기기 답변은 양쪽 귀(L+R 동일 음량)로 — 번역만 좌우 분리 */
   speakWhisper(ans, 'answer:' + hashStr(ans), { lang: 'ko-KR', ear: assistantEar(), after: true, tag: 'answer' });
@@ -4447,18 +4898,53 @@ async function answerQuestion(t, source){
     if(r && r.ok && r.answer){
       /* v1.1.6: Gemini 답변에서 앱 제어 JSON·chart-json 블록을 분리 — 제어는 즉시 실행하고 블록은 화면/TTS 에서 숨긴다 */
       var parsedAI = parseAIResponse(r.answer);
+      /* v1.3.1 실제 링크 — Gemini google_search 응답의 groundingMetadata.groundingChunks(실제 유튜브 영상·웹페이지 URL)와
+         답변 본문의 URL 을 모은다. 실제 링크가 있으면 검색 결과 페이지보다 그 링크를 먼저 쓴다. */
+      var allLinks = (r.groundingLinks || []).concat(extractLinksFromText(r.answer));
+      var ctrlResult = null;
       if(parsedAI.control){
-        try{ executeAppControl(parsedAI.control, { by: 'ai', quiet: true }); }catch(e){}
+        try{ ctrlResult = executeAppControl(parsedAI.control, { by: 'ai', quiet: true, groundingLinks: allLinks }); }catch(e){ ctrlResult = null; }
       }
       if(coding || parsedAI.code){ finishCodeProgress(!!parsedAI.code); }
       /* v1.2.2: Gemini가 질문을 보정해 줬으면(corrected_query) 화면의 사용자 질문 카드도 고친다 */
       var correctedQ = (autoFix && parsedAI.correctedQuery) ? parsedAI.correctedQuery : '';
       if(correctedQ && correctedQ !== q){ applyCorrectedQuestionCard(q, correctedQ); }
       var finalQ = correctedQ || q;
+      /* v1.3.1 ▶️ 유튜브·웹 검색 링크 버튼 — ① app_action(open_youtube/open_web_search) 실행 결과(실제 링크 우선)
+         ② Gemini가 “찾아드릴게요 · 잠시만 기다려 주세요” 같은 미루는 말만 하고 app_action을 빠뜨린 경우 안전망(실제 링크가 있으면 그 링크, 없으면 검색 화면)
+         ③ 유튜브·노래·영상 요청인데 groundingChunks 에 실제 유튜브 영상 URL 이 있으면 바로 열기 */
+      var searchLinks = [];
+      if(ctrlResult && ctrlResult.ok && ctrlResult.result && ctrlResult.result.url && (ctrlResult.app_action === 'open_youtube' || ctrlResult.app_action === 'open_web_search')){
+        var sk0 = ctrlResult.result.kind === 'web' ? 'web' : 'youtube';
+        var isAct0 = !!ctrlResult.result.actual;
+        searchLinks.push({ label: searchLinkLabel(sk0, isAct0), url: ctrlResult.result.url, kind: sk0, source: 'action', actual: isAct0, title: ctrlResult.result.title || '' });
+      } else {
+        var promise = detectSearchPromise(finalQ, parsedAI.spoken) || detectSearchPromise(q, parsedAI.spoken);
+        if(promise){
+          var actPromise = pickActualLink(allLinks, promise.kind, promise.query);
+          if(actPromise){
+            var firedA = openActualLink(actPromise.url, promise.kind, { by: 'ai-fallback' });
+            try{ window.__searchLog.push({ op:'fallback', kind:promise.kind, query:promise.query, url:firedA.url, actual:true, title:actPromise.title || '', question:finalQ, spoken:parsedAI.spoken, at:Date.now() }); }catch(e){}
+            searchLinks.push({ label: searchLinkLabel(promise.kind, true), url: firedA.url, kind: promise.kind, source: 'fallback', actual: true, title: actPromise.title || '' });
+          } else {
+            var fired = openSearchAction(promise.kind, promise.query, { by: 'ai-fallback' });
+            try{ window.__searchLog.push({ op:'fallback', kind:promise.kind, query:promise.query, url:fired.url, question:finalQ, spoken:parsedAI.spoken, at:Date.now() }); }catch(e){}
+            searchLinks.push({ label: searchLinkLabel(promise.kind), url: fired.url, kind: promise.kind, source: 'fallback' });
+          }
+        }
+      }
+      if(!searchLinks.length && isYoutubeIntentQuestion(finalQ)){
+        var yAct = pickActualLink(allLinks, 'youtube', inferSearchQuery(finalQ, parsedAI.spoken));
+        if(yAct){
+          var firedY = openActualLink(yAct.url, 'youtube', { by: 'ai-actual' });
+          try{ window.__searchLog.push({ op:'actual', kind:'youtube', url:firedY.url, actual:true, title:yAct.title || '', question:finalQ, spoken:parsedAI.spoken, at:Date.now() }); }catch(e){}
+          searchLinks.push({ label: searchLinkLabel('youtube', true), url: firedY.url, kind: 'youtube', source: 'actual', actual: true, title: yAct.title || '' });
+        }
+      }
       if(attachImg){ clearPendingImage({ silent:false }); try{ window.__visionLog.push({ op:'answer', question:q, ok:true, source:'ai', at:Date.now() }); }catch(e){} }
       pushAITurn(finalQ, parsedAI.spoken);
-      deliverAnswer(parsedAI.spoken, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null, image: attachImg ? { dataUrl: attachImg.dataUrl, name: attachImg.name } : null });
-      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, code: parsedAI.code || null, correctedQuery: correctedQ, image: !!attachImg };
+      deliverAnswer(parsedAI.spoken, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null, image: attachImg ? { dataUrl: attachImg.dataUrl, name: attachImg.name } : null, links: searchLinks.length ? searchLinks : null });
+      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, controlResult: ctrlResult, links: searchLinks, groundingLinks: r.groundingLinks || [], code: parsedAI.code || null, correctedQuery: correctedQ, image: !!attachImg };
     }
     if(coding) finishCodeProgress(false);
     /* AI 실패 → (1) 폴백: 대화에서도 못 찾았음을 솔직히 알린다 */
@@ -5349,6 +5835,7 @@ function updateAutoUI(){
   if(mode === 'memo'){ try{ updateMemoStatus(); }catch(e){} }
   updateMainTextPlaceholder();
   pushSpeechModeToNative();
+  try{ updateMediaActiveUI(); pushMediaGuardToNative(); }catch(e){}
 }
 function scheduleAutoTranslateIdle(){
   if(state.autoTranslateTimer){ clearTimeout(state.autoTranslateTimer); state.autoTranslateTimer = null; }
@@ -5412,6 +5899,49 @@ function setMode(mode, silent){
       : m === 'memo' ? '📝 메모 모드 — 조용히 기록만 해요. 💾 메모·요약 저장으로 요약·메모함·Download 폴더에 저장해요'
       : '🔄 자동 모드 — 외국어가 들리면 자동으로 통역해요');
   } else { updateAutoUI(); }
+}
+/* ============ v1.3.1 🎵 외부 미디어(유튜브·MP3·동영상) 재생 중 질문 오인 방지 ============
+   네이티브 AudioManager.isMusicActive() 로 다른 앱의 미디어 재생을 감지해(우리 TTS 는 제외)
+   🎧 AI 비서·↔ 자동 모드에서는 질문 대기(마이크 인식)를 자동으로 잠시 멈추고 미디어가 멈추면 800ms 뒤 다시 듣는다.
+   설정 토글 없이 항상 자동. 📝 메모(회의 녹음)·🌐 번역은 그대로 동작하고, 하단 텍스트 입력(#mainTextInput)도 미디어 재생 중 정상 동작한다. */
+function isMediaGuardMode(){ return state.mode === 'listen' || state.mode === 'assistant'; }
+function shouldPauseListeningForMedia(source){
+  if(!state.mediaActive) return false;
+  if(isMainTextSource(source)) return false;   /* 직접 적은 글은 미디어 재생 중에도 정상 처리 */
+  return isMediaGuardMode();
+}
+function updateMediaActiveUI(){
+  var el = $('#mediaBadge'); if(!el) return;
+  var show = !!state.mediaActive && isMediaGuardMode();
+  el.hidden = !show;
+  if(show) el.textContent = '🎵 미디어 재생 중 · 질문 대기 멈춤';
+  document.body.classList.toggle('media-active', !!state.mediaActive);
+  document.body.classList.toggle('media-guard-paused', show);
+}
+function pushMediaGuardToNative(){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.setMediaGuard === 'function') window.WhisperNative.setMediaGuard(isMediaGuardMode());
+  }catch(e){}
+}
+function applyMediaActiveState(active, by){
+  var a = !!active;
+  var changed = (!!state.mediaActive !== a);
+  state.mediaActive = a;
+  if(changed){
+    try{ window.__mediaLog.push({ op:'active', active:a, by:by || 'native', mode:state.mode, guardMode:isMediaGuardMode(), at:Date.now() }); }catch(e){}
+    if(a && isMediaGuardMode() && state.listening){ toast('🎵 미디어 재생 중 — 질문 대기는 잠시 멈췄어요. 재생이 끝나면 다시 들을게요'); }
+  }
+  updateMediaActiveUI();
+  pushMediaGuardToNative();
+  return a;
+}
+function refreshMediaActiveFromNative(){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.isExternalMediaActive === 'function'){
+      applyMediaActiveState(!!window.WhisperNative.isExternalMediaActive(), 'query');
+    }
+  }catch(e){}
+  updateMediaActiveUI();
 }
 if($('#modeSelect')) $('#modeSelect').addEventListener('change', function(e){ setMode(e.target.value); });
 /* v1.1.3 첫 화면 3단 세그먼트 버튼 */
@@ -5490,6 +6020,12 @@ function handleListeningUtterance(t, source){
 function handleUtterance(text, source){
   var t = String(text||'').trim();
   if(!t) return null;
+  /* v1.3.1 🎵 외부 미디어(유튜브·MP3·동영상) 재생 중 질문 오인 방지 —
+     🎧 AI 비서·↔ 자동 모드에서 마이크로 들어온 말은 AI 답변·TTS 없이 조용히 무시한다. 직접 적은 글(mainText)은 그대로 처리. */
+  if(shouldPauseListeningForMedia(source)){
+    try{ window.__mediaSkipLog.push({ text:t, source: source || 'mic', mode: state.mode, at: Date.now() }); }catch(e){}
+    return null;
+  }
   /* v1.3.0 🧠 장기 기억 — “기억해 둬: …” · “내 기억 뭐 있어?” · “쏘렌토 기억 지워줘” */
   var memCmd = parseMemoryCommand(t);
   if(memCmd.type === 'app'){
@@ -6172,7 +6708,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 20, name: '1.3.0' };
+var APP_VERSION_FALLBACK = { code: 21, name: '1.3.1' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -6392,6 +6928,7 @@ pushWhisperEarToNative();
 refreshSettingOutputs();
 updateDualUI();
 updateAutoUI();
+refreshMediaActiveFromNative();   /* v1.3.1 🎵 앱 시작 시 외부 미디어 재생 여부 반영 */
 updateOutputUI();
 detectOutputs();
 updateWakeUI();
@@ -6532,6 +7069,20 @@ window.__whisper = {
   applyLocationObject: applyLocationObject, renderLocationUI: renderLocationUI, getLocationLog: function(){ return window.__locationLog; },
   handlePhotoFile: handlePhotoFile, clearPendingImage: clearPendingImage, imageAttachmentPayload: imageAttachmentPayload, renderPhotoPreview: renderPhotoPreview,
   PHOTO_MAX_DIM: PHOTO_MAX_DIM, getPhotoLog: function(){ return window.__photoLog; }, getVisionLog: function(){ return window.__visionLog || []; },
+  /* v1.3.1 ▶️ 유튜브 · 🔎 웹 검색 즉시 열기 */
+  YOUTUBE_SEARCH_BASE: YOUTUBE_SEARCH_BASE, WEB_SEARCH_BASE: WEB_SEARCH_BASE,
+  youtubeSearchUrl: youtubeSearchUrl, webSearchUrl: webSearchUrl, cleanSearchQuery: cleanSearchQuery, isGenericSearchQuery: isGenericSearchQuery,
+  parseYoutubeSearch: parseYoutubeSearch, parseWebSearch: parseWebSearch, openSearchAction: openSearchAction,
+  extractSearchQueryFromQuestion: extractSearchQueryFromQuestion, detectSearchPromise: detectSearchPromise, detectSearchPromiseKind: detectSearchPromiseKind,
+  searchLinkLabel: searchLinkLabel, renderCardBodyHtml: renderCardBodyHtml, renderCardLinks: renderCardLinks, openCardUrl: openCardUrl,
+  getSearchLog: function(){ return window.__searchLog || []; }, SEARCH_PROMISE_RE: SEARCH_PROMISE_RE,
+  isYoutubeWatchUrl: isYoutubeWatchUrl, extractGroundingLinks: extractGroundingLinks, extractLinksFromText: extractLinksFromText,
+  pickActualLink: pickActualLink, openActualLink: openActualLink, isYoutubeIntentQuestion: isYoutubeIntentQuestion,
+  /* v1.3.1 🎵 외부 미디어 재생 중 질문 오인 방지 */
+  isMediaGuardMode: isMediaGuardMode, shouldPauseListeningForMedia: shouldPauseListeningForMedia, updateMediaActiveUI: updateMediaActiveUI,
+  pushMediaGuardToNative: pushMediaGuardToNative, applyMediaActiveState: applyMediaActiveState, refreshMediaActiveFromNative: refreshMediaActiveFromNative,
+  nativeMediaActive: function(active){ return applyMediaActiveState(!!active, 'callback'); },
+  getMediaLog: function(){ return window.__mediaLog || []; }, getMediaSkipLog: function(){ return window.__mediaSkipLog || []; },
   nativeContacts: function(reqId, json, err){
     var cb = window.__nativeContactCbs && window.__nativeContactCbs[reqId];
     if(!cb) return;
@@ -6569,6 +7120,9 @@ window.__whisper = {
     if(window.__memoryLog) window.__memoryLog.length = 0; if(window.__reminderLog) window.__reminderLog.length = 0;
     if(window.__contactLog) window.__contactLog.length = 0; if(window.__locationLog) window.__locationLog.length = 0;
     if(window.__photoLog) window.__photoLog.length = 0; if(window.__visionLog) window.__visionLog.length = 0;
+    if(window.__searchLog) window.__searchLog.length = 0; state.lastSearchQuery = '';
+    if(window.__mediaSkipLog) window.__mediaSkipLog.length = 0;
+    /* state.mediaActive 는 네이티브 소유 상태라 reset 에서 건드리지 않는다(테스트에서는 __whisperNativeOnMediaActive 로 바꿈) */
     try{ (state.reminders || []).forEach(function(r){ if(r.timer) clearTimeout(r.timer); }); }catch(e){}
     state.reminders = []; state.pendingImage = null; state.location = null; window.__memoryEditingId = ''; window.__locationWaiters = [];
     try{ renderPhotoPreview(); renderLongMemories(); renderLocationUI(); }catch(e){}
@@ -6597,6 +7151,10 @@ window.__whisper = {
     if(coachRow){ coachRow.innerHTML=''; coachRow.hidden = true; }
     summaryReset(); renderSummarySheet(); closeModals();
   }
+};
+/* v1.3.1 🎵 네이티브 미디어 감지 콜백 — 다른 앱(유튜브·MP3·동영상) 재생 시작/종료 */
+window.__whisperNativeOnMediaActive = function(active){
+  try{ if(window.__whisper && window.__whisper.nativeMediaActive) window.__whisper.nativeMediaActive(!!active); }catch(e){}
 };
 })();
 </script>
