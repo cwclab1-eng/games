@@ -9,7 +9,7 @@
 > - **음악 재생 중 질문 오인 방지** — 우리 앱 내장 음악이 재생되는 동안(`isLocalAudioPlaying()==true`)에는 `WhisperBridge` 미디어 가드가 **질문 대기를 잠시 멈추고**, **`⏹️ 정지`** 를 누르거나 곡이 끝나면(`OnCompletionListener` → `__whisperNativeOnLocalAudioEnded`) **800ms 뒤 자동으로 다시 질문 대기**로 복귀한다. 우리 앱 TTS 안내와는 별개로 동작한다.
 > - **Gemini `app_action` 통합** — `play_music(value: 검색어)`·`stop_music` 을 프롬프트에 추가했고, Gemini 가 노래 재생 요청에 `open_youtube` 를 줘도 **play_music(폰 먼저)** 로 돌려 실행한다. AI 경로에서도 폰에 없으면 grounding 실제 영상/유튜브 검색으로 폴백하며 폴백 안내 문구를 그대로 쓴다.
 > - 도움말에 `🎵 폰 안 음악 먼저 재생 → 없으면 유튜브 (v1.3.3)` 항목 추가. 버전 표기 `APP_VERSION_FALLBACK {code:23,name:'1.3.3'}` · `지금 버전 v1.3.3 · 빌드 23` · `웹 v3.3 / 앱 1.3.3`. 테스트 훅 `parseMusicRequest`·`cleanMusicQuery`·`startMusicPlayback`·`finishMusicLocalResult`·`isImplicitMusicPlayQuestion`·`stopLocalMusicFromCard`·`getMusicLog`·`__musicLog` · 브릿지 메서드 +4(`searchAndPlayLocalAudio`·`playLocalAudio`·`stopLocalAudio`·`isLocalAudioPlaying`).
-> - 테스트: JUnit/Robolectric **251개**(+17: `LocalAudioTest` 16 신규 · `NativeBridgeContractTest` +1 계약) · `verify_web_bridge.py` **610/610**(+22 `[S]`) · `test_whisper.py` **676/676**(+12, `[29] v1.3.3`) · 라이브 스모크 **42/42**(+1).
+> - 테스트: JUnit/Robolectric **251개**(+17: `LocalAudioTest` 17 신규 · `NativeBridgeContractTest` 계약 갱신) · `verify_web_bridge.py` **610/610**(+22 `[S]`) · `test_whisper.py` **676/676**(+12, `[29] v1.3.3`) · 라이브 스모크 **42/42**(+1).
 
 > **v1.3.2 (2026-12-20) — 🎵 미디어 '실제 재생 중'일 때만 질문 대기 멈춤 정밀화 · 배지 탭 이번 재생만 듣기 안전망**
 > - 정석호 님 실기기 제보(`#43599`: "유트브창이 열려만 있어도 플래이중일때만 정지 열려만있을땐 들어야할텐데")를 해결했다. `versionCode 22 · versionName 1.3.2`.
