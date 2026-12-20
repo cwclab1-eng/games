@@ -1,4 +1,13 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.7 (웹 v3.7 · 앱 1.3.7)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.8 (웹 v3.8 · 앱 1.3.8)
+
+> **v1.3.8 (2026-12-20) — 🎬 동영상은 폰 동영상 플레이어로 · 🎵 음악은 MP3만 · ✉️ 문자 즉시 발송(SEND_SMS 승인 #44167)**
+> - 정석호 님 지시(`#44134`: “동영상은 동영상플레이어로 mp3만 음악으로”)와 선택 카드 승인(`#44167`: “⚡ 묻지 않고 바로 발송 — 오타·오발송 주의, SEND_SMS 추가”)을 반영했다. `versionCode 28 · versionName 1.3.8`.
+> - **🎬 동영상은 폰 동영상 플레이어로** — “동영상 틀어줘”·“비디오 틀어줘”·“영상 틀어줘” → `play_video(__ALL_VIDEO__)`, “OOO 동영상 틀어줘”·“OOO 영상 재생해줘” → `play_video(OOO)` (음악 `play_music` 과 분리). 앱은 `LocalVideoHelper` 로 MediaStore 동영상을 찾아 `ACTION_VIEW · video/*`(읽기 URI 권한)로 폰의 기본 동영상 플레이어를 연다. 카드 **🎬 동영상 플레이어 실행: 제목**(안내 TTS 생략) · 권한 1회 요청 콜백 `__whisperNativeOnVideoPermissionResult` · 폰에 없으면 유튜브(Brave 우선) 폴백 · 제목 없는 일반 요청인데 0개면 안내 카드. “유튜브에서 OOO 동영상 찾아줘”는 기존 `open_youtube` 유지.
+> - **🎵 음악은 `.mp3` 만** — `LocalAudioHelper` 의 음악 허용 확장자를 `.mp3` 로 좁혀 `.m4a`·`.amr`(통화·음성 녹음)·`.flac`·`.wav`·`.ogg` 등은 음악 목록·검색에서 제외.
+> - **✉️ 문자 즉시 발송 (`SEND_SMS`)** — “아내한테 5분 늦는다고 문자 보내줘”처럼 말하면 문자 앱 화면만 열지 않고 `WhisperNative.sendSmsDirect` 로 `SmsManager` 를 통해 바로 발송한다(장문·한글은 `divideMessage` → `sendMultipartTextMessage`, 단문은 `sendTextMessage`). 카드 **✉️ 문자 발송 완료: 이름(번호)** + 보낸 내용 + C TTS “문자를 보냈어요.”. `SEND_SMS` 권한은 1회 요청(`__whisperNativeOnSmsPermissionResult`) · 권한 거부·발송 실패 시에만 기존 `ACTION_SENDTO` 문자 앱 화면으로 폴백. `CALL_PHONE`·`CAMERA` 는 여전히 넣지 않는다.
+> - 도움말 `🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 재생 (v1.3.8)` · `APP_VERSION_FALLBACK {code:28,name:'1.3.8'}` · `지금 버전 v1.3.8 · 빌드 28` · `웹 v3.8 / 앱 1.3.8`. 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `1ff14ca0a04b2b3bb5f5953fa9bb62ca`.
+> - 테스트: JUnit/Robolectric **314개**(+18 `WhisperV138Test`) · `verify_web_bridge.py` **669/669**(+13 `[X]`) · `test_whisper.py` **738/738**(+16 `[34]`) · 라이브 스모크 **47/47**(+1).
+>
 
 > **v1.3.7 (2026-12-20) — 🔧 정지 직후 인식기 잠김 완전 수정 · 🎵 정지 안내 TTS 생략 · 🎬 .mp4/화면녹화 파일 제외**
 > - 정석호 님 실기기 스크린샷(`attachments/2026-12-20/17991-5296648e615243778d47e3487ba6714a.jpg`) 제보(`#44095`)를 반영했다. `versionCode 27 · versionName 1.3.7`.

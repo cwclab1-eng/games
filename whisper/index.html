@@ -346,6 +346,9 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   background:rgba(255,255,255,.08);border:1px solid rgba(180,190,230,.5);color:#eef3fb;font-size:13px;font-weight:900;letter-spacing:-.2px}
 .act-music-stop:active{transform:scale(.98)}
 .act-music-stop:disabled{opacity:.55}
+/* v1.3.8 🎬 동영상 플레이어 실행 카드 */
+.act.video{background:rgba(255,176,32,.10);border-color:rgba(255,176,32,.5)}
+.act.video b{color:#ffe1a6}
 /* v1.3.1 🎵 미디어 재생 중 질문 대기 멈춤 배지
    v1.3.5 📐 헤더 높이를 바꿔 대화창을 밀지 않도록 헤더 바로 아래에 겹쳐 띄우는 배너로 바꿨다(흐름에서 빠짐). */
 .mediabadge{position:absolute;left:50%;transform:translateX(-50%);top:100%;margin-top:8px;z-index:25;display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 28px);max-width:492px;
@@ -559,7 +562,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.7 · 빌드 27</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.8 · 빌드 28</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -739,7 +742,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.7 / 앱 1.3.7<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.8 / 앱 1.3.8<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -807,6 +810,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 재생 (v1.3.8)</b> — <b>“동영상 틀어줘” “비디오 틀어줘” “OOO 동영상 틀어줘” “OOO 영상 재생해줘”</b>처럼 동영상을 틀어 달라고 하면 <b>폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어</b>로 열어요(카드 <b>🎬 동영상 플레이어 실행: 제목</b>). 제목을 말하지 않은 <b>“동영상 틀어줘”</b>는 가장 최신 동영상을 열고, 폰에 없으면 <b>유튜브</b>(Brave 우선)로 찾아요. 이제 음악은 <b>.mp3 파일만</b> 재생해서 <b>.m4a · .amr 같은 통화·음성 녹음 파일</b>은 음악 목록에 섞이지 않아요. <b>“유튜브에서 OOO 동영상 찾아줘”</b>처럼 유튜브를 직접 말하면 지금처럼 유튜브를 바로 열어요. 또 <b>“아내한테 5분 늦는다고 문자 보내줘”</b>처럼 문자를 말하면 이제 문자 앱 화면만 열지 않고 <b>묻지 않고 바로 발송</b>하고, 카드에 <b>✉️ 문자 발송 완료: 이름(번호)</b> 와 보낸 내용을 보여 줘요(문자 권한이 없으면 한 번 물어보고, 거부하면 문자 앱 화면을 열어요).</li>
           <li><b>🔧 정지 직후 인식기 잠김 완전 수정 (v1.3.7)</b> — <b>“음악 정지”</b>를 외치고 <b>“네, 음악을 정지했어요.”</b>가 나온 직후 하단 상태가 <b>다시 듣는 중…</b>에 멈춰 다음 음성 명령에 반응하지 않던 문제를 고쳤어요. 정지 직후 <b>듣던 인식기를 그대로 이어서</b> 쓰고(새로 만들며 껐다 켜지 않아요), 정지 뒤에는 <b>안내 음성을 읽지 않고</b> 화면 카드(<b>⏹️ 음악 정지</b>)로만 알려요. 바로 이어서 <b>“투애니원 틀어줘”</b>처럼 말하면 곧바로 실행돼요.</li>
           <li><b>🎬 동영상·화면녹화 파일은 음악 목록에서 제외 (v1.3.7)</b> — <b>.mp4 · .mkv · .avi · .mov · .webm · .3gp</b> 같은 동영상 파일과 <b>Screen_Recording 화면녹화 · 스크린샷 · Movies · DCIM · Pictures · Video</b> 폴더의 파일은 <b>“노래 틀어줘” 전체 재생 목록과 곡 검색에서 완전히 빠져요</b>. 확장자가 있는 파일은 순수 오디오(<b>.mp3 · .flac · .m4a · .wav · .ogg · .aac · .opus · .wma · .amr</b>)만 재생해요.</li>
           <li><b>🎵 “노래 틀어줘” → 폰 안 전체 목록 연속 재생 · ⏭️ 다음 곡 (v1.3.6)</b> — 곡 이름·가수를 지정하지 않고 <b>“노래 틀어줘” “음악 틀어줘” “음악 켜줘” “내 폰 노래 재생해줘”</b>라고 말하면 폰에 저장된 <b>전체 음악 목록</b>을 제목 순으로 <b>1번 곡부터 차례로 연속 재생</b>해요. 카드에 <b>🎵 내 폰 전체 재생 중 (1/N): 제목 - 가수</b> 와 <b>⏭️ 다음 곡</b> · <b>⏹️ 정지</b> 버튼이 나타나고 한 곡이 끝나면 자동으로 다음 곡으로 넘어가요(재생 중 <b>“다음 곡” “다음 노래”</b>라고 말해도 넘어가요). <b>“투애니원 틀어줘” “코요태 순정 틀어줘”</b>처럼 <b>곡이나 가수를 지정하면 그 1곡만</b> 재생하고 끝나면 멈춰요. 전체 재생 중에도 <b>“음악 정지” “노래 꺼줘” ⏹️ 정지</b>를 누르면 목록을 비우고 바로 멈춰 비서 대기 모드로 돌아가요.</li>
@@ -940,7 +944,11 @@ var state = {
   /* v1.3.2 🎵 배지 탭 수동 안전망 — 이번 미디어 재생 세션 동안만 듣기를 계속(재생 전환 시 자동 보호로 복귀) */
   mediaOverride:false,
   /* v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·내장 재생 → 없으면 유튜브 */
-  musicPlaying:false, musicItem:null, musicQueue:null, pendingMusic:null, lastMusicQuery:''
+  musicPlaying:false, musicItem:null, musicQueue:null, pendingMusic:null, lastMusicQuery:'',
+  /* v1.3.8 🎬 동영상은 폰 동영상 플레이어로 */
+  videoPlaying:false, videoItem:null, pendingVideo:null, lastVideoQuery:'',
+  /* v1.3.8 ✉️ 문자 즉시 발송 — 권한 요청 중 기다리는 문자 */
+  pendingSms:null
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
@@ -972,6 +980,8 @@ window.__searchLog = [];       /* v1.3.1 ▶️ 유튜브·🔎 웹 검색 열�
 window.__mediaLog = [];        /* v1.3.1 🎵 외부 미디어 재생 감지·질문 대기 멈춤 기록(테스트 훅) */
 window.__mediaSkipLog = [];    /* v1.3.1 🎵 미디어 재생 중 질문으로 오인해 무시한 마이크 발화 기록(테스트 훅) */
 window.__musicLog = [];        /* v1.3.3 🎵 폰 안 음악 우선 검색·재생 → 유튜브 폴백 기록(테스트 훅) */
+window.__videoLog = [];        /* v1.3.8 🎬 폰 동영상 검색→동영상 플레이어 실행 → 유튜브 폴백 기록(테스트 훅) */
+window.__smsLog = [];          /* v1.3.8 ✉️ 문자 즉시 발송·권한 요청·폴백 기록(테스트 훅) */
 window.__transcriptScrollLog = []; /* v1.3.5 📐 대화창(#transcriptList) 스크롤·자동 스크롤 생략 기록(테스트 훅) */
 window.__memoProofreadPending = 0;
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
@@ -2338,10 +2348,10 @@ function addActionCard(kind, title, body, opts){
   opts = opts || {};
   if(!actionListEl) return null;
   var li = document.createElement('li');
-  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (kind === 'search' ? ' search' : '') + (kind === 'music' ? ' music' : '') + (opts.code ? ' hascode' : '');
+  li.className = 'act' + (opts.err ? ' err' : '') + (kind === 'control' ? ' control' : '') + (kind === 'search' ? ' search' : '') + (kind === 'music' ? ' music' : '') + (kind === 'video' ? ' video' : '') + (opts.code ? ' hascode' : '');
   li.setAttribute('data-testid', 'action-card');
   li.setAttribute('data-kind', kind);
-  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : (kind === 'search' ? '🔎' : (kind === 'music' ? '🎵' : '💡'))));
+  var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : (kind === 'search' ? '🔎' : (kind === 'music' ? '🎵' : (kind === 'video' ? '🎬' : '💡')))));
   var chartHtml = opts.chart ? renderChartCard(opts.chart) : '';
   var codeHtml = opts.code ? renderCodeCard(opts.code, body) : '';
   var linksHtml = renderCardLinks(opts.links);
@@ -2759,6 +2769,8 @@ function parseMusicRequest(raw){
   var t = appCmdNorm(raw); if(!t) return '';
   if(isExplicitYoutubeRequest(t)) return '';       /* 유튜브를 직접 말했으면 open_youtube 로 */
   if(MUSIC_FIND_VERB_RE.test(t)) return '';         /* “찾아서 들려줘” 같은 검색 요청은 기존 검색·AI 흐름으로 */
+  /* v1.3.8 🎬 동영상 요청(“동영상 틀어줘”·“OOO 영상 재생해줘”)은 음악(play_music)이 아니라 동영상(play_video)으로 — 음악은 MP3만 */
+  if(/(?:동영상|영상|비디오)/.test(t) && /(?:틀어|재생|보여|들려|열어|켜|찾아|플레이|play)/i.test(t)) return '';
   var nt = appCmdNorm(normalizeSttKorean(raw));
   var cands = (nt && nt !== t) ? [t, nt] : [t];
   for(var c = 0; c < cands.length; c++){
@@ -2788,6 +2800,7 @@ function isMusicPlayQuestion(raw){
 }
 function isImplicitMusicPlayQuestion(raw){
   if(isExplicitYoutubeRequest(raw)) return false;
+  if(typeof parseVideoRequest === 'function' && parseVideoRequest(raw)) return false;   /* v1.3.8: 동영상 요청은 play_video 로 */
   if(isMusicPlayQuestion(raw)) return true;
   var pq = parseMusicRequest(raw);
   return !!pq && /(?:틀어|재생|들려|돌려|play)/i.test(String(raw || ''));
@@ -2846,7 +2859,8 @@ function youtubeFallbackOutcome(query, opts){
     url = (sr && sr.url) || youtubeSearchUrl(q); actual = false; braveFb = isBraveOpened(sr);
     musicLog({ op:'youtube_fallback', query:q, url:url, actual:false, via:(sr && sr.via) || 'window', openedWith:(sr && sr.openedWith) || '', by:opts.by || 'local', reason:opts.reason || '' });
   }
-  var reply = braveFb ? '폰에 저장된 파일이 없어 Brave 브라우저에서 유튜브를 바로 열었어요.' : '폰에 저장된 파일이 없어 유튜브에서 바로 열었어요.';
+  var mw = opts.mediaWord || '파일';   /* v1.3.8: 동영상 폴백은 '동영상이 없어' */
+  var reply = braveFb ? ('폰에 저장된 ' + mw + '이 없어 Brave 브라우저에서 유튜브를 바로 열었어요.') : ('폰에 저장된 ' + mw + '이 없어 유튜브에서 바로 열었어요.');
   var link = { label: searchLinkLabel('youtube', actual), url: url, kind:'youtube', source: opts.by || 'local', actual: actual, title: title };
   return { ok:true, local:false, kind:'youtube', query:q, url:url, actual:actual, title:title, reply:reply, links:[link],
            cardTitle: (actual ? '▶️ 유튜브 바로 보기' : (q ? '▶️ 유튜브 검색' : '▶️ 유튜브 열기')) };
@@ -2998,6 +3012,163 @@ function markMusicCardsEnded(text){
     for(var j = 0; j < ns.length; j++){ ns[j].disabled = true; }
   }catch(e){}
 }
+/* ============ v1.3.8 🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 ============
+   “동영상 틀어줘” “비디오 틀어줘” “OOO 동영상 틀어줘” “OOO 영상 재생해줘” 같은 동영상 요청은 음악(play_music)이 아니라
+   동영상(play_video)으로 분기한다. 네이티브 WhisperNative.searchAndPlayLocalVideo 가 폰 MediaStore 동영상을 찾아
+   폰의 기본 동영상 플레이어(ACTION_VIEW · video/*)로 열고, 폰에 없으면 유튜브(Brave 우선)로 연다.
+   “유튜브에서 OOO 동영상 찾아줘”처럼 유튜브를 직접 말한 경우는 기존 open_youtube 로 간다. */
+var VIDEO_PLAY_ALL = '__ALL_VIDEO__';
+var VIDEO_KEYWORD_RE = /(?:동영상|영상|비디오)/;
+var VIDEO_GENERIC_TOKENS = { '동영상':1, '영상':1, '비디오':1, '동영상들':1, '영상들':1, '비디오들':1, '파일':1, '동영상파일':1, '영상파일':1, '비디오파일':1,
+  '틀어':1, '틀어줘':1, '틀어주세요':1, '틀어줘요':1, '재생':1, '재생해':1, '재생해줘':1, '재생해주세요':1, '재생해줘요':1, '보여':1, '보여줘':1, '보여주세요':1, '보여줘요':1,
+  '들려':1, '들려줘':1, '들려주세요':1, '열어':1, '열어줘':1, '열어주세요':1, '켜':1, '켜줘':1, '켜주세요':1, '찾아':1, '찾아줘':1, '찾아주세요':1, '플레이':1, '해':1, '해줘':1,
+  '다시':1, '또':1, '좀':1, '한':1, '번':1, '한번':1, '한개':1, '하나':1, '하나만':1, '그':1, '이':1, '저':1, '아까':1, '방금':1, '그거':1, '그것':1, '이거':1, '저거':1, '나':1, '제발':1,
+  '아무':1, '아무거나':1, '아무동영상':1, '아무동영상이나':1, '아무영상':1, '아무영상이나':1, '무작위':1, '랜덤':1, '전체':1, '모든':1, '다':1, '싹':1, '계속':1, '연속':1, '끝까지':1,
+  '내':1, '폰':1, '휴대폰':1, '핸드폰':1, '기기':1, '있는':1, '저장된':1, '저장되어':1, '들어':1, '있어':1, '목록':1, '리스트':1, '최신':1, '최근':1, '최근에':1, '가장':1, '찍은':1, '찍어둔':1, '모두':1, '전부':1 };
+function isAllVideoQueryText(q){
+  var s = String(q == null ? '' : q).replace(/\s+/g, ' ').trim();
+  if(!s) return true;
+  if(s === VIDEO_PLAY_ALL) return true;
+  var toks = s.split(' ').filter(function(x){ return !!x; });
+  if(!toks.length) return true;
+  for(var i = 0; i < toks.length; i++){
+    var w = toks[i].replace(/[.,?!。？！~…"'“”‘’]/g, '');
+    if(!w) continue;
+    if(VIDEO_GENERIC_TOKENS[w]) continue;
+    var w2 = w.replace(/(?:을|를|은|는|이|가|만|나|도|좀)$/, '');
+    if(w2 && VIDEO_GENERIC_TOKENS[w2]) continue;
+    return false;
+  }
+  return true;
+}
+function cleanVideoQuery(raw){
+  var q = String(raw == null ? '' : raw).replace(/["'“”‘’`「」『』]/g, ' ').replace(/\s+/g, ' ').trim();
+  q = q.replace(/\.(?:mp4|mkv|avi|mov|webm|3gp|m4v|ts|wmv|flv)\s*$/i, '').trim();
+  q = q.replace(/^(?:내\s*)?(?:폰|휴대폰|핸드폰|기기)\s*(?:에|안|속)?\s*(?:있는|저장된|저장되어\s*있는|들어\s*있는)?\s*/g, '').trim();
+  q = q.replace(/^(?:을|를|이|가|은|는|좀|한\s*번|한번|다시|또)\s+/, '').trim();
+  /* 검색어 안에 끼어 있는 동영상 키워드(동영상·영상·비디오)는 뺀다 — 남는 말이 없으면 전체(최신) 동영상 */
+  var stripped = q.replace(/(?:^|\s)(?:동영상|영상|비디오)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  if(stripped !== q) q = stripped;
+  return q.trim();
+}
+function parseVideoRequest(raw){
+  var t = appCmdNorm(raw); if(!t) return '';
+  if(isExplicitYoutubeRequest(t)) return '';       /* 유튜브를 직접 말했으면 기존 open_youtube 로 */
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  var videoVerb = '(?:틀어(?:\\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요))?|재생(?:\\s*해)?(?:\\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요))?|보여(?:\\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요))?|들려(?:\\s*(?:줘|주세요|줘요))?|열어(?:\\s*(?:줘|주세요|줘요))?|켜(?:\\s*(?:줘|주세요|줘요))?|찾아(?:\\s*(?:줘|주세요|줘요))?|플레이(?:\\s*(?:해|줘|해\\s*줘))?|play(?:\\s*(?:it|please))?)';
+  var re = new RegExp('^(.+?)\\s*(?:을|를|이|가|은|는)?\\s*' + videoVerb + '\\s*$', 'i');
+  for(var c = 0; c < cands.length; c++){
+    var s = cands[c].replace(/["'“”‘’]/g, ' ').replace(/\s+/g, ' ').trim();
+    if(!s || isExplicitYoutubeRequest(s)) continue;
+    if(!VIDEO_KEYWORD_RE.test(s)) continue;   /* 동영상·영상·비디오가 들어 있어야 동영상 요청 */
+    var m = re.exec(s);
+    if(!m) continue;
+    var core = m[1];
+    /* “동영상 틀어줘” “영상 보여줘” “내 폰 동영상 틀어줘” — 제목을 말하지 않았으면 최신 동영상 */
+    if(isAllVideoQueryText(core)) return VIDEO_PLAY_ALL;
+    var q = cleanVideoQuery(core);
+    if(!q || isAllVideoQueryText(q)) return VIDEO_PLAY_ALL;
+    return q;
+  }
+  return '';
+}
+function isImplicitVideoPlayQuestion(raw){
+  if(isExplicitYoutubeRequest(raw)) return false;
+  var pv = parseVideoRequest(raw);
+  if(!pv) return false;
+  return /(?:틀어|재생|보여|들려|열어|켜|play)/i.test(String(raw || ''));
+}
+function videoLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__videoLog.push(o); }catch(e){} }
+function videoLabel(item){
+  if(!item) return '';
+  return String(item.title || item.displayName || '').trim();
+}
+function nativeSearchAndPlayLocalVideo(query){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.searchAndPlayLocalVideo === 'function'){
+      var raw = window.WhisperNative.searchAndPlayLocalVideo(String(query == null ? '' : query));
+      var o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+      return (o && typeof o === 'object') ? o : { ok:false, found:false, reason:'bad_result' };
+    }
+  }catch(e){}
+  return null;
+}
+function renderVideoOutcome(m, opts){
+  opts = opts || {};
+  if(!m) return m;
+  if(m.local){
+    /* v1.3.8 🎬 동영상은 폰 동영상 플레이어로 넘기므로 안내 TTS 를 읽지 않는다 — 재생 소리와 겹치지 않게 카드로만 알린다 */
+    addActionCard('video', m.cardTitle, m.reply);
+    videoLog({ op:'tts_skipped', reason:'video_player', label: m.label || '' });
+  } else if(m.kind === 'empty_library'){
+    addActionCard('video', m.cardTitle || '🎬 폰 동영상', m.reply, { err:true });
+    if(m.reply) speakWhisper(m.reply, 'video:all:' + hashStr(m.reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+  } else if(m.kind === 'youtube'){
+    if(opts.ai){
+      deliverAnswer(m.reply, { question: m.query || '', source:'ai', ai:true, links: m.links || null });
+    } else {
+      addActionCard('search', m.cardTitle, m.reply, { links: m.links || null });
+      if(m.reply) speakWhisper(m.reply, 'video:yt:' + hashStr(m.query || ''), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+    }
+  }
+  return m;
+}
+function finishVideoLocalResult(res, query, opts){
+  opts = opts || {};
+  var q = String(query == null ? '' : query);
+  if(!res || typeof res !== 'object') res = {};
+  var wantedAll = !!(opts.all || res.all || q === VIDEO_PLAY_ALL);
+  var out;
+  if(res.found && res.playing !== false){
+    var item = res.item || { title: res.title || q, uri: res.uri || '', label: res.label || '' };
+    var label = videoLabel(item) || '알 수 없는 동영상';
+    state.videoPlaying = true; state.videoItem = item || null;
+    videoLog({ op:'local_playing', query: q, title: item.title || '', uri: item.uri || '', all: wantedAll, by: opts.by || 'video' });
+    out = { ok:true, local:true, kind:'local', playing:true, cardTitle: '🎬 동영상 플레이어 실행: ' + label,
+            reply: '폰에 있던 동영상 ‘' + label + '’을 동영상 플레이어로 열었어요.', label: label, item: item || null };
+    if(wantedAll) out.all = true;
+  } else if(wantedAll && res.reason !== 'no_native'){
+    /* v1.3.8 🎬 “동영상 틀어줘” 일반 요청인데 폰에 동영상이 없거나 권한·플레이어가 없으면 안내 카드(엉뚱한 유튜브 검색어를 열지 않는다) */
+    var reason2 = res.reason || 'empty_library';
+    videoLog({ op:'local_miss', query: q, reason: reason2, by: opts.by || 'video', all: true });
+    out = { ok:false, local:false, kind:'empty_library', reason: reason2,
+      cardTitle: '🎬 폰 동영상',
+      reply: reason2 === 'no_permission'
+        ? '폰 동영상을 읽을 권한이 없어 동영상을 열 수 없어요. 권한을 허용하거나 “유튜브에서 동영상 찾아줘”라고 말씀해 주세요.'
+        : (reason2 === 'no_player'
+            ? '폰에 동영상 플레이어 앱을 찾지 못했어요.'
+            : '폰에 저장된 동영상이 없어요. “유튜브에서 영상 찾아줘”라고 말하면 유튜브로 열어 드려요.') };
+  } else {
+    var reason = res.reason || 'not_found';
+    videoLog({ op:'local_miss', query: q, reason: reason, by: opts.by || 'video' });
+    out = youtubeFallbackOutcome(wantedAll ? '' : q, { by: opts.by || 'video', groundingLinks: opts.groundingLinks, reason: reason, mediaWord: '동영상' });
+  }
+  if(!opts.quiet) renderVideoOutcome(out, opts);
+  return out;
+}
+/* 동영상 재생 요청 진입점 — ① 폰 동영상 찾아 폰 기본 동영상 플레이어로 ② 없으면 유튜브(Brave 우선).
+   런타임 동영상 권한 요청이 필요하면 pending 을 돌려주고 __whisperNativeOnVideoPermissionResult 콜백에서 이어서 마무리한다. */
+function startVideoPlayback(query, opts){
+  opts = opts || {};
+  var raw = String(query == null ? '' : query).trim();
+  var all = (raw === VIDEO_PLAY_ALL) || !raw || isAllVideoQueryText(cleanVideoQuery(raw) || raw);
+  var q = all ? VIDEO_PLAY_ALL : raw;
+  if(!raw) return { ok:false, local:false, kind:'empty', reply:'어떤 동영상을 틀어 드릴까요? 제목을 말해 주세요.' };
+  state.lastVideoQuery = all ? '' : q;
+  var nativeRes = nativeSearchAndPlayLocalVideo(q);
+  if(!nativeRes){
+    /* 웹 브라우저(네이티브 브릿지 없음) → 유튜브 폴백 */
+    videoLog({ op:'no_native', query: q, by: opts.by || 'video' });
+    return finishVideoLocalResult({ found:false, reason:'no_native' }, q, { by: opts.by || 'video', quiet: opts.quiet, ai: opts.ai, all: all, groundingLinks: opts.groundingLinks, source: opts.source });
+  }
+  if(nativeRes.pending){
+    state.pendingVideo = { query: q, opts: { by: opts.by || 'video', quiet: false, ai: opts.by === 'ai', all: all, groundingLinks: opts.groundingLinks || null }, at: Date.now() };
+    videoLog({ op:'permission_requested', query: q, by: opts.by || 'video', all: all });
+    return { ok:true, pending:true, local:false, kind:'pending', reply:'' };
+  }
+  return finishVideoLocalResult(nativeRes, q, opts);
+}
 function parseAppCommand(raw){
   var t = appCmdNorm(raw);
   if(!t) return { type:'none' };
@@ -3036,6 +3207,9 @@ function parseAppCommand(raw){
     var ytq = parseYoutubeSearch(cand);
     if(ytq) return { type:'app', app_action:'open_youtube', value: ytq, raw: raw, normalized: nt };
     if(/^(?:유튜브|youtube)\s*(?:틀어|열어|켜|시작|검색|열기)\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?$/i.test(cand)) return { type:'app', app_action:'open_youtube', value:{ query:'', openHome:true }, raw: raw, normalized: nt };
+    /* v1.3.8 🎬 동영상 재생 — 폰 동영상은 폰 기본 동영상 플레이어로 (음악 play_music 과 분리) */
+    var vq = parseVideoRequest(cand);
+    if(vq) return { type:'app', app_action:'play_video', value: vq, raw: raw, normalized: nt };
     /* v1.3.3 🎵 음악 재생 — 폰 안 음악(MP3) 먼저 검색·재생, 없으면 유튜브 (유튜브를 직접 말한 경우는 위 open_youtube 로) */
     var mq = parseMusicRequest(cand);
     if(mq) return { type:'app', app_action:'play_music', value: mq, raw: raw, normalized: nt };
@@ -3085,7 +3259,9 @@ function normalizeControlAction(ctrl){
   if(action === 'playmusic' || action === 'music' || action === 'music_play' || action === 'play_audio' || action === 'play_song' || action === 'play_music_local') action = 'play_music';
   if(action === 'stopmusic' || action === 'music_stop' || action === 'stop_audio' || action === 'stop_music_local') action = 'stop_music';
   if(action === 'nextmusic' || action === 'music_next' || action === 'next_song' || action === 'next_audio' || action === 'skip_music') action = 'next_music';
-  if((action === 'open_youtube' || action === 'open_web_search' || action === 'play_music') && value != null && typeof value === 'object'){
+  /* v1.3.8 🎬 동영상 재생 별칭 */
+  if(action === 'playvideo' || action === 'video' || action === 'video_play' || action === 'play_video_local' || action === 'play_movie' || action === 'open_video') action = 'play_video';
+  if((action === 'open_youtube' || action === 'open_web_search' || action === 'play_music' || action === 'play_video') && value != null && typeof value === 'object'){
     if(value.openHome){ value = { query: (value.query !== undefined ? value.query : ''), openHome: true }; }
     else {
       var qv = (value.query !== undefined ? value.query : (value.q !== undefined ? value.q : (value.keyword !== undefined ? value.keyword : (value.text !== undefined ? value.text : value.value))));
@@ -3254,6 +3430,27 @@ function executeAppControl(ctrl, opts){
         else { opts._cardKind = 'search'; opts._links = (mp && mp.links) || null; opts._music = null; }
       }
     }
+  } else if(act === 'play_video'){
+    /* v1.3.8 🎬 동영상 재생 — 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 연다. 없으면 유튜브(Brave 우선) */
+    var vqraw = '';
+    if(val && typeof val === 'object') vqraw = String(val.query !== undefined ? val.query : (val.q !== undefined ? val.q : (val.value !== undefined ? val.value : (val.title !== undefined ? val.title : ''))));
+    else vqraw = (val == null ? '' : String(val));
+    var vqClean = cleanVideoQuery(vqraw);
+    var vqAll = (vqraw === VIDEO_PLAY_ALL) || !vqraw.trim() || isAllVideoQueryText(vqClean || vqraw);
+    var vqq = vqAll ? VIDEO_PLAY_ALL : vqClean;
+    var vp = startVideoPlayback(vqq, { by: opts.by || 'local', quiet: true, groundingLinks: opts.groundingLinks || null });
+    if(vp && vp.pending){
+      ok = true; reply = ''; detail = { pending:true, query: vqq, all: vqAll };
+      opts._skipCard = true;   /* 권한 결과 콜백(__whisperNativeOnVideoPermissionResult)이 카드·안내를 마저 보여 준다 */
+    } else {
+      ok = !!(vp && vp.ok !== false);
+      detail = vp;
+      reply = (vp && vp.reply) || '';
+      opts._cardTitle = (vp && vp.cardTitle) || '🎬 동영상 플레이어 실행';
+      if(vp && vp.local){ opts._cardKind = 'video'; opts._links = null; }
+      else if(vp && vp.kind === 'empty_library'){ opts._cardKind = 'video'; opts._links = null; opts.err = true; }
+      else { opts._cardKind = 'search'; opts._links = (vp && vp.links) || null; }
+    }
   } else if(act === 'next_music'){
     /* v1.3.6 🎵 전체 재생 중 “다음 곡” — 다음 곡으로 넘기고 카드를 갱신한다 */
     var nres = null;
@@ -3412,8 +3609,10 @@ function executeAppControl(ctrl, opts){
   if(!opts.quiet && !opts._skipCard){
     addActionCard(opts._cardKind || 'control', opts._cardTitle || (ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패'), reply, { err: !ok, links: opts._links || null, music: opts._music || null });
     /* v1.3.5 🎵 폰 음악이 방금 재생되기 시작한 경우엔 안내 멘트(TTS)를 읽지 않는다 — 재생 소리와 겹치지 않게 카드로만 알린다 */
-    var skipTtsLocalMusic = ((act === 'play_music' || act === 'next_music') && detail && (detail.local || detail.playing));
-    if(skipTtsLocalMusic) musicLog({ op:'tts_skipped', reason:'local_music_playing', label: (detail && detail.label) || '', by: opts.by || 'local' });
+    var skipTtsLocalVideo = (act === 'play_video' && detail && detail.local && detail.playing);
+    if(skipTtsLocalVideo) videoLog({ op:'tts_skipped', reason:'video_player', label: (detail && detail.label) || '', by: opts.by || 'local' });
+    var skipTtsLocalMusic = ((act === 'play_music' || act === 'next_music') && detail && (detail.local || detail.playing)) || skipTtsLocalVideo;
+    if(skipTtsLocalMusic && !skipTtsLocalVideo) musicLog({ op:'tts_skipped', reason:'local_music_playing', label: (detail && detail.label) || '', by: opts.by || 'local' });
     /* v1.3.7 🎵 “음악 정지” 경로에서는 안내 TTS(“네, 음악을 정지했어요.”·“지금 재생 중인 음악이 없어요.”)를 읽지 않는다 —
        정지 직후 TTS 가 onTtsStart/ttsHold/마이크와 겹쳐 인식기 재시작을 방해하지 않게 카드 문구와 본문으로만 알린다. */
     var skipTtsStopMusic = (act === 'stop_music');
@@ -3758,17 +3957,56 @@ function dialResolved(item, opts){
   window.__contactLog.push({ op:'dial', name:item.name || '', number:num, source:item.source || 'contacts', native:!!nativeUsed, at:Date.now() });
   finishContactFlow(true, item.name || num, reply, { number:num, name:item.name || '', native:!!nativeUsed }, { by:opts.by, quiet:opts.quiet, app_action:'call_contact', cardTitle:'📞 전화' });
 }
+function smsDirectOutcome(item, message, opts, res){
+  opts = opts || {};
+  var num = item.number, name = item.name || '';
+  var display = (name && name !== num) ? (name + '(' + num + ')') : num;
+  var msg = String(message == null ? '' : message).trim();
+  /* v1.3.8 ✉️ 사용자 승인(#44167 “문자 즉시 발송”) — 묻지 않고 바로 보낸다 */
+  if(res && res.sent){
+    var parts = (res && res.parts) || 1;
+    var reply = '네, ' + (name && name !== num ? name + '님께 ' : '') + '문자를 보냈어요.';
+    window.__contactLog.push({ op:'sms_sent', name:name, number:num, message:msg, source:item.source || 'contacts', direct:true, parts:parts, at:Date.now() });
+    window.__smsLog.push({ op:'sent_direct', name:name, number:num, message:msg, parts:parts, at:Date.now() });
+    window.__appControlLog.push({ ok:true, app_action:'send_sms', value:name || num, result:{ number:num, message:msg, direct:true, sent:true, parts:parts }, reply:reply, by:opts.by || 'local', at:Date.now() });
+    if(!opts.quiet){
+      addActionCard('control', '✉️ 문자 발송 완료: ' + display, reply + ' (' + msg + ')', {});
+      speakWhisper(reply, 'appctl:sms_sent:' + hashStr(reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+    }
+    return;
+  }
+  /* 권한 거부·발송 실패·웹 브라우저(브릿지 없음)에만 기존 ACTION_SENDTO 문자 앱 화면으로 폴백 */
+  var reason = (res && res.reason) || 'no_native';
+  window.__smsLog.push({ op:'fallback_ui', name:name, number:num, message:msg, reason:reason, at:Date.now() });
+  var nativeUsed = false;
+  try{ if(window.WhisperNative && typeof window.WhisperNative.sendSms === 'function') nativeUsed = !!window.WhisperNative.sendSms(num, msg); }catch(e){}
+  var reply2 = '네, ' + (name && name !== num ? name + '님께 ' : '') + '문자 화면을 열었어요.' + (reason === 'no_permission' ? ' (문자 권한을 허용하면 바로 보낼 수 있어요)' : '');
+  window.__contactLog.push({ op:'sms', name:name, number:num, message:msg, source:item.source || 'contacts', native:!!nativeUsed, fallback:true, reason:reason, at:Date.now() });
+  window.__appControlLog.push({ ok:true, app_action:'send_sms', value:name || num, result:{ number:num, message:msg, native:!!nativeUsed, fallback:true, reason:reason }, reply:reply2, by:opts.by || 'local', at:Date.now() });
+  if(!opts.quiet){
+    addActionCard('control', '💬 문자', reply2 + ' (' + msg + ')', {});
+    speakWhisper(reply2, 'appctl:sms:' + hashStr(reply2), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+  }
+}
 function smsResolved(item, message, opts){
   opts = opts || {};
-  var nativeUsed = false;
-  try{ if(window.WhisperNative && typeof window.WhisperNative.sendSms === 'function') nativeUsed = !!window.WhisperNative.sendSms(item.number, message); }catch(e){}
-  var reply = '네, ' + (item.name && item.name !== item.number ? item.name + '님께 ' : '') + '문자 화면을 열었어요.';
-  window.__contactLog.push({ op:'sms', name:item.name || '', number:item.number, message:message, source:item.source || 'contacts', native:!!nativeUsed, at:Date.now() });
-  window.__appControlLog.push({ ok:true, app_action:'send_sms', value:item.name || item.number, result:{ number:item.number, message:message, native:!!nativeUsed }, reply:reply, by:opts.by || 'local', at:Date.now() });
-  if(!opts.quiet){
-    addActionCard('control', '💬 문자', reply + ' (' + message + ')', {});
-    speakWhisper(reply, 'appctl:sms:' + hashStr(reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+  var num = item.number;
+  var msg = String(message == null ? '' : message).trim();
+  /* v1.3.8 ✉️ 문자 즉시 발송 — 네이티브 WhisperNative.sendSmsDirect 로 묻지 않고 바로 발송한다.
+     권한이 없으면 pending → __whisperNativeOnSmsPermissionResult 콜백으로 이어서 발송한다. */
+  var direct = null;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.sendSmsDirect === 'function'){
+      var rawD = window.WhisperNative.sendSmsDirect(num, msg);
+      direct = (typeof rawD === 'string') ? JSON.parse(rawD || '{}') : rawD;
+    }
+  }catch(e){ direct = null; }
+  if(direct && direct.pending){
+    state.pendingSms = { item: item, message: msg, opts: opts };
+    window.__smsLog.push({ op:'permission_requested', name:item.name || '', number:num, message:msg, at:Date.now() });
+    return;
   }
+  smsDirectOutcome(item, msg, opts, direct);
 }
 function showContactChoice(query, items, intent, opts){
   opts = opts || {};
@@ -4975,8 +5213,8 @@ function buildQASystemPrompt(now, opts){
     + (state.location ? (' 사용자의 현재 위치는 ' + (state.location.address ? ('"' + state.location.address + '"') : (state.location.area ? ('"' + state.location.area + '"') : '')) + ' (위도 ' + state.location.lat + ', 경도 ' + state.location.lng + ')이에요. "지금 여기 날씨"·"근처 맛집·주유소·카페" 같은 위치 기반 질문은 이 현재 위치 기준으로 찾아서 답하라.') : '')
     + longMemoryPromptBlock()
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용}), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}), play_music(value: 검색어 — 노래·음악 재생 요청: 폰에 저장된 음악을 먼저 찾아 없으면 유튜브; 특정 곡·가수 지정이 없는 “노래 틀어줘” 같은 전체 재생 요청은 value: "__ALL__"), next_music(value: 없음 — 전체 재생 중 다음 곡), stop_music(value: 없음 — 재생 중인 음악 정지). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
-    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브·노래·영상·동영상을 찾아 달라는 요청(예: “유튜브에서 ~ 찾아줘”, “~ 노래 틀어줘”, “~ 영상 보여줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 노래·음악을 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_music","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 음악을 먼저 찾아 광고 없이 재생하고, 없으면 유튜브에서 바로 연다. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용} — 문자는 확인 없이 바로 발송), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}), play_music(value: 검색어 — 노래·음악 재생 요청: 폰에 저장된 MP3 음악만 먼저 찾아 없으면 유튜브; 특정 곡·가수 지정이 없는 “노래 틀어줘” 같은 전체 재생 요청은 value: "__ALL__"), next_music(value: 없음 — 전체 재생 중 다음 곡), stop_music(value: 없음 — 재생 중인 음악 정지), play_video(value: 검색어 — 동영상 재생 요청: 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 재생; 제목 없이 “동영상 틀어줘” 같은 요청은 value: "__ALL_VIDEO__"; 음악(play_music)과 분리). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브를 직접 말한 요청(예: “유튜브에서 ~ 찾아줘”, “~ 유튜브에서 틀어줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 노래·음악을 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_music","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 MP3 음악만 먼저 찾아 광고 없이 재생하고, 없으면 유튜브에서 바로 연다. 동영상·영상·비디오를 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_video","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 열고, 없으면 유튜브에서 바로 연다. 제목 없이 “동영상 틀어줘”면 query 를 "__ALL_VIDEO__" 로. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
     + '\n[장기 기억] 사용자가 “이거 기억해 둬”처럼 자신에 대한 사실(가족·차·생일·취향·연락처·약속)을 저장해 달라고 하면 답변 끝에 별도 줄로 {"app_action":"save_memory","value":"저장할 내용"} JSON 한 덩어리만 덧붙여라. 기억을 지워 달라고 하면 {"app_action":"delete_memory","value":"지울 기억의 핵심 단어"} 를 붙여라. 이미 [사용자 장기 기억] 에 있는 사실을 물으면 그 기억을 근거로 답하라.'
     + (opts.hasImage ? '\n[첨부 사진] 사용자가 사진 한 장을 함께 보냈어요. 사진 속 글자·주소·물건·영수증·숫자를 최대한 정확히 읽고 질문에 답하라. 흐리거나 가려 잘 안 보이는 부분은 추측하지 말고 못 읽겠다고 말하라.' : '')
     + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어·숫자 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\', \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'). 단순 띄어쓰기뿐 아니라 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라. 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
@@ -5001,7 +5239,7 @@ function normalizeAppControlObj(o){
     if(inner.mode !== undefined) outN.mode = inner.mode;
     return outN;
   }
-  if(!act && o.type && /^(?:open_youtube|open_web_search|play_music|stop_music)$/i.test(String(o.type))){
+  if(!act && o.type && /^(?:open_youtube|open_web_search|play_music|play_video|next_music|stop_music)$/i.test(String(o.type))){
     act = o.type;
     if(o.value === undefined && o.query !== undefined) return { app_action: String(act), value: o.query };
   }
@@ -5401,6 +5639,15 @@ async function answerQuestion(t, source){
         yq = cleanSearchQuery(yq);
         if(yq && !isGenericSearchQuery(yq)) aiControl = { app_action:'play_music', value: yq };
       }
+      /* v1.3.8 🎬 동영상 재생 요청에 Gemini 가 open_youtube 를 주면 play_video(폰 동영상 플레이어 우선)로 돌린다 */
+      if(aiControl && aiControl.app_action === 'open_youtube' && isImplicitVideoPlayQuestion(q)){
+        var vv = aiControl.value;
+        var vqv = (vv && typeof vv === 'object') ? String(vv.query || '') : String(vv == null ? '' : vv);
+        vqv = cleanVideoQuery(vqv);
+        var pvq = parseVideoRequest(q);
+        if(!vqv && pvq && pvq !== VIDEO_PLAY_ALL) vqv = pvq;
+        aiControl = { app_action:'play_video', value: (pvq === VIDEO_PLAY_ALL || !vqv || isAllVideoQueryText(vqv)) ? VIDEO_PLAY_ALL : vqv };
+      }
       var ctrlResult = null;
       if(aiControl){
         try{ ctrlResult = executeAppControl(aiControl, { by: 'ai', quiet: true, groundingLinks: allLinks }); }catch(e){ ctrlResult = null; }
@@ -5437,6 +5684,33 @@ async function answerQuestion(t, source){
           pushAITurn(finalQ, mreply2);
           deliverAnswer(mreply2, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, links: (mdet.links && mdet.links.length) ? mdet.links : null });
           return { answer: mreply2, source: 'ai', ai: true, control: parsedAI.control, controlResult: ctrlResult, links: mdet.links || [] };
+        }
+      }
+      /* v1.3.8 🎬 동영상 재생(play_video) 결과 처리 — ① 폰 동영상 플레이어 실행 카드(🎬 동영상 플레이어 실행: 제목) ② 없으면 유튜브 폴백 카드 */
+      if(ctrlResult && ctrlResult.app_action === 'play_video' && ctrlResult.ok){
+        var vdet = ctrlResult.result || null;
+        if(ctrlResult.pending || (vdet && vdet.pending)){
+          return { answer:'', source:'ai', pending:true, control: parsedAI.control, controlResult: ctrlResult };
+        }
+        if(vdet && vdet.local){
+          var vreply = vdet.reply || ('폰에 있던 동영상 ‘' + (vdet.label || '') + '’을 동영상 플레이어로 열었어요.');
+          pushAITurn(finalQ, vreply);
+          addActionCard('video', vdet.cardTitle, vreply);
+          videoLog({ op:'tts_skipped', reason:'video_player', label: vdet.label || '', by:'ai' });
+          if(!isEarbud()){ state.answerCooldownUntil = Date.now() + ANSWER_CHAIN_COOLDOWN_MS; state.lastAnswerQuestion = finalQ; state.lastAnswerText = vreply; }
+          return { answer: vreply, source:'ai', ai:true, control: parsedAI.control, controlResult: ctrlResult, localVideo:true };
+        }
+        if(vdet && vdet.kind === 'empty_library'){
+          var vreplyAll = vdet.reply || '폰에 저장된 동영상이 없어요.';
+          pushAITurn(finalQ, vreplyAll);
+          deliverAnswer(vreplyAll, { question: finalQ, source: 'ai', ai: true });
+          return { answer: vreplyAll, source:'ai', ai:true, control: parsedAI.control, controlResult: ctrlResult };
+        }
+        if(vdet && vdet.kind === 'youtube'){
+          var vreply2 = vdet.reply || '폰에 저장된 동영상이 없어 유튜브에서 바로 열었어요.';
+          pushAITurn(finalQ, vreply2);
+          deliverAnswer(vreply2, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, links: (vdet.links && vdet.links.length) ? vdet.links : null });
+          return { answer: vreply2, source: 'ai', ai: true, control: parsedAI.control, controlResult: ctrlResult, links: vdet.links || [] };
         }
       }
       /* v1.3.1 ▶️ 유튜브·웹 검색 링크 버튼 — ① app_action(open_youtube/open_web_search) 실행 결과(실제 링크 우선)
@@ -7282,7 +7556,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 27, name: '1.3.7' };
+var APP_VERSION_FALLBACK = { code: 28, name: '1.3.8' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -7638,7 +7912,8 @@ window.__whisper = {
   humanDuration: humanDuration, fmtKoreanClock: fmtKoreanClock, scheduleReminder: scheduleReminder, fireReminder: fireReminder, cancelReminders: cancelReminders,
   getReminderLog: function(){ return window.__reminderLog; },
   parseContactCommand: parseContactCommand, isPhoneLike: isPhoneLike, normalizePhoneDigits: normalizePhoneDigits, findMemoryContacts: findMemoryContacts,
-  resolveContactItems: resolveContactItems, callContactFlow: callContactFlow, sendSmsFlow: sendSmsFlow, navigateFlow: navigateFlow,
+  resolveContactItems: resolveContactItems, callContactFlow: callContactFlow, sendSmsFlow: sendSmsFlow, smsDirectOutcome: smsDirectOutcome, navigateFlow: navigateFlow,
+  getSmsLog: function(){ return window.__smsLog || []; },
   getContactLog: function(){ return window.__contactLog; },
   refreshLocation: refreshLocation, ensureLocation: ensureLocation, isLocationQuestion: isLocationQuestion, hasFreshLocation: hasFreshLocation,
   applyLocationObject: applyLocationObject, renderLocationUI: renderLocationUI, getLocationLog: function(){ return window.__locationLog; },
@@ -7665,6 +7940,13 @@ window.__whisper = {
   stopLocalMusicFromCard: stopLocalMusicFromCard, markMusicCardsEnded: markMusicCardsEnded,
   isMusicPlaying: function(){ return !!state.musicPlaying; }, getMusicItem: function(){ return state.musicItem; },
   getMusicLog: function(){ return window.__musicLog || []; },
+  /* v1.3.8 🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 */
+  parseVideoRequest: parseVideoRequest, cleanVideoQuery: cleanVideoQuery, isAllVideoQueryText: isAllVideoQueryText, isImplicitVideoPlayQuestion: isImplicitVideoPlayQuestion,
+  startVideoPlayback: startVideoPlayback, finishVideoLocalResult: finishVideoLocalResult, renderVideoOutcome: renderVideoOutcome, videoLabel: videoLabel,
+  VIDEO_PLAY_ALL: VIDEO_PLAY_ALL, VIDEO_KEYWORD_RE: VIDEO_KEYWORD_RE,
+  isVideoPlaying: function(){ return !!state.videoPlaying; }, getVideoItem: function(){ return state.videoItem; },
+  getVideoLog: function(){ return window.__videoLog || []; },
+  nativeVideoPermissionResult: function(granted, resultJson){ return window.__whisperNativeOnVideoPermissionResult(granted, resultJson); },
   /* v1.3.5 🎵 재생 중 정지 명령 허용 · 📐 대화창 고정/스크롤 */
   isMediaStopCommandText: isMediaStopCommandText, APP_MUSIC_STOP_RE: APP_MUSIC_STOP_RE,
   /* v1.3.6 🎵 전체 목록 연속 재생 · ⏭️ 다음 곡 · 정지 직후 음성 명령 */
@@ -7716,8 +7998,12 @@ window.__whisper = {
     /* state.mediaActive 는 네이티브 소유 상태라 reset 에서 건드리지 않는다(테스트에서는 __whisperNativeOnMediaActive 로 바꿈) */
     state.mediaOverride = false;   /* v1.3.2: 배지 탭 수동 듣기 예외 초기화 */
     if(window.__musicLog) window.__musicLog.length = 0;
+    if(window.__videoLog) window.__videoLog.length = 0;
+    if(window.__smsLog) window.__smsLog.length = 0;
     if(window.__transcriptScrollLog) window.__transcriptScrollLog.length = 0;
     state.pendingMusic = null; state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; state.lastMusicQuery = '';
+    state.pendingVideo = null; state.videoPlaying = false; state.videoItem = null; state.lastVideoQuery = '';
+    state.pendingSms = null;
     try{ updateMediaActiveUI(); }catch(e){}
     try{ (state.reminders || []).forEach(function(r){ if(r.timer) clearTimeout(r.timer); }); }catch(e){}
     state.reminders = []; state.pendingImage = null; state.location = null; window.__memoryEditingId = ''; window.__locationWaiters = [];
@@ -7783,6 +8069,38 @@ window.__whisperNativeOnLocalAudioEnded = function(){
 };
 window.__whisperNativeOnLocalAudioStopped = function(wasPlaying){
   try{ state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; musicLog({ op:'native_stopped', wasPlaying: !!wasPlaying }); markMusicCardsEnded('⏹️ 정지됨'); }catch(e){}
+};
+/* v1.3.8 🎬 동영상 권한 요청 결과 — 허용하면 폰 동영상 검색·동영상 플레이어 실행 결과로 카드/안내, 거부하면 유튜브 폴백 */
+window.__whisperNativeOnVideoPermissionResult = function(granted, resultJson){
+  try{
+    var res = null;
+    try{ res = (typeof resultJson === 'string') ? JSON.parse(resultJson || '{}') : resultJson; }catch(e){ res = null; }
+    var pv = state.pendingVideo; state.pendingVideo = null;
+    var query = (pv && pv.query) || (res && res.query) || '';
+    var opts = (pv && pv.opts) ? pv.opts : { by:'video', quiet:false };
+    videoLog({ op:'permission_result', granted: !!granted, query: query, reason: (res && res.reason) || '' });
+    if(!query) return;
+    if(granted && res) finishVideoLocalResult(res, query, opts);
+    else finishVideoLocalResult({ found:false, reason:'no_permission' }, query, opts);
+  }catch(e){}
+};
+/* v1.3.8 🎬 동영상 플레이어 실행 콜백 */
+window.__whisperNativeOnLocalVideoStarted = function(itemJson){
+  try{
+    var it = null; try{ it = JSON.parse(itemJson || '{}'); }catch(e){}
+    if(it){ state.videoPlaying = true; state.videoItem = it; videoLog({ op:'native_started', title: it.title || '', uri: it.uri || '' }); }
+  }catch(e){}
+};
+/* v1.3.8 ✉️ 문자 즉시 발송 권한 요청 결과 — 허용하면 그대로 발송 결과로 카드, 거부하면 문자 앱 화면(ACTION_SENDTO) 폴백 */
+window.__whisperNativeOnSmsPermissionResult = function(granted, phone, message, resultJson){
+  try{
+    var ps = state.pendingSms; state.pendingSms = null;
+    if(!ps) return;
+    var res = null;
+    try{ res = (typeof resultJson === 'string') ? JSON.parse(resultJson || '{}') : resultJson; }catch(e){ res = null; }
+    if(granted && res && res.sent){ smsDirectOutcome(ps.item, ps.message, ps.opts, res); return; }
+    smsDirectOutcome(ps.item, ps.message, ps.opts, granted ? (res || { reason:'send_failed' }) : { reason:'no_permission' });
+  }catch(e){}
 };
 })();
 </script>
