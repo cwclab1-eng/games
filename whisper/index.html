@@ -207,6 +207,28 @@ main.wrap{flex:1 1 0;min-height:0;overflow:hidden;display:flex;flex-direction:co
 .photoprev img{width:48px;height:48px;object-fit:cover;border-radius:12px;border:1px solid var(--line2);flex:none;background:#000}
 .photoprev .pv-info{min-width:0;flex:1;font-size:12px;font-weight:800;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .photoprev .pv-x{flex:none;width:38px;height:38px;min-height:38px;border-radius:12px;border:1px solid var(--line);background:var(--glass2);color:var(--ink2);font-size:13px;font-weight:900;padding:0}
+/* ── v1.3.9 🎶 프로 뮤직 플레이어 — 입력창 바로 위 고정 미니 플레이어(flex-shrink:0 · 고정 높이 · 레이아웃 겹침 없음) ── */
+.promusic{flex:none;margin-bottom:8px;padding:8px 10px 9px;background:var(--glass);border:1.5px solid rgba(124,92,255,.5);border-radius:18px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;gap:6px;min-height:0;box-shadow:0 8px 22px rgba(0,0,0,.24)}
+.promusic[hidden]{display:none}
+.pm-top{display:flex;align-items:center;gap:8px;min-width:0}
+.pm-ico{flex:none;font-size:16px;line-height:1}
+.pm-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.pm-title{font-size:13.5px;font-weight:900;color:var(--ink);letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.pm-sub{font-size:11px;font-weight:800;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-variant-numeric:tabular-nums}
+.pm-close{flex:none;width:34px;height:34px;min-height:34px;border-radius:11px;border:1px solid var(--line);background:var(--glass2);color:var(--ink2);font-size:13px;font-weight:900;padding:0;display:grid;place-items:center}
+.pm-close:active{transform:scale(.95)}
+.pm-seekrow{display:flex;align-items:center;gap:8px;min-width:0}
+.pm-time{flex:none;font-size:10.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums;min-width:34px}
+.pm-time.end{text-align:right}
+.pm-seek{flex:1;min-width:0;width:100%;height:24px;margin:0;accent-color:#7c6cff;background:transparent}
+.pm-controls{display:grid;grid-template-columns:1fr 1fr 1.5fr 1fr 1fr;gap:5px}
+.pm-btn{display:flex;align-items:center;justify-content:center;gap:2px;min-height:40px;min-width:0;padding:4px 1px;border-radius:12px;border:1px solid var(--line);background:var(--glass2);
+  color:var(--ink);font-size:10px;font-weight:900;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-btn:active{transform:scale(.96)}
+.pm-btn.on,.pm-btn[aria-pressed="true"]{background:rgba(124,108,255,.24);border-color:rgba(150,130,255,.75);color:#e6e1ff}
+.pm-btn.pm-play{background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);border-color:transparent;color:#fff;font-size:10.5px}
+.pm-btn.pm-play:active{transform:scale(.97)}
 .act .act-img{display:block;max-width:100%;max-height:180px;border-radius:12px;border:1px solid var(--line2);margin-top:6px;object-fit:contain;background:#000}
 .memlist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow-y:auto}
 .memlist:empty{display:none}
@@ -535,6 +557,30 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </section>
 
   <div class="dock">
+    <!-- v1.3.9 🎶 프로 뮤직 플레이어 — 입력창 바로 위 고정 미니 플레이어(대화창 아래 · flex-shrink:0 · 고정 높이).
+         곡 제목 · 가수/순번(i/N) · 시크바+실시간 시간 · 🔀 셔플 ⏮️ 이전 ⏯️ 재생/일시정지 ⏭️ 다음 🔁 반복 · ✕ 닫기 -->
+    <div class="promusic" id="proMusicPlayer" data-testid="pro-music-player" role="region" aria-label="프로 뮤직 플레이어" hidden>
+      <div class="pm-top">
+        <span class="pm-ico" aria-hidden="true">🎶</span>
+        <div class="pm-meta">
+          <b class="pm-title" id="pmTitle" data-testid="pm-title">—</b>
+          <span class="pm-sub" id="pmSub" data-testid="pm-sub"></span>
+        </div>
+        <button type="button" class="pm-close" id="pmClose" data-testid="pm-close" aria-label="플레이어 닫기" title="플레이어 닫기">✕</button>
+      </div>
+      <div class="pm-seekrow">
+        <span class="pm-time" id="pmCur" data-testid="pm-cur">00:00</span>
+        <input type="range" class="pm-seek" id="pmSeek" data-testid="pm-seek" min="0" max="1000" value="0" step="1000" aria-label="재생 위치 탐색">
+        <span class="pm-time end" id="pmDur" data-testid="pm-dur">00:00</span>
+      </div>
+      <div class="pm-controls">
+        <button type="button" class="pm-btn" id="pmShuffle" data-testid="pm-shuffle" aria-pressed="false" title="셔플" aria-label="셔플">🔀 셔플</button>
+        <button type="button" class="pm-btn" id="pmPrev" data-testid="pm-prev" title="이전 곡" aria-label="이전 곡">⏮️ 이전</button>
+        <button type="button" class="pm-btn pm-play" id="pmPlay" data-testid="pm-play" aria-pressed="false" title="재생/일시정지" aria-label="재생/일시정지">⏯️ 재생</button>
+        <button type="button" class="pm-btn" id="pmNext" data-testid="pm-next" title="다음 곡" aria-label="다음 곡">⏭️ 다음</button>
+        <button type="button" class="pm-btn" id="pmRepeat" data-testid="pm-repeat" aria-pressed="false" data-repeat="off" title="반복 (끔/전체/1곡)" aria-label="반복">🔁 반복</button>
+      </div>
+    </div>
     <!-- v1.3.0 📷 사진/카메라 — 입력 바 위 썸네일 미리보기 -->
     <div class="photoprev" id="photoPreview" data-testid="photo-preview" hidden>
       <img id="photoThumb" alt="첨부한 사진 미리보기">
@@ -562,7 +608,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.8 · 빌드 28</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.9 · 빌드 29</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -742,7 +788,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.8 / 앱 1.3.8<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.9 / 앱 1.3.9<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -810,6 +856,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🎶 프로 뮤직 플레이어 (다시 재생·일시정지·이전곡·탐색바·셔플/반복) (v1.3.9)</b> — 음악이 재생되거나 일시정지·정지된 상태이면 <b>입력창 바로 위</b>에 고정 미니 플레이어가 떠요. <b>곡 제목 · 가수/순번(3/41) · 시크바(00:00 / 03:45)</b> 와 <b>🔀 셔플 · ⏮️ 이전 · ⏯️ 재생/일시정지 · ⏭️ 다음 · 🔁 반복(끔/전체/1곡)</b> · <b>✕ 닫기</b> 버튼이 있어요. <b>⏹️ 정지</b> 뒤에도 플레이어와 카드 버튼이 죽지 않고 <b>▶️ 다시 재생</b>으로 바뀌어 한 번 누르거나 <b>“다시 틀어줘” “이어서 틀어줘” “재개해줘”</b>라고 말하면 바로 다시 재생돼요(일시정지였으면 그 지점부터, 완전 정지·종료 뒤면 마지막 곡을 처음부터). <b>“일시정지” “잠깐 멈춰”</b>로 멈추면 바로 다시 듣고, <b>“이전 곡” “앞 곡” “전 곡”</b>, <b>“셔플 켜줘/꺼줘”</b>, <b>“반복 켜줘/한 곡 반복/반복 꺼줘”</b>도 말로 돼요. 시크바를 끌면 그 위치로 이동하고, 반복·셔플 상태는 버튼에 불이 들어와 보여요.</li>
           <li><b>🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 재생 (v1.3.8)</b> — <b>“동영상 틀어줘” “비디오 틀어줘” “OOO 동영상 틀어줘” “OOO 영상 재생해줘”</b>처럼 동영상을 틀어 달라고 하면 <b>폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어</b>로 열어요(카드 <b>🎬 동영상 플레이어 실행: 제목</b>). 제목을 말하지 않은 <b>“동영상 틀어줘”</b>는 가장 최신 동영상을 열고, 폰에 없으면 <b>유튜브</b>(Brave 우선)로 찾아요. 이제 음악은 <b>.mp3 파일만</b> 재생해서 <b>.m4a · .amr 같은 통화·음성 녹음 파일</b>은 음악 목록에 섞이지 않아요. <b>“유튜브에서 OOO 동영상 찾아줘”</b>처럼 유튜브를 직접 말하면 지금처럼 유튜브를 바로 열어요. 또 <b>“아내한테 5분 늦는다고 문자 보내줘”</b>처럼 문자를 말하면 이제 문자 앱 화면만 열지 않고 <b>묻지 않고 바로 발송</b>하고, 카드에 <b>✉️ 문자 발송 완료: 이름(번호)</b> 와 보낸 내용을 보여 줘요(문자 권한이 없으면 한 번 물어보고, 거부하면 문자 앱 화면을 열어요).</li>
           <li><b>🔧 정지 직후 인식기 잠김 완전 수정 (v1.3.7)</b> — <b>“음악 정지”</b>를 외치고 <b>“네, 음악을 정지했어요.”</b>가 나온 직후 하단 상태가 <b>다시 듣는 중…</b>에 멈춰 다음 음성 명령에 반응하지 않던 문제를 고쳤어요. 정지 직후 <b>듣던 인식기를 그대로 이어서</b> 쓰고(새로 만들며 껐다 켜지 않아요), 정지 뒤에는 <b>안내 음성을 읽지 않고</b> 화면 카드(<b>⏹️ 음악 정지</b>)로만 알려요. 바로 이어서 <b>“투애니원 틀어줘”</b>처럼 말하면 곧바로 실행돼요.</li>
           <li><b>🎬 동영상·화면녹화 파일은 음악 목록에서 제외 (v1.3.7)</b> — <b>.mp4 · .mkv · .avi · .mov · .webm · .3gp</b> 같은 동영상 파일과 <b>Screen_Recording 화면녹화 · 스크린샷 · Movies · DCIM · Pictures · Video</b> 폴더의 파일은 <b>“노래 틀어줘” 전체 재생 목록과 곡 검색에서 완전히 빠져요</b>. 확장자가 있는 파일은 순수 오디오(<b>.mp3 · .flac · .m4a · .wav · .ogg · .aac · .opus · .wma · .amr</b>)만 재생해요.</li>
@@ -945,6 +992,9 @@ var state = {
   mediaOverride:false,
   /* v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·내장 재생 → 없으면 유튜브 */
   musicPlaying:false, musicItem:null, musicQueue:null, pendingMusic:null, lastMusicQuery:'',
+  /* v1.3.9 🎶 프로 뮤직 플레이어 — 입력창 바로 위 고정 미니 플레이어 상태 */
+  proMusic:{ visible:false, hidden:false, active:false, playing:false, paused:false, stopped:false, title:'', artist:'', index:0, total:0,
+             positionMs:0, durationMs:0, shuffle:false, repeat:'off', isAllMode:false, dragging:false },
   /* v1.3.8 🎬 동영상은 폰 동영상 플레이어로 */
   videoPlaying:false, videoItem:null, pendingVideo:null, lastVideoQuery:'',
   /* v1.3.8 ✉️ 문자 즉시 발송 — 권한 요청 중 기다리는 문자 */
@@ -980,6 +1030,7 @@ window.__searchLog = [];       /* v1.3.1 ▶️ 유튜브·🔎 웹 검색 열�
 window.__mediaLog = [];        /* v1.3.1 🎵 외부 미디어 재생 감지·질문 대기 멈춤 기록(테스트 훅) */
 window.__mediaSkipLog = [];    /* v1.3.1 🎵 미디어 재생 중 질문으로 오인해 무시한 마이크 발화 기록(테스트 훅) */
 window.__musicLog = [];        /* v1.3.3 🎵 폰 안 음악 우선 검색·재생 → 유튜브 폴백 기록(테스트 훅) */
+window.__proMusicLog = [];     /* v1.3.9 🎶 프로 뮤직 플레이어 조작·진행률 기록(테스트 훅) */
 window.__videoLog = [];        /* v1.3.8 🎬 폰 동영상 검색→동영상 플레이어 실행 → 유튜브 폴백 기록(테스트 훅) */
 window.__smsLog = [];          /* v1.3.8 ✉️ 문자 즉시 발송·권한 요청·폴백 기록(테스트 훅) */
 window.__transcriptScrollLog = []; /* v1.3.5 📐 대화창(#transcriptList) 스크롤·자동 스크롤 생략 기록(테스트 훅) */
@@ -2729,6 +2780,39 @@ function isMediaNextCommandText(raw){
   if(!t) return false;
   return APP_MUSIC_NEXT_RE.test(t);
 }
+/* ============ v1.3.9 🎶 프로 뮤직 플레이어 음성 명령 — 일시정지·다시 재생·이전 곡·셔플·반복 ============
+   재생 중(정지 명령 대기)에도 이 명령들은 인식기에서 통과시켜 바로 실행한다. 네이티브 MediaStopCommand 와 같은 규칙. */
+var APP_MUSIC_PAUSE_RE = /^(?:(?:음악|노래|곡|재생|플레이|뮤직)\s*(?:을|를|이|가|은|는)?\s*)?(?:일시\s*정지|일시정지|(?:잠깐|잠시)\s*(?:멈춰|멈춤|스톱|정지|쉬어)|일시\s*멈춤|pause)(?:\s*(?:해\s*(?:줘|주세요|줘요|라|요)?|줘|주세요|줘요|라|요))?$|^(?:잠깐|잠시)\s*멈춰\s*(?:줘|주세요|줘요|라|요)?$/i;
+var APP_MUSIC_RESUME_RE = /^(?:(?:음악|노래|곡|재생|플레이|뮤직)\s*(?:을|를|이|가|은|는)?\s*)?(?:다시|이어서|이어|계속|재개(?:해서)?)\s*(?:틀어|재생|들려|돌려|켜|시작|해)\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?$|^재개\s*(?:해\s*줘|해\s*주세요|해\s*줘요|해|줘|주세요)?$|^(?:다시|이어서|계속)\s*재생\s*(?:해\s*줘|해\s*주세요|해|줘|주세요|줘요)?$|^(?:resume|play\s*again)$/i;
+var APP_MUSIC_PREV_RE = /^(?:(?:이전|앞|전|지난)\s*(?:곡|노래|트랙|음악|거|것)|(?:이전|앞)곡)\s*(?:좀\s*)?(?:틀어\s*(?:줘|주세요|줘요|라|요)?|재생\s*해?\s*(?:줘|주세요|줘요|라|요)?|들려\s*(?:줘|주세요|줘요|라|요)?|넘겨\s*(?:줘|주세요|줘요|라|요)?|해\s*(?:줘|주세요|줘요|라|요)?|줘|주세요|줘요|라|요)?$|^(?:prev|previous)\s*(?:song|track)$/i;
+var APP_MUSIC_SHUFFLE_RE = /^(?:(?:음악|노래|재생|플레이|뮤직)\s*)?셔플\s*(?:켜\s*(?:줘|주세요|줘요|라|요)?|켜|켜기|끄\s*(?:줘|주세요|줘요|라|요)?|꺼\s*(?:줘|주세요|줘요|라|요)?|꺼|끄기|해제\s*(?:해\s*(?:줘|주세요|줘요)?)?|해제|해\s*(?:줘|주세요|줘요)?|모드|on|off)?$|^(?:shuffle|랜덤\s*재생|무작위\s*재생)$/i;
+var APP_MUSIC_REPEAT_RE = /^(?:(?:음악|노래|재생|플레이|뮤직)\s*)?(?:(?:한|1)\s*곡\s*(?:반복|반복\s*재생)|전체\s*반복|반복\s*(?:재생|모드)?|반복)\s*(?:켜\s*(?:줘|주세요|줘요|라|요)?|켜|켜기|끄\s*(?:줘|주세요|줘요|라|요)?|꺼\s*(?:줘|주세요|줘요|라|요)?|꺼|끄기|해제\s*(?:해\s*(?:줘|주세요|줘요)?)?|해제|해\s*(?:줘|주세요|줘요)?|모드|on|off|all|one)?$|^(?:repeat|loop)$/i;
+function isMusicPauseCommandText(raw){ var t = appCmdNorm(String(raw == null ? '' : raw)); return !!t && APP_MUSIC_PAUSE_RE.test(t); }
+function isMusicResumeCommandText(raw){ var t = appCmdNorm(String(raw == null ? '' : raw)); return !!t && APP_MUSIC_RESUME_RE.test(t); }
+function isMusicPrevCommandText(raw){ var t = appCmdNorm(String(raw == null ? '' : raw)); return !!t && APP_MUSIC_PREV_RE.test(t); }
+function isMediaShuffleCommandText(raw){ var t = appCmdNorm(String(raw == null ? '' : raw)); return !!t && APP_MUSIC_SHUFFLE_RE.test(t); }
+function isMediaRepeatCommandText(raw){ var t = appCmdNorm(String(raw == null ? '' : raw)); return !!t && APP_MUSIC_REPEAT_RE.test(t); }
+function musicShuffleValue(raw){
+  var t = appCmdNorm(String(raw == null ? '' : raw));
+  if(!t || !APP_MUSIC_SHUFFLE_RE.test(t)) return null;
+  if(/꺼|끄|해제|off/i.test(t)) return 'off';
+  if(/켜|on/i.test(t)) return 'on';
+  return 'toggle';
+}
+function musicRepeatValue(raw){
+  var t = appCmdNorm(String(raw == null ? '' : raw));
+  if(!t || !APP_MUSIC_REPEAT_RE.test(t)) return null;
+  if(/꺼|끄|해제|off/i.test(t)) return 'off';
+  if(/(?:한|1)\s*곡|one/i.test(t)) return 'one';
+  if(/전체|all/i.test(t)) return 'all';
+  if(/켜|on/i.test(t)) return 'all';
+  return 'toggle';
+}
+/* v1.3.9 🎶 재생 중(정지 명령 대기)에도 통과시키는 플레이어 조작 명령인지 */
+function isMediaPlaybackCommandText(raw){
+  return isMediaStopCommandText(raw) || isMediaNextCommandText(raw) || isMusicPauseCommandText(raw) || isMusicResumeCommandText(raw)
+    || isMusicPrevCommandText(raw) || isMediaShuffleCommandText(raw) || isMediaRepeatCommandText(raw);
+}
 var MUSIC_QUERY_GENERIC_RE = /^(?:노래|음악|곡|동요|가요|팝|뮤직|음원|mp3|엠피쓰리|mp3\s*파일|음악\s*파일|파일|틀어|재생|들려|다시|또|좀|한\s*번|한번|그|이|저|아까\s*그|방금\s*그|그거|그것|이거|저거|나|해|줘|제발)$/i;
 /* v1.3.6 🎵 곡을 지정하지 않은 “노래 틀어줘” 계열 요청 — 폰 안 전체 목록을 연속 재생한다(특정 곡·가수를 말하면 그 1곡만). */
 var MUSIC_PLAY_ALL = '__ALL__';
@@ -2805,7 +2889,8 @@ function isImplicitMusicPlayQuestion(raw){
   var pq = parseMusicRequest(raw);
   return !!pq && /(?:틀어|재생|들려|돌려|play)/i.test(String(raw || ''));
 }
-function musicLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__musicLog.push(o); }catch(e){} }
+function musicLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__musicLog.push(o); if(window.__musicLog.length > 600) window.__musicLog.splice(0, 200); }catch(e){} }
+function proMusicLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__proMusicLog.push(o); if(window.__proMusicLog.length > 400) window.__proMusicLog.splice(0, 100); }catch(e){} }
 function musicLabel(item){
   if(!item) return '';
   var t = String(item.title || item.displayName || '').trim();
@@ -2971,14 +3056,15 @@ function nextLocalMusicFromCard(btn, cardEl){
   musicLog({ op:'next', by:'button', ok: !!(res && res.ok), playing: !!(res && res.playing), ended: !!(res && res.ended) });
   if(res && res.playing && res.item){
     var t = applyQueueItemToUI(res.item, res);
+    try{ if(res.title) proMusicApplyNativeState(res); }catch(e){}
     toast('⏭️ ' + t);
     try{ refreshMediaActiveFromNative(); }catch(e){}
     return true;
   }
-  /* 다음 곡이 없거나 마지막 곡이었다 → 재생 끝 */
+  /* 다음 곡이 없거나 마지막 곡이었다 → 재생 끝(▶️ 다시 재생 상태로 대기) */
   state.musicPlaying = false; state.musicItem = null; state.musicQueue = null;
-  if(btn){ btn.disabled = true; btn.textContent = '재생 끝'; }
-  try{ markMusicCardsEnded('재생 끝'); }catch(e){}
+  try{ proMusicMarkStopped(); }catch(e){}
+  try{ markMusicCardsReplay('ended'); }catch(e){}
   toast(res && res.ended ? '🎵 재생 목록 끝까지 재생했어요' : '⏭️ 다음 곡이 없어요');
   try{ refreshMediaActiveFromNative(); }catch(e){}
   return false;
@@ -2988,12 +3074,13 @@ function stopLocalMusicFromCard(btn, cardEl){
   try{ if(window.WhisperNative && typeof window.WhisperNative.stopLocalAudio === 'function') stopped = !!window.WhisperNative.stopLocalAudio(); }catch(e){}
   state.musicPlaying = false; state.musicItem = null; state.musicQueue = null;
   musicLog({ op:'stop', by:'button', wasPlaying: stopped });
-  if(btn){ btn.disabled = true; btn.textContent = '⏹️ 정지됨'; btn.classList.add('stopped'); }
-  if(cardEl){ try{ var nb = cardEl.querySelector('button.act-music-next'); if(nb) nb.disabled = true; }catch(e){} }
-  if(cardEl){ try{ var b = cardEl.querySelector('b'); if(b) b.textContent = String(b.textContent || '').replace(/^🎵 내 폰 (?:전체 재생 중 \([^)]*\)|음악 재생 중):/, '⏹️ 음악 정지됨:').replace('🎵 내 폰 음악 재생 중:', '⏹️ 음악 정지됨:'); }catch(e){} }
+  /* v1.3.9: 정지해도 버튼이 죽지 않는다 — ▶️ 다시 재생으로 바뀌어 한 번에 다시 재생 */
+  try{ proMusicMarkStopped(true); }catch(e){}
+  if(cardEl){ try{ var b = cardEl.querySelector('b'); if(b) b.textContent = String(b.textContent || '').replace(/^🎵 내 폰 (?:전체 재생 중 \([^)]*\)|음악 재생 중):/, '⏹️ 음악 정지됨:').replace('🎵 내 폰 음악 재생 중:', '⏹️ 음악 정지됨:').replace(/^▶️ 다시 재생(?: \([^)]*\))?:/, '⏹️ 음악 정지됨:'); }catch(e){} }
+  markMusicCardsReplay('stopped');
   /* v1.3.6: 버튼 정지도 “음악 정지” 명령처럼 미디어 배지를 즉시 내리고 질문 대기로 복귀한다 */
   try{ if(state.mediaActive || state.mediaOverride || isMediaGuardPaused()) applyMediaActiveState(false, 'stop_command'); else { updateMediaActiveUI(); pushMediaGuardToNative(); } }catch(e){}
-  toast('⏹️ 음악을 정지했어요');
+  toast('⏹️ 음악을 정지했어요 — ▶️ 다시 재생으로 바로 이어 들을 수 있어요');
   try{ refreshMediaActiveFromNative(); }catch(e){}
   return stopped;
 }
@@ -3002,16 +3089,331 @@ function bindMusicCard(li){
   var nb = li.querySelector('button.act-music-next');
   if(nb) nb.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); nextLocalMusicFromCard(nb, li); });
   var b = li.querySelector('button.act-music-stop');
-  if(b) b.addEventListener('click', function(ev){ ev.preventDefault(); ev.stopPropagation(); stopLocalMusicFromCard(b, li); });
+  if(b) b.addEventListener('click', function(ev){
+    ev.preventDefault(); ev.stopPropagation();
+    if(b.getAttribute('data-replay') === '1') resumeLocalMusicFromCard(b, li);
+    else stopLocalMusicFromCard(b, li);
+  });
 }
-function markMusicCardsEnded(text){
+/* v1.3.9 🎶 정지·종료 뒤 카드 버튼을 “▶️ 다시 재생”으로 바꿔 살려 둔다(비활성 ‘정지됨’으로 죽이지 않는다) */
+function markMusicCardsReplay(reason){
   try{
     var bs = document.querySelectorAll('#actionList .act[data-kind="music"] button.act-music-stop');
-    for(var i = 0; i < bs.length; i++){ if(!bs[i].disabled){ bs[i].disabled = true; bs[i].textContent = text || '재생 끝'; } }
+    for(var i = 0; i < bs.length; i++){
+      bs[i].disabled = false;
+      bs[i].textContent = '▶️ 다시 재생';
+      bs[i].setAttribute('data-replay', '1');
+      bs[i].classList.remove('stopped');
+      bs[i].classList.add('replay');
+    }
     var ns = document.querySelectorAll('#actionList .act[data-kind="music"] button.act-music-next');
     for(var j = 0; j < ns.length; j++){ ns[j].disabled = true; }
   }catch(e){}
+  musicLog({ op:'cards_replay', reason: reason || '' });
 }
+/* v1.3.9 🎶 다시 재생된 카드 버튼을 “⏹️ 정지”로 되돌리고 다음 곡 버튼도 되살린다 */
+function markMusicCardsActive(){
+  try{
+    var bs = document.querySelectorAll('#actionList .act[data-kind="music"] button.act-music-stop');
+    for(var i = 0; i < bs.length; i++){
+      bs[i].disabled = false;
+      bs[i].textContent = '⏹️ 정지';
+      bs[i].removeAttribute('data-replay');
+      bs[i].classList.remove('replay', 'stopped');
+    }
+    var cs = document.querySelectorAll('#actionList .act[data-kind="music"][data-queue="1"] button.act-music-next');
+    for(var j = 0; j < cs.length; j++){ cs[j].disabled = false; }
+  }catch(e){}
+}
+function markMusicCardsEnded(text){ markMusicCardsReplay(text); }
+function resumeLocalMusicFromCard(btn, cardEl){
+  var res = null;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.resumeLocalAudio === 'function'){
+      var rawRes = window.WhisperNative.resumeLocalAudio();
+      res = (typeof rawRes === 'string') ? JSON.parse(rawRes || '{}') : rawRes;
+    }
+  }catch(e){ res = null; }
+  musicLog({ op:'resume', by:'card', ok: !!(res && res.playing), fromPause: !!(res && res.fromPause) });
+  if(res && res.playing){
+    var item = res.item || state.musicItem || { title: res.title || '', artist: res.artist || '', duration: res.durationMs || 0 };
+    var label = musicLabel(item) || res.label || '알 수 없는 곡';
+    var qi = res.queueIndex || (item && item.queueIndex) || 0;
+    var qt = res.queueTotal || (item && item.queueTotal) || 0;
+    state.musicPlaying = true; state.musicItem = item;
+    state.musicQueue = (qt > 0) ? { index: qi, total: qt, label: label } : null;
+    try{ proMusicApplyNativeState(res); proMusicShow(); }catch(e){}
+    markMusicCardsActive();
+    if(qt > 1){ try{ applyQueueItemToUI(item, res); }catch(e){} }
+    toast('▶️ 다시 재생: ' + label);
+    try{ refreshMediaActiveFromNative(); }catch(e){}
+    return true;
+  }
+  toast('다시 재생할 음악이 없어요');
+  return false;
+}
+/* ============ v1.3.9 🎶 프로 뮤직 플레이어 — 입력창 바로 위 고정 미니 플레이어 ============
+   #proMusicPlayer: 곡 제목 · 가수/순번(i/N) · <input type=range> 시크바 + 01:24 / 03:45 실시간 시간 ·
+   🔀 셔플 · ⏮️ 이전 · ⏯️ 재생/일시정지 · ⏭️ 다음 · 🔁 반복(끔/전체/1곡) · ✕ 닫기.
+   네이티브 WhisperNative 의 pauseLocalAudio / resumeLocalAudio / prevLocalAudio / seekLocalAudio /
+   setAudioModes / getLocalAudioState 와 __whisperNativeOnLocalAudioProgress(stateJson) 로 동작한다. */
+function fmtMs(ms){
+  var n = Math.max(0, Math.floor((+ms || 0) / 1000));
+  var m = Math.floor(n / 60), s = n % 60;
+  return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+}
+function proMusicEl(id){ try{ return document.getElementById(id); }catch(e){ return null; } }
+function proMusicReset(){
+  state.proMusic = { visible:false, hidden:false, active:false, playing:false, paused:false, stopped:false, title:'', artist:'', index:0, total:0,
+                     positionMs:0, durationMs:0, shuffle:false, repeat:'off', isAllMode:false, dragging:false };
+  proMusicRender();
+}
+function proMusicRender(){
+  var P = state.proMusic; if(!P) return;
+  var box = proMusicEl('proMusicPlayer'); if(!box) return;
+  box.hidden = !(P.visible && !P.hidden);
+  var t = proMusicEl('pmTitle'); if(t) t.textContent = P.title || '—';
+  var sub = proMusicEl('pmSub');
+  if(sub){
+    var parts = [];
+    if(P.artist) parts.push(P.artist);
+    if(P.total > 1) parts.push((P.index || 1) + '/' + P.total);
+    sub.textContent = parts.join(' · ');
+  }
+  var cur = proMusicEl('pmCur'); if(cur) cur.textContent = fmtMs(P.positionMs);
+  var dur = proMusicEl('pmDur'); if(dur) dur.textContent = fmtMs(P.durationMs);
+  var seek = proMusicEl('pmSeek');
+  if(seek){
+    var maxMs = Math.max(1000, P.durationMs || 0);
+    if(+seek.max !== maxMs) seek.max = String(maxMs);
+    if(!P.dragging){
+      var v = Math.max(0, Math.min(maxMs, P.positionMs || 0));
+      if(Math.abs((+seek.value || 0) - v) >= 500 || v === 0 || v >= maxMs) seek.value = String(v);
+    }
+  }
+  var play = proMusicEl('pmPlay');
+  if(play){
+    if(P.playing){ play.textContent = '⏸️ 일시정지'; play.setAttribute('aria-pressed', 'true'); }
+    else if(P.paused){ play.textContent = '▶️ 재생'; play.setAttribute('aria-pressed', 'false'); }
+    else { play.textContent = '▶️ 다시 재생'; play.setAttribute('aria-pressed', 'false'); }
+    play.classList.toggle('on', !!P.playing);
+  }
+  var sh = proMusicEl('pmShuffle');
+  if(sh){ sh.setAttribute('aria-pressed', P.shuffle ? 'true' : 'false'); sh.classList.toggle('on', !!P.shuffle); sh.title = P.shuffle ? '셔플 켜짐 — 누르면 끄기' : '셔플 켜기'; }
+  var rp = proMusicEl('pmRepeat');
+  if(rp){
+    var mode = (P.repeat === 'all' || P.repeat === 'one') ? P.repeat : 'off';
+    rp.setAttribute('data-repeat', mode);
+    rp.setAttribute('aria-pressed', mode === 'off' ? 'false' : 'true');
+    rp.classList.toggle('on', mode !== 'off');
+    rp.textContent = mode === 'all' ? '🔁 전체' : (mode === 'one' ? '🔁 1곡' : '🔁 반복');
+    rp.title = mode === 'all' ? '전체 반복 — 누르면 한 곡 반복' : (mode === 'one' ? '한 곡 반복 — 누르면 끄기' : '반복 꺼짐 — 누르면 전체 반복');
+  }
+}
+function proMusicShow(){ var P = state.proMusic; if(!P) return; if(P.title) P.visible = true; P.hidden = false; proMusicRender(); }
+function proMusicApplyNativeState(o){
+  if(!o || typeof o !== 'object') return;
+  var P = state.proMusic; if(!P) return;
+  if(o.title != null) P.title = String(o.title);
+  if(o.artist != null) P.artist = String(o.artist).replace(/^(?:<unknown>|unknown)$/i, '');
+  if(o.index != null) P.index = +o.index || 0;
+  if(o.total != null) P.total = +o.total || 0;
+  if(o.positionMs != null) P.positionMs = Math.max(0, +o.positionMs || 0);
+  if(o.durationMs != null) P.durationMs = Math.max(0, +o.durationMs || 0);
+  if(o.shuffle != null) P.shuffle = !!o.shuffle;
+  if(o.repeatMode != null) P.repeat = (o.repeatMode === 'all' || o.repeatMode === 'one') ? o.repeatMode : 'off';
+  if(o.isAllMode != null) P.isAllMode = !!o.isAllMode;
+  if(o.active != null) P.active = !!o.active;
+  if(o.playing != null) P.playing = !!o.playing;
+  if(o.paused != null) P.paused = !!o.paused;
+  if(o.stopped != null) P.stopped = !!o.stopped;
+  if(o.playing){ P.paused = false; P.stopped = false; }
+  if(P.playing || P.paused || P.title) P.visible = true;
+  proMusicRender();
+}
+function proMusicOnStarted(it){
+  if(!it) return;
+  var P = state.proMusic;
+  P.title = String(it.title || it.displayName || '');
+  P.artist = String(it.artist || '').replace(/^(?:<unknown>|unknown)$/i, '');
+  P.index = +(it.queueIndex || 0) || 1;
+  P.total = +(it.queueTotal || 0) || 1;
+  P.isAllMode = !!it.queue && (P.total > 1);
+  P.durationMs = +(it.duration || 0) || 0;
+  P.positionMs = 0;
+  P.playing = true; P.paused = false; P.stopped = false; P.active = true;
+  P.visible = true; P.hidden = false; P.dragging = false;
+  proMusicRender();
+  proMusicLog({ op:'started', title: P.title, artist: P.artist, index: P.index, total: P.total });
+}
+function proMusicMarkStopped(force){
+  var P = state.proMusic; if(!P) return;
+  if(!P.title && !force) return;
+  P.playing = false; P.paused = false; P.stopped = true; P.positionMs = 0;
+  if(P.title) P.visible = true;
+  proMusicRender();
+  proMusicLog({ op:'stopped', title: P.title });
+}
+function proMusicMarkPaused(){
+  var P = state.proMusic; if(!P) return;
+  P.playing = false; P.paused = true; P.stopped = false;
+  proMusicRender();
+  proMusicLog({ op:'paused', positionMs: P.positionMs });
+}
+function nativeSetAudioModes(shuffle, repeat){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.setAudioModes === 'function'){
+      var raw = window.WhisperNative.setAudioModes(!!shuffle, String(repeat || 'off'));
+      var o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+      if(o && typeof o === 'object') return o;
+    }
+  }catch(e){}
+  return null;
+}
+function proMusicSeek(ms){
+  ms = Math.max(0, Math.round(+ms || 0));
+  var res = null;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.seekLocalAudio === 'function'){
+      var raw = window.WhisperNative.seekLocalAudio(ms);
+      res = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+    }
+  }catch(e){ res = null; }
+  state.proMusic.dragging = false;
+  if(res && typeof res === 'object' && res.ok !== false) proMusicApplyNativeState(res);
+  else { state.proMusic.positionMs = ms; proMusicRender(); }
+  proMusicLog({ op:'seek', positionMs: ms, ok: !!(res && res.ok !== false), by:'button' });
+  return !!(res && res.ok !== false);
+}
+function proMusicPause(){
+  var res = null;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.pauseLocalAudio === 'function'){
+      var raw = window.WhisperNative.pauseLocalAudio();
+      res = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+    }
+  }catch(e){ res = null; }
+  state.musicPlaying = false;
+  proMusicMarkPaused();
+  if(res && res.positionMs != null){ state.proMusic.positionMs = +res.positionMs || 0; }
+  if(res && res.durationMs != null){ state.proMusic.durationMs = +res.durationMs || 0; }
+  proMusicRender();
+  try{ if(state.mediaActive || state.mediaOverride || isMediaGuardPaused()) applyMediaActiveState(false, 'pause_command'); else { updateMediaActiveUI(); pushMediaGuardToNative(); } }catch(e){}
+  proMusicLog({ op:'pause', ok: !!(res && res.ok !== false), positionMs: state.proMusic.positionMs, by:'button' });
+  musicLog({ op:'pause', by:'button', ok: !!(res && res.ok !== false) });
+  return !!(res && res.ok !== false);
+}
+function proMusicResume(by){
+  var res = null;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.resumeLocalAudio === 'function'){
+      var raw = window.WhisperNative.resumeLocalAudio();
+      res = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+    }
+  }catch(e){ res = null; }
+  var P = state.proMusic;
+  proMusicLog({ op:'resume', by: by || 'button', ok: !!(res && res.playing), fromPause: !!(res && res.fromPause) });
+  if(res && res.playing){
+    var it = res.item || state.musicItem || { title: res.title || P.title || '', artist: res.artist || P.artist || '', duration: res.durationMs || P.durationMs || 0 };
+    var label = musicLabel(it) || res.label || P.title || '알 수 없는 곡';
+    var qi = res.queueIndex || (it && it.queueIndex) || 0;
+    var qt = res.queueTotal || (it && it.queueTotal) || 0;
+    state.musicPlaying = true; state.musicItem = it;
+    state.musicQueue = (qt > 1) ? { index: qi, total: qt, label: label } : null;
+    P.title = String(it.title || res.title || P.title || '');
+    P.artist = String(it.artist || res.artist || P.artist || '').replace(/^(?:<unknown>|unknown)$/i, '');
+    P.index = qi || 1; P.total = qt || 1;
+    P.durationMs = +(res.durationMs != null ? res.durationMs : (it.duration || P.durationMs)) || 0;
+    if(res.positionMs != null) P.positionMs = Math.max(0, +res.positionMs || 0);
+    P.playing = true; P.paused = false; P.stopped = false; P.active = true; P.visible = true; P.hidden = false;
+    P.shuffle = (res.shuffle != null) ? !!res.shuffle : P.shuffle;
+    if(res.repeatMode != null) P.repeat = (res.repeatMode === 'all' || res.repeatMode === 'one') ? res.repeatMode : 'off';
+    proMusicRender();
+    markMusicCardsActive();
+    if(qt > 1){ try{ applyQueueItemToUI(it, res); }catch(e){} }
+    try{ refreshMediaActiveFromNative(); }catch(e){}
+    toast('▶️ 다시 재생: ' + label);
+    return true;
+  }
+  toast('다시 재생할 음악이 없어요');
+  return false;
+}
+function proMusicPrev(){
+  var res = null;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.prevLocalAudio === 'function'){
+      var raw = window.WhisperNative.prevLocalAudio();
+      res = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+    }
+  }catch(e){ res = null; }
+  proMusicLog({ op:'prev', ok: !!(res && res.playing), by:'button' });
+  musicLog({ op:'prev', by:'button', ok: !!(res && res.playing) });
+  if(res && res.playing && res.item){
+    var it = res.item;
+    state.musicPlaying = true; state.musicItem = it;
+    proMusicOnStarted(it);
+    if(res.title || res.durationMs != null) proMusicApplyNativeState(res);
+    if(res.queueIndex && res.queueTotal > 1){ try{ applyQueueItemToUI(it, res); }catch(e){} }
+    toast('⏮️ 이전 곡: ' + (musicLabel(it) || res.label || ''));
+    try{ refreshMediaActiveFromNative(); }catch(e){}
+    return true;
+  }
+  toast(res && res.reason === 'no_track' ? '⏮️ 이전 곡이 없어요' : '⏮️ 이전 곡으로 돌아가지 못했어요');
+  return false;
+}
+function proMusicNext(){
+  return nextLocalMusicFromCard(null, null);
+}
+function proMusicToggleShuffle(force){
+  var P = state.proMusic;
+  var next = (force === undefined || force === null) ? !P.shuffle : !!force;
+  var res = nativeSetAudioModes(next, P.repeat || 'off');
+  if(res) proMusicApplyNativeState(res);
+  else { P.shuffle = next; proMusicRender(); }
+  proMusicLog({ op:'shuffle', value: next, by:'button' });
+  musicLog({ op:'shuffle', by:'button', value: next });
+  toast(next ? '🔀 셔플 켜짐 — 다음 곡부터 무작위로 재생해요' : '🔀 셔플 꺼짐');
+  return next;
+}
+function proMusicCycleRepeat(){
+  var P = state.proMusic;
+  var cur = P.repeat || 'off';
+  var next = cur === 'off' ? 'all' : (cur === 'all' ? 'one' : 'off');
+  var res = nativeSetAudioModes(!!P.shuffle, next);
+  if(res) proMusicApplyNativeState(res);
+  else { P.repeat = next; proMusicRender(); }
+  proMusicLog({ op:'repeat', value: next, by:'button' });
+  musicLog({ op:'repeat', by:'button', value: next });
+  toast(next === 'off' ? '🔁 반복 꺼짐' : (next === 'one' ? '🔁 한 곡 반복' : '🔁 전체 반복'));
+  return next;
+}
+function proMusicTogglePlay(){
+  var P = state.proMusic;
+  if(P.playing) return proMusicPause();
+  return proMusicResume('button');
+}
+(function bindProMusicPlayer(){
+  var close = proMusicEl('pmClose');
+  if(close) close.addEventListener('click', function(){ state.proMusic.hidden = true; proMusicRender(); proMusicLog({ op:'close' }); });
+  var play = proMusicEl('pmPlay');
+  if(play) play.addEventListener('click', function(){ proMusicTogglePlay(); });
+  var prev = proMusicEl('pmPrev');
+  if(prev) prev.addEventListener('click', function(){ proMusicPrev(); });
+  var next = proMusicEl('pmNext');
+  if(next) next.addEventListener('click', function(){ proMusicNext(); });
+  var sh = proMusicEl('pmShuffle');
+  if(sh) sh.addEventListener('click', function(){ proMusicToggleShuffle(); });
+  var rp = proMusicEl('pmRepeat');
+  if(rp) rp.addEventListener('click', function(){ proMusicCycleRepeat(); });
+  var seek = proMusicEl('pmSeek');
+  if(seek){
+    seek.addEventListener('input', function(){
+      var P = state.proMusic; P.dragging = true; P.positionMs = Math.max(0, +seek.value || 0);
+      var c = proMusicEl('pmCur'); if(c) c.textContent = fmtMs(P.positionMs);
+    });
+    seek.addEventListener('change', function(){ proMusicSeek(seek.value); });
+  }
+})();
 /* ============ v1.3.8 🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 ============
    “동영상 틀어줘” “비디오 틀어줘” “OOO 동영상 틀어줘” “OOO 영상 재생해줘” 같은 동영상 요청은 음악(play_music)이 아니라
    동영상(play_video)으로 분기한다. 네이티브 WhisperNative.searchAndPlayLocalVideo 가 폰 MediaStore 동영상을 찾아
@@ -3196,6 +3598,14 @@ function parseAppCommand(raw){
     if(pm){ return { type:'app', app_action:'volume', value: parseInt(pm[1], 10), raw: raw, normalized: nt }; }
     if(APP_SUMMARY_RE.test(cand) || APP_SUMMARY2_RE.test(cand)) return { type:'app', app_action:'open_summary', raw: raw, normalized: nt };
     if(APP_CLEAR_RE.test(cand)) return { type:'app', app_action:'clear_log', raw: raw, normalized: nt };
+    /* v1.3.9 🎶 프로 뮤직 플레이어 — 일시정지·다시 재생·이전 곡·셔플·반복(정지·다음 곡보다 먼저 본다: “음악 일시정지”는 정지가 아니라 일시정지) */
+    if(isMusicPauseCommandText(cand)) return { type:'app', app_action:'pause_music', raw: raw, normalized: nt };
+    if(isMusicResumeCommandText(cand)) return { type:'app', app_action:'resume_music', raw: raw, normalized: nt };
+    if(isMusicPrevCommandText(cand)) return { type:'app', app_action:'prev_music', raw: raw, normalized: nt };
+    var shv = musicShuffleValue(cand);
+    if(shv) return { type:'app', app_action:'shuffle_music', value: shv, raw: raw, normalized: nt };
+    var rpv = musicRepeatValue(cand);
+    if(rpv) return { type:'app', app_action:'repeat_music', value: rpv, raw: raw, normalized: nt };
     /* v1.3.6 🎵 전체 재생 중 “다음 곡” — 정지 명령과 같이 재생 중에도 통과시킨다 */
     if(isMediaNextCommandText(cand)) return { type:'app', app_action:'next_music', raw: raw, normalized: nt };
     /* v1.3.3 🎵 “음악 정지”·“노래 꺼줘” — 비서 중지(stop_assistant)와 구분해 재생 중인 음악만 멈춘다 */
@@ -3259,6 +3669,14 @@ function normalizeControlAction(ctrl){
   if(action === 'playmusic' || action === 'music' || action === 'music_play' || action === 'play_audio' || action === 'play_song' || action === 'play_music_local') action = 'play_music';
   if(action === 'stopmusic' || action === 'music_stop' || action === 'stop_audio' || action === 'stop_music_local') action = 'stop_music';
   if(action === 'nextmusic' || action === 'music_next' || action === 'next_song' || action === 'next_audio' || action === 'skip_music') action = 'next_music';
+  /* v1.3.9 🎶 프로 뮤직 플레이어 별칭 — 일시정지·다시 재생·이전 곡·셔플·반복 */
+  if(action === 'pausemusic' || action === 'music_pause' || action === 'pause_audio' || action === 'pause_song' || action === 'hold_music') action = 'pause_music';
+  if(action === 'resumemusic' || action === 'music_resume' || action === 'resume_audio' || action === 'resume_song' || action === 'replay_music') action = 'resume_music';
+  if(action === 'prevmusic' || action === 'music_prev' || action === 'previous_music' || action === 'previous_song' || action === 'prev_song' || action === 'prev_audio' || action === 'prev_music_local') action = 'prev_music';
+  if(action === 'shufflemusic' || action === 'music_shuffle' || action === 'shuffle' || action === 'shuffle_audio' || action === 'random_music') action = 'shuffle_music';
+  if(action === 'repeatmusic' || action === 'music_repeat' || action === 'repeat' || action === 'repeat_audio' || action === 'loop_music' || action === 'repeat_mode') action = 'repeat_music';
+  if(action === 'shuffle_music' && value !== undefined && value !== null){ var shsv = String(value).trim().toLowerCase(); if(/^(?:켜|켜기|켬|on|true|1|yes)$/.test(shsv)) value = 'on'; else if(/^(?:꺼|끄기|끔|해제|off|false|0|no)$/.test(shsv)) value = 'off'; else value = 'toggle'; }
+  if(action === 'repeat_music' && value !== undefined && value !== null){ var rpsv = String(value).trim().toLowerCase(); if(/^(?:한\s*곡|한곡|1곡|one|single)$/.test(rpsv)) value = 'one'; else if(/^(?:전체|all|loop_all)$/.test(rpsv)) value = 'all'; else if(/^(?:꺼|끄기|끔|해제|off|false|0|none)$/.test(rpsv)) value = 'off'; else if(/^(?:켜|켜기|on|true|1)$/.test(rpsv)) value = 'all'; else value = 'toggle'; }
   /* v1.3.8 🎬 동영상 재생 별칭 */
   if(action === 'playvideo' || action === 'video' || action === 'video_play' || action === 'play_video_local' || action === 'play_movie' || action === 'open_video') action = 'play_video';
   if((action === 'open_youtube' || action === 'open_web_search' || action === 'play_music' || action === 'play_video') && value != null && typeof value === 'object'){
@@ -3451,6 +3869,130 @@ function executeAppControl(ctrl, opts){
       else if(vp && vp.kind === 'empty_library'){ opts._cardKind = 'video'; opts._links = null; opts.err = true; }
       else { opts._cardKind = 'search'; opts._links = (vp && vp.links) || null; }
     }
+  /* ==================== v1.3.9 🎶 프로 뮤직 플레이어 음성 제어 ==================== */
+  } else if(act === 'pause_music'){
+    /* ⏸️ 일시정지 — 위치를 보존하고 멈춘다 · 미디어 가드 해제(질문·명령 즉시 듣기) · 인식기는 그대로 살린다(v1.3.7) */
+    var pauseRes = null;
+    try{
+      if(window.WhisperNative && typeof window.WhisperNative.pauseLocalAudio === 'function'){
+        var rawPause = window.WhisperNative.pauseLocalAudio();
+        pauseRes = (typeof rawPause === 'string') ? JSON.parse(rawPause || '{}') : rawPause;
+      }
+    }catch(e){ pauseRes = null; }
+    var wasMusicOn = !!state.musicPlaying || !!(state.proMusic && state.proMusic.playing);
+    var pausedOk = !!(pauseRes && pauseRes.ok !== false) || wasMusicOn;
+    if(pausedOk){
+      state.musicPlaying = false;
+      if(pauseRes && typeof pauseRes === 'object' && pauseRes.title){ proMusicApplyNativeState(pauseRes); }
+      proMusicMarkPaused();
+      if(pauseRes && pauseRes.positionMs != null){ state.proMusic.positionMs = +pauseRes.positionMs || 0; }
+      if(pauseRes && pauseRes.durationMs != null){ state.proMusic.durationMs = +pauseRes.durationMs || 0; }
+      proMusicRender();
+      try{ if(state.mediaActive || state.mediaOverride || isMediaGuardPaused()) applyMediaActiveState(false, 'pause_command'); else { updateMediaActiveUI(); pushMediaGuardToNative(); } }catch(e){}
+      ok = true;
+      reply = '음악을 일시정지했어요. 다시 들으려면 “다시 틀어줘”라고 말하세요.';
+      opts._cardTitle = '⏸️ 음악 일시정지';
+      detail = { paused:true, positionMs: (pauseRes && pauseRes.positionMs != null ? pauseRes.positionMs : (state.proMusic.positionMs || 0)), durationMs: state.proMusic.durationMs || 0 };
+      musicLog({ op:'pause', by: opts.by || 'local', ok:true, positionMs: detail.positionMs });
+      proMusicLog({ op:'pause', by: opts.by || 'local', ok:true });
+    } else {
+      ok = false; reply = '지금 재생 중인 음악이 없어요.';
+      opts._cardTitle = '⏸️ 일시정지';
+      musicLog({ op:'pause', by: opts.by || 'local', ok:false });
+    }
+  } else if(act === 'resume_music'){
+    /* ▶️ 다시 재생 — 일시정지였으면 그 지점부터, 완전 정지·종료 뒤면 마지막 곡을 처음부터 */
+    var rres = null;
+    try{
+      if(window.WhisperNative && typeof window.WhisperNative.resumeLocalAudio === 'function'){
+        var rawResume = window.WhisperNative.resumeLocalAudio();
+        rres = (typeof rawResume === 'string') ? JSON.parse(rawResume || '{}') : rawResume;
+      }
+    }catch(e){ rres = null; }
+    if(rres && rres.playing){
+      var ritem = rres.item || state.musicItem || { title: rres.title || '', artist: rres.artist || '', duration: rres.durationMs || 0 };
+      var rlab = musicLabel(ritem) || rres.label || '알 수 없는 곡';
+      var rqi = rres.queueIndex || (ritem && ritem.queueIndex) || 0;
+      var rqt = rres.queueTotal || (ritem && ritem.queueTotal) || 0;
+      state.musicPlaying = true; state.musicItem = ritem;
+      state.musicQueue = (rqt > 1) ? { index: rqi, total: rqt, label: rlab } : null;
+      try{ proMusicApplyNativeState(rres); proMusicShow(); markMusicCardsActive(); }catch(e){}
+      if(rqt > 1){ try{ applyQueueItemToUI(ritem, rres); }catch(e){} }
+      ok = true;
+      reply = (rqt > 1 ? ('다시 재생했어요. (' + rqi + '/' + rqt + ') ') : '다시 재생했어요. ') + rlab;
+      opts._cardKind = 'music';
+      opts._cardTitle = '▶️ 다시 재생' + (rqt > 1 ? (' (' + rqi + '/' + rqt + ')') : '') + ': ' + rlab;
+      opts._music = { item: ritem, label: rlab, queue: (rqt > 1 ? { index: rqi, total: rqt } : null) };
+      detail = { playing:true, resumed:true, fromPause: !!rres.fromPause, item: ritem, queueIndex: rqi, queueTotal: rqt, label: rlab };
+      musicLog({ op:'resume', by: opts.by || 'local', ok:true, label: rlab, fromPause: !!rres.fromPause });
+      proMusicLog({ op:'resume', by: opts.by || 'local', ok:true, fromPause: !!rres.fromPause });
+      try{ refreshMediaActiveFromNative(); }catch(e){}
+    } else {
+      ok = false;
+      reply = '다시 재생할 음악이 없어요.';
+      opts._cardTitle = '▶️ 다시 재생';
+      musicLog({ op:'resume', by: opts.by || 'local', ok:false });
+    }
+  } else if(act === 'prev_music'){
+    /* ⏮️ 이전 곡 — 셔플 히스토리 또는 인덱스 -1(0번이면 마지막 곡 순환) */
+    var pres = null;
+    try{
+      if(window.WhisperNative && typeof window.WhisperNative.prevLocalAudio === 'function'){
+        var rawPrev = window.WhisperNative.prevLocalAudio();
+        pres = (typeof rawPrev === 'string') ? JSON.parse(rawPrev || '{}') : rawPrev;
+      }
+    }catch(e){ pres = null; }
+    if(pres && pres.playing && pres.item){
+      var plab = musicLabel(pres.item) || '알 수 없는 곡';
+      var pqi = pres.queueIndex || (pres.item.queueIndex) || 0;
+      var pqt = pres.queueTotal || (pres.item.queueTotal) || 0;
+      ok = true; detail = { playing:true, item:pres.item, queueIndex:pqi, queueTotal:pqt, label:plab };
+      reply = (pqt > 1 ? ('이전 곡으로 돌아갔어요. (' + pqi + '/' + pqt + ') ') : '이전 곡으로 돌아갔어요. ') + plab;
+      opts._cardKind = 'music';
+      opts._cardTitle = '⏮️ 이전 곡' + (pqt > 1 ? (' (' + pqi + '/' + pqt + ')') : '') + ': ' + plab;
+      opts._music = { item: pres.item, label: plab, queue: (pqt > 1 ? { index:pqi, total:pqt } : null) };
+      try{ proMusicApplyNativeState(pres); proMusicShow(); applyQueueItemToUI(pres.item, pres); }catch(e){}
+      musicLog({ op:'prev', by: opts.by || 'local', ok:true, label: plab });
+      proMusicLog({ op:'prev', by: opts.by || 'local', ok:true });
+      try{ refreshMediaActiveFromNative(); }catch(e){}
+    } else {
+      ok = false; reply = (pres && pres.reason === 'no_track') ? '이전 곡이 없어요.' : '이전 곡으로 돌아가지 못했어요.';
+      opts._cardTitle = '⏮️ 이전 곡';
+      musicLog({ op:'prev', by: opts.by || 'local', ok:false });
+    }
+  } else if(act === 'shuffle_music'){
+    /* 🔀 셔플 켜기/끄기 — “셔플 켜줘” → on · “셔플 꺼줘” → off · “셔플” → toggle */
+    var shArg = String(val == null ? '' : val).trim().toLowerCase();
+    var curSh = !!(state.proMusic && state.proMusic.shuffle);
+    var nextSh = (shArg === 'off' || shArg === 'false' || shArg === '0' || shArg === '꺼' || shArg === '끄기') ? false
+              : (shArg === 'on' || shArg === 'true' || shArg === '1' || shArg === '켜' || shArg === '켜기') ? true : !curSh;
+    var shRes = nativeSetAudioModes(nextSh, (state.proMusic && state.proMusic.repeat) || 'off');
+    if(shRes) proMusicApplyNativeState(shRes);
+    else { state.proMusic.shuffle = nextSh; try{ proMusicRender(); }catch(e){} }
+    ok = true;
+    reply = nextSh ? '셔플을 켰어요. 다음 곡부터 무작위로 재생돼요.' : '셔플을 껐어요.';
+    opts._cardTitle = nextSh ? '🔀 셔플 켜짐' : '🔀 셔플 꺼짐';
+    detail = { shuffle: nextSh, repeatMode: (state.proMusic && state.proMusic.repeat) || 'off' };
+    musicLog({ op:'shuffle', by: opts.by || 'local', value: nextSh });
+    proMusicLog({ op:'shuffle', by: opts.by || 'local', value: nextSh });
+  } else if(act === 'repeat_music'){
+    /* 🔁 반복 — “반복 켜줘” → all · “한 곡 반복” → one · “전체 반복” → all · “반복 꺼줘” → off · “반복” → 끔→전체→1곡→끔 */
+    var rpArg = String(val == null ? '' : val).trim().toLowerCase();
+    var curRp = (state.proMusic && state.proMusic.repeat) || 'off';
+    var nextRp;
+    if(rpArg === 'off' || rpArg === 'false' || rpArg === '0' || rpArg === '꺼' || rpArg === '끄기' || rpArg === '해제') nextRp = 'off';
+    else if(rpArg === 'one' || rpArg === '1' || rpArg === '한곡' || rpArg === '한 곡' || rpArg === '한곡반복') nextRp = 'one';
+    else if(rpArg === 'all' || rpArg === 'on' || rpArg === 'true' || rpArg === '전체' || rpArg === '켜' || rpArg === '켜기') nextRp = 'all';
+    else nextRp = curRp === 'off' ? 'all' : (curRp === 'all' ? 'one' : 'off');
+    var rpRes = nativeSetAudioModes(!!(state.proMusic && state.proMusic.shuffle), nextRp);
+    if(rpRes) proMusicApplyNativeState(rpRes);
+    else { state.proMusic.repeat = nextRp; try{ proMusicRender(); }catch(e){} }
+    ok = true;
+    reply = nextRp === 'off' ? '반복을 껐어요.' : (nextRp === 'one' ? '한 곡 반복으로 바꿨어요.' : '전체 반복을 켰어요.');
+    opts._cardTitle = nextRp === 'off' ? '🔁 반복 꺼짐' : (nextRp === 'one' ? '🔁 한 곡 반복' : '🔁 전체 반복');
+    detail = { repeatMode: nextRp, shuffle: !!(state.proMusic && state.proMusic.shuffle) };
+    musicLog({ op:'repeat', by: opts.by || 'local', value: nextRp });
+    proMusicLog({ op:'repeat', by: opts.by || 'local', value: nextRp });
   } else if(act === 'next_music'){
     /* v1.3.6 🎵 전체 재생 중 “다음 곡” — 다음 곡으로 넘기고 카드를 갱신한다 */
     var nres = null;
@@ -3469,11 +4011,12 @@ function executeAppControl(ctrl, opts){
       opts._cardKind = 'music';
       opts._cardTitle = '⏭️ 다음 곡 (' + nqi + '/' + nqt + '): ' + nlab;
       opts._music = { item: nres.item, label: nlab, queue: (nqt ? { index:nqi, total:nqt } : null) };
-      try{ applyQueueItemToUI(nres.item, nres); }catch(e){}
+      try{ applyQueueItemToUI(nres.item, nres); if(nres.title) proMusicApplyNativeState(nres); }catch(e){}
     } else if(nres && nres.ended){
       ok = true; detail = { ended:true };
       reply = '재생 목록의 마지막 곡이었어요.';
       opts._cardKind = 'music'; opts._cardTitle = '⏭️ 다음 곡';
+      try{ proMusicMarkStopped(); }catch(e){}
     } else {
       ok = false; reply = '지금 전체 재생 중이 아니거나 다음 곡이 없어요.';
     }
@@ -3497,7 +4040,9 @@ function executeAppControl(ctrl, opts){
     /* 즉시 미디어 일시정지 배지 해제 · 질문 대기 모드 복귀 */
     if(state.mediaActive || state.mediaOverride || isMediaGuardPaused()){ try{ applyMediaActiveState(false, 'stop_command'); }catch(e){} }
     else { try{ updateMediaActiveUI(); pushMediaGuardToNative(); }catch(e){} }
-    try{ markMusicCardsEnded('⏹️ 정지됨'); }catch(e){}
+    /* v1.3.9 🎶 정지 뒤에도 플레이어·카드 버튼은 죽지 않고 ▶️ 다시 재생으로 대기 */
+    try{ proMusicMarkStopped(); }catch(e){}
+    try{ markMusicCardsReplay('stopped'); }catch(e){}
     musicLog({ op:'stop', by: opts.by || 'local', local: wasMusicPlaying, wasPlaying: wasMusicPlaying, external: stoppedExternal, wasMediaActive: wasMediaActive });
     try{ window.__mediaLog.push({ op:'stop_command', text: String(rawCmdText || ''), wasMediaActive: wasMediaActive, local: wasMusicPlaying, external: stoppedExternal, at: Date.now() }); }catch(e){}
     ok = true; detail = { stopped: wasMusicPlaying, external: stoppedExternal, wasMediaActive: wasMediaActive };
@@ -3611,13 +4156,16 @@ function executeAppControl(ctrl, opts){
     /* v1.3.5 🎵 폰 음악이 방금 재생되기 시작한 경우엔 안내 멘트(TTS)를 읽지 않는다 — 재생 소리와 겹치지 않게 카드로만 알린다 */
     var skipTtsLocalVideo = (act === 'play_video' && detail && detail.local && detail.playing);
     if(skipTtsLocalVideo) videoLog({ op:'tts_skipped', reason:'video_player', label: (detail && detail.label) || '', by: opts.by || 'local' });
-    var skipTtsLocalMusic = ((act === 'play_music' || act === 'next_music') && detail && (detail.local || detail.playing)) || skipTtsLocalVideo;
+    var skipTtsLocalMusic = ((act === 'play_music' || act === 'next_music' || act === 'resume_music' || act === 'prev_music') && detail && (detail.local || detail.playing)) || skipTtsLocalVideo;
     if(skipTtsLocalMusic && !skipTtsLocalVideo) musicLog({ op:'tts_skipped', reason:'local_music_playing', label: (detail && detail.label) || '', by: opts.by || 'local' });
     /* v1.3.7 🎵 “음악 정지” 경로에서는 안내 TTS(“네, 음악을 정지했어요.”·“지금 재생 중인 음악이 없어요.”)를 읽지 않는다 —
-       정지 직후 TTS 가 onTtsStart/ttsHold/마이크와 겹쳐 인식기 재시작을 방해하지 않게 카드 문구와 본문으로만 알린다. */
+       정지 직후 TTS 가 onTtsStart/ttsHold/마이크와 겹쳐 인식기 재시작을 방해하지 않게 카드 문구와 본문으로만 알린다.
+       v1.3.9 🎶 일시정지·다시 재생·이전 곡·셔플·반복도 같은 이유로 안내 TTS 없이 카드·플레이어로만 알린다. */
     var skipTtsStopMusic = (act === 'stop_music');
     if(skipTtsStopMusic) musicLog({ op:'tts_skipped', reason:'stop_music', by: opts.by || 'local' });
-    if(reply && !skipTtsLocalMusic && !skipTtsStopMusic) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
+    var skipTtsPlaybackCtl = (act === 'pause_music' || act === 'resume_music' || act === 'prev_music' || act === 'shuffle_music' || act === 'repeat_music');
+    if(skipTtsPlaybackCtl) musicLog({ op:'tts_skipped', reason: act, by: opts.by || 'local' });
+    if(reply && !skipTtsLocalMusic && !skipTtsStopMusic && !skipTtsPlaybackCtl) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
   }
   return rec;
 }
@@ -5213,8 +5761,8 @@ function buildQASystemPrompt(now, opts){
     + (state.location ? (' 사용자의 현재 위치는 ' + (state.location.address ? ('"' + state.location.address + '"') : (state.location.area ? ('"' + state.location.area + '"') : '')) + ' (위도 ' + state.location.lat + ', 경도 ' + state.location.lng + ')이에요. "지금 여기 날씨"·"근처 맛집·주유소·카페" 같은 위치 기반 질문은 이 현재 위치 기준으로 찾아서 답하라.') : '')
     + longMemoryPromptBlock()
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용} — 문자는 확인 없이 바로 발송), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}), play_music(value: 검색어 — 노래·음악 재생 요청: 폰에 저장된 MP3 음악만 먼저 찾아 없으면 유튜브; 특정 곡·가수 지정이 없는 “노래 틀어줘” 같은 전체 재생 요청은 value: "__ALL__"), next_music(value: 없음 — 전체 재생 중 다음 곡), stop_music(value: 없음 — 재생 중인 음악 정지), play_video(value: 검색어 — 동영상 재생 요청: 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 재생; 제목 없이 “동영상 틀어줘” 같은 요청은 value: "__ALL_VIDEO__"; 음악(play_music)과 분리). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
-    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브를 직접 말한 요청(예: “유튜브에서 ~ 찾아줘”, “~ 유튜브에서 틀어줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 노래·음악을 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_music","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 MP3 음악만 먼저 찾아 광고 없이 재생하고, 없으면 유튜브에서 바로 연다. 동영상·영상·비디오를 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_video","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 열고, 없으면 유튜브에서 바로 연다. 제목 없이 “동영상 틀어줘”면 query 를 "__ALL_VIDEO__" 로. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용} — 문자는 확인 없이 바로 발송), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"), open_youtube(value: 검색어, 또는 {"type":"open_youtube","query":"검색어"}), open_web_search(value: 검색어, 또는 {"type":"open_web_search","query":"검색어"}), play_music(value: 검색어 — 노래·음악 재생 요청: 폰에 저장된 MP3 음악만 먼저 찾아 없으면 유튜브; 특정 곡·가수 지정이 없는 “노래 틀어줘” 같은 전체 재생 요청은 value: "__ALL__"), next_music(value: 없음 — 전체 재생 중 다음 곡), stop_music(value: 없음 — 재생 중인 음악 정지), pause_music(value: 없음 — 음악 일시정지), resume_music(value: 없음 — 다시 재생·이어서 재생·재개), prev_music(value: 없음 — 이전 곡), shuffle_music(value: on|off — 셔플 켜기/끄기), repeat_music(value: off|all|one — 반복 끄기/전체 반복/한 곡 반복), play_video(value: 검색어 — 동영상 재생 요청: 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 재생; 제목 없이 “동영상 틀어줘” 같은 요청은 value: "__ALL_VIDEO__"; 음악(play_music)과 분리). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[즉시 실행 — 미루는 말 금지] 너는 백그라운드에서 나중에 이어서 답할 수 없다. 절대 “잠시만 기다려 주세요”, “찾아드릴게요”, “열어드릴게요”, “곧 알려드릴게요” 같은 미루는 말만 하고 끝내지 마라. 유튜브를 직접 말한 요청(예: “유튜브에서 ~ 찾아줘”, “~ 유튜브에서 틀어줘”)에는 반드시 답변 끝에 별도 줄로 {"app_action":{"type":"open_youtube","query":"검색어"}} JSON 한 덩어리를 붙이고, “유튜브에서 ‘검색어’ 검색 화면을 바로 열었어요.”처럼 이미 실행했다는 과거형·완료형으로 짧게 답하라. 앱이 실제로 유튜브 검색 화면을 바로 연다. 노래·음악을 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_music","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 MP3 음악만 먼저 찾아 광고 없이 재생하고, 없으면 유튜브에서 바로 연다. 동영상·영상·비디오를 틀어 달라는 요청(유튜브를 직접 말하지 않은 경우)에는 {"app_action":{"type":"play_video","query":"검색어"}} 를 붙이라 — 앱이 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 열고, 없으면 유튜브에서 바로 연다. 제목 없이 “동영상 틀어줘”면 query 를 "__ALL_VIDEO__" 로. 재생 중인 음악을 멈추거나 다시 틀어 달라는 요청에는 {"app_action":{"type":"pause_music"}} · {"app_action":{"type":"resume_music"}} · {"app_action":{"type":"prev_music"}} · {"app_action":{"type":"shuffle_music","value":"on"}} · {"app_action":{"type":"repeat_music","value":"one"}} 처럼 붙이라. 일반 정보·날씨·뉴스·검색이 필요한 질문은 google 검색 결과로 아는 대로 바로 답을 주고, 직접 웹 검색 화면을 열어 주는 것이 더 좋을 때만 {"app_action":{"type":"open_web_search","query":"검색어"}} 를 붙여 “구글에서 ‘검색어’ 검색 결과를 바로 열었어요.”라고 답하라. 어떤 경우에도 “기다려 주세요”라고 말하지 말고, 할 수 없는 일은 할 수 없다고 솔직히 말하라. 답변에 링크 주소가 꼭 필요하면 https:// 로 시작하는 실제 주소만 적어라.'
     + '\n[장기 기억] 사용자가 “이거 기억해 둬”처럼 자신에 대한 사실(가족·차·생일·취향·연락처·약속)을 저장해 달라고 하면 답변 끝에 별도 줄로 {"app_action":"save_memory","value":"저장할 내용"} JSON 한 덩어리만 덧붙여라. 기억을 지워 달라고 하면 {"app_action":"delete_memory","value":"지울 기억의 핵심 단어"} 를 붙여라. 이미 [사용자 장기 기억] 에 있는 사실을 물으면 그 기억을 근거로 답하라.'
     + (opts.hasImage ? '\n[첨부 사진] 사용자가 사진 한 장을 함께 보냈어요. 사진 속 글자·주소·물건·영수증·숫자를 최대한 정확히 읽고 질문에 답하라. 흐리거나 가려 잘 안 보이는 부분은 추측하지 말고 못 읽겠다고 말하라.' : '')
     + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어·숫자 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\', \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'). 단순 띄어쓰기뿐 아니라 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라. 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
@@ -5239,7 +5787,7 @@ function normalizeAppControlObj(o){
     if(inner.mode !== undefined) outN.mode = inner.mode;
     return outN;
   }
-  if(!act && o.type && /^(?:open_youtube|open_web_search|play_music|play_video|next_music|stop_music)$/i.test(String(o.type))){
+  if(!act && o.type && /^(?:open_youtube|open_web_search|play_music|play_video|next_music|stop_music|pause_music|resume_music|prev_music|shuffle_music|repeat_music)$/i.test(String(o.type))){
     act = o.type;
     if(o.value === undefined && o.query !== undefined) return { app_action: String(act), value: o.query };
   }
@@ -6528,8 +7076,8 @@ function flushFragmentBuffer(){
 function queueRecognizedFragment(piece, src){
   var t = String(piece == null ? '' : piece).replace(/\s+/g, ' ').trim();
   if(!t) return false;
-  /* v1.3.5 🎵 재생 중 정지 명령은 조각 병합(2.5초)을 기다리지 않고 즉시 실행한다 · v1.3.6: “다음 곡” 명령도 */
-  if(isMediaStopCommandText(t) || isMediaNextCommandText(t)){
+  /* v1.3.5 🎵 재생 중 정지 명령은 조각 병합(2.5초)을 기다리지 않고 즉시 실행한다 · v1.3.6: “다음 곡” 명령도 · v1.3.9: 일시정지·다시 재생·이전 곡·셔플·반복도 */
+  if(isMediaPlaybackCommandText(t)){
     fragmentBuf.text = ''; fragmentBuf.at = 0;
     if(fragmentBuf.timer){ clearTimeout(fragmentBuf.timer); fragmentBuf.timer = null; }
     setLive(t, '🎙️ 인식됨', {interim:false, kind:'rec'});
@@ -6729,6 +7277,11 @@ function shouldPauseListeningForMedia(source, text){
   }
   if(text && isMediaNextCommandText(text)){
     try{ window.__mediaLog.push({ op:'next_command_allowed', text: String(text), source: source || 'mic', at: Date.now() }); }catch(e){}
+    return false;
+  }
+  /* v1.3.9 🎶 프로 뮤직 플레이어 조작 명령도 재생 중 통과 — “일시정지” “다시 틀어줘” “이전 곡” “셔플 켜줘” “한 곡 반복” 등 */
+  if(text && isMediaPlaybackCommandText(text)){
+    try{ window.__mediaLog.push({ op:'playback_command_allowed', text: String(text), source: source || 'mic', at: Date.now() }); }catch(e){}
     return false;
   }
   return true;
@@ -7556,7 +8109,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 28, name: '1.3.8' };
+var APP_VERSION_FALLBACK = { code: 29, name: '1.3.9' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -7937,7 +8490,19 @@ window.__whisper = {
   /* v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·재생 → 없으면 유튜브 */
   parseMusicRequest: parseMusicRequest, cleanMusicQuery: cleanMusicQuery, isMusicPlayQuestion: isMusicPlayQuestion, isImplicitMusicPlayQuestion: isImplicitMusicPlayQuestion,
   startMusicPlayback: startMusicPlayback, finishMusicLocalResult: finishMusicLocalResult, renderMusicOutcome: renderMusicOutcome, musicLabel: musicLabel,
-  stopLocalMusicFromCard: stopLocalMusicFromCard, markMusicCardsEnded: markMusicCardsEnded,
+  stopLocalMusicFromCard: stopLocalMusicFromCard, markMusicCardsEnded: markMusicCardsEnded, markMusicCardsReplay: markMusicCardsReplay, markMusicCardsActive: markMusicCardsActive,
+  resumeLocalMusicFromCard: resumeLocalMusicFromCard,
+  /* v1.3.9 🎶 프로 뮤직 플레이어 */
+  fmtMs: fmtMs, proMusicRender: proMusicRender, proMusicReset: proMusicReset, proMusicApplyNativeState: proMusicApplyNativeState,
+  proMusicOnStarted: proMusicOnStarted, proMusicMarkStopped: proMusicMarkStopped, proMusicMarkPaused: proMusicMarkPaused,
+  proMusicTogglePlay: proMusicTogglePlay, proMusicPause: proMusicPause, proMusicResume: proMusicResume, proMusicPrev: proMusicPrev, proMusicNext: proMusicNext,
+  proMusicSeek: proMusicSeek, proMusicToggleShuffle: proMusicToggleShuffle, proMusicCycleRepeat: proMusicCycleRepeat, nativeSetAudioModes: nativeSetAudioModes,
+  getProMusicState: function(){ return state.proMusic; }, getProMusicLog: function(){ return window.__proMusicLog || []; },
+  isMediaPlaybackCommandText: isMediaPlaybackCommandText, isMusicPauseCommandText: isMusicPauseCommandText, isMusicResumeCommandText: isMusicResumeCommandText,
+  isMusicPrevCommandText: isMusicPrevCommandText, isMediaShuffleCommandText: isMediaShuffleCommandText, isMediaRepeatCommandText: isMediaRepeatCommandText,
+  musicShuffleValue: musicShuffleValue, musicRepeatValue: musicRepeatValue,
+  APP_MUSIC_PAUSE_RE: APP_MUSIC_PAUSE_RE, APP_MUSIC_RESUME_RE: APP_MUSIC_RESUME_RE, APP_MUSIC_PREV_RE: APP_MUSIC_PREV_RE, APP_MUSIC_SHUFFLE_RE: APP_MUSIC_SHUFFLE_RE, APP_MUSIC_REPEAT_RE: APP_MUSIC_REPEAT_RE,
+  nativeLocalAudioProgress: function(stateJson){ return window.__whisperNativeOnLocalAudioProgress(stateJson); },
   isMusicPlaying: function(){ return !!state.musicPlaying; }, getMusicItem: function(){ return state.musicItem; },
   getMusicLog: function(){ return window.__musicLog || []; },
   /* v1.3.8 🎬 동영상은 폰 동영상 플레이어로, 음악은 MP3만 */
@@ -7998,10 +8563,12 @@ window.__whisper = {
     /* state.mediaActive 는 네이티브 소유 상태라 reset 에서 건드리지 않는다(테스트에서는 __whisperNativeOnMediaActive 로 바꿈) */
     state.mediaOverride = false;   /* v1.3.2: 배지 탭 수동 듣기 예외 초기화 */
     if(window.__musicLog) window.__musicLog.length = 0;
+    if(window.__proMusicLog) window.__proMusicLog.length = 0;
     if(window.__videoLog) window.__videoLog.length = 0;
     if(window.__smsLog) window.__smsLog.length = 0;
     if(window.__transcriptScrollLog) window.__transcriptScrollLog.length = 0;
     state.pendingMusic = null; state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; state.lastMusicQuery = '';
+    try{ proMusicReset(); }catch(e){}
     state.pendingVideo = null; state.videoPlaying = false; state.videoItem = null; state.lastVideoQuery = '';
     state.pendingSms = null;
     try{ updateMediaActiveUI(); }catch(e){}
@@ -8053,7 +8620,7 @@ window.__whisperNativeOnAudioPermissionResult = function(granted, resultJson){
     else finishMusicLocalResult({ found:false, reason:'no_permission' }, query, opts);
   }catch(e){}
 };
-/* v1.3.3 🎵 내장 플레이어 재생 시작·자연 종료·정지 콜백 */
+/* v1.3.3 🎵 내장 플레이어 재생 시작·자연 종료·정지 콜백 (v1.3.9 🎶 프로 뮤직 플레이어 연동) */
 window.__whisperNativeOnLocalAudioStarted = function(itemJson){
   try{
     var it = null; try{ it = JSON.parse(itemJson || '{}'); }catch(e){}
@@ -8061,14 +8628,54 @@ window.__whisperNativeOnLocalAudioStarted = function(itemJson){
       state.musicPlaying = true; state.musicItem = it;
       musicLog({ op:'native_started', title: it.title || '', artist: it.artist || '', uri: it.uri || '', queueIndex: it.queueIndex || 0, queueTotal: it.queueTotal || 0 });
       if(it.queue && it.queueTotal > 1){ try{ applyQueueItemToUI(it, null); }catch(e){} }
+      try{ proMusicOnStarted(it); markMusicCardsActive(); }catch(e){}
     }
   }catch(e){}
 };
 window.__whisperNativeOnLocalAudioEnded = function(){
-  try{ state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; musicLog({ op:'ended' }); markMusicCardsEnded('재생 끝'); }catch(e){}
+  try{
+    state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; musicLog({ op:'ended' });
+    try{ proMusicMarkStopped(); }catch(e){}
+    try{ markMusicCardsReplay('ended'); }catch(e){}
+  }catch(e){}
 };
 window.__whisperNativeOnLocalAudioStopped = function(wasPlaying){
-  try{ state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; musicLog({ op:'native_stopped', wasPlaying: !!wasPlaying }); markMusicCardsEnded('⏹️ 정지됨'); }catch(e){}
+  try{
+    state.musicPlaying = false; state.musicItem = null; state.musicQueue = null; musicLog({ op:'native_stopped', wasPlaying: !!wasPlaying });
+    try{ proMusicMarkStopped(!!wasPlaying); }catch(e){}
+    try{ markMusicCardsReplay('stopped'); }catch(e){}
+  }catch(e){}
+};
+/* v1.3.9 🎶 프로 뮤직 플레이어 — 네이티브가 재생 중 500ms 마다 보내는 진행률·상태(시크바·시간·버튼 갱신) */
+window.__whisperNativeOnLocalAudioProgress = function(stateJson){
+  try{
+    var o = null; try{ o = (typeof stateJson === 'string') ? JSON.parse(stateJson || '{}') : stateJson; }catch(e){}
+    if(!o || typeof o !== 'object') return;
+    var P = state.proMusic;
+    if(P && P.dragging) return;   /* 시크바를 끌고 있는 동안에는 손을 뗀 뒤에 반영 */
+    state.musicPlaying = !!o.playing;
+    if(P){
+      if(o.title != null) P.title = String(o.title);
+      if(o.artist != null) P.artist = String(o.artist).replace(/^(?:<unknown>|unknown)$/i, '');
+      if(o.index != null) P.index = +o.index || 0;
+      if(o.total != null) P.total = +o.total || 0;
+      if(o.positionMs != null) P.positionMs = Math.max(0, +o.positionMs || 0);
+      if(o.durationMs != null) P.durationMs = Math.max(0, +o.durationMs || 0);
+      if(o.shuffle != null) P.shuffle = !!o.shuffle;
+      if(o.repeatMode != null) P.repeat = (o.repeatMode === 'all' || o.repeatMode === 'one') ? o.repeatMode : 'off';
+      if(o.isAllMode != null) P.isAllMode = !!o.isAllMode;
+      if(o.active != null) P.active = !!o.active;
+      var wasPlaying = !!P.playing;
+      if(o.playing != null) P.playing = !!o.playing;
+      if(o.paused != null) P.paused = !!o.paused;
+      if(o.stopped != null) P.stopped = !!o.stopped;
+      if(o.playing){ P.paused = false; P.stopped = false; }
+      if(P.playing || P.paused || P.title) P.visible = true;
+      proMusicRender();
+      if(P.playing && !wasPlaying){ try{ markMusicCardsActive(); }catch(e){} }
+    }
+    proMusicLog({ op:'progress', positionMs: (o.positionMs != null ? o.positionMs : 0), durationMs: (o.durationMs != null ? o.durationMs : 0), playing: !!o.playing });
+  }catch(e){}
 };
 /* v1.3.8 🎬 동영상 권한 요청 결과 — 허용하면 폰 동영상 검색·동영상 플레이어 실행 결과로 카드/안내, 거부하면 유튜브 폴백 */
 window.__whisperNativeOnVideoPermissionResult = function(granted, resultJson){
