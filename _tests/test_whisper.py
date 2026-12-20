@@ -148,6 +148,7 @@ def main():
             v120_context(br, url)
             v122_context(br, url)
             v123_context(br, url)
+            v130_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -1645,25 +1646,25 @@ def v116_context(br, url):
     # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
     pg.click('#settingsBtn'); time.sleep(0.15)
     uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
-    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.2.3 · 빌드 19 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.2.3' in uc['now'] and '빌드 19' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.3.0 · 빌드 20 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.3.0' in uc['now'] and '빌드 20' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
     pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
     pg.evaluate("""() => { window.fetch = function(url, opts){
-      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:20, versionName:'1.3.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:21, versionName:'1.3.1', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
       return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
     }; return 0; }""")
     pg.click('#updateCheckBtn'); time.sleep(0.4)
     u1 = pg.evaluate("({ badgeVis: !document.querySelector('#updateBadge').hidden, badge: document.querySelector('#updateBadge').innerText, status: document.querySelector('#updateStatus').innerText, dl: !document.querySelector('#updateDownloadBtn').hidden, dlLabel: document.querySelector('#updateDownloadBtn').innerText, note: (document.querySelector('#updateInstallNote')||{}).innerText || '' })")
-    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.3.0 배지 · 변경사항 · ⬇️ 바로 업데이트 버튼 · 인앱 설치 안내', u1['badgeVis'] and '새 버전 v1.3.0' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'] and '바로 업데이트' in u1['dlLabel'] and '앱 안에서' in u1['note'], u1)
+    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.3.1 배지 · 변경사항 · ⬇️ 바로 업데이트 버튼 · 인앱 설치 안내', u1['badgeVis'] and '새 버전 v1.3.1' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'] and '바로 업데이트' in u1['dlLabel'] and '앱 안에서' in u1['note'], u1)
     pg.click('#updateDownloadBtn'); time.sleep(0.15)
     opened = pg.evaluate("window.__opened")
     ck('[19] ⬇️ 바로 업데이트(일반 웹) → 드라이브 confirm=t 직접 주소를 새 창으로 열기', len(opened) >= 1 and opened[-1] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t', opened)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:19, versionName:'1.2.3'}, {manual:true})"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:20, versionName:'1.3.0'}, {manual:true})"); time.sleep(0.15)
     u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 최신 버전 응답(19) → 배지 숨김 · “최신 버전이에요 (v1.2.3 · 빌드 19)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.2.3' in u2['status'] and '빌드 19' in u2['status'], u2)
+    ck('[19] 최신 버전 응답(20) → 배지 숨김 · “최신 버전이에요 (v1.3.0 · 빌드 20)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.3.0' in u2['status'] and '빌드 20' in u2['status'], u2)
     upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
     ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 confirm=t 직접 주소 생성', upj['m'] and upj['m']['apkUrl'] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t' and upj['badHtml'] is None and upj['badJson'] is None, upj)
     close_modals(pg)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:20, versionName:'1.3.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:21, versionName:'1.3.1', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
     o = body_no_overflow(pg)
     ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
@@ -2724,6 +2725,219 @@ def v123_context(br, url):
     ctx.close()
 
 
+def v130_context(br, url):
+    print('')
+    print('[26] 🔖 v1.3.0 — 🧠 장기 기억 · ⏰ 말로 알림/타이머 · 📞 전화·문자·길찾기 · 📸 사진 보고 답하기 · 📍 현재 위치')
+    import base64, tempfile
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    ctx.add_init_script(FAKE_SR)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.45)
+    pg.evaluate("['whisper-memo-box','whisper-coach-ai-v2','whisper-word-fixes','whisper-coach-settings','whisper-long-memories'].forEach(k => localStorage.removeItem(k))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.45)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+
+    # A) 🧠 장기 기억 — 말·글로 저장/조회/삭제 + UI 모달 + Gemini 프롬프트 자동 주입
+    pm = pg.evaluate("""() => ['기억해 둬: 내 차는 파란색 쏘렌토야','아들 생일이 4월 5일인 거 기억해','내 기억 뭐 있어?','쏘렌토 기억 지워줘','기억해줘 열쇠는 왼쪽 주머니'].map(t => [t, window.__whisper.parseMemoryCommand(t).app_action || 'none'])""")
+    ck('[26] 기억 명령 파서 — “기억해 둬: …”→save_memory · “아들 생일이 4월 5일인 거 기억해”→save_memory · “내 기억 뭐 있어?”→list_memories · “쏘렌토 기억 지워줘”→delete_memory',
+       pm[0][1] == 'save_memory' and pm[1][1] == 'save_memory' and pm[2][1] == 'list_memories' and pm[3][1] == 'delete_memory', pm)
+    ck('[26] 기존 “기억해줘 열쇠는 왼쪽 주머니”는 음성 메모로 그대로 유지(영향 없음)', pm[4][1] == 'none' and pg.evaluate("window.__whisper.parseCommand('기억해줘 열쇠는 왼쪽 주머니').type") == 'memo', pm[4])
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    pg.evaluate("window.__whisper.handleUtterance('기억해 둬: 내 차는 파란색 쏘렌토야', 'mainText')"); time.sleep(0.45)
+    m1 = pg.evaluate("""() => ({ ls: JSON.parse(localStorage.getItem('whisper-long-memories')||'[]'), log: window.__whisper.getMemoryLog().slice(), card: (document.querySelector('#actionList .act[data-kind="memory"]')||{}).innerText || '', wl: window.__whisperLog.slice(-1)[0] || null, count: document.querySelector('#memoryCount').innerText })""")
+    ck('[26] “기억해 둬: 내 차는 파란색 쏘렌토야” → localStorage whisper-long-memories 저장 · 🧠 기억 카드 · 양쪽 귀(C) 응답',
+       len(m1['ls']) == 1 and m1['ls'][0]['text'] == '내 차는 파란색 쏘렌토야' and m1['log'] and m1['log'][-1]['op'] == 'save' and '장기 기억' in m1['card'] and '쏘렌토' in m1['card'] and m1['wl'] and m1['wl']['ear'] == 'C' and m1['count'] == '1개', m1)
+    pg.evaluate("window.__whisper.handleUtterance('아들 생일이 4월 5일인 거 기억해', 'mainText')"); time.sleep(0.2)
+    m2 = pg.evaluate("window.__whisper.loadLongMemories().map(m => m.text)")
+    ck('[26] “아들 생일이 4월 5일인 거 기억해” → “아들 생일이 4월 5일”로 깔끔하게 저장(2건)', m2 == ['내 차는 파란색 쏘렌토야', '아들 생일이 4월 5일'], m2)
+    pg.evaluate("window.__whisper.handleUtterance('내 기억 뭐 있어?', 'mainText')"); time.sleep(0.2)
+    m3 = pg.evaluate("""() => ({ reply: window.__whisper.getAppControlLog().slice(-1)[0], card: (document.querySelector('#actionList .act[data-kind="memory"]')||{}).innerText || '', prompt: window.__whisper.buildQASystemPrompt() })""")
+    ck('[26] “내 기억 뭐 있어?” → 2개 기억 안내 응답 · 카드에 쏘렌토·아들 생일 포함',
+       '2개를 기억하고 있어요' in m3['reply']['reply'] and '쏘렌토' in m3['reply']['reply'] and '아들 생일' in m3['reply']['reply'] and '쏘렌토' in m3['card'], m3['reply'])
+    ck('[26] buildQASystemPrompt 에 [사용자 장기 기억] 블록과 저장된 2건 자동 주입',
+       '[사용자 장기 기억]' in m3['prompt'] and '- 내 차는 파란색 쏘렌토야' in m3['prompt'] and '- 아들 생일이 4월 5일' in m3['prompt'], m3['prompt'][-400:])
+    pg.evaluate("window.__whisper.handleUtterance('쏘렌토 기억 지워줘', 'mainText')"); time.sleep(0.2)
+    m4 = pg.evaluate("({ rest: window.__whisper.loadLongMemories().map(m => m.text), log: window.__whisper.getAppControlLog().slice(-1)[0] })")
+    ck('[26] “쏘렌토 기억 지워줘” → 쏘렌토 기억 삭제 · 1건 남음 · “기억을 지웠어요” 안내',
+       m4['rest'] == ['아들 생일이 4월 5일'] and m4['log']['ok'] and '지웠어요' in m4['log']['reply'], m4)
+    # UI — ⚙️ 설정 › 🧠 내 기억 저장소 → 모달에서 직접 추가·수정·삭제
+    pg.click('#settingsBtn'); time.sleep(0.2)
+    mc = pg.evaluate("({ vis: !document.querySelector('#memoryCard').hidden, count: document.querySelector('#memoryCount').innerText, prev: document.querySelector('#memoryPreview').innerText })")
+    ck('[26] ⚙️ 설정 › 🧠 내 기억 저장소 카드(1개 · 최근 기억 미리보기)', mc['vis'] and mc['count'] == '1개' and '아들 생일' in mc['prev'], mc)
+    pg.click('#memoryOpenBtn'); time.sleep(0.2)
+    mm = pg.evaluate("({ vis: !document.querySelector('#memoryModal').hidden, items: document.querySelectorAll('#memoryList li.memitem').length })")
+    ck('[26] “내 기억 저장소 열기” → 🧠 모달 · 1건 표시', mm['vis'] and mm['items'] == 1, mm)
+    pg.fill('#memoryModalInput', '내 차는 파란색 쏘렌토야'); pg.click('#memoryModalAddBtn'); time.sleep(0.15)
+    pg.evaluate("document.querySelector('#memoryList button[data-act=\"mem-edit\"]').click()"); time.sleep(0.1)
+    pg.fill('#memoryList input[data-role=\"mem-edit-input\"]', '내 차는 흰색 쏘렌토야'); pg.click('#memoryList button[data-act=\"mem-save\"]'); time.sleep(0.15)
+    pg.evaluate("document.querySelector('#memoryList button[data-act=\"mem-del\"]').click()"); time.sleep(0.15)
+    mu = pg.evaluate("({ items: window.__whisper.loadLongMemories().map(m => m.text), log: window.__whisper.getMemoryLog().slice(-3).map(x => x.op), cnt: document.querySelector('#memoryCount').innerText, modalVis: !document.querySelector('#memoryModal').hidden })")
+    ck('[26] 모달에서 직접 추가→수정→삭제 (추가·edit·delete 기록 · 최종 1건 · 개수 갱신)', mu['items'] == ['아들 생일이 4월 5일'] and 'edit' in mu['log'] and 'delete' in mu['log'] and mu['cnt'] == '1개' and mu['modalVis'], mu)
+    # 최대 100건 상한
+    cap = pg.evaluate("() => { localStorage.removeItem('whisper-long-memories'); for(let i=0;i<105;i++) window.__whisper.addLongMemory('기억 ' + i); const a = window.__whisper.loadLongMemories(); return { n: a.length, first: a[0].text, last: a[a.length-1].text }; }")
+    ck('[26] 장기 기억은 최대 100건만 보관(105개 추가→100개 · 오래된 것부터 버림)', cap['n'] == 100 and cap['first'] == '기억 5' and cap['last'] == '기억 104', cap)
+    pg.evaluate("localStorage.removeItem('whisper-long-memories'); window.__whisper.reset(); window.__whisper.addLongMemory('내 차는 파란색 쏘렌토야'); window.__whisper.reset()")
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+
+    # B) ⏰ 말로 알림 · 타이머 · 알람
+    pa = pg.evaluate("""() => { const out = {}; ['10분 타이머 맞춰줘','30분 뒤에 약 먹으라고 알려줘','내일 아침 7시 알람 맞춰줘','오후 3시 30분에 회의 알려줘'].forEach(t => { const r = window.__whisper.parseAlarmCommand(t); out[t] = { action: r.app_action || 'none', value: r.value || null }; }); return out; }""")
+    ck('[26] 알림 명령 파서 — “10분 타이머 맞춰줘”→set_timer(600초) · “30분 뒤에 약 먹으라고 알려줘”→set_reminder(1800초·약 먹으라고)',
+       pa['10분 타이머 맞춰줘']['action'] == 'set_timer' and pa['10분 타이머 맞춰줘']['value']['seconds'] == 600
+       and pa['30분 뒤에 약 먹으라고 알려줘']['action'] == 'set_reminder' and pa['30분 뒤에 약 먹으라고 알려줘']['value']['seconds'] == 1800
+       and '약 먹으라고' in pa['30분 뒤에 약 먹으라고 알려줘']['value']['message'], pa)
+    ck('[26] “내일 아침 7시 알람 맞춰줘”→set_alarm(7시 0분) · “오후 3시 30분에 회의 알려줘”→set_reminder(오후 3시 30분·회의)',
+       pa['내일 아침 7시 알람 맞춰줘']['action'] == 'set_alarm' and pa['내일 아침 7시 알람 맞춰줘']['value']['hour'] == 7 and pa['내일 아침 7시 알람 맞춰줘']['value']['minute'] == 0
+       and pa['오후 3시 30분에 회의 알려줘']['action'] == 'set_reminder' and pa['오후 3시 30분에 회의 알려줘']['value']['hour'] == 15 and pa['오후 3시 30분에 회의 알려줘']['value']['minute'] == 30
+       and '회의' in pa['오후 3시 30분에 회의 알려줘']['value']['message'], pa)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate("window.__whisper.handleUtterance('10분 타이머 맞춰줘', 'mainText')"); time.sleep(0.45)
+    t1 = pg.evaluate("({ rem: window.__whisper.state.reminders.map(r => ({ kind: r.kind, message: r.message })), log: window.__whisper.getReminderLog().slice(), card: (document.querySelector('#actionList .act[data-kind=\"control\"]')||{}).innerText || '', wl: window.__whisperLog.slice(-1)[0] || null })")
+    ck('[26] “10분 타이머 맞춰줘” → 타이머 예약(10분) · ⏰ 타이머 카드 · “10분 타이머를 맞췄어요.” 양쪽 귀(C)',
+       len(t1['rem']) == 1 and t1['rem'][0]['kind'] == 'timer' and t1['log'][0]['op'] == 'schedule' and t1['log'][0]['kind'] == 'timer' and '타이머' in t1['card'] and t1['wl'] and t1['wl']['ear'] == 'C' and '10분 타이머를 맞췄어요' in t1['wl']['text'], t1)
+    rem_id = pg.evaluate("window.__whisper.state.reminders[0].id")
+    pg.evaluate("(id) => window.__whisper.fireReminder(id)", rem_id); time.sleep(0.45)
+    tf = pg.evaluate("({ log: window.__whisper.getReminderLog().slice(-1)[0], card: (document.querySelectorAll('#actionList .act')||[])[document.querySelectorAll('#actionList .act').length-1].innerText, wl: window.__whisperLog.slice(-1)[0] || null })")
+    ck('[26] 알림 시각이 되면 ⏰ 카드 + 귀 안내(“⏰ …”) · fire 기록', tf['log']['op'] == 'fire' and tf['wl'] and tf['wl']['text'].startswith('⏰ ') and '타이머' in tf['card'], tf)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate("window.__whisper.handleUtterance('30분 뒤에 약 먹으라고 알려줘', 'mainText')"); time.sleep(0.45)
+    r2 = pg.evaluate("({ rem: window.__whisper.state.reminders.map(r => ({ kind: r.kind, message: r.message })), wl: window.__whisperLog.slice(-1)[0] || null, log: window.__whisper.getReminderLog().slice() })")
+    ck('[26] “30분 뒤에 약 먹으라고 알려줘” → 리마인더 예약(약 먹으라고) · “…에 알려드릴게요.” 응답',
+       len(r2['rem']) == 1 and r2['rem'][0]['kind'] == 'reminder' and '약 먹으라고' in r2['rem'][0]['message'] and r2['wl'] and '알려드릴게요' in r2['wl']['text'] and r2['log'][0]['kind'] == 'reminder', r2)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate("window.__whisper.handleUtterance('내일 아침 7시 알람 맞춰줘', 'mainText')"); time.sleep(0.45)
+    a2 = pg.evaluate("({ rem: window.__whisper.state.reminders.map(r => r.kind), wl: window.__whisperLog.slice(-1)[0] || null, log: window.__whisper.getReminderLog().slice() })")
+    ck('[26] “내일 아침 7시 알람 맞춰줘” → 알람 예약 · “내일 오전 7시 알람을 맞췄어요.” 응답',
+       a2['rem'] == ['alarm'] and a2['wl'] and '내일 오전 7시' in a2['wl']['text'] and '알람을 맞췄어요' in a2['wl']['text'], a2)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+
+    # C) 📞 말로 전화 · 문자 · 길찾기
+    pc = pg.evaluate("""() => { const out = {}; ['아내한테 전화 걸어줘','홍길동에게 전화해줘','아내한테 5분 늦는다고 문자 보내줘','구로역 길찾기 켜줘','부천역 카카오내비'].forEach(t => { const r = window.__whisper.parseContactCommand(t); out[t] = { action: r.app_action || 'none', value: r.value || null, mode: r.mode || '' }; }); return out; }""")
+    ck('[26] 전화 명령 파서 — “아내한테 전화 걸어줘”·“홍길동에게 전화해줘”→call_contact(이름)',
+       pc['아내한테 전화 걸어줘']['action'] == 'call_contact' and pc['아내한테 전화 걸어줘']['value'] == '아내' and pc['홍길동에게 전화해줘']['action'] == 'call_contact' and pc['홍길동에게 전화해줘']['value'] == '홍길동', pc)
+    ck('[26] 문자 파서 — “아내한테 5분 늦는다고 문자 보내줘”→send_sms(아내·5분 늦는다고)',
+       pc['아내한테 5분 늦는다고 문자 보내줘']['action'] == 'send_sms' and pc['아내한테 5분 늦는다고 문자 보내줘']['value']['name'] == '아내' and '5분 늦는다고' in pc['아내한테 5분 늦는다고 문자 보내줘']['value']['message'], pc['아내한테 5분 늦는다고 문자 보내줘'])
+    ck('[26] 길찾기 파서 — “구로역 길찾기 켜줘”(geo) · “부천역 카카오내비”(kakaonavi)',
+       pc['구로역 길찾기 켜줘']['action'] == 'navigate' and pc['구로역 길찾기 켜줘']['value'] == '구로역' and pc['구로역 길찾기 켜줘']['mode'] == 'geo'
+       and pc['부천역 카카오내비']['action'] == 'navigate' and pc['부천역 카카오내비']['value'] == '부천역' and pc['부천역 카카오내비']['mode'] == 'kakaonavi', pc)
+    pg.evaluate("window.__opened=[]; window.open=function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate("window.__whisper.handleUtterance('구로역 길찾기 켜줘', 'mainText')"); time.sleep(0.45)
+    n1 = pg.evaluate("({ opened: window.__opened.slice(), log: window.__appControlLog.slice(-1)[0] || null, card: (document.querySelector('#actionList .act')||{}).innerText || '', wl: window.__whisperLog.slice(-1)[0] || null })")
+    ck('[26] “구로역 길찾기 켜줘” → 지도 열기(웹: Google Maps 검색 URL) · 🧭 길찾기 카드 · 양쪽 귀 안내',
+       n1['log'] and n1['log']['app_action'] == 'navigate' and n1['log']['value'] == '구로역' and n1['opened'] and 'maps' in n1['opened'][-1] and 'query=' in n1['opened'][-1] and '길찾기' in n1['card'] and n1['wl'] and '구로역 길찾기를 열었어요' in n1['wl']['text'], n1)
+    # 기억 저장소에 저장된 연락처 + 번호 — 아내 전화 → 다이얼(웹은 __contactLog dial 기록) · 문자 → sms 기록
+    pg.evaluate("window.__whisper.reset(); window.__whisper.addLongMemory('아내 최은화 010-1234-5678'); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate("window.__whisper.handleUtterance('아내한테 전화 걸어줘', 'mainText')"); time.sleep(0.45)
+    c1 = pg.evaluate("({ dial: window.__whisper.getContactLog().filter(x => x.op === 'dial').slice(-1)[0] || null, log: window.__appControlLog.slice(-1)[0] || null, card: (document.querySelector('#actionList .act')||{}).innerText || '' })")
+    ck('[26] 기억 저장소 연락처·번호로 “아내한테 전화 걸어줘” → 다이얼 실행(01012345678) · “아내님께 전화 다이얼을 열었어요.”',
+       c1['dial'] and c1['dial']['number'] == '01012345678' and c1['dial']['source'] == 'memory' and c1['log'] and c1['log']['ok'] and '전화 다이얼을 열었어요' in c1['log']['reply'] and '전화' in c1['card'], c1)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate("window.__whisper.handleUtterance('아내한테 5분 늦는다고 문자 보내줘', 'mainText')"); time.sleep(0.45)
+    c2 = pg.evaluate("({ sms: window.__whisper.getContactLog().filter(x => x.op === 'sms').slice(-1)[0] || null, log: window.__appControlLog.slice(-1)[0] || null, card: (document.querySelector('#actionList .act')||{}).innerText || '' })")
+    ck('[26] “아내한테 5분 늦는다고 문자 보내줘” → 문자 화면 실행(01012345678 · 5분 늦는다고) · 💬 문자 카드',
+       c2['sms'] and c2['sms']['number'] == '01012345678' and '5분 늦는다고' in c2['sms']['message'] and c2['log'] and '문자 화면을 열었어요' in c2['log']['reply'] and '5분 늦는다고' in c2['card'], c2)
+    # 없는 연락처(웹·네이티브 없음) → 지어내지 않고 안내
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.handleUtterance('홍길동에게 전화해줘', 'mainText')"); time.sleep(0.45)
+    c3 = pg.evaluate("({ log: window.__appControlLog.slice(-1)[0] || null, card: (document.querySelector('#actionList .act')||{}).innerText || '' })")
+    ck('[26] 없는 연락처 “홍길동에게 전화해줘” → 지어내지 않고 “연락처를 찾지 못했어요” 안내(실패 카드)',
+       c3['log'] and c3['log']['ok'] is False and '찾지 못했어요' in c3['log']['reply'] and '실패' in c3['card'], c3)
+
+    # D) 📸 사진 / 카메라 보고 답하기 (멀티모달 비전)
+    png = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQVR42mNk+M/wHwMDAwMjAwMDAA4IAgHhG2fRAAAAAElFTkSuQmCC')
+    pth = os.path.join(tempfile.gettempdir(), 'whisper_v130_receipt.png')
+    with open(pth, 'wb') as fh:
+        fh.write(png)
+    pb = pg.evaluate("""() => { const inp = document.querySelector('#mainPhotoInput'); const btn = document.querySelector('#mainPhotoBtn'), bar = document.querySelector('#mainTextBar');
+        const ri = inp.getBoundingClientRect(), rb = btn.getBoundingClientRect(), rbar = bar.getBoundingClientRect(), rmic = document.querySelector('#micBtn').getBoundingClientRect();
+        return { inp: !!inp, btn: !!btn, vis: !!(btn && btn.getClientRects().length), accept: inp ? inp.getAttribute('accept') : '', type: inp ? inp.type : '', bw: rb.width, bh: rb.height,
+          leftOfInput: rb.right <= document.querySelector('#mainTextInput').getBoundingClientRect().left + 1, inBar: rb.left >= rbar.left - 1 && rb.right <= rbar.right + 1, aboveMic: rbar.bottom <= rmic.top + 1, previewHidden: document.querySelector('#photoPreview').hidden } };""")
+    ck('[26] 📷 사진 버튼이 첫 화면 #mainTextBar 왼쪽에 44px↑ · <input type=file accept=image/*> 숨김 · 미리보기 기본 숨김',
+       pb['inp'] and pb['btn'] and pb['vis'] and pb['accept'] == 'image/*' and pb['type'] == 'file' and pb['bw'] >= 44 and pb['bh'] >= 44 and pb['leftOfInput'] and pb['inBar'] and pb['aboveMic'] and pb['previewHidden'], pb)
+    pg.set_input_files('#mainPhotoInput', {'name': 'receipt.png', 'mimeType': 'image/png', 'buffer': png}); time.sleep(0.6)
+    ph1 = pg.evaluate("""() => { const pi = window.__whisper.state.pendingImage, prev = document.querySelector('#photoPreview');
+        return { has: !!pi, mime: pi ? pi.mimeType : '', b64: pi ? pi.base64.length : 0, w: pi ? pi.width : 0, h: pi ? pi.height : 0, prevHidden: prev.hidden, img: (document.querySelector('#photoThumb')||{}).src ? document.querySelector('#photoThumb').src.slice(0, 20) : '',
+          info: (document.querySelector('#photoInfo')||{}).innerText || '', log: window.__whisper.getPhotoLog().slice(-1)[0] || null, over: document.documentElement.scrollWidth - innerWidth } };""")
+    ck('[26] 사진 선택 → 입력 바 위 썸네일 미리보기 · pendingImage(base64) · 📷 로그 · 가로 넘침 0',
+       ph1['has'] and ph1['mime'].startswith('image/') and ph1['b64'] > 20 and not ph1['prevHidden'] and ph1['img'].startswith('data:image/') and 'receipt.png' in ph1['info'] and ph1['log'] and ph1['log']['op'] == 'attach' and ph1['over'] <= 0, ph1)
+    # AI 키 없음 → 안내
+    pg.evaluate("window.__whisper.reset(); window.__whisper.state.pendingImage = { dataUrl:'data:image/jpeg;base64,AAAA', mimeType:'image/jpeg', base64:'AAAA', name:'x.jpg', at:Date.now() }; window.__whisper.renderPhotoPreview(); window.__whisper.setMode('listen', true)")
+    pg.evaluate("window.__whisper.handleUtterance('이 영수증 합계 얼마야?', 'mainText')"); time.sleep(0.45)
+    ph2 = pg.evaluate("({ al: window.__whisper.getAnswerLog().slice(-1)[0] || null })")
+    ck('[26] 사진 첨부 + AI 키 없음 → “사진을 보고 답하려면 … Gemini 키를 넣어 주세요” 안내(지어내지 않음)', ph2['al'] and ph2['al']['source'] == 'vision-guide' and 'Gemini 키' in ph2['al']['text'], ph2)
+    # AI 키(Gemini 가짜 fetch) — inlineData 로 사진 전송 · 답변 카드에 썸네일 · 첨부 비움
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:'', region:'부천'}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.45)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI(); window.__aiLog.length = 0; window.__aiReqs.length = 0")
+    pg.evaluate(r"""() => { window.__visionFetch = []; window.fetch = function(url, opts){ window.__visionFetch.push({ url: String(url), body: String((opts && opts.body) || '') });
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: '영수증 합계는 12,500원이에요.' }] } }] }); } }); }; return 0; }""")
+    pg.set_input_files('#mainPhotoInput', {'name': 'receipt.png', 'mimeType': 'image/png', 'buffer': png}); time.sleep(0.6)
+    pg.fill('#mainTextInput', '이 영수증 합계 얼마야?'); pg.click('#mainTextSend'); time.sleep(0.6)
+    ph3 = pg.evaluate("""() => { const reqs = window.__aiReqs.slice(); const last = reqs[reqs.length-1] || null;
+        const parts = last && last.body && last.body.contents ? last.body.contents[last.body.contents.length-1].parts : [];
+        const inl = parts.filter(p => p.inlineData || p.inline_data)[0] || null; const inlData = inl ? (inl.inlineData || inl.inline_data) : null;
+        const sys = last && last.body && last.body.systemInstruction ? last.body.systemInstruction.parts[0].text : '';
+        const img = document.querySelector('#actionList img.act-img');
+        return { n: reqs.length, parts: parts.length, mime: inlData ? inlData.mimeType : '', b64len: inlData ? String(inlData.data||'').length : 0, hasImgPrompt: sys.indexOf('[첨부 사진]') >= 0,
+          al: window.__whisper.getAnswerLog().slice(-1)[0] || null, card: (document.querySelector('#actionList .act[data-kind="answer"]')||{}).innerText || '',
+          imgSrc: img ? img.src.slice(0, 15) : '', hasPending: !!window.__whisper.state.pendingImage, prevHidden: document.querySelector('#photoPreview').hidden,
+          vlog: window.__whisper.getVisionLog().slice(), over: document.documentElement.scrollWidth - innerWidth }; }""")
+    ck('[26] 사진 + “이 영수증 합계 얼마야?” → Gemini 요청에 inlineData(base64 이미지) 첨부 · [첨부 사진] 프롬프트 · 답변 “12,500원”',
+       ph3['n'] == 1 and ph3['parts'] == 2 and ph3['mime'].startswith('image/') and ph3['b64len'] > 20 and ph3['hasImgPrompt'] and ph3['al'] and ph3['al']['source'] == 'ai' and '12,500원' in ph3['al']['text'] and '12,500원' in ph3['card'], ph3)
+    ck('[26] 답변 카드에 사진 썸네일 표시 · 첨부 비움(미리보기 숨김) · vision 로그(request·answer) · 390×844 넘침 0',
+       ph3['imgSrc'].startswith('data:image/') and not ph3['hasPending'] and ph3['prevHidden'] and any(x.get('op') == 'request' for x in ph3['vlog']) and any(x.get('op') == 'answer' for x in ph3['vlog']) and ph3['over'] <= 0, ph3)
+    # 미리보기 ✕ 로 빼기
+    pg.evaluate("window.__whisper.state.pendingImage = { dataUrl:'data:image/jpeg;base64,AAAA', mimeType:'image/jpeg', base64:'AAAA', name:'y.jpg', at:Date.now() }; window.__whisper.renderPhotoPreview();")
+    pg.click('#photoRemove'); time.sleep(0.15)
+    ph4 = pg.evaluate("({ has: !!window.__whisper.state.pendingImage, hidden: document.querySelector('#photoPreview').hidden })")
+    ck('[26] 미리보기 ✕ → 첨부 사진 빼기(pendingImage null · 미리보기 숨김)', ph4['has'] is False and ph4['hidden'] is True, ph4)
+
+    # E) 📍 현재 위치 기반 주변 맛집 · 날씨
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    lq = pg.evaluate("({ here: window.__whisper.isLocationQuestion('지금 여기 날씨 어때?'), near: window.__whisper.isLocationQuestion('근처 맛집 찾아줘'), gas: window.__whisper.isLocationQuestion('주변 주유소 알려줘'), region: window.__whisper.isLocationQuestion('부천 오늘 날씨 어때?') })")
+    ck('[26] 위치 질문 감지 — “지금 여기 날씨”·“근처 맛집”·“주변 주유소”는 위치 질문 · “부천 날씨”는 일반 지역 질문', lq['here'] and lq['near'] and lq['gas'] and lq['region'] is False, lq)
+    pl = pg.evaluate("""() => { const before = window.__whisper.buildQASystemPrompt(); window.__whisper.applyLocationObject({ ok:true, lat:37.4754, lng:126.8033, address:'경기도 부천시 소사구 괴안동', area:'부천시 소사구 괴안동', at:Date.now() });
+        const after = window.__whisper.buildQASystemPrompt(); return { beforeHasNow: before.indexOf('현재 위치는') >= 0, afterHasNow: after.indexOf('현재 위치는') >= 0, addr: after.indexOf('경기도 부천시 소사구 괴안동') >= 0,
+          coords: after.indexOf('37.4754') >= 0 && after.indexOf('126.8033') >= 0, loc: window.__whisper.state.location, ui: (document.querySelector('#locStatus')||{}).innerText || '', fresh: window.__whisper.hasFreshLocation() }; }""")
+    ck('[26] 현재 위치 반영 — buildQASystemPrompt 에 “현재 위치는 경기도 부천시 소사구 괴안동 (위도 · 경도)” 자동 주입 · locStatus 갱신',
+       pl['beforeHasNow'] is False and pl['afterHasNow'] and pl['addr'] and pl['coords'] and pl['loc'] and pl['fresh'] and '괴안동' in pl['ui'], pl)
+    # 위치 질문 → Gemini 프롬프트에 현재 위치 포함
+    pg.evaluate(r"""() => { window.__locFetch = []; window.fetch = function(url, opts){ window.__locFetch.push(String((opts && opts.body) || ''));
+        var txt = '지금 괴안동은 맑고 3도예요.';
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: txt }] } }] }); } }); };
+        return 0; }""")
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.applyLocationObject({ ok:true, lat:37.4754, lng:126.8033, address:'경기도 부천시 소사구 괴안동', area:'부천시 소사구 괴안동', at:Date.now() }); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.fill('#mainTextInput', '지금 여기 날씨 어때?'); pg.click('#mainTextSend'); time.sleep(0.5)
+    pl2 = pg.evaluate("({ calls: window.__locFetch.length, body: window.__locFetch[0] || '', al: window.__whisper.getAnswerLog().slice(-1)[0] || null })")
+    ck('[26] “지금 여기 날씨 어때?” Gemini 호출 → 시스템 프롬프트에 현재 위치(괴안동·위도/경도) 포함 · 답변 카드',
+       pl2['calls'] == 1 and '괴안동' in pl2['body'] and '37.4754' in pl2['body'] and pl2['al'] and '괴안동' in pl2['al']['text'], pl2['body'][:200])
+    # 위치 거부/없음 → 기존 기본 지역(부천) 폴백
+    pl3 = pg.evaluate("window.__whisper.reset(); const p = window.__whisper.buildQASystemPrompt(); ({ hasNow: p.indexOf('현재 위치는') >= 0, region: p.indexOf('기본 지역은 \"부천\"') >= 0 })")
+    ck('[26] 위치 없음(권한 거부) → 기존 📍 기본 지역(부천) 기준 폴백', pl3['hasNow'] is False and pl3['region'], pl3)
+
+    # F) 390×844 / 360×740 레이아웃 · 도움말 v1.3.0 · 페이지 오류
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.pendingImage = { dataUrl:'data:image/jpeg;base64,AAAA', mimeType:'image/jpeg', base64:'AAAA', name:'long_receipt_name.jpg', width:1024, height:768, bytes:123456, at:Date.now() }; window.__whisper.renderPhotoPreview(); window.scrollTo(0,0)")
+    pg.wait_for_timeout(120)
+    o1 = body_no_overflow(pg)
+    ck('[26] 390×844 사진 미리보기 포함 가로 넘침 0', o1['over'] <= 0 and not o1['bad'], o1)
+    pg.click('#settingsBtn'); time.sleep(0.15); pg.click('#memoryOpenBtn'); time.sleep(0.15)
+    o2 = body_no_overflow(pg)
+    ck('[26] 390×844 🧠 내 기억 저장소 모달 가로 넘침 0', o2['over'] <= 0 and not o2['bad'], o2)
+    pg.set_viewport_size({'width': 360, 'height': 740}); time.sleep(0.2)
+    o3 = body_no_overflow(pg)
+    ck('[26] 360×740 사진 미리보기 · 기억 저장소 모달 가로 넘침 0', o3['over'] <= 0 and not o3['bad'], o3)
+    pg.set_viewport_size({'width': 390, 'height': 844}); pg.keyboard.press('Escape'); time.sleep(0.1)
+    pg.click('#helpBtn'); time.sleep(0.15)
+    ht = pg.inner_text('#helpModal')
+    ck('[26] ❓ 도움말에 v1.3.0 장기 기억·알림·전화·문자·길찾기·사진·현재 위치 안내', 'v1.3.0' in ht and '내 기억 저장소' in ht and '30분 뒤에 약 먹으라고 알려줘' in ht and '아내한테 전화 걸어줘' in ht and '📷' in ht and '현재 위치' in ht, ht[-300:])
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+    pg.evaluate("localStorage.removeItem('whisper-long-memories'); localStorage.removeItem('whisper-coach-ai-v2'); window.__whisper.reset()")
+    ck('[26] v1.3.0 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -2812,8 +3026,9 @@ def live_smoke(pg, url):
     ck('라이브 v1.1.8 훅 존재(목소리·속도·음높이 설정 · 미리듣기 · STT 보정)', pg.evaluate("!!(window.__whisper.normalizeSttKorean && window.__whisper.normalizeSttKorean('번역보드 켜 줘') === '번역 모드 켜 줘' && window.__whisper.isCodingRequest('테트리스 코드 잡아') === true && typeof window.__whisper.previewTtsVoice === 'function' && document.querySelector('#voicePickCard') && document.querySelector('#ttsVoiceSelect') && document.querySelector('#ttsRate') && document.querySelector('#ttsPitch') && window.__whisper.TTS_RATE_DEFAULT === 1.05 && window.__whisper.TTS_PITCH_DEFAULT === 1 && window.__whisper.buildQASystemPrompt().indexOf('음성인식 오타 보정') >= 0)"))
     ck('라이브 v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · ⬇️ 파일 저장 버튼)', pg.evaluate("!!(typeof window.__whisper.stripCodeForTts === 'function' && window.__whisper.stripMarkdownForTts('테트리스 게임\\n```html\\n<div>hi</div><script>const x=1;</script>\\n```') === '테트리스 게임' && window.__whisper.inferCodeFilename({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘') === 'tetris.html' && window.__whisper.codeSpokenFallback({lang:'html'}).indexOf('HTML 파일을 만들었어요') >= 0 && typeof window.__whisper.saveGeneratedCode === 'function' && typeof window.__whisper.renderCodeCard === 'function' && window.__whisper.renderCodeCard({lang:'html', code:'<!DOCTYPE html><html></html>', html:'<!DOCTYPE html><html></html>', filename:'tetris.html', mime:'text/html', preview:true}, '테트리스').indexOf('⬇️ 파일 저장 (tetris.html)') >= 0)"))
     ck('라이브 v1.2.0 훅 존재(📝 메모 모드 · 📁 메모함 · 🔋 상시 대기 · 4단 모드 버튼)', pg.evaluate("!!(typeof window.__whisper.saveMemoSession === 'function' && typeof window.__whisper.loadMemoBox === 'function' && window.__whisper.MEMOBOX_KEY === 'whisper-memo-box' && typeof window.__whisper.buildLocalMemoSummary === 'function' && typeof window.__whisper.refreshStandbyUI === 'function' && document.querySelector('#segMemo') && document.querySelector('#memoPanel') && document.querySelector('#standbyCard') && document.querySelector('#memoBoxModal') && document.querySelectorAll('.mseg').length === 4 && window.__whisper.parseAppCommand('메모 모드 켜 줘').value === 'memo' && window.__whisper.parseAppCommand('메모 저장해 줘').app_action === 'save_memo_session' && window.__whisper.parseAppCommand('메모 끝내 줘').app_action === 'end_memo')"))
-    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.2.3/빌드 19)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 19 && window.__whisper.appVersionName() === '1.2.3' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:20, versionName:'1.3.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
-    ck('라이브 v1.2.3 훅 존재(⌨️ 메인 화면 상시 텍스트 입력 — #mainTextInput · #mainTextSend · 모드별 placeholder · sendMainText)', pg.evaluate("!!(document.querySelector('#mainTextInput') && document.querySelector('#mainTextSend') && document.querySelector('#mainTextInput').getAttribute('enterkeyhint') === 'send' && document.querySelector('#mainTextInput').offsetParent !== null && document.querySelector('#mainTextInput').placeholder === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.mainTextPlaceholder('assistant') === '💬 질문이나 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('interp') === '💬 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('memo') === '📝 메모에 바로 기록할 내용을 입력하세요' && typeof window.__whisper.sendMainText === 'function' && window.__whisper.appVersionText() === 'v1.2.3 · 빌드 19')"))
+    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.3.0/빌드 20)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.3.0' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:21, versionName:'1.3.1', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
+    ck('라이브 v1.2.3 훅 존재(⌨️ 메인 화면 상시 텍스트 입력 — #mainTextInput · #mainTextSend · 모드별 placeholder · sendMainText)', pg.evaluate("!!(document.querySelector('#mainTextInput') && document.querySelector('#mainTextSend') && document.querySelector('#mainTextInput').getAttribute('enterkeyhint') === 'send' && document.querySelector('#mainTextInput').offsetParent !== null && document.querySelector('#mainTextInput').placeholder === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.mainTextPlaceholder('assistant') === '💬 질문이나 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('interp') === '💬 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('memo') === '📝 메모에 바로 기록할 내용을 입력하세요' && typeof window.__whisper.sendMainText === 'function' && window.__whisper.appVersionText() === 'v1.3.0 · 빌드 20')"))
+    ck('라이브 v1.3.0 훅 존재(🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📍 현재 위치 · 📸 사진)', pg.evaluate("!!(typeof window.__whisper.parseMemoryCommand === 'function' && window.__whisper.LONG_MEMORY_KEY === 'whisper-long-memories' && window.__whisper.parseMemoryCommand('기억해 둬: 내 차는 파란색 쏘렌토야').app_action === 'save_memory' && window.__whisper.parseMemoryCommand('내 기억 뭐 있어?').app_action === 'list_memories' && window.__whisper.parseMemoryCommand('쏘렌토 기억 지워줘').app_action === 'delete_memory' && typeof window.__whisper.parseAlarmCommand === 'function' && window.__whisper.parseAlarmCommand('10분 타이머 맞춰줘').app_action === 'set_timer' && window.__whisper.parseAlarmCommand('내일 아침 7시 알람 맞춰줘').app_action === 'set_alarm' && window.__whisper.parseAlarmCommand('30분 뒤에 약 먹으라고 알려줘').app_action === 'set_reminder' && typeof window.__whisper.parseContactCommand === 'function' && window.__whisper.parseContactCommand('아내한테 전화 걸어줘').app_action === 'call_contact' && window.__whisper.parseContactCommand('아내한테 5분 늦는다고 문자 보내줘').app_action === 'send_sms' && window.__whisper.parseContactCommand('구로역 길찾기 켜줘').app_action === 'navigate' && typeof window.__whisper.refreshLocation === 'function' && typeof window.__whisper.handlePhotoFile === 'function' && document.querySelector('#mainPhotoBtn') && document.querySelector('#photoPreview') && document.querySelector('#memoryCard') && document.querySelector('#memoryModal') && document.querySelector('#mainPhotoInput') && window.__whisper.buildQASystemPrompt().indexOf('[사용자 장기 기억]') < 0)"))
     ck('라이브 v1.2.2 훅 존재(✨ 음성인식 단어 자동 보정 · 📖 나만의 단어 보정 사전 · corrected_query)', pg.evaluate("!!(typeof window.__whisper.proofreadMemoLineWithGemini === 'function' && typeof window.__whisper.proofreadMemoTranscriptWithGemini === 'function' && typeof window.__whisper.addWordFix === 'function' && window.__whisper.WORD_FIX_KEY === 'whisper-word-fixes' && window.__whisper.normalizeSttKorean('몇일 뒤에 볼까') === '며칠 뒤에 볼까' && window.__whisper.normalizeSttKorean('6시30분에 만나요') === '6시 30분에 만나요' && window.__whisper.normalizeSttKorean('6시까지') === '6시까지' && window.__whisper.extractCorrectedQuery('답이에요. ' + JSON.stringify({corrected_query:'질문 보정'})).correctedQuery === '질문 보정' && window.__whisper.buildQASystemPrompt().indexOf('[질문 보정]') >= 0 && window.__whisper.buildMemoLineProofreadPrompt('바라봤느냐', []).indexOf('알아봤느냐') >= 0 && document.querySelector('#correctCard') && document.querySelector('#autoCorrectOn') && document.querySelector('#wordFixList') && document.querySelector('#wordFixWrong') && document.querySelector('#wordFixAddBtn'))"))
 
 

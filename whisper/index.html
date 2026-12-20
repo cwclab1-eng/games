@@ -183,7 +183,7 @@ main.wrap{flex:1;display:flex;flex-direction:column;width:100%;padding-top:12px}
 .micst.err{color:#ff9aa4}
 .micst.ok{color:#8df0b6}
 /* ── v1.2.3 ⌨️ 메인 화면 상시 텍스트 입력 바 (마이크 없이 질문·번역·메모) ── */
-.maininput{display:flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 4px 4px 14px;background:var(--glass);border:1.5px solid var(--line);border-radius:20px;
+.maininput{display:flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 4px 4px 6px;background:var(--glass);border:1.5px solid var(--line);border-radius:20px;
   backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .15s,box-shadow .15s}
 .maininput:focus-within{border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,108,255,.22)}
 #mainTextInput{flex:1;min-width:0;width:100%;background:transparent;border:none;outline:none;padding:0 2px;color:var(--ink);font-size:15px;font-weight:600;letter-spacing:-.2px;min-height:44px}
@@ -192,6 +192,27 @@ main.wrap{flex:1;display:flex;flex-direction:column;width:100%;padding-top:12px}
 #mainTextSend{flex:none;width:46px;height:46px;min-width:46px;min-height:46px;border:none;border-radius:15px;padding:0;display:flex;align-items:center;justify-content:center;
   font-size:17px;font-weight:900;line-height:1;color:#fff;background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);box-shadow:0 4px 14px rgba(92,110,255,.32);transition:transform .08s}
 #mainTextSend:active{transform:scale(.95)}
+/* ── v1.3.0 📷 사진 첨부 · 🧠 내 기억 저장소 · 📍 현재 위치 ── */
+#mainPhotoBtn{flex:none;width:44px;height:44px;min-width:44px;min-height:44px;border-radius:14px;padding:0;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;background:var(--glass2);border:1px solid var(--line);color:var(--ink)}
+#mainPhotoBtn:active{transform:scale(.95)}
+.photoprev{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 8px;background:var(--glass);border:1.5px solid var(--line2);border-radius:18px}
+.photoprev[hidden]{display:none}
+.photoprev img{width:48px;height:48px;object-fit:cover;border-radius:12px;border:1px solid var(--line2);flex:none;background:#000}
+.photoprev .pv-info{min-width:0;flex:1;font-size:12px;font-weight:800;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.photoprev .pv-x{flex:none;width:38px;height:38px;min-height:38px;border-radius:12px;border:1px solid var(--line);background:var(--glass2);color:var(--ink2);font-size:13px;font-weight:900;padding:0}
+.act .act-img{display:block;max-width:100%;max-height:180px;border-radius:12px;border:1px solid var(--line2);margin-top:6px;object-fit:contain;background:#000}
+.memlist{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:260px;overflow-y:auto}
+.memlist:empty{display:none}
+.memitem{display:flex;align-items:flex-start;gap:6px;background:var(--glass2);border:1px solid var(--line);border-radius:13px;padding:7px 9px}
+.memitem .mt{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.memitem .mt input{width:100%;background:var(--glass);border:1.5px solid var(--line);border-radius:10px;padding:7px 8px;color:var(--ink);font-size:13px;min-height:40px}
+.memitem button{flex:none;min-height:34px;padding:4px 8px;font-size:11.5px}
+.memrow{display:flex;gap:6px}
+.memrow input{flex:1;min-width:0;background:var(--glass2);border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;color:var(--ink);font-size:13.5px;min-height:44px}
+.memrow button{width:auto;flex:none;min-height:44px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.memcallrow{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.memcallrow button{width:100%;min-height:40px;text-align:left;border-radius:12px;border:1px solid var(--line2);background:var(--glass2);color:var(--ink);font-weight:800;font-size:13px;padding:8px 10px}
+.memcallrow button:active{transform:scale(.98)}
 
 /* ── 모달 시트 (⚙️ 설정 · ❓ 도움말) ── */
 .modal{position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center}
@@ -469,8 +490,16 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </section>
 
   <div class="dock">
-    <!-- v1.2.3 ⌨️ 메인 화면 상시 텍스트 입력 바 — 마이크를 켜지 않아도 글로 질문·번역·메모 -->
+    <!-- v1.3.0 📷 사진/카메라 — 입력 바 위 썸네일 미리보기 -->
+    <div class="photoprev" id="photoPreview" data-testid="photo-preview" hidden>
+      <img id="photoThumb" alt="첨부한 사진 미리보기">
+      <span class="pv-info" id="photoInfo" data-testid="photo-info">사진 첨부됨</span>
+      <button type="button" id="photoRemove" class="pv-x" data-testid="photo-remove" aria-label="첨부한 사진 빼기" title="첨부한 사진 빼기">✕</button>
+    </div>
+    <!-- v1.2.3 ⌨️ 메인 화면 상시 텍스트 입력 바 — 마이크를 켜지 않아도 글로 질문·번역·메모 (v1.3.0: 왼쪽 📷 사진 버튼) -->
     <div class="maininput" id="mainTextBar" data-testid="main-text-bar">
+      <button type="button" id="mainPhotoBtn" data-testid="main-photo-btn" aria-label="사진 찍기·고르기" title="사진 찍기·고르기">📷</button>
+      <input id="mainPhotoInput" data-testid="main-photo-input" type="file" accept="image/*" hidden>
       <input id="mainTextInput" data-testid="main-text-input" type="text" autocomplete="off" enterkeyhint="send" placeholder="💬 말 대신 글로 질문·지시해 보세요" aria-label="글로 질문·지시 입력">
       <button type="button" id="mainTextSend" data-testid="main-text-send" aria-label="보내기" title="보내기">➤</button>
     </div>
@@ -488,7 +517,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.2.3 · 빌드 19</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.3.0 · 빌드 20</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -582,6 +611,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
             <label>모델 (비우면 기본값) <input id="aiModel" data-testid="ai-model" type="text" autocomplete="off" placeholder="예: gemini-2.5-flash"></label>
             <label>서버 주소 (Ollama·OpenAI 호환) <input id="aiUrl" data-testid="ai-url" type="text" autocomplete="off" placeholder="비우면 기본 주소"></label>
             <label>📍 기본 지역 (날씨·주변 정보 검색에 참고) <input id="aiRegion" data-testid="ai-region" type="text" autocomplete="off" placeholder="예: 부천 (비우면 한국 기준)"></label>
+            <button type="button" id="locRefreshBtn" class="btn ghost" data-testid="loc-refresh">📍 현재 위치 새로고침</button>
+            <p class="sect-note" id="locStatus" data-testid="loc-status">현재 위치를 확인하면 “지금 여기 날씨”·“근처 맛집” 질문에 더 정확히 답해요.</p>
           </div>
         </details>
       </section>
@@ -591,6 +622,13 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <p class="sect-note" id="sumPreview" data-testid="sum-preview">아직 정리된 대화가 없어요.</p>
         <button id="sumOpenBtn" class="btn ghost" data-testid="sum-open">📋 대화 요약 보기</button>
         <p class="sect-note">AI 연결에 키를 넣으면 요약 시트의 <b>✨ AI 요약 정리</b>로 대화 주제·핵심 결론·약속·할 일을 한눈에 정리할 수 있어요.</p>
+      </section>
+
+      <!-- v1.3.0 🧠 내 기억 저장소 — 말·글로 저장한 장기 기억(localStorage whisper-long-memories · 최대 100건) -->
+      <section class="card" id="memoryCard" data-testid="memory-card">
+        <h3>🧠 내 기억 저장소 <span class="memo-count" id="memoryCount" data-testid="memory-count">0개</span></h3>
+        <p class="sect-note" id="memoryPreview" data-testid="memory-preview">“기억해 둬: 내 차는 파란색 쏘렌토야”처럼 말하면 저장되고, AI가 다음 대화부터 자연스럽게 기억해요.</p>
+        <button type="button" id="memoryOpenBtn" class="btn ghost" data-testid="memory-open">🧠 내 기억 저장소 열기</button>
       </section>
 
       <section class="card" id="memoCard" data-testid="memo-card">
@@ -659,7 +697,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.1 / 앱 1.2.3<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v3.2 / 앱 1.3.0<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -725,6 +763,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>🛠️ 코딩·파일 저장</b> — 코드·프로그램을 만들어 달라고 하면 AI가 코드 카드를 띄우고, 귀로는 코드 기호 없이 짧은 설명만 읽어 줘요. <b>📄 코드 보기</b>로 펼치고, <b>▶️ 바로 실행</b>(HTML)으로 앱 안에서 실행하거나, <b>⬇️ 파일 저장 (tetris.html 등)</b>으로 폰의 <b>Download</b> 폴더에 실제 파일로 저장해 다른 앱에서 열 수 있어요. (웹 브라우저는 바로 다운로드돼요.)</li>
           <li><b>📝 메모 모드</b> — 첫 화면 위의 <b>📝 메모</b> 버튼(또는 말로 <b>“메모 모드 켜 줘” “메모 시작”</b>)을 누르면 AI 답변·번역·코치 없이 <b>완전 무음으로 경청</b>하며 들어오는 모든 발화를 <b>[시:분:초]</b>와 함께 실시간으로 기록해요. 화면에는 <b>🔴 메모 녹취 중 · N문장</b> 상태와 기록이 보여요. <b>💾 메모·요약 저장</b> 버튼(또는 말로 <b>“메모 저장해 줘” “메모 끝내 줘”</b>, 다른 모드로 나갈 때는 자동 저장)을 누르면 <b>대화 원문 + 요약본</b>(AI 키가 있으면 Gemini 핵심 3~5줄 요약 + 할 일, 없으면 0원 키워드·문장 요약)을 만들어 <b>📁 저장된 메모함</b>(앱 안 영구 보관 · 다시 보기·복사·삭제)과 폰 <b>Download 폴더의 memo_YYYYMMDD_HHMM.txt</b> 파일로 함께 저장하고 귀에 짧게 안내해요.</li>
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
+          <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>✨ 음성인식 단어 자동 보정 (v1.2.2)</b> — ⚙️ 설정 › ✨ 음성인식 단어 자동 보정(기본 켜짐)이 켜져 있으면 음성인식이 발음이 비슷해 잘못 받아 적은 단어·숫자·띄어쓰기를 고쳐요(예: <b>“바라봤느냐”→“알아봤느냐”</b>, <b>“6시”→“역시”</b>처럼 앞뒤 문맥으로 판단). <b>📝 메모</b> 모드에서는 소리 없이 문장이 추가될 때마다 Gemini가 앞뒤 2~3문장을 보고 조용히 보정해 화면에 <b>✨</b> 로 표시하고(✨ 를 길게 누르거나 마우스를 대면 원문 확인), <b>💾 메모·요약 저장</b> 때는 <b>[보정된 대화 원문]</b>과 <b>[보정 전 원문]</b>을 함께 저장해요. AI 키가 없거나 꺼져 있으면 한국어 규칙 보정(시간·날짜는 건드리지 않는 확실한 오타만)만 적용해요. ⚙️ 설정 › <b>📖 나만의 단어 보정 사전</b>에 <b>잘못 인식된 말 → 바른 말</b>(예: 바라봤느냐 → 알아봤느냐)을 직접 등록하면 즉시 바꿔 주고 AI 보정에도 힌트로 넘겨요.</li>
           <li><b>🎧 항상 대기</b>: 통역을 시작하면 화면을 꺼도 계속 대기해요. 백그라운드에서도 마이크 대기·인식이 멈추지 않게 <b>포그라운드 서비스(START_STICKY) · PARTIAL_WAKE_LOCK</b>으로 유지하며, 전화가 오거나 벨이 울리면 잠시 멈추고(<b>📞 통화 중 일시정지</b>), 통화가 끝나면 자동으로 다시 듣기 시작해요. 백그라운드 인식 오류가 나도 최대 2.5초 안에 조용히 자동 복구해 계속 대기해요. <b>⚙️ 설정 › 🔋 상시 대기</b>에서 배터리 최적화 예외 여부를 확인하고 <b>⚡ 배터리 절전 예외 허용</b>으로 시스템 설정을 열 수 있어요. 알림바의 <b>⏹️ 대기 종료</b> 또는 앱의 ⏹️ 중지를 누를 때만 대기가 끝나요.</li>
         </ul>
@@ -782,6 +821,25 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
   </div>
 </div>
 
+<!-- 🧠 v1.3.0 내 기억 저장소 모달 — 말·글로 저장한 장기 기억을 직접 추가·수정·삭제 -->
+<div class="modal" id="memoryModal" hidden data-testid="memory-modal">
+  <div class="modal-back" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="memoryTitle">
+    <div class="sheet-h"><h2 id="memoryTitle">🧠 내 기억 저장소</h2><button class="sheet-x" data-close aria-label="닫기">✕</button></div>
+    <div class="sheet-b" id="memoryBody">
+      <p class="sect-note" id="memoryModalNote" data-testid="memory-modal-note">말이나 글로 “기억해 둬: …”라고 하면 여기에 저장되고 AI 대화에 자동으로 참고돼요. (최대 100건 · 이 기기에만 저장)</p>
+      <div class="memrow">
+        <input id="memoryModalInput" data-testid="memory-modal-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="새로 기억할 내용 (예: 아들 생일 4월 5일)">
+        <button type="button" id="memoryModalAddBtn" class="btn ghost" data-testid="memory-modal-add">➕ 추가</button>
+      </div>
+      <ul class="memlist" id="memoryList" data-testid="memory-list"></ul>
+      <p class="sect-note" id="memoryEmptyNote" data-testid="memory-empty">아직 저장된 기억이 없어요.</p>
+      <button type="button" id="memoryCopyAll" class="btn ghost" data-testid="memory-copy-all">📋 전체 복사</button>
+      <p class="foot">기억은 이 기기에만 저장돼요 · 지우면 바로 AI 대화에서도 빠져요</p>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status"></div>
 
 <script>
@@ -820,7 +878,9 @@ var state = {
   mediaVolume:60, mediaVolumeBeforeMute:60,  /* v1.1.6 🎛️ 말로 앱 조종 — 미디어 볼륨(%) 시뮬레이션(앱에서는 WhisperNative.adjustVolume/setVolumePercent 로 실제 STREAM_MUSIC 조절) */
   updateInfo:null, updateAttemptAt:0, updateChecking:false,  /* v1.1.6 🔄 인앱 업데이트 — 새 버전 정보 · 마지막 확인 시각 */
   /* v1.2.0 📝 메모 모드 — 조용히 시각과 함께 기록하는 세션 버퍼({startedAt, lines:[{ts,text,at}]}) */
-  memoSession:{ active:false, startedAt:0, lines:[] }, memoSaving:false
+  memoSession:{ active:false, startedAt:0, lines:[] }, memoSaving:false,
+  /* v1.3.0 📍 현재 위치 · 📸 첨부 사진 · ⏰ 예약된 알림 */
+  location:null, pendingImage:null, reminders:[]
 };
 window.__autoLog = [];   /* 자동 통역 켜짐/꺼짐 기록(테스트 훅) */
 window.__answerLog = []; /* v1.1.3 💬 질문 답변 기록(테스트 훅) */
@@ -842,6 +902,12 @@ window.__memoTranscriptLog = []; /* v1.2.2 💾 메모 저장 시 전체 대화 
 window.__questionCorrectLog = []; /* v1.2.2 🎧 AI 비서 질문 카드 corrected_query 보정 기록(테스트 훅) */
 window.__wordFixLog = [];      /* v1.2.2 📖 나만의 단어 보정 사전 추가·삭제 기록(테스트 훅) */
 window.__mainTextLog = [];     /* v1.2.3 ⌨️ 메인 화면 텍스트 입력 전송 기록(테스트 훅) */
+window.__memoryLog = [];       /* v1.3.0 🧠 장기 기억 저장·수정·삭제 기록(테스트 훅) */
+window.__reminderLog = [];     /* v1.3.0 ⏰ 알림·타이머·알람 예약·발생 기록(테스트 훅) */
+window.__contactLog = [];      /* v1.3.0 📞 연락처 검색·전화·문자·길찾기 기록(테스트 훅) */
+window.__locationLog = [];     /* v1.3.0 📍 현재 위치 조회·업데이트 기록(테스트 훅) */
+window.__photoLog = [];        /* v1.3.0 📸 사진 첨부·해제 기록(테스트 훅) */
+window.__visionLog = [];       /* v1.3.0 📸 사진 보고 답하기 요청·응답 기록(테스트 훅) */
 window.__memoProofreadPending = 0;
 window.__whisperLog = [];      /* 실제로 귓속말로 읽은 기록(테스트 훅) */
 window.__whisperSkips = [];
@@ -2108,11 +2174,13 @@ function addActionCard(kind, title, body, opts){
   var ico = kind === 'memo' ? '📝' : (kind === 'answer' ? '💬' : (kind === 'control' ? '🎛️' : '💡'));
   var chartHtml = opts.chart ? renderChartCard(opts.chart) : '';
   var codeHtml = opts.code ? renderCodeCard(opts.code, body) : '';
-  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p>' + chartHtml + codeHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
+  /* v1.3.0 📸 사진 보고 답하기 — 답변 카드에 질문한 사진 썸네일을 함께 보여 준다 */
+  var imageHtml = (opts.image && opts.image.dataUrl) ? ('<img class="act-img" data-testid="action-image" src="' + esc(opts.image.dataUrl) + '" alt="첨부한 사진">') : '';
+  li.innerHTML = '<span class="ai" aria-hidden="true">' + ico + '</span><div class="ab"><b>' + esc(title) + '</b><p>' + esc(body || '') + '</p>' + imageHtml + chartHtml + codeHtml + '</div><time>' + fmtTime(new Date()) + '</time>';
   /* v1.1.7: 메신저처럼 최신 카드를 아래(입력 영역 쪽)에 쌓고, 오래된 카드는 위에서 버린다 */
   actionListEl.appendChild(li);
   while(actionListEl.children.length > 8) actionListEl.removeChild(actionListEl.firstChild);
-  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, at: Date.now() });
+  window.__actionCards.push({ kind: kind, title: title, body: body || '', chart: opts.chart || null, code: opts.code ? { lang: opts.code.lang || 'html', length: String(opts.code.code || '').length } : null, image: opts.image ? { name: opts.image.name || '' } : null, at: Date.now() });
   bindCodeCard(li, opts.code || null);
   /* v1.1.7: 새 카드가 추가되면 즉시 화면 안에 들어오도록 자동 스크롤 — 답변이 많아도 최신 답변이 위로 밀리지 않는다 */
   var scrollLatest = function(){ try{ if(li.scrollIntoView) li.scrollIntoView({ block:'nearest' }); }catch(e){} };
@@ -2284,7 +2352,10 @@ function normalizeControlAction(ctrl){
   }
   if(action === 'set_lang' && value != null){ var lc = appLangCode(value); if(lc) value = lc; }
   if(typeof value === 'string') value = value.trim();
-  return { app_action: action, value: value };
+  var out = { app_action: action, value: value };
+  /* v1.3.0: 길찾기 앱 종류 등 부가 값 보존 */
+  if(o.mode != null) out.mode = String(o.mode).trim();
+  return out;
 }
 function clearConversationLog(){
   try{
@@ -2361,16 +2432,674 @@ function executeAppControl(ctrl, opts){
       var meta = DUAL_LANGS[lang] || { label: lang };
       reply = '네, 상대 언어를 ' + meta.label + '로 바꿨어요.';
     }
+  /* ==================== v1.3.0 🧠 장기 기억 · ⏰ 알림/타이머 · 📞 전화·문자·길찾기 ==================== */
+  } else if(act === 'save_memory'){
+    var mt = cleanMemoryText(typeof val === 'string' ? val : (val == null ? '' : String(val)));
+    if(!mt){ ok = false; reply = '기억할 내용을 말씀해 주세요.'; }
+    else {
+      var savedMem = addLongMemory(mt, { by: opts.by || 'local' });
+      detail = savedMem.item;
+      reply = savedMem.dup ? '이미 기억하고 있어요.' : ('네, 기억해 둘게요. ' + mt);
+      opts._cardTitle = '🧠 장기 기억 저장';
+      opts._cardKind = 'memory';
+    }
+  } else if(act === 'delete_memory'){
+    var kw = String(val == null ? '' : val).trim();
+    if(kw === '__last__'){ var allMem = loadLongMemories(); var lastMem = allMem[allMem.length - 1]; kw = lastMem ? lastMem.text : ''; }
+    var removedMem = deleteLongMemoryByKeyword(kw, { by: opts.by || 'local' });
+    if(!removedMem.length){ ok = false; reply = '그런 기억은 찾지 못했어요.'; }
+    else { detail = removedMem.map(function(x){ return x.text; }); reply = '네, ' + (removedMem.length > 1 ? removedMem.length + '개 기억을' : '기억을') + ' 지웠어요.'; }
+    opts._cardTitle = '🧠 장기 기억 삭제';
+    opts._cardKind = 'memory';
+  } else if(act === 'list_memories'){
+    var mems = loadLongMemories();
+    if(!mems.length){ reply = '아직 저장된 기억이 없어요. “기억해 둬: 내 차는 파란색 쏘렌토야”처럼 말해 보세요.'; }
+    else { detail = mems.slice(); reply = '지금 ' + mems.length + '개를 기억하고 있어요. ' + mems.slice(-5).map(function(m){ return m.text; }).join('. '); }
+    opts._cardTitle = '🧠 내 기억 저장소';
+    opts._cardKind = 'memory';
+  } else if(act === 'set_timer'){
+    var tv = val || {};
+    var tsec = (typeof tv === 'object') ? (tv.seconds != null ? Number(tv.seconds) : (tv.minutes ? Number(tv.minutes) * 60 : parseDurationSeconds(tv.value || tv.label || ''))) : parseDurationSeconds(String(tv));
+    if(!tsec || tsec <= 0 || !isFinite(tsec)){ ok = false; reply = '몇 분 타이머를 맞출까요?'; }
+    else {
+      var tlabel = (tv && typeof tv === 'object' && tv.label) ? String(tv.label) : ((tv && typeof tv === 'object' && tv.message) ? String(tv.message) : '타이머');
+      var tAt = Date.now() + Math.round(tsec) * 1000;
+      var trec = scheduleReminder('timer', tAt, tlabel, '타이머', opts.by || 'local');
+      var nativeTimer = false;
+      try{ if(window.WhisperNative && typeof window.WhisperNative.setSystemTimer === 'function') nativeTimer = !!window.WhisperNative.setSystemTimer(Math.round(tsec), tlabel); }catch(e){}
+      detail = { seconds:Math.round(tsec), atMs:tAt, id:trec.id, native:nativeTimer };
+      reply = humanDuration(tsec) + ' 타이머를 맞췄어요.';
+      opts._cardTitle = '⏰ 타이머';
+    }
+  } else if(act === 'set_alarm'){
+    var av = val || {};
+    var ah = (typeof av === 'object') ? Number(av.hour) : NaN, am = (typeof av === 'object') ? Number(av.minute != null ? av.minute : 0) : NaN;
+    var aAt = (typeof av === 'object' && av.atMs) ? Number(av.atMs) : NaN;
+    if((isNaN(ah) || isNaN(am)) && typeof av === 'string'){ var ct3 = parseClockTime(av); if(ct3){ ah = ct3.hour; am = ct3.minute; aAt = ct3.atMs; } }
+    if(isNaN(ah) || isNaN(am) || ah < 0 || ah > 23 || am < 0 || am > 59){ ok = false; reply = '몇 시 알람을 맞출까요?'; }
+    else {
+      if(!aAt || isNaN(aAt)){ var n0 = new Date(); var d0 = new Date(n0.getFullYear(), n0.getMonth(), n0.getDate(), ah, am, 0, 0); if(d0.getTime() <= n0.getTime()) d0.setDate(d0.getDate() + 1); aAt = d0.getTime(); }
+      var alabel = (av && typeof av === 'object' && av.label) ? String(av.label) : '알람';
+      var arec = scheduleReminder('alarm', aAt, alabel, '알람', opts.by || 'local');
+      var nativeAlarm = false;
+      try{ if(window.WhisperNative && typeof window.WhisperNative.setSystemAlarm === 'function') nativeAlarm = !!window.WhisperNative.setSystemAlarm(ah, am, alabel); }catch(e){}
+      detail = { hour:ah, minute:am, atMs:aAt, id:arec.id, native:nativeAlarm };
+      reply = fmtKoreanClock(aAt) + ' 알람을 맞췄어요.';
+      opts._cardTitle = '⏰ 알람';
+    }
+  } else if(act === 'set_reminder'){
+    var rv = val || {};
+    var rAt = NaN, rmsg = '';
+    if(typeof rv === 'object'){
+      if(rv.atMs) rAt = Number(rv.atMs);
+      if(!rAt && rv.seconds) rAt = Date.now() + Number(rv.seconds) * 1000;
+      if(!rAt && rv.minutes) rAt = Date.now() + Number(rv.minutes) * 60000;
+      if(!rAt && rv.time){ var rct = parseClockTime(String(rv.time)); if(rct) rAt = rct.atMs; }
+      rmsg = String(rv.message || rv.label || rv.text || '').trim();
+    } else {
+      var rstr = String(rv || '');
+      var rct2 = hasClockPattern(rstr) ? parseClockTime(rstr) : null;
+      if(rct2) rAt = rct2.atMs;
+      else {
+        var rsec = parseDurationSeconds(rstr);
+        if(rsec) rAt = Date.now() + rsec * 1000;
+        else { var rct3 = parseClockTime(rstr); if(rct3) rAt = rct3.atMs; }
+      }
+      rmsg = extractReminderMessage(rstr);
+    }
+    if(!rAt || isNaN(rAt)){ ok = false; reply = '몇 분 뒤에 알려드릴까요?'; }
+    else {
+      if(!rmsg) rmsg = '알림 시간이에요';
+      var remrec = scheduleReminder('reminder', rAt, rmsg, rmsg, opts.by || 'local');
+      detail = { atMs:rAt, message:rmsg, id:remrec.id };
+      reply = fmtKoreanClock(rAt) + '에 알려드릴게요.';
+      opts._cardTitle = '⏰ 알림';
+    }
+  } else if(act === 'call_contact'){
+    var cname = (typeof val === 'object' && val) ? String(val.name || val.value || '') : String(val == null ? '' : val);
+    if(!cname.trim()){ ok = false; reply = '누구에게 전화 걸까요?'; }
+    else { ok = true; reply = ''; opts._skipCard = true; opts._skipLog = true; callContactFlow(cname.trim(), { by: opts.by || 'local', quiet: opts.quiet, app_action:'call_contact' }); }
+  } else if(act === 'send_sms'){
+    var sname = '', smsg = '';
+    if(typeof val === 'object' && val){ sname = String(val.name || val.to || val.contact || ''); smsg = String(val.message || val.text || val.body || ''); }
+    else { var sv = String(val == null ? '' : val); var sparts = sv.split(/\s*[:|]\s*/); sname = sparts[0] || ''; smsg = sparts.slice(1).join(' '); }
+    if(!sname.trim() || !smsg.trim()){ ok = false; reply = '누구에게 무슨 문자를 보낼까요?'; }
+    else { ok = true; reply = ''; opts._skipCard = true; opts._skipLog = true; sendSmsFlow(sname.trim(), smsg.trim(), { by: opts.by || 'local', quiet: opts.quiet }); }
+  } else if(act === 'navigate'){
+    var ndest = (typeof val === 'object' && val) ? String(val.destination || val.query || val.name || val.value || '') : String(val == null ? '' : val);
+    if(!ndest.trim()){ ok = false; reply = '어디로 가는 길찾기를 열까요?'; }
+    else { ok = true; reply = ''; opts._skipCard = true; opts._skipLog = true; navigateFlow(ndest.trim(), ctrl.mode || opts.mode || 'geo', { by: opts.by || 'local', quiet: opts.quiet }); }
   } else {
     ok = false; reply = '그 기능은 아직 말로 조절할 수 없어요.';
   }
   var rec = { ok: ok, app_action: act, value: val, result: detail, reply: reply, by: opts.by || 'local', at: Date.now() };
-  window.__appControlLog.push(rec);
+  if(!opts._skipLog) window.__appControlLog.push(rec);
   if(!opts.quiet && !opts._skipCard){
-    addActionCard('control', ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패', reply, { err: !ok });
+    addActionCard(opts._cardKind || 'control', opts._cardTitle || (ok ? '🎛️ 앱 조절' : '🎛️ 앱 조절 실패'), reply, { err: !ok });
     if(reply) speakWhisper(reply, 'appctl:' + act + ':' + hashStr(reply), { lang: 'ko-KR', ear: assistantEar(), tag: 'cmd' });
   }
   return rec;
+}
+
+/* ============ v1.3.0 🧠 나에 대한 장기 기억 (내 기억 저장소) ============
+   말·글로 “기억해 둬: 내 차는 파란색 쏘렌토야”처럼 저장하면 localStorage `whisper-long-memories`(최대 100건)에 남고,
+   매 Gemini 요청 시스템 프롬프트에 [사용자 장기 기억] 으로 자동 주입된다. */
+var LONG_MEMORY_KEY = 'whisper-long-memories';
+var LONG_MEMORY_MAX = 100;
+function memoryNorm(s){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function loadLongMemories(){ try{ var a = JSON.parse(localStorage.getItem(LONG_MEMORY_KEY) || '[]'); return Array.isArray(a) ? a.filter(function(x){ return x && x.text; }) : []; }catch(e){ return []; } }
+function persistLongMemories(list){
+  var arr = (list || []).slice(-LONG_MEMORY_MAX);
+  try{ localStorage.setItem(LONG_MEMORY_KEY, JSON.stringify(arr)); }catch(e){}
+  return arr;
+}
+function cleanMemoryText(s){
+  var t = memoryNorm(s).replace(/^[:\-·•]\s*/, '').trim();
+  t = t.replace(/\s*(?:이라는\s*거|라는\s*거|이란\s*거|이라는\s*것|라는\s*것|인\s*거)\s*[.!?]?$/, '').trim();
+  if(t.length > 200) t = t.slice(0, 200);
+  return t;
+}
+function addLongMemory(text, opts){
+  opts = opts || {};
+  var t = cleanMemoryText(text);
+  if(!t) return { ok:false, error:'empty' };
+  var list = loadLongMemories();
+  var key = memoryNorm(t).toLowerCase();
+  for(var i = 0; i < list.length; i++){
+    if(memoryNorm(list[i].text).toLowerCase() === key){
+      list[i].at = Date.now();
+      persistLongMemories(list); renderLongMemories();
+      window.__memoryLog.push({ op:'save', text:t, id:list[i].id, dup:true, by:opts.by || 'local', at:Date.now() });
+      return { ok:true, item:list[i], dup:true };
+    }
+  }
+  var item = { id:'mem_' + Date.now() + '_' + Math.floor(Math.random() * 1000), text:t, at:Date.now() };
+  list.push(item);
+  while(list.length > LONG_MEMORY_MAX) list.shift();
+  persistLongMemories(list);
+  renderLongMemories();
+  window.__memoryLog.push({ op:'save', text:t, id:item.id, by:opts.by || 'local', at:Date.now() });
+  return { ok:true, item:item };
+}
+function updateLongMemory(id, text, opts){
+  var t = cleanMemoryText(text); if(!id || !t) return { ok:false };
+  var list = loadLongMemories(), found = null;
+  for(var i = 0; i < list.length; i++){ if(list[i].id === id){ list[i].text = t; list[i].at = Date.now(); found = list[i]; break; } }
+  if(!found) return { ok:false };
+  persistLongMemories(list); renderLongMemories();
+  window.__memoryLog.push({ op:'edit', id:id, text:t, by:(opts && opts.by) || 'ui', at:Date.now() });
+  return { ok:true, item:found };
+}
+function deleteLongMemory(id, opts){
+  var list = loadLongMemories(), before = list.length;
+  var removed = list.filter(function(x){ return x.id === id; })[0] || null;
+  list = list.filter(function(x){ return x.id !== id; });
+  if(list.length === before) return { ok:false };
+  persistLongMemories(list); renderLongMemories();
+  window.__memoryLog.push({ op:'delete', id:id, text:removed ? removed.text : '', by:(opts && opts.by) || 'ui', at:Date.now() });
+  return { ok:true, removed:removed };
+}
+function deleteLongMemoryByKeyword(kw, opts){
+  var q = memoryNorm(kw).toLowerCase();
+  if(!q) return [];
+  var list = loadLongMemories();
+  var hit = [], rest = [];
+  list.forEach(function(m){
+    var t = memoryNorm(m.text).toLowerCase();
+    if(t.indexOf(q) >= 0 || q.indexOf(t) >= 0) hit.push(m); else rest.push(m);
+  });
+  if(!hit.length) return [];
+  persistLongMemories(rest); renderLongMemories();
+  hit.forEach(function(m){ window.__memoryLog.push({ op:'delete', id:m.id, text:m.text, keyword:kw, by:(opts && opts.by) || 'local', at:Date.now() }); });
+  return hit;
+}
+function longMemoryPromptBlock(){
+  var list = loadLongMemories();
+  if(!list.length) return '';
+  var lines = list.slice(-40).map(function(m){ return '- ' + m.text; }).join('\n');
+  return '\n[사용자 장기 기억] 사용자가 예전에 저장해 둔 사실이에요:\n' + lines + '\n이 기억은 가족·차·취향·일정·연락처 등 사용자에 대한 사실이니 질문·대화에 자연스럽게 활용해 답하라. 기억에 없는 내용은 지어내지 말라.';
+}
+function memoryListText(){
+  var list = loadLongMemories();
+  if(!list.length) return '';
+  return list.map(function(m, i){ return (i + 1) + '. ' + m.text; }).join('\n');
+}
+function renderLongMemories(){
+  var list = loadLongMemories();
+  var cntEl = $('#memoryCount'); if(cntEl) cntEl.textContent = list.length + '개';
+  var prev = $('#memoryPreview');
+  if(prev){
+    prev.textContent = list.length
+      ? ('최근 기억: ' + list.slice(-2).map(function(m){ return m.text; }).join(' · '))
+      : '“기억해 둬: 내 차는 파란색 쏘렌토야”처럼 말하면 저장되고, AI가 다음 대화부터 자연스럽게 기억해요.';
+  }
+  var ul = $('#memoryList');
+  if(ul){
+    var editingId = window.__memoryEditingId || '';
+    ul.innerHTML = list.slice().reverse().map(function(m){
+      var editing = editingId === m.id;
+      return '<li class="memitem" data-id="' + esc(m.id) + '">' +
+        (editing
+          ? '<div class="mt"><input type="text" data-role="mem-edit-input" value="' + esc(m.text) + '" data-testid="memory-edit-input"></div>' +
+            '<button type="button" class="mini" data-act="mem-save" data-testid="memory-edit-save">💾</button>'
+          : '<div class="mt">' + esc(m.text) + '</div>' +
+            '<button type="button" class="mini" data-act="mem-edit" data-testid="memory-edit">✏️</button>') +
+        '<button type="button" class="mini" data-act="mem-del" data-testid="memory-delete">🗑</button>' +
+      '</li>';
+    }).join('');
+  }
+  var empty = $('#memoryEmptyNote'); if(empty) empty.hidden = list.length > 0;
+}
+function openMemoryStore(){ renderLongMemories(); openModal(memoryModal); }
+function submitMemoryFromForm(sel){
+  var inp = $(sel || '#memoryModalInput'); if(!inp) return null;
+  var res = addLongMemory(inp.value, { by:'ui' });
+  if(!res.ok){ toast('기억할 내용을 먼저 적어 주세요'); return null; }
+  inp.value = '';
+  toast(res.dup ? '🧠 이미 기억하고 있어요' : '🧠 기억에 저장했어요');
+  return res;
+}
+var MEM_QUERY_RE = /^(?:내\s*)?기억\s*(?:뭐|무엇|뭐뭐|목록|리스트|내용|다|전부|전체)?\s*(?:이\s*)?(?:뭐야|뭐지|뭐예요|있어|있나|있어요|있니|있지|보여|보여\s*줘|보여\s*주세요|알려|알려\s*줘|알려\s*주세요|말해|말해\s*줘|목록|리스트)?\s*[?.。!？~]*$/;
+var MEM_SAVE_PREFIX_RES = [
+  /^기억해\s*(?:둬|두세요|둬요|두어|놔|놔요|놓아|놓아요|놓으세요|놓으시오)\s*[:：,]?\s*(.+)$/,
+  /^기억해\s*(?:줘|주세요|줘요)\s*[:：]\s*(.+)$/,
+  /^기억해\s*[:：]\s*(.+)$/
+];
+var MEM_SAVE_END_RE = /^(.+?)\s*(?:이\s*거|이거|이\s*것|그\s*거|그거|라는\s*거|라는\s*것)?\s*기억해\s*(?:둬|줘|주세요|줘요|놔)?\s*[.!?]*$/;
+var MEM_DEL_RE = /^(.+?)\s*(?:에\s*대한\s*|관련\s*)?기억\s*(?:을|를|은|는)?\s*(?:좀\s*)?(?:지워|지우|삭제|삭제해|빼|잊어|잊어버려|잊어\s*줘|잊어버려\s*줘)\s*(?:줘|주세요|줘요|해|해\s*줘|해\s*주세요)?\s*[.!?]*$/;
+function parseMemoryCommand(raw){
+  var t = appCmdNorm(raw); if(!t) return { type:'none' };
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  for(var c = 0; c < cands.length; c++){
+    var cand = cands[c], i, m;
+    m = MEM_DEL_RE.exec(cand);
+    if(m && m[1].trim()) return { type:'app', app_action:'delete_memory', value:m[1].trim(), raw:raw, normalized:nt };
+    if(/^(?:그|이|방금|마지막)\s*기억\s*(?:을|를)?\s*(?:지워|지우|삭제)/.test(cand)) return { type:'app', app_action:'delete_memory', value:'__last__', raw:raw, normalized:nt };
+    if(MEM_QUERY_RE.test(cand) && /(기억)/.test(cand)) return { type:'app', app_action:'list_memories', raw:raw, normalized:nt };
+    for(i = 0; i < MEM_SAVE_PREFIX_RES.length; i++){
+      m = MEM_SAVE_PREFIX_RES[i].exec(cand);
+      if(m && m[1].trim()) return { type:'app', app_action:'save_memory', value:m[1].trim(), raw:raw, normalized:nt };
+    }
+    m = MEM_SAVE_END_RE.exec(cand);
+    if(m && m[1].trim() && !/^기억해\s*줘/.test(cand)) return { type:'app', app_action:'save_memory', value:m[1].trim(), raw:raw, normalized:nt };
+  }
+  return { type:'none' };
+}
+
+/* ============ v1.3.0 ⏰ 말로 알림 · 타이머 · 알람 ============ */
+var reminderSeq = 0;
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function humanDuration(sec){
+  sec = Math.max(0, Math.round(sec));
+  var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  var out = [];
+  if(h) out.push(h + '시간');
+  if(m) out.push(m + '분');
+  if(s && !h && !m) out.push(s + '초');
+  return out.join(' ') || (sec + '초');
+}
+function fmtKoreanClock(ms){
+  var d = new Date(ms); var h = d.getHours(), mi = d.getMinutes();
+  var ap = h < 12 ? '오전' : '오후'; var h12 = h % 12; if(h12 === 0) h12 = 12;
+  var now = new Date();
+  var dayDiff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  var day = dayDiff === 0 ? '오늘 ' : dayDiff === 1 ? '내일 ' : dayDiff === 2 ? '모레 ' : ((d.getMonth() + 1) + '월 ' + d.getDate() + '일 ');
+  return day + ap + ' ' + h12 + '시' + (mi ? ' ' + mi + '분' : '');
+}
+function parseDurationSeconds(s){
+  var t = String(s == null ? '' : s); var total = 0, m;
+  var re = /(\d+(?:\.\d+)?)\s*(시간|분|초)/g;
+  while((m = re.exec(t))){ var v = parseFloat(m[1]); if(m[2] === '시간') total += v * 3600; else if(m[2] === '분') total += v * 60; else total += v; }
+  if(total > 0) return Math.round(total);
+  var n = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(t);
+  if(n){ var v2 = parseFloat(n[1]); if(v2 > 0) return Math.round(v2 * 60); }
+  return null;
+}
+function parseClockTime(s, nowMs){
+  var t = String(s == null ? '' : s); var now = new Date(nowMs || Date.now());
+  var m = /(\d{1,2})\s*(?:시|:)\s*(?:(\d{1,2})\s*분?)?/.exec(t);
+  if(!m) return null;
+  var h = parseInt(m[1], 10), mi = m[2] ? parseInt(m[2], 10) : 0;
+  if(h > 23 || mi > 59) return null;
+  var pm = /(오후|저녁|밤|낮|점심)/.test(t), am = /(오전|아침|새벽)/.test(t);
+  if(pm && h < 12) h += 12;
+  if(am && h === 12) h = 0;
+  var dayOff = 0;
+  if(/모레/.test(t)) dayOff = 2; else if(/내일/.test(t)) dayOff = 1;
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOff, h, mi, 0, 0);
+  if(!/오늘|내일|모레/.test(t) && d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  if(d.getTime() <= now.getTime()) d.setDate(d.getDate() + 1);
+  return { atMs: d.getTime(), hour: d.getHours(), minute: d.getMinutes() };
+}
+function hasClockPattern(s){ return /\d{1,2}\s*시|\d{1,2}:\d{2}/.test(String(s == null ? '' : s)); }
+function extractReminderMessage(t){
+  var s = ' ' + String(t == null ? '' : t) + ' ';
+  s = s.replace(/\d+\s*(?:시간|분|초)\s*(?:뒤에|후에|뒤|후|있다가|이따가|안에|이내)?\s*(?:에|쯤)?/g, ' ')
+       .replace(/(?:오늘|내일|모레)?\s*(?:아침|오전|점심|낮|오후|저녁|밤)?\s*\d{1,2}\s*시(?:\s*\d{1,2}\s*분)?\s*(?:에|쯤|까지)?/g, ' ')
+       .replace(/\b\d{1,2}:\d{2}\s*(?:에|쯤|까지)?/g, ' ')
+       .replace(/\s*(?:좀\s*)?(?:알려\s*줘|알려\s*주세요|알려\s*줘요|알려|알림\s*해\s*줘|알림\s*해|알림|리마인드\s*해\s*줘|리마인드|리마인더|상기\s*시켜\s*줘|상기\s*시켜|잊지\s*말고\s*알려\s*줘|기억나게\s*해\s*줘)\s*[.!?]*\s*$/g, ' ');
+  s = s.replace(/\s+/g, ' ').replace(/^[\s,.:]+|[\s,.:]+$/g, '').trim();
+  return s;
+}
+function parseAlarmCommand(raw){
+  var t = appCmdNorm(raw); if(!t) return { type:'none' };
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  for(var c = 0; c < cands.length; c++){
+    var cand = cands[c];
+    if(/타이머/.test(cand)){
+      var sec = parseDurationSeconds(cand);
+      if(sec) return { type:'app', app_action:'set_timer', value:{ seconds:sec, label:(extractReminderMessage(cand.replace(/타이머\s*(?:맞춰\s*줘|맞춰\s*주세요|맞춰|설정|걸어|켜|시작|해)?/, '')) || '타이머') }, raw:raw, normalized:nt };
+    }
+    if(/(?:알람|깨워\s*줘|깨워\s*주세요|깨워|모닝콜)/.test(cand)){
+      var ct = parseClockTime(cand);
+      if(ct) return { type:'app', app_action:'set_alarm', value:{ hour:ct.hour, minute:ct.minute, atMs:ct.atMs, label:(extractReminderMessage(cand.replace(/알람\s*(?:맞춰\s*줘|맞춰\s*주세요|맞춰|설정|켜|해)?/, '').replace(/깨워\s*(?:줘|주세요)?/, '')) || '알람') }, raw:raw, normalized:nt };
+    }
+    if(/(?:알려\s*줘|알려\s*주세요|알려\s*줘요|알려줘|알림\s*해|리마인드|리마인더|상기\s*시켜|기억나게|잊지\s*말고)/.test(cand)){
+      var label = extractReminderMessage(cand);
+      var ct2 = hasClockPattern(cand) ? parseClockTime(cand) : null;
+      if(ct2) return { type:'app', app_action:'set_reminder', value:{ atMs:ct2.atMs, hour:ct2.hour, minute:ct2.minute, message:(label || '알림'), label:(label || '알림') }, raw:raw, normalized:nt };
+      var sec2 = parseDurationSeconds(cand);
+      if(sec2) return { type:'app', app_action:'set_reminder', value:{ seconds:sec2, message:(label || '알림'), label:(label || '알림') }, raw:raw, normalized:nt };
+      ct2 = parseClockTime(cand);
+      if(ct2) return { type:'app', app_action:'set_reminder', value:{ atMs:ct2.atMs, hour:ct2.hour, minute:ct2.minute, message:(label || '알림'), label:(label || '알림') }, raw:raw, normalized:nt };
+    }
+  }
+  return { type:'none' };
+}
+function reminderTitle(kind){ return kind === 'timer' ? '⏰ 타이머' : (kind === 'alarm' ? '⏰ 알람' : '⏰ 알림'); }
+function scheduleReminder(kind, atMs, message, label, by){
+  if(!state.reminders) state.reminders = [];
+  var id = 'rem_' + (++reminderSeq) + '_' + Date.now();
+  var rec = { id:id, kind:kind, atMs:atMs, message:message || '', label:label || '', timer:null, fired:false };
+  rec.timer = setTimeout(function(){ fireReminder(id); }, Math.max(0, atMs - Date.now()));
+  state.reminders.push(rec);
+  var nativeUsed = false;
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.scheduleReminder === 'function'){
+      nativeUsed = !!window.WhisperNative.scheduleReminder(id, atMs, reminderTitle(kind), message || label || '알림');
+    }
+  }catch(e){}
+  window.__reminderLog.push({ op:'schedule', id:id, kind:kind, atMs:atMs, message:message || '', label:label || '', by:by || 'local', native:!!nativeUsed, at:Date.now() });
+  return rec;
+}
+function fireReminder(id, opts){
+  opts = opts || {};
+  var rec = null;
+  var list = state.reminders || [];
+  for(var i = 0; i < list.length; i++){ if(list[i].id === id){ rec = list[i]; break; } }
+  if(rec && rec.fired) return rec;
+  if(rec){ rec.fired = true; if(rec.timer){ clearTimeout(rec.timer); rec.timer = null; } }
+  var msg = rec ? (rec.message || rec.label || '알림 시간이에요') : (opts.message || '알림 시간이에요');
+  var kind = rec ? rec.kind : (opts.kind || 'reminder');
+  window.__reminderLog.push({ op:'fire', id:id, kind:kind, message:msg, by:opts.by || 'timer', at:Date.now() });
+  try{ addActionCard('reminder', reminderTitle(kind), msg, {}); }catch(e){}
+  try{ speakWhisper('⏰ ' + msg, 'reminder:' + id + ':' + hashStr(msg), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' }); }catch(e){}
+  try{ toast('⏰ ' + msg); }catch(e){}
+  try{ if(typeof Notification !== 'undefined' && Notification && Notification.permission === 'granted'){ new Notification(reminderTitle(kind), { body: msg }); } }catch(e){}
+  return rec || { id:id, fired:true, message:msg, kind:kind };
+}
+function cancelReminders(){
+  (state.reminders || []).forEach(function(r){
+    if(r.fired) return;
+    if(r.timer) clearTimeout(r.timer);
+    try{ if(window.WhisperNative && typeof window.WhisperNative.cancelReminder === 'function') window.WhisperNative.cancelReminder(r.id); }catch(e){}
+    window.__reminderLog.push({ op:'cancel', id:r.id, kind:r.kind, at:Date.now() });
+  });
+  state.reminders = [];
+}
+
+/* ============ v1.3.0 📞 말로 전화 · 문자 · 길찾기 (주소록 + 기억 저장소) ============ */
+var contactSeq = 0;
+window.__nativeContactCbs = window.__nativeContactCbs || {};
+function isPhoneLike(s){ return /^\+?\d[\d\-\s]{6,}$/.test(String(s == null ? '' : s).trim()); }
+function normalizePhoneDigits(s){ return String(s == null ? '' : s).replace(/[^0-9+]/g, ''); }
+function findMemoryContacts(name){
+  var q = memoryNorm(name).toLowerCase(); if(!q) return [];
+  var out = [];
+  loadLongMemories().forEach(function(m){
+    var t = memoryNorm(m.text);
+    if(t.toLowerCase().indexOf(q) < 0) return;
+    var nums = t.match(/0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}/g) || [];
+    nums.forEach(function(n){ out.push({ name:name, number:normalizePhoneDigits(n), type:'기억', source:'memory' }); });
+  });
+  return out;
+}
+function requestNativeContacts(query){
+  return new Promise(function(resolve){
+    var N = window.WhisperNative;
+    if(!(N && typeof N.searchContacts === 'function')){ resolve({ items:[], error:'no_native' }); return; }
+    var reqId = 'ct' + (++contactSeq) + '_' + Date.now();
+    var done = false;
+    var finish = function(items, err){
+      if(done) return; done = true;
+      try{ delete window.__nativeContactCbs[reqId]; }catch(e){}
+      resolve({ items: items || [], error: err || '' });
+    };
+    window.__nativeContactCbs[reqId] = finish;
+    window.__contactLog.push({ op:'search', reqId:reqId, query:query, at:Date.now() });
+    try{ window.WhisperNative.searchContacts(reqId, query); }catch(e){ finish([], 'exception'); }
+  });
+}
+function resolveContactItems(name){
+  var q = String(name == null ? '' : name).trim();
+  var mem = findMemoryContacts(q);
+  return requestNativeContacts(q).then(function(nat){
+    var all = [], seen = {};
+    mem.concat((nat && nat.items) || []).forEach(function(it){
+      if(!it || !it.number) return;
+      var num = normalizePhoneDigits(it.number);
+      if(!num || seen[num]) return;
+      seen[num] = 1;
+      all.push({ name: it.name || q, number: num, type: it.type || '전화', source: it.source || 'contacts' });
+    });
+    var err = (nat && nat.error) || '';
+    window.__contactLog.push({ op:'result', query:q, items:all, memory:mem.length, native:((nat && nat.items) || []).length, error:err, at:Date.now() });
+    return { items: all, error: err };
+  });
+}
+function finishContactFlow(ok, label, reply, detail, opts){
+  opts = opts || {};
+  window.__appControlLog.push({ ok:ok, app_action:opts.app_action || 'call_contact', value:label, result:detail || null, reply:reply || '', by:opts.by || 'local', at:Date.now() });
+  if(!opts.quiet){
+    addActionCard('control', opts.cardTitle || (ok ? '📞 전화' : '📞 전화 실패'), reply, { err: !ok });
+    if(reply) speakWhisper(reply, 'appctl:' + (opts.app_action || 'contact') + ':' + hashStr(reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+  }
+}
+function dialResolved(item, opts){
+  opts = opts || {};
+  var num = item.number;
+  var nativeUsed = false;
+  try{ if(window.WhisperNative && typeof window.WhisperNative.dialNumber === 'function') nativeUsed = !!window.WhisperNative.dialNumber(num); }catch(e){}
+  var reply = '네, ' + (item.name && item.name !== num ? item.name + '님께 ' : '') + '전화 다이얼을 열었어요.';
+  window.__contactLog.push({ op:'dial', name:item.name || '', number:num, source:item.source || 'contacts', native:!!nativeUsed, at:Date.now() });
+  finishContactFlow(true, item.name || num, reply, { number:num, name:item.name || '', native:!!nativeUsed }, { by:opts.by, quiet:opts.quiet, app_action:'call_contact', cardTitle:'📞 전화' });
+}
+function smsResolved(item, message, opts){
+  opts = opts || {};
+  var nativeUsed = false;
+  try{ if(window.WhisperNative && typeof window.WhisperNative.sendSms === 'function') nativeUsed = !!window.WhisperNative.sendSms(item.number, message); }catch(e){}
+  var reply = '네, ' + (item.name && item.name !== item.number ? item.name + '님께 ' : '') + '문자 화면을 열었어요.';
+  window.__contactLog.push({ op:'sms', name:item.name || '', number:item.number, message:message, source:item.source || 'contacts', native:!!nativeUsed, at:Date.now() });
+  window.__appControlLog.push({ ok:true, app_action:'send_sms', value:item.name || item.number, result:{ number:item.number, message:message, native:!!nativeUsed }, reply:reply, by:opts.by || 'local', at:Date.now() });
+  if(!opts.quiet){
+    addActionCard('control', '💬 문자', reply + ' (' + message + ')', {});
+    speakWhisper(reply, 'appctl:sms:' + hashStr(reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+  }
+}
+function showContactChoice(query, items, intent, opts){
+  opts = opts || {};
+  var reply = '여러 개가 찾아졌어요. 어느 걸로 할까요?';
+  window.__appControlLog.push({ ok:true, app_action: intent === 'sms' ? 'send_sms' : 'call_contact', value:query, result:{ items:items }, reply:reply, by:opts.by || 'local', choice:true, at:Date.now() });
+  var li = addActionCard('control', intent === 'sms' ? '💬 문자 보낼 번호 선택' : '📞 전화할 번호 선택', reply, {});
+  if(li){
+    var box = document.createElement('div'); box.className = 'memcallrow';
+    items.forEach(function(it){
+      var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-testid', 'contact-choice');
+      b.textContent = '📞 ' + (it.name || query) + ' · ' + (it.type || '') + ' · ' + it.number;
+      b.addEventListener('click', function(){
+        if(opts.message != null) smsResolved(it, opts.message, opts);
+        else dialResolved(it, opts);
+      });
+      box.appendChild(b);
+    });
+    var ab = li.querySelector('.ab'); if(ab) ab.appendChild(box);
+  }
+  if(!opts.quiet && reply) speakWhisper(reply, 'contactchoice:' + hashStr(reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+}
+function callContactFlow(name, opts){
+  opts = opts || {};
+  var q = String(name == null ? '' : name).trim();
+  if(isPhoneLike(q)){ dialResolved({ name:q, number:normalizePhoneDigits(q), source:'direct' }, opts); return Promise.resolve(); }
+  return resolveContactItems(q).then(function(res){
+    var items = (res && res.items) || [];
+    if(items.length === 1){ dialResolved(items[0], opts); return; }
+    if(items.length > 1){ showContactChoice(q, items, 'call', opts); return; }
+    var reply = (res && res.error === 'permission_denied')
+      ? ('‘' + q + '’ 번호를 찾으려면 연락처 권한이 필요해요. 허락해 주시면 다시 걸어드릴게요.')
+      : ('‘' + q + '’ 연락처를 찾지 못했어요. 이름을 확인하거나 번호를 말해 주세요.');
+    finishContactFlow(false, q, reply, { error:(res && res.error) || '' }, { by:opts.by, quiet:opts.quiet, app_action:'call_contact', cardTitle:'📞 전화 실패' });
+  });
+}
+function sendSmsFlow(name, message, opts){
+  opts = opts || {};
+  var q = String(name == null ? '' : name).trim(), msg = String(message == null ? '' : message).trim();
+  if(!msg){ finishContactFlow(false, q, '문자 내용을 말해 주세요.', null, { by:opts.by, quiet:opts.quiet, app_action:'send_sms', cardTitle:'💬 문자 실패' }); return Promise.resolve(); }
+  if(isPhoneLike(q)){ smsResolved({ name:q, number:normalizePhoneDigits(q), source:'direct' }, msg, opts); return Promise.resolve(); }
+  return resolveContactItems(q).then(function(res){
+    var items = (res && res.items) || [];
+    if(items.length === 1){ smsResolved(items[0], msg, opts); return; }
+    if(items.length > 1){ showContactChoice(q, items, 'sms', { by:opts.by, quiet:opts.quiet, message:msg }); return; }
+    var reply = (res && res.error === 'permission_denied')
+      ? '문자를 보내려면 연락처 권한이 필요해요. 허락해 주시면 다시 열어드릴게요.'
+      : ('‘' + q + '’ 연락처를 찾지 못했어요. 이름을 확인하거나 번호를 말해 주세요.');
+    finishContactFlow(false, q, reply, { error:(res && res.error) || '' }, { by:opts.by, quiet:opts.quiet, app_action:'send_sms', cardTitle:'💬 문자 실패' });
+  });
+}
+function navigateFlow(dest, mode, opts){
+  opts = opts || {};
+  var q = String(dest == null ? '' : dest).trim(); if(!q) return;
+  var m = mode || 'geo';
+  var nativeUsed = false;
+  try{ if(window.WhisperNative && typeof window.WhisperNative.openNavigation === 'function') nativeUsed = !!window.WhisperNative.openNavigation(q, m); }catch(e){}
+  if(!nativeUsed){
+    try{
+      var url = (m === 'kakaonavi' || m === 'kakaomap') ? ('https://map.kakao.com/?q=' + encodeURIComponent(q)) : ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q));
+      if(typeof window.open === 'function') window.open(url, '_blank');
+    }catch(e){}
+  }
+  var reply = '네, ' + q + ' 길찾기를 열었어요.';
+  window.__appControlLog.push({ ok:true, app_action:'navigate', value:q, result:{ mode:m, native:!!nativeUsed }, reply:reply, by:opts.by || 'local', at:Date.now() });
+  window.__contactLog.push({ op:'navigate', query:q, mode:m, native:!!nativeUsed, at:Date.now() });
+  if(!opts.quiet){
+    addActionCard('control', '🧭 길찾기', reply, {});
+    speakWhisper(reply, 'appctl:navigate:' + hashStr(reply), { lang:'ko-KR', ear: assistantEar(), tag:'cmd' });
+  }
+}
+function parseContactCommand(raw){
+  var t = appCmdNorm(raw); if(!t) return { type:'none' };
+  var nt = appCmdNorm(normalizeSttKorean(raw));
+  var cands = (nt && nt !== t) ? [t, nt] : [t];
+  for(var c = 0; c < cands.length; c++){
+    var cand = cands[c], m;
+    /* 전화 — “아내한테 전화 걸어줘” · “홍길동에게 전화해줘” */
+    m = /^(.+?)\s*(?:한테|에게|께|한테로|에게로)\s*(?:좀\s*)?(?:전화|통화|콜)\s*(?:를|을)?\s*(?:좀\s*)?(?:걸어\s*줘|걸어\s*주세요|걸어\s*줘요|걸어\s*줄래|걸어|해\s*줘|해\s*주세요|해\s*줘요|해\s*줄래|해|켜\s*줘|켜\s*주세요|켜|연결해\s*줘|연결해|연결)\s*[.!?]*$/.exec(cand);
+    if(m && m[1].trim()) return { type:'app', app_action:'call_contact', value:m[1].trim(), raw:raw, normalized:nt };
+    /* 전화(조사 생략) — “아내 전화 걸어줘” */
+    m = /^(.+?)\s*(?:에|로|한테\s*)?\s*(?:전화|통화)\s*(?:를|을)?\s*(?:좀\s*)?(?:걸어\s*줘|걸어\s*주세요|걸어|해\s*줘|해\s*주세요|해|켜\s*줘|켜)\s*[.!?]*$/.exec(cand);
+    if(m && m[1].trim()) return { type:'app', app_action:'call_contact', value:m[1].trim().replace(/(?:에|로|한테)$/, '').trim() || m[1].trim(), raw:raw, normalized:nt };
+    /* 문자 — “아내한테 5분 늦는다고 문자 보내줘” */
+    m = /^(.+?)\s*(?:한테|에게|께)\s*(.+?)\s*(?:문자|문자\s*메시지|문자메시지|메시지|sms|SMS)\s*(?:를|을)?\s*(?:보내\s*줘|보내\s*주세요|보내\s*줘요|보내\s*줄래|보내|보내세요|해\s*줘|해\s*주세요|해|전달해\s*줘|전달해|남겨\s*줘)\s*[.!?]*$/.exec(cand);
+    if(m && m[1].trim() && m[2].trim()) return { type:'app', app_action:'send_sms', value:{ name:m[1].trim(), message:m[2].trim() }, raw:raw, normalized:nt };
+    /* 길찾기 — “구로역 길찾기 켜줘” · “부천역 카카오내비” */
+    m = /^(.+?)\s*(?:까지|로|으로)?\s*(길\s*찾기|길찾기|길\s*안내|내비게이션|카카오\s*내비|카카오내비|카카오맵|카카오\s*맵|네이버\s*지도|네이버지도|내비|네비|지도)\s*(?:를|로|으로)?\s*(?:좀\s*)?(?:켜\s*줘|켜\s*주세요|켜\s*줘요|켜|열어\s*줘|열어\s*주세요|열어|틀어\s*줘|틀어|실행해\s*줘|실행해|실행|보여\s*줘|보여줘|찾아\s*줘|찾아줘|알려\s*줘|알려줘|해\s*줘|해\s*주세요|해|가\s*줘)?\s*[.!?]*$/.exec(cand);
+    if(m && m[1].trim()){
+      var dest = m[1].trim().replace(/(?:까지|으로|로)$/, '').trim();
+      if(dest.length >= 2){
+        var appMode = /카카오\s*내비|카카오내비/.test(cand) ? 'kakaonavi' : (/카카오\s*맵|카카오맵/.test(cand) ? 'kakaomap' : 'geo');
+        return { type:'app', app_action:'navigate', value:dest, mode:appMode, raw:raw, normalized:nt };
+      }
+    }
+  }
+  return { type:'none' };
+}
+
+/* ============ v1.3.0 📍 현재 위치 기반 주변 맛집 · 날씨 ============ */
+function applyLocationObject(o){
+  if(!o || !o.ok) return false;
+  state.location = { lat:o.lat, lng:o.lng, address:o.address || '', area:o.area || '', at:o.at || Date.now() };
+  window.__locationLog.push({ op:'update', lat:state.location.lat, lng:state.location.lng, address:state.location.address, area:state.location.area, at:Date.now() });
+  renderLocationUI();
+  return true;
+}
+function renderLocationUI(){
+  var el = $('#locStatus'); if(!el) return;
+  var loc = state.location;
+  if(loc && (loc.address || loc.lat != null)){
+    el.textContent = '📍 현재 위치: ' + (loc.address || (loc.lat + ', ' + loc.lng)) + ' — “지금 여기 날씨”·“근처 맛집” 질문에 이 위치를 참고해요.';
+  } else {
+    el.textContent = '현재 위치를 확인하면 “지금 여기 날씨”·“근처 맛집” 질문에 더 정확히 답해요. (권한을 거부하면 ⚙️ 기본 지역 ' + (AI.region || '한국') + ' 기준으로 답해요)';
+  }
+}
+function refreshLocation(ask){
+  try{
+    if(window.WhisperNative && typeof window.WhisperNative.getCurrentLocation === 'function'){
+      var raw = window.WhisperNative.getCurrentLocation(!!ask);
+      var o = null; try{ o = JSON.parse(raw || '{}'); }catch(e){ o = null; }
+      window.__locationLog.push({ op:'query', ask:!!ask, ok:!!(o && o.ok), pending:!!(o && o.pending), error:(o && o.error) || '', at:Date.now() });
+      if(o && o.ok){ applyLocationObject(o); return o; }
+      if(ask) toast((o && o.error === 'pending') ? '📍 현재 위치를 확인하는 중…' : '📍 위치 권한이 필요해요 — 허용하면 현재 동네 기준으로 답해요');
+      renderLocationUI();
+      return o;
+    }
+  }catch(e){}
+  if(ask && typeof navigator !== 'undefined' && navigator.geolocation){
+    try{
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var co = pos && pos.coords ? pos.coords : null;
+        if(co){ applyLocationObject({ ok:true, lat:co.latitude, lng:co.longitude, address:'', area:'', at:Date.now() }); toast('📍 현재 위치를 확인했어요'); }
+      }, function(){ toast('📍 위치를 확인하지 못했어요 — 기본 지역 기준으로 답할게요'); }, { timeout: 5000, maximumAge: 60000 });
+    }catch(e){}
+  }
+  return null;
+}
+function hasFreshLocation(){ return !!(state.location && state.location.at && (Date.now() - state.location.at) < 30 * 60 * 1000); }
+function isLocationQuestion(t){
+  var s = String(t == null ? '' : t);
+  return /(지금\s*여기|여기\s*날씨|여기\s*근처|현재\s*위치|내\s*위치|우리\s*동네|동네\s*날씨|이\s*근처|근처\s*(?:맛집|식당|주유소|카페|병원|약국|편의점)|주변\s*(?:맛집|식당|주유소|카페|병원|약국|편의점|날씨)|근처|주변)/.test(s);
+}
+function ensureLocation(maxWaitMs){
+  return new Promise(function(resolve){
+    if(hasFreshLocation()){ resolve(state.location); return; }
+    var done = false;
+    var finish = function(v){ if(done) return; done = true; resolve(v); };
+    window.__locationWaiters = window.__locationWaiters || [];
+    window.__locationWaiters.push(finish);
+    try{ refreshLocation(true); }catch(e){}
+    setTimeout(function(){ finish(hasFreshLocation() ? state.location : null); }, maxWaitMs || 1800);
+  });
+}
+
+/* ============ v1.3.0 📸 사진 / 카메라 보고 답하기 (멀티모달 비전) ============ */
+var PHOTO_MAX_DIM = 1024;
+function renderPhotoPreview(){
+  var prev = $('#photoPreview'), img = $('#photoThumb'), info = $('#photoInfo');
+  var pi = state.pendingImage;
+  if(!prev) return;
+  if(!pi){ prev.hidden = true; if(img) img.removeAttribute('src'); return; }
+  prev.hidden = false;
+  if(img) img.src = pi.dataUrl;
+  if(info) info.textContent = '📷 ' + (pi.name || '사진') + ' · ' + pi.width + '×' + pi.height + ' · ' + Math.max(1, Math.round((pi.bytes || 0) / 1024)) + 'KB';
+}
+function clearPendingImage(opts){
+  var was = state.pendingImage;
+  state.pendingImage = null;
+  try{ var inp = $('#mainPhotoInput'); if(inp) inp.value = ''; }catch(e){}
+  renderPhotoPreview();
+  if(was && !(opts && opts.silent)) window.__photoLog.push({ op:'clear', name:was.name || '', at:Date.now() });
+}
+function handlePhotoFile(file){
+  if(!file) return false;
+  var ftype = String(file.type || '');
+  if(ftype && ftype.indexOf('image/') !== 0){ toast('사진 파일만 첨부할 수 있어요'); return false; }
+  var reader = new FileReader();
+  reader.onload = function(){
+    var rawUrl = String(reader.result || '');
+    var apply = function(outUrl, w, h){
+      var mime = outUrl.indexOf('data:image/png') === 0 ? 'image/png' : 'image/jpeg';
+      var b64 = outUrl.split(',')[1] || '';
+      if(!b64){ toast('사진을 읽지 못했어요'); return; }
+      state.pendingImage = { dataUrl: outUrl, mimeType: mime, base64: b64, name: file.name || 'photo.jpg', width: w || 0, height: h || 0, bytes: Math.round(b64.length * 3 / 4), at: Date.now() };
+      renderPhotoPreview();
+      window.__photoLog.push({ op:'attach', name: state.pendingImage.name, mimeType: mime, width: state.pendingImage.width, height: state.pendingImage.height, bytes: state.pendingImage.bytes, at: Date.now() });
+      toast('📷 사진을 첨부했어요 — 궁금한 걸 말하거나 적어 보내세요');
+    };
+    try{
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w = img.naturalWidth || img.width || 1, h = img.naturalHeight || img.height || 1;
+          var scale = Math.min(1, PHOTO_MAX_DIM / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d'); if(ctx){ ctx.drawImage(img, 0, 0, cw, ch); }
+          var outUrl = cv.toDataURL('image/jpeg', 0.82);
+          apply(outUrl && outUrl.indexOf('data:image') === 0 ? outUrl : rawUrl, cw, ch);
+        }catch(e){ apply(rawUrl, 0, 0); }
+      };
+      img.onerror = function(){ apply(rawUrl, 0, 0); };
+      img.src = rawUrl;
+    }catch(e){ apply(rawUrl, 0, 0); }
+  };
+  reader.onerror = function(){ toast('사진을 읽지 못했어요'); };
+  reader.readAsDataURL(file);
+  return true;
+}
+function imageAttachmentPayload(){
+  var pi = state.pendingImage;
+  if(!pi || !pi.base64) return null;
+  return { mimeType: pi.mimeType || 'image/jpeg', data: pi.base64, dataUrl: pi.dataUrl, name: pi.name || 'photo.jpg', width: pi.width, height: pi.height };
 }
 
 /* ============ 📋 대화 요약 (자동 정리) ============ */
@@ -3232,13 +3961,18 @@ async function askAI(q, sysPrompt, opts){
   var maxTokens = opts.maxTokens || 200;
   var temp = (typeof opts.temperature === 'number') ? opts.temperature : 0.4;
   var geminiContents = [];
+  var lastUserParts = [{text:q}];
+  /* v1.3.0 📸 사진 보고 답하기 — Gemini 멀티모달 inlineData(base64 이미지) */
+  if(opts.image && opts.image.data){
+    lastUserParts.push({ inlineData: { mimeType: opts.image.mimeType || 'image/jpeg', data: opts.image.data } });
+  }
   var chatMessages = [{role:'system', content:sys}];
   hist.forEach(function(t2){
     if(!t2) return;
     if(t2.q){ geminiContents.push({role:'user', parts:[{text:String(t2.q)}]}); chatMessages.push({role:'user', content:String(t2.q)}); }
     if(t2.a){ geminiContents.push({role:'model', parts:[{text:String(t2.a)}]}); chatMessages.push({role:'assistant', content:String(t2.a)}); }
   });
-  geminiContents.push({role:'user', parts:[{text:q}]});
+  geminiContents.push({role:'user', parts:lastUserParts});
   chatMessages.push({role:'user', content:q});
   try{
     if(p === 'gemini'){
@@ -3352,8 +4086,12 @@ function buildQASystemPrompt(now, opts){
     + (region ? (' 사용자의 기본 지역은 "' + region + '"이에요. 지역을 말하지 않은 날씨·주변 정보 질문은 이 지역 기준으로 답하고, 다른 지역이 필요하면 지역을 짧게 되물어라.')
               : ' 사용자가 지역을 말하지 않은 날씨·주변 정보 질문은 한국 기준으로 답하고, 정확한 동네가 필요하면 지역을 짧게 되물어라.')
     + ' 검색 결과의 각주 번호([1] 등)나 URL 주소는 절대 말하지 말라.'
+    + (state.location ? (' 사용자의 현재 위치는 ' + (state.location.address ? ('"' + state.location.address + '"') : (state.location.area ? ('"' + state.location.area + '"') : '')) + ' (위도 ' + state.location.lat + ', 경도 ' + state.location.lng + ')이에요. "지금 여기 날씨"·"근처 맛집·주유소·카페" 같은 위치 기반 질문은 이 현재 위치 기준으로 찾아서 답하라.') : '')
+    + longMemoryPromptBlock()
     + '\n[그래프·차트·표] 사용자가 그래프·차트·표·비율·추이·비교를 그려 달라거나 보여 달라고 할 때(또는 숫자 비교를 시각화하는 게 분명히 도움이 될 때)는 말로 하는 답변 끝에 새 줄로 ```chart-json\n{"type":"bar|line|pie|table","title":"제목","unit":"단위","labels":["항목1","항목2"],"values":[10,20],"rows":[["구분","값"],["항목1","10"]]}\n``` 블록 하나를 덧붙여라. bar·line·pie 는 labels 와 숫자 values 를, table 은 rows(2차원 배열, 첫 줄은 머리글)를 넣어라. chart-json 블록은 화면에 그래프·표로만 보이고 귀로는 읽히지 않으니, 말로 하는 답변에서는 데이터를 하나하나 읽지 말고 핵심만 말하라. 시각화가 필요 없으면 이 블록을 붙이지 말라.'
-    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[앱 제어] 사용자가 말로 앱 기능을 조절해 달라고 하면(예: 번역 모드로 바꿔, 경청 모드로, 자동 모드로, 메모 모드로, 메모 시작, 메모 저장해 줘, 메모 끝내 줘, 소리 줄여/키워/음소거, 대화 요약 보여 줘, 대화 기록 지워, 멈춰, 상대 언어 영어/일본어/중국어로, 알림·타이머·알람 맞춰 줘, 전화 걸어 줘, 문자 보내 줘, 길찾기 켜 줘) 답변 끝에 별도 줄로 {"app_action":"set_mode","value":"interp"} 같은 JSON 한 덩어리만 덧붙여라. app_action 종류: set_mode(value: listen|assistant|interp|memo), save_memo_session(지금까지 메모 모드에 기록한 대화를 요약·저장), end_memo(메모 모드 끝내기), volume(value: up|down|mute|unmute 또는 0~100 숫자), open_summary, clear_log, stop_assistant, set_lang(value: en|ja|zh), save_memo(value: 저장할 내용), save_memory(value: 사용자가 기억해 달라고 한 내용), delete_memory(value: 지울 기억의 핵심 단어), set_timer(value: {seconds: 초, label: 이름}), set_alarm(value: {hour: 0~23, minute: 0~59, label: 이름}), set_reminder(value: {seconds: 초 또는 atMs: 예약 시각 ms, message: 알림 내용}), call_contact(value: 이름 또는 번호), send_sms(value: {name: 받는 사람, message: 내용}), navigate(value: 목적지, mode: "geo" 또는 "kakaonavi"). 앱 조작이 필요 없으면 붙이지 말라. 이 JSON 은 화면과 음성에서 숨겨지니 평소처럼 자연스러운 말로만 답하라.'
+    + '\n[장기 기억] 사용자가 “이거 기억해 둬”처럼 자신에 대한 사실(가족·차·생일·취향·연락처·약속)을 저장해 달라고 하면 답변 끝에 별도 줄로 {"app_action":"save_memory","value":"저장할 내용"} JSON 한 덩어리만 덧붙여라. 기억을 지워 달라고 하면 {"app_action":"delete_memory","value":"지울 기억의 핵심 단어"} 를 붙여라. 이미 [사용자 장기 기억] 에 있는 사실을 물으면 그 기억을 근거로 답하라.'
+    + (opts.hasImage ? '\n[첨부 사진] 사용자가 사진 한 장을 함께 보냈어요. 사진 속 글자·주소·물건·영수증·숫자를 최대한 정확히 읽고 질문에 답하라. 흐리거나 가려 잘 안 보이는 부분은 추측하지 말고 못 읽겠다고 말하라.' : '')
     + '\n[음성인식 오타 보정] 사용자의 말은 스마트폰 음성인식(STT)으로 받아 적은 것이라 발음이 뭉개진 오타나 동음이의어·숫자 오인식이 섞여 있을 수 있습니다(예: \'코드 잡아\'→\'코드 짜 봐\', \'소환로\'→\'소안로\', \'조식\'→\'주식\', \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'). 단순 띄어쓰기뿐 아니라 발음은 비슷하지만 앞뒤 문맥상 어색한 단어·숫자를 원래 의도한 한국어 단어로 과감하게 바로잡아라. 억지로 \'혹시 ~라고 하신 건가요?\' 되묻지 말고, 전체 문맥상 가장 자연스러운 뜻으로 먼저 보정해 곧바로 답하세요.'
     + (opts.autoCorrect === false ? '' : '\n[질문 보정] 사용자의 발화에 음성인식(STT) 오인식이 있어 문맥상 원래 말을 분명히 알 수 있으면(예: \'바라봤느냐\'→\'알아봤느냐\', \'6시\'→\'역시\'), 답변 끝에 별도 줄로 {"corrected_query":"보정된 사용자 질문"} JSON 한 덩어리만 덧붙여라. 보정할 것이 없으면 붙이지 말라. 이 JSON 은 화면에만 반영되고 음성으로 읽지 않으니 평소처럼 자연스러운 말로만 답하라.')
     + (wordFixesPromptHint() ? ('\n[사용자 단어 사전] 사용자가 자주 틀리는 STT 단어를 직접 등록해 두었습니다: ' + wordFixesPromptHint() + ' — 문맥상 맞으면 이 표기를 우선 적용하세요.') : '')
@@ -3367,7 +4105,9 @@ function normalizeAppControlObj(o){
   if(!o || typeof o !== 'object' || Array.isArray(o)) return null;
   var act = o.app_action || o.appAction || o.action || o.app_control || null;
   if(!act) return null;
-  return { app_action: String(act), value: (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param)) };
+  var out = { app_action: String(act), value: (o.value !== undefined ? o.value : (o.arg !== undefined ? o.arg : o.param)) };
+  if(o.mode !== undefined) out.mode = o.mode;
+  return out;
 }
 function extractAppControl(text){
   var raw = String(text == null ? '' : text), ctrl = null;
@@ -3630,7 +4370,7 @@ function deliverAnswer(text, meta){
   if(code && !ans) ans = codeSpokenFallback(code);   /* 코드 위주 답변은 짧은 자연어 안내만 */
   if(!ans && !meta.chart) return false;
   pushAnswerLog({ text: ans, question: meta.question || '', source: meta.source || 'conversation', ai: !!meta.ai, chart: meta.chart ? meta.chart.type : null, code: code ? { lang: code.lang || 'html', length: String(code.code || '').length, filename: code.filename || '' } : null, at: Date.now() });
-  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err, chart: meta.chart || null, code: code });
+  addActionCard('answer', meta.ai ? '🤖 AI 답변' : '💬 답변', ans, { err: !!meta.err, chart: meta.chart || null, code: code, image: meta.image || null });
   if(code){ try{ window.__codeLog.push({ lang: code.lang || 'html', length: String(code.code || '').length, filename: code.filename || '', at: Date.now() }); }catch(e){} }
   /* v1.1.4: AI 답변·기기 답변은 양쪽 귀(L+R 동일 음량)로 — 번역만 좌우 분리 */
   speakWhisper(ans, 'answer:' + hashStr(ans), { lang: 'ko-KR', ear: assistantEar(), after: true, tag: 'answer' });
@@ -3676,6 +4416,13 @@ async function answerQuestion(t, source){
     try{ window.__answerCooldownLog.push({ text: q, source: source || 'mic', at: Date.now(), remain: Math.max(0, (state.answerCooldownUntil || 0) - Date.now()) }); }catch(e){}
     return null;
   }
+  var hasImg = !!state.pendingImage;
+  if(hasImg && !aiOn){
+    deliverAnswer('사진을 보고 답하려면 ⚙️ 설정 › AI 연결에 무료 Gemini 키를 넣어 주세요.', { question:q, source:'vision-guide', err:true });
+    return { answer: '사진을 보고 답하려면 AI 연결에 무료 Gemini 키를 넣어 주세요.', source:'vision-guide' };
+  }
+  /* v1.3.0 📍 위치 기반 질문이면 현재 위치를 잠깐 기다려 프롬프트에 반영한다 */
+  if(aiOn && isLocationQuestion(q) && !hasFreshLocation()){ try{ await ensureLocation(1800); }catch(e){} }
   /* (2) 세상 지식·요청·대화 — AI 키가 있으면 일반 질문·요청·대화는 로컬 검색을 건너뛰고 바로 Gemini 로 (멀티턴 맥락) */
   if(aiOn){
     /* v1.1.7 🛠️ 코딩 지시 — 답변 영역에 단계별 작업 진행 배너(🧠 요구사항 분석 중 → 💻 코드 작성 중 → ✅ 완성) */
@@ -3687,11 +4434,16 @@ async function answerQuestion(t, source){
     var ctxLines = [];
     summaryState.topics.slice(-4).forEach(function(x){ ctxLines.push('- ' + x.text); });
     summaryState.facts.slice(-2).forEach(function(x){ ctxLines.push('- [' + x.kinds.join('·') + '] ' + x.text); });
+    var attachImg = imageAttachmentPayload();
     var prompt = '사용자 발화: "' + q + '"' + (ctxLines.length ? '\n방금 나눈 대화:\n' + ctxLines.join('\n') : '')
       + '\n방금 나눈 대화 흐름을 이어서, 사용자의 개인 비서처럼 친근한 존댓말(~예요, ~해요)로 핵심만 대답해줘. 소설·설명·정리처럼 길이가 필요한 요청이면 듣기 편하게 3~5문장까지 자연스럽게. 마크다운 기호 없이 바로 귀로 듣기 좋은 구어체로만.';
+    if(attachImg){
+      prompt += '\n[첨부 사진] 사용자가 사진 한 장을 함께 보냈어요. 사진 속 내용(주소·글자·물건·영수증 등)을 살펴보고 질문에 답하라. 확실히 보이지 않는 것은 추측하지 말라.';
+      try{ window.__visionLog.push({ op:'request', question:q, mimeType:attachImg.mimeType, bytes:String(attachImg.data || '').length, source:source || '', at:Date.now() }); }catch(e){}
+    }
     var r = null;
     var autoFix = state.autoCorrectOn !== false;
-    try{ r = await askAI(prompt, buildQASystemPrompt(null, { coding: coding, autoCorrect: autoFix }), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: coding ? 3200 : 700, temperature: coding ? 0.5 : 0.65 }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
+    try{ r = await askAI(prompt, buildQASystemPrompt(null, { coding: coding, autoCorrect: autoFix, hasImage: !!attachImg }), { history: AI_TURNS.slice(-AI_HISTORY_TURNS), maxTokens: coding ? 3200 : 700, temperature: coding ? 0.5 : 0.65, image: attachImg }); }catch(e){ r = { ok:false, error: String(e && e.message || e) }; }
     if(r && r.ok && r.answer){
       /* v1.1.6: Gemini 답변에서 앱 제어 JSON·chart-json 블록을 분리 — 제어는 즉시 실행하고 블록은 화면/TTS 에서 숨긴다 */
       var parsedAI = parseAIResponse(r.answer);
@@ -3703,9 +4455,10 @@ async function answerQuestion(t, source){
       var correctedQ = (autoFix && parsedAI.correctedQuery) ? parsedAI.correctedQuery : '';
       if(correctedQ && correctedQ !== q){ applyCorrectedQuestionCard(q, correctedQ); }
       var finalQ = correctedQ || q;
+      if(attachImg){ clearPendingImage({ silent:false }); try{ window.__visionLog.push({ op:'answer', question:q, ok:true, source:'ai', at:Date.now() }); }catch(e){} }
       pushAITurn(finalQ, parsedAI.spoken);
-      deliverAnswer(parsedAI.spoken, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null });
-      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, code: parsedAI.code || null, correctedQuery: correctedQ };
+      deliverAnswer(parsedAI.spoken, { question: finalQ, questionOrig: correctedQ ? q : '', source: 'ai', ai: true, chart: parsedAI.chart, code: parsedAI.code || null, image: attachImg ? { dataUrl: attachImg.dataUrl, name: attachImg.name } : null });
+      return { answer: parsedAI.spoken, source: 'ai', ai: true, chart: parsedAI.chart, control: parsedAI.control, code: parsedAI.code || null, correctedQuery: correctedQ, image: !!attachImg };
     }
     if(coding) finishCodeProgress(false);
     /* AI 실패 → (1) 폴백: 대화에서도 못 찾았음을 솔직히 알린다 */
@@ -4706,9 +5459,12 @@ function handleListeningUtterance(t, source){
   var recallAsk = q && canLocal && isRecallQuestion(t);
   var convAns = (!deviceAns && recallAsk) ? answerFromConversation(t) : null;
   var aiReady = state.qaOn && aiConnected();
-  var aiIntent = aiReady && !deviceAns && !convAns && aiTurnWorthy(t);
+  var hasImg = !!state.pendingImage;
+  var aiIntent = aiReady && !deviceAns && !convAns && (hasImg || aiTurnWorthy(t));
   var coachHit = state.coachOn ? coachAnalyze(t) : null;
-  if(deviceAns || convAns){
+  if(hasImg && !aiReady && !deviceAns && !convAns){
+    try{ answerQuestion(t, source); }catch(e){}   /* AI 키 없음 안내 — 사진을 보려면 AI 연결 필요 */
+  } else if(deviceAns || convAns){
     answerQuestion(t, source);   /* (0) 기기 시계·계산 / (1) 아까·방금·약속·메모 회상 — 0원 즉답 */
   } else if(aiIntent){
     /* v1.1.4 AI 키 연결: 번역·로컬 회상으로 빠지지 않고 Gemini가 AI 비서로 양쪽 귀에 답한다.
@@ -4734,12 +5490,30 @@ function handleListeningUtterance(t, source){
 function handleUtterance(text, source){
   var t = String(text||'').trim();
   if(!t) return null;
+  /* v1.3.0 🧠 장기 기억 — “기억해 둬: …” · “내 기억 뭐 있어?” · “쏘렌토 기억 지워줘” */
+  var memCmd = parseMemoryCommand(t);
+  if(memCmd.type === 'app'){
+    state.lastUtter = t;
+    return executeAppControl(memCmd, { by: 'local', source: source });
+  }
   /* v1.2.0 🎛️ 말로 앱 조종 — “메모 모드 켜 줘”·“메모 저장해 줘”·“메모 끝내 줘” 같은 직접 명령을 먼저 본다
      (기존에는 “메모 저장해 줘”가 빈 음성 메모 저장으로 빠져 메모 세션을 저장할 수 없었다) */
   var appCmd = parseAppCommand(t);
   if(appCmd.type === 'app'){
     state.lastUtter = t;
     return executeAppControl(appCmd, { by: 'local', source: source });
+  }
+  /* v1.3.0 ⏰ 말로 알림 · 타이머 · 알람 — “30분 뒤에 약 먹으라고 알려줘” · “10분 타이머 맞춰줘” · “내일 아침 7시 알람 맞춰줘” */
+  var alarmCmd = parseAlarmCommand(t);
+  if(alarmCmd.type === 'app'){
+    state.lastUtter = t;
+    return executeAppControl(alarmCmd, { by: 'local', source: source });
+  }
+  /* v1.3.0 📞 말로 전화 · 문자 · 길찾기 — “아내한테 전화 걸어줘” · “아내한테 5분 늦는다고 문자 보내줘” · “구로역 길찾기 켜줘” */
+  var contactCmd = parseContactCommand(t);
+  if(contactCmd.type === 'app'){
+    state.lastUtter = t;
+    return executeAppControl(contactCmd, { by: 'local', source: source });
   }
   /* 음성 명령(메모)이면 외국어 번역을 건너뛰고 명령으로 실행한다 */
   var cmd = parseVoiceCommand(t);
@@ -5080,10 +5854,12 @@ $$('.simbtn').forEach(function(b){ b.addEventListener('click', function(){ runSc
 function sendMainText(){
   var inp = $('#mainTextInput'); if(!inp) return null;
   var t = String(inp.value || '').replace(/\s+/g, ' ').trim();
+  var hasImg = !!state.pendingImage;
+  if(!t && hasImg) t = '이 사진에 무엇이 있는지 알려줘.';
   if(!t){ toast('보낼 내용을 먼저 적어 주세요'); try{ inp.focus(); }catch(e){} return null; }
   var mode = normalizeMode(state.mode), listening = !!state.listening;
   inp.value = '';
-  try{ window.__mainTextLog.push({ text: t, mode: mode, listening: listening, at: Date.now() }); }catch(e){}
+  try{ window.__mainTextLog.push({ text: t, mode: mode, listening: listening, image: hasImg, at: Date.now() }); }catch(e){}
   var res = handleUtterance(t, 'mainText');
   /* 전송 뒤 입력칸을 비우고 포커스를 풀며, 최신 결과(카드·메모 패널)가 입력 바에 가리지 않게 부드럽게 보여 준다 */
   try{ inp.blur(); }catch(e){}
@@ -5181,7 +5957,7 @@ document.addEventListener('visibilitychange', function(){
 });
 
 /* ============ ⚙️ 설정 · ❓ 도움말 · 📋 대화 요약 모달 ============ */
-var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal'), codePreviewModal = $('#codePreviewModal'), memoBoxModal = $('#memoBoxModal');
+var settingsModal = $('#settingsModal'), helpModal = $('#helpModal'), summaryModal = $('#summaryModal'), codePreviewModal = $('#codePreviewModal'), memoBoxModal = $('#memoBoxModal'), memoryModal = $('#memoryModal');
 function openSummarySheet(){ renderSummarySheet(); openModal(summaryModal); }
 function openMemoBox(){ renderMemoBox(); openModal(memoBoxModal); }
 function openModal(el){
@@ -5191,11 +5967,13 @@ function openModal(el){
   if(summaryModal) summaryModal.hidden = (el !== summaryModal);
   if(codePreviewModal) codePreviewModal.hidden = (el !== codePreviewModal);
   if(memoBoxModal) memoBoxModal.hidden = (el !== memoBoxModal);
+  if(memoryModal) memoryModal.hidden = (el !== memoryModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
-  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} }
+  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} try{ renderLongMemories(); renderLocationUI(); }catch(e){} }
   if(el === summaryModal){ renderSummarySheet(); }
   if(el === memoBoxModal){ renderMemoBox(); }
+  if(el === memoryModal){ renderLongMemories(); }
 }
 function closeModals(){
   if(settingsModal){ settingsModal.hidden = true; settingsModal.removeAttribute('data-open'); }
@@ -5203,7 +5981,9 @@ function closeModals(){
   if(summaryModal){ summaryModal.hidden = true; summaryModal.removeAttribute('data-open'); }
   if(codePreviewModal){ codePreviewModal.hidden = true; codePreviewModal.removeAttribute('data-open'); }
   if(memoBoxModal){ memoBoxModal.hidden = true; memoBoxModal.removeAttribute('data-open'); }
+  if(memoryModal){ memoryModal.hidden = true; memoryModal.removeAttribute('data-open'); }
   var fr = $('#codePrevFrame'); if(fr){ try{ fr.setAttribute('srcdoc', ''); }catch(e){} }
+  window.__memoryEditingId = '';
   document.body.classList.remove('modal-open');
 }
 if($('#codePrevReplay')) $('#codePrevReplay').addEventListener('click', function(){ replayCodePreview(); });
@@ -5262,6 +6042,51 @@ if($('#sumSaveTxt')) $('#sumSaveTxt').addEventListener('click', function(){
 });
 if($('#sumClear')) $('#sumClear').addEventListener('click', function(){ summaryReset(); renderSummarySheet(); toast('🗑 대화 요약을 비웠어요'); });
 if($('#sumAiBtn')) $('#sumAiBtn').addEventListener('click', function(){ runAISummary(); });
+/* ============ v1.3.0 🧠 내 기억 저장소 · 📷 사진 첨부 · 📍 현재 위치 UI 연결 ============ */
+if($('#memoryOpenBtn')) $('#memoryOpenBtn').addEventListener('click', function(){ openMemoryStore(); });
+if($('#memoryModalAddBtn')) $('#memoryModalAddBtn').addEventListener('click', function(){ submitMemoryFromForm('#memoryModalInput'); });
+if($('#memoryModalInput')) $('#memoryModalInput').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); submitMemoryFromForm('#memoryModalInput'); } });
+if($('#memoryList')) $('#memoryList').addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null; if(!b) return;
+  var li = b.closest('li.memitem'); if(!li) return;
+  var id = li.getAttribute('data-id');
+  var act = b.getAttribute('data-act');
+  if(act === 'mem-del'){ if(deleteLongMemory(id, { by:'ui' })) toast('🗑 기억을 지웠어요'); }
+  else if(act === 'mem-edit'){ window.__memoryEditingId = id; renderLongMemories(); }
+  else if(act === 'mem-save'){
+    var inp = li.querySelector('input[data-role="mem-edit-input"]');
+    var res = updateLongMemory(id, inp ? inp.value : '', { by:'ui' });
+    window.__memoryEditingId = ''; renderLongMemories();
+    toast(res.ok ? '✏️ 기억을 고쳤어요' : '고칠 내용을 적어 주세요');
+  }
+});
+if($('#memoryList')) $('#memoryList').addEventListener('keydown', function(e){
+  if(e.key !== 'Enter') return;
+  var inp = e.target && e.target.getAttribute && e.target.getAttribute('data-role') === 'mem-edit-input' ? e.target : null;
+  if(!inp) return;
+  e.preventDefault();
+  var li = inp.closest('li.memitem'); if(!li) return;
+  var res = updateLongMemory(li.getAttribute('data-id'), inp.value, { by:'ui' });
+  window.__memoryEditingId = ''; renderLongMemories();
+  toast(res.ok ? '✏️ 기억을 고쳤어요' : '고칠 내용을 적어 주세요');
+});
+if($('#memoryCopyAll')) $('#memoryCopyAll').addEventListener('click', function(){
+  var txt = memoryListText(); if(!txt){ toast('복사할 기억이 없어요'); return; }
+  copyTextWithToast(txt, '📋 내 기억을 복사했어요');
+});
+if($('#locRefreshBtn')) $('#locRefreshBtn').addEventListener('click', function(){
+  var o = refreshLocation(true);
+  if(o && o.ok) toast('📍 ' + (o.address || (o.lat + ', ' + o.lng)) + ' 위치를 확인했어요');
+});
+var mainPhotoBtnEl = $('#mainPhotoBtn'), mainPhotoInputEl = $('#mainPhotoInput');
+if(mainPhotoBtnEl && mainPhotoInputEl){
+  mainPhotoBtnEl.addEventListener('click', function(){ try{ mainPhotoInputEl.click(); }catch(e){} });
+  mainPhotoInputEl.addEventListener('change', function(e){
+    var f = e && e.target && e.target.files ? e.target.files[0] : null;
+    if(f) handlePhotoFile(f);
+  });
+}
+if($('#photoRemove')) $('#photoRemove').addEventListener('click', function(){ clearPendingImage(); });
 if($('#memoList')) $('#memoList').addEventListener('click', function(e){
   var b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null; if(!b) return;
   var li = b.closest('li.memo'); if(!li) return;
@@ -5347,7 +6172,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 19, name: '1.2.3' };
+var APP_VERSION_FALLBACK = { code: 20, name: '1.3.0' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -5577,6 +6402,10 @@ renderWordFixList();
 renderMemoList();
 renderMemoBox();
 renderMemoSession();
+renderLongMemories();
+renderLocationUI();
+renderPhotoPreview();
+try{ refreshLocation(false); }catch(e){}
 renderSummarySheet();
 updateSummaryAIUI();
 refreshStandbyUI();
@@ -5687,6 +6516,38 @@ window.__whisper = {
   /* v1.2.3 ⌨️ 메인 화면 상시 텍스트 입력 */
   MAIN_INPUT_PLACEHOLDER: MAIN_INPUT_PLACEHOLDER, mainTextPlaceholder: mainTextPlaceholder, updateMainTextPlaceholder: updateMainTextPlaceholder,
   sendMainText: sendMainText, isMainTextSource: isMainTextSource, getMainTextLog: function(){ return window.__mainTextLog || []; },
+  /* v1.3.0 🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📍 현재 위치 · 📸 사진 */
+  LONG_MEMORY_KEY: LONG_MEMORY_KEY, LONG_MEMORY_MAX: LONG_MEMORY_MAX,
+  loadLongMemories: loadLongMemories, persistLongMemories: persistLongMemories, addLongMemory: addLongMemory, updateLongMemory: updateLongMemory,
+  deleteLongMemory: deleteLongMemory, deleteLongMemoryByKeyword: deleteLongMemoryByKeyword, cleanMemoryText: cleanMemoryText, longMemoryPromptBlock: longMemoryPromptBlock,
+  memoryListText: memoryListText, parseMemoryCommand: parseMemoryCommand, renderLongMemories: renderLongMemories, openMemoryStore: openMemoryStore, submitMemoryFromForm: submitMemoryFromForm,
+  getMemoryLog: function(){ return window.__memoryLog; },
+  parseAlarmCommand: parseAlarmCommand, parseDurationSeconds: parseDurationSeconds, parseClockTime: parseClockTime, extractReminderMessage: extractReminderMessage,
+  humanDuration: humanDuration, fmtKoreanClock: fmtKoreanClock, scheduleReminder: scheduleReminder, fireReminder: fireReminder, cancelReminders: cancelReminders,
+  getReminderLog: function(){ return window.__reminderLog; },
+  parseContactCommand: parseContactCommand, isPhoneLike: isPhoneLike, normalizePhoneDigits: normalizePhoneDigits, findMemoryContacts: findMemoryContacts,
+  resolveContactItems: resolveContactItems, callContactFlow: callContactFlow, sendSmsFlow: sendSmsFlow, navigateFlow: navigateFlow,
+  getContactLog: function(){ return window.__contactLog; },
+  refreshLocation: refreshLocation, ensureLocation: ensureLocation, isLocationQuestion: isLocationQuestion, hasFreshLocation: hasFreshLocation,
+  applyLocationObject: applyLocationObject, renderLocationUI: renderLocationUI, getLocationLog: function(){ return window.__locationLog; },
+  handlePhotoFile: handlePhotoFile, clearPendingImage: clearPendingImage, imageAttachmentPayload: imageAttachmentPayload, renderPhotoPreview: renderPhotoPreview,
+  PHOTO_MAX_DIM: PHOTO_MAX_DIM, getPhotoLog: function(){ return window.__photoLog; }, getVisionLog: function(){ return window.__visionLog || []; },
+  nativeContacts: function(reqId, json, err){
+    var cb = window.__nativeContactCbs && window.__nativeContactCbs[reqId];
+    if(!cb) return;
+    var items = []; try{ items = JSON.parse(json || '[]'); }catch(e){ items = []; }
+    cb(items, err || '');
+  },
+  nativeLocation: function(json){
+    var o = null; try{ o = JSON.parse(json || '{}'); }catch(e){}
+    window.__locationLog.push({ op:'callback', ok:!!(o && o.ok), error:(o && o.error) || '', at:Date.now() });
+    if(o && o.ok){ applyLocationObject(o); }
+    var ws = window.__locationWaiters || []; window.__locationWaiters = [];
+    ws.forEach(function(fn){ try{ fn(o && o.ok ? state.location : null); }catch(e){} });
+  },
+  nativeReminderFired: function(id, title, message){
+    return fireReminder(id, { message: message || title || '알림 시간이에요', by:'native', kind:'reminder' });
+  },
   clampTtsRate: clampTtsRate, clampTtsPitch: clampTtsPitch, normalizeTtsVoiceConfig: normalizeTtsVoiceConfig,
   loadTtsVoices: loadTtsVoices, renderTtsVoiceOptions: renderTtsVoiceOptions, applyTtsVoiceConfigToUI: applyTtsVoiceConfigToUI,
   pushTtsVoiceConfigToNative: pushTtsVoiceConfigToNative, previewTtsVoice: previewTtsVoice, resetTtsVoiceConfig: resetTtsVoiceConfig,
@@ -5705,6 +6566,12 @@ window.__whisper = {
     window.__memoLog.length = 0; window.__memoSaveLog.length = 0; window.__memoSummaryLog.length = 0; window.__memoBoxLog.length = 0;
     window.__memoCorrectLog.length = 0; window.__memoTranscriptLog.length = 0; window.__questionCorrectLog.length = 0; window.__wordFixLog.length = 0;
     if(window.__mainTextLog) window.__mainTextLog.length = 0;
+    if(window.__memoryLog) window.__memoryLog.length = 0; if(window.__reminderLog) window.__reminderLog.length = 0;
+    if(window.__contactLog) window.__contactLog.length = 0; if(window.__locationLog) window.__locationLog.length = 0;
+    if(window.__photoLog) window.__photoLog.length = 0; if(window.__visionLog) window.__visionLog.length = 0;
+    try{ (state.reminders || []).forEach(function(r){ if(r.timer) clearTimeout(r.timer); }); }catch(e){}
+    state.reminders = []; state.pendingImage = null; state.location = null; window.__memoryEditingId = ''; window.__locationWaiters = [];
+    try{ renderPhotoPreview(); renderLongMemories(); renderLocationUI(); }catch(e){}
     try{ var _mt = $('#mainTextInput'); if(_mt) _mt.value = ''; }catch(e){}
     window.__memoProofreadPending = 0;
     state.memoSaving = false; state.memoSession = { active: state.mode === 'memo', startedAt: state.mode === 'memo' ? Date.now() : 0, lines: [] };

@@ -1,5 +1,15 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.2.3 (웹 v3.1 · 앱 1.2.3)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.0 (웹 v3.2 · 앱 1.3.0)
 
+> **v1.3.0 (2026-12-20) — 피클 핵심 5종 기능 탑재 (무료 · 기기+Gemini)**
+> - 정석호 님이 2026-12-20 12:00~12:04경 선택·확정한 피클 핵심 기능 5종을 이어폰 AI 비서에 넣었다.
+> - **① 🧠 나에 대한 장기 기억 (`내 기억 저장소`)** — “기억해 둬: 내 차는 파란색 쏘렌토야”·“아들 생일이 4월 5일인 거 기억해”처럼 말하거나 적으면 `localStorage` `whisper-long-memories`(최대 100건)에 저장하고, “내 기억 뭐 있어?”·“쏘렌토 기억 지워줘”도 말로 돼요(Gemini `app_action` `save_memory`/`delete_memory`도 지원). 저장된 기억은 매 Gemini 요청 시스템 프롬프트에 **`[사용자 장기 기억]`**으로 자동 주입되고, ⚙️ 설정 › 🧠 내 기억 저장소(모달 `#memoryModal`)에서 직접 추가·수정·삭제·전체 복사할 수 있다.
+> - **② ⏰ 말로 알림 · 타이머 예약** — “30분 뒤에 약 먹으라고 알려줘”·“10분 타이머 맞춰줘”·“내일 아침 7시 알람 맞춰줘”·“오후 3시 30분에 회의 알려줘”를 인식(`parseAlarmCommand` + Gemini `app_action` `set_timer`/`set_alarm`/`set_reminder`). 안드로이드 앱은 `WhisperNative.setSystemTimer`(`AlarmClock.ACTION_SET_TIMER` · `EXTRA_SKIP_UI=true`)·`setSystemAlarm`(`ACTION_SET_ALARM`)로 폰 시계 앱에 등록하고, 동시에 `WhisperNative.scheduleReminder`(AlarmManager → `ReminderReceiver` 알림+TTS, 시각이 되면 화면 카드·토스트·TTS “⏰ …”)로 앱에서도 제 시간에 알려 줘요. 웹은 인앱 타이머 + Web Notification 폴백.
+> - **③ 📞 말로 전화 · 문자 · 길찾기 (주소록 `READ_CONTACTS` 연동 확정)** — “아내한테 전화 걸어줘”·“홍길동에게 전화해줘”·“아내한테 5분 늦는다고 문자 보내줘”·“구로역 길찾기 켜줘”·“부천역 카카오내비”. 폰 주소록(`ContactsContract.CommonDataKinds.Phone` · `ContactHelper`)과 🧠 기억 저장소에서 이름으로 번호를 찾고(동명이인·여러 번호면 선택 카드), **위험한 `CALL_PHONE`·`SEND_SMS` 권한 없이** `Intent.ACTION_DIAL`(tel:)·`Intent.ACTION_SENDTO`(smsto: + `sms_body`)·`geo:0,0?q=` / 카카오내비 `nmap://search`로 번호·내용·목적지가 채워진 화면만 연다(자동 발신·발송 없음).
+> - **④ 📸 사진 / 카메라 보고 답하기 (멀티모달 비전)** — 첫 화면 텍스트 입력 바(`#mainTextBar`) 왼쪽에 **`📷`(`#mainPhotoBtn`)** 버튼. 누르면 카메라 촬영·갤러리 선택(`<input type=file accept="image/*">` + WebView `onShowFileChooser` 카메라 캡처 인텐트 + `ImageProvider`) → 썸네일 미리보기(`#photoPreview`) → “이 우편물 주소 읽어줘”·“이 영수증 합계 얼마야?”처럼 물으면 **Gemini `inlineData`(base64 이미지) + `[첨부 사진]` 프롬프트**로 즉시 분석·답변하고 답변 카드에 썸네일을 붙인다.
+> - **⑤ 📍 현재 위치 기반 주변 맛집 · 날씨 자동 검색** — `ACCESS_COARSE_LOCATION`/`ACCESS_FINE_LOCATION` 런타임 권한 허용 시 `WhisperNative.getCurrentLocation`(`LocationManager` 마지막 위치 + `Geocoder` 주소)으로 현재 동/구를 얻어 `buildQASystemPrompt`에 **현재 위치(주소·위도·경도)**로 자동 반영. “지금 여기 날씨 어때?”·“근처 맛집 찾아줘” 질문은 위치를 잠깐 기다려(`ensureLocation`) 그 기준으로 검색하고, 권한 거부 시 기존 **📍 기본 지역(부천)**으로 폴백. ⚙️ 설정 › AI 연결에 `📍 현재 위치 새로고침` 버튼 추가.
+> - 도움말에 v1.3.0 항목 추가. 테스트 훅 `__memoryLog`·`__reminderLog`·`__contactLog`·`__locationLog`·`__photoLog`·`__visionLog` · `getMemoryLog()` 등.
+> - 테스트: 웹 E2E 617/617(+39, `[26] v1.3.0`) · 앱 에셋 브릿지 535/535(+20, `[O] v1.3.0`) · JUnit/Robolectric 206개(+11) · 라이브 스모크 39/39(+1).
+>
 > **v1.2.3 (2026-12-20) — ⌨️ 메인 화면 상시 텍스트 입력 (마이크 없이도 질문·번역·메모)**
 > - 정석호 님 요청(`#43424`: "텍스트입력도 가능하도록")으로, 숨어 있던 ⚙️ 설정 안 `#directInput` 대신 첫 화면 하단에 늘 보이는 한 줄 입력창을 넣었다.
 > - **`#mainTextBar`(`#mainTextInput` + `#mainTextSend` ➤)** — `🎤 비서 시작`/`⏹️ 중지` 버튼 바로 위(스크롤되는 카드 영역과 분리된 `.dock` 안)에 다크 미니멀 톤으로 배치. 입력창·전송 버튼 모두 44px 이상 터치 영역, 390×844·360×740 가로 넘침 0, `enterkeyhint="send"` · Enter 키(한글 조합 중 Enter 제외)와 ➤ 클릭 둘 다 지원. 전송 뒤 입력칸을 비우고 포커스를 풀며 최신 결과(답변 카드·메모 패널)가 입력 바에 가리지 않게 부드럽게 스크롤한다.
