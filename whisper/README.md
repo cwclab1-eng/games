@@ -1,4 +1,11 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.1 (웹 v3.2 · 앱 1.3.1)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.2 (웹 v3.2 · 앱 1.3.2)
+
+> **v1.3.2 (2026-12-20) — 🎵 미디어 '실제 재생 중'일 때만 질문 대기 멈춤 정밀화 · 배지 탭 이번 재생만 듣기 안전망**
+> - 정석호 님 실기기 제보(`#43599`: "유트브창이 열려만 있어도 플래이중일때만 정지 열려만있을땐 들어야할텐데")를 해결했다. `versionCode 22 · versionName 1.3.2`.
+> - **🎵 미디어 실제 재생 중일 때만 멈춤 (네이티브 `MediaPlaybackDetector.java` 신규 + `WhisperBridge`)** — ① `STREAM_MUSIC` 볼륨이 0(완전 음소거)이면 소리가 안 나므로 false. ② Android 8.0+ `AudioManager.getActivePlaybackConfigurations()` 를 순회해 `AudioAttributes.getUsage()` 가 미디어/게임 계열(`USAGE_MEDIA`·`USAGE_GAME`·`USAGE_UNKNOWN`)인 트랙만 보고(내비 안내·알람·벨소리·통화 등 제외), 각 트랙의 숨김 API `getPlayerState()`(PLAYER_STATE_STARTED=2)·`getClientUid()` 를 리플렉션으로 안전하게 읽는다. 트랙 목록이 비어 있거나 모든 미디어 트랙이 PAUSED(3)/STOPPED(4)/IDLE(1) 이면 **false — 유튜브 창만 열림·일시정지 상태에서 정상 청취**. 우리 앱 UID 트랙이면서 우리 TTS 가 말하는 중이면 제외, **STARTED(2) 인 외부 미디어 트랙이 1개 이상일 때만 true**. 상태를 못 읽는 제한 환경에서는 미디어 트랙 존재 + `isMusicActive()==true` 일 때만 true 로 폴백. ③ `AudioManager.AudioPlaybackCallback`(API 26+)을 `init()` 에서 등록해 재생 시작/일시정지 전환에 1초 폴링보다 즉시 반응하고 `release()` 에서 `unregisterAudioPlaybackCallback` 으로 반드시 해제한다. 1초 폴링은 백업으로 유지.
+> - **🎵 배지 탭 수동 안전망 — 설정 토글 없이 자동 유지(`#43565` 원칙)** — 상태 배지 `#mediaBadge`(`🎵 미디어 재생 중 · 질문 대기 멈춤`)를 탭/Enter 하면 **이번 재생 세션 동안만** 듣기를 계속하는 `state.mediaOverride` 토글(`toggleMediaOverride`). 배지가 `🎵 미디어 재생 중 · 듣는 중 (탭하면 다시 멈춤)` 로 바뀌고 `WhisperNative.setMediaGuard(false)` 로 네이티브 일시정지를 풀며, 마이크 질문도 정상 처리된다(`isMediaGuardPaused`). 다시 탭하면 멈춤 복귀. **미디어가 멈췄다가 새로 재생되거나(active 상태 전환) 모드를 바꾸면 수동 예외를 지우고 자동 보호로 복귀**한다. ⚙️ 설정에는 미디어 토글을 두지 않는다.
+> - 도움말에 `🎵 미디어 재생 정밀 감지 · 배지 탭 안전망 (v1.3.2)` 항목 추가. 버전 표기 `APP_VERSION_FALLBACK {code:22,name:'1.3.2'}` · `지금 버전 v1.3.2 · 빌드 22` · `웹 v3.2 / 앱 1.3.2`. 테스트 훅 `isMediaGuardPaused`·`toggleMediaOverride`·`isMediaOverrideActive`.
+> - 테스트: JUnit/Robolectric **234개**(+11: `MediaPlaybackDetectorTest` 9 신규 · `ExternalMediaGuardTest` 6→7 · `NativeBridgeContractTest` +1) · `verify_web_bridge.py` **588/588**(+15 `[R]`) · `test_whisper.py` **664/664**(+17, `[28] v1.3.2`) · 라이브 스모크 **41/41**(+1).
 
 > **v1.3.1 (2026-12-20) — ▶️ 유튜브·🔎 웹 검색 즉시 열기 · 미루는 말 금지 안전망 · 🔗 grounding 실제 링크 우선 실행 · 🎵 미디어 재생 중 질문 오인 방지**
 > - 정석호 님 지적(`#43510`: "찾아준다고 하고 오리무중")과 추가 지시(`#43543` "링크를 찾아서 보여주고 실행까지는 안돼나?", `#43554` "유튜브나 mp3 동영상 플레이를 질문으로 오해하지 않도록", `#43565` "설정에 넣지 말고 자동")을 반영했다. `versionCode 21 · versionName 1.3.1`.
@@ -75,9 +82,9 @@
 
 - 라이브: https://cwclab1-eng.github.io/games/whisper/
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
-- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.3**, versionCode 19)
+- 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.3.2**, versionCode 22)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 578/578 (라이브 스모크 38/38: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 515/515
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 664/664 (라이브 스모크 41/41: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 588/588
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 이어폰 AI 비서` + 출력 배지 + 모드 버튼 4단(`🎧 AI 비서` / `🔄 자동` / `🌐 번역` / `📝 메모`)
