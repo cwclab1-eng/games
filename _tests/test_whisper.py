@@ -147,6 +147,7 @@ def main():
             v119_context(br, url)
             v120_context(br, url)
             v122_context(br, url)
+            v123_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -1644,10 +1645,10 @@ def v116_context(br, url):
     # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
     pg.click('#settingsBtn'); time.sleep(0.15)
     uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
-    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.2.2 · 빌드 18 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.2.2' in uc['now'] and '빌드 18' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.2.3 · 빌드 19 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.2.3' in uc['now'] and '빌드 19' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
     pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
     pg.evaluate("""() => { window.fetch = function(url, opts){
-      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:19, versionName:'1.3.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:20, versionName:'1.3.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
       return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
     }; return 0; }""")
     pg.click('#updateCheckBtn'); time.sleep(0.4)
@@ -1656,13 +1657,13 @@ def v116_context(br, url):
     pg.click('#updateDownloadBtn'); time.sleep(0.15)
     opened = pg.evaluate("window.__opened")
     ck('[19] ⬇️ 바로 업데이트(일반 웹) → 드라이브 confirm=t 직접 주소를 새 창으로 열기', len(opened) >= 1 and opened[-1] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t', opened)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:18, versionName:'1.2.2'}, {manual:true})"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:19, versionName:'1.2.3'}, {manual:true})"); time.sleep(0.15)
     u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 최신 버전 응답(18) → 배지 숨김 · “최신 버전이에요 (v1.2.2 · 빌드 18)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.2.2' in u2['status'] and '빌드 18' in u2['status'], u2)
+    ck('[19] 최신 버전 응답(19) → 배지 숨김 · “최신 버전이에요 (v1.2.3 · 빌드 19)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.2.3' in u2['status'] and '빌드 19' in u2['status'], u2)
     upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
     ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 confirm=t 직접 주소 생성', upj['m'] and upj['m']['apkUrl'] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t' and upj['badHtml'] is None and upj['badJson'] is None, upj)
     close_modals(pg)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:19, versionName:'1.3.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:20, versionName:'1.3.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
     o = body_no_overflow(pg)
     ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
@@ -2581,6 +2582,148 @@ def v122_context(br, url):
     ctx.close()
 
 
+def v123_context(br, url):
+    print('')
+    print('[25] ⌨️ v1.2.3 — 메인 화면 상시 텍스트 입력(마이크 OFF 질문·번역·메모 · 모드별 placeholder · Enter 전송 · 에코 가드 유지)')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_STUB)
+    ctx.add_init_script(FAKE_SR)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("['whisper-memo-box','whisper-coach-ai-v2','whisper-word-fixes','whisper-coach-settings'].forEach(k => localStorage.removeItem(k))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+
+    # 1) 메인 화면 하단 상시 텍스트 입력 바 — 마이크 OFF 첫 화면에서 항상 보이고 손가락 크기 · 넘침 0
+    bar = pg.evaluate("""() => { const inp = document.querySelector('#mainTextInput'), btn = document.querySelector('#mainTextSend'), bar = document.querySelector('#mainTextBar');
+      const ri = inp.getBoundingClientRect(), rb = btn.getBoundingClientRect(), rm = document.querySelector('#micBtn').getBoundingClientRect();
+      return { inp: !!inp, btn: !!btn, vis: !!(inp && inp.getClientRects().length && inp.offsetParent !== null), ph: inp ? inp.placeholder : '',
+        hint: inp ? inp.getAttribute('enterkeyhint') : '', type: inp ? inp.type : '', ih: ri.height, bh: rb.height, bw: rb.width,
+        aboveMic: rb.bottom <= rm.top + 1, inView: ri.top >= 0 && rb.bottom <= innerHeight + 1, over: document.documentElement.scrollWidth - innerWidth,
+        btnText: btn ? btn.innerText.trim() : '', listening: window.__whisper.state.listening, mic: document.querySelector('#micBtn').innerText,
+        fns: [window.__whisper.sendMainText, window.__whisper.mainTextPlaceholder, window.__whisper.updateMainTextPlaceholder, window.__whisper.isMainTextSource].map(f => typeof f).join(','),
+        oldDirect: !!document.querySelector('#directInput'), oldHidden: document.querySelector('#settingsModal').hidden } };""")
+    ck('[25] v1.2.3 메인 화면 #mainTextInput · #mainTextSend(➤) 항상 표시(마이크 OFF 첫 화면 · 설정 모달 닫힘 상태)', bar['inp'] and bar['btn'] and bar['vis'] and not bar['listening'] and bar['mic'] == '🎤 비서 시작' and bar['oldHidden'] and bar['oldDirect'], bar)
+    ck('[25] 한 손 조작 크기(입력 44px↑ · 전송 버튼 44px↑) · 🎤 비서 시작 바로 위 · 390×844 첫 화면 안 · 가로 넘침 0', bar['ih'] >= 44 and bar['bh'] >= 44 and bar['bw'] >= 44 and bar['aboveMic'] and bar['inView'] and bar['over'] <= 0, bar)
+    ck('[25] enterkeyhint="send" · type=text · 기본 placeholder(🎧 AI 비서) = "💬 말 대신 글로 질문·지시해 보세요" · 전송 버튼 ➤', bar['hint'] == 'send' and bar['type'] == 'text' and bar['ph'] == '💬 말 대신 글로 질문·지시해 보세요' and bar['btnText'] == '➤', bar)
+    ck('[25] v1.2.3 훅 존재(sendMainText · mainTextPlaceholder · updateMainTextPlaceholder · isMainTextSource)', bar['fns'] == 'function,function,function,function', bar['fns'])
+
+    # 2) 모드별 placeholder — 모드 버튼을 누르면 즉시 바뀐다
+    phs = {}
+    for sel_id, mode in [('#segAuto', 'assistant'), ('#segInterp', 'interp'), ('#segMemo', 'memo'), ('#segListen', 'listen')]:
+        pg.click(sel_id); time.sleep(0.08)
+        phs[mode] = pg.evaluate("document.querySelector('#mainTextInput').placeholder")
+    ck('[25] 모드별 placeholder — 🎧 AI 비서 · 🔄 자동 · 🌐 번역 · 📝 메모 각각 다른 안내 문구',
+       phs['listen'] == '💬 말 대신 글로 질문·지시해 보세요' and phs['assistant'] == '💬 질문이나 번역할 문장을 입력하세요'
+       and phs['interp'] == '💬 번역할 문장을 입력하세요' and phs['memo'] == '📝 메모에 바로 기록할 내용을 입력하세요', phs)
+    ck('[25] mainTextPlaceholder() 순수 함수도 같은 문구 · 알 수 없는 모드는 🎧 AI 비서 문구', pg.evaluate("window.__whisper.mainTextPlaceholder('listen') === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.mainTextPlaceholder('xxx') === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.isMainTextSource('mainText') === true && window.__whisper.isMainTextSource('direct') === false"))
+
+    # 3) 마이크 OFF · 🎧 AI 비서 — Enter 키로 전송 → 로컬(기기) 답변 카드 + TTS + 입력칸 비움 · 포커스 정리
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.fill('#mainTextInput', '지금 몇 시야?')
+    pg.press('#mainTextInput', 'Enter'); time.sleep(0.35)
+    a0 = pg.evaluate("""() => ({ val: document.querySelector('#mainTextInput').value, listening: window.__whisper.state.listening, al: window.__whisper.getAnswerLog().slice(-1)[0] || null,
+        card: (document.querySelector('#actionList .act[data-kind="answer"]')||{}).innerText || '', wl: window.__whisperLog.filter(x => x.tag === 'answer').slice(-1)[0] || null,
+        cur: window.__whisper.state.current, focus: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : '', log: window.__whisper.getMainTextLog().slice() })""")
+    ck('[25] 마이크 OFF + Enter 전송(🎧 AI 비서) → 기기 답변 카드 · 답변 로그(source=device) · 입력칸 비움 · 포커스 해제',
+       a0['val'] == '' and not a0['listening'] and a0['al'] and a0['al']['source'] == 'device' and '시' in a0['al']['text'] and '답변' in a0['card']
+       and a0['wl'] and a0['wl']['ear'] == 'C' and a0['cur'] and a0['cur'].get('source') == 'mainText' and a0['cur'].get('text') == '지금 몇 시야?'
+       and a0['focus'] != 'mainTextInput' and len(a0['log']) == 1 and a0['log'][0]['mode'] == 'listen' and a0['log'][0]['listening'] is False, a0)
+
+    # 4) 마이크 OFF · 🌐 번역 — 전송 버튼으로 번역 → 즉시 번역 카드 · L(상대방 목소리) 귓속말
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('interp', true)")
+    pg.fill('#mainTextInput', '화장실이 어디예요?'); pg.click('#mainTextSend'); time.sleep(0.4)
+    tr = pg.evaluate("""() => ({ val: document.querySelector('#mainTextInput').value, cur: window.__whisper.getCurrent(), main: (document.querySelector('#mainText')||{}).innerText || '',
+        wl: window.__whisperLog.filter(x => !x.tag).slice(-1)[0] || null, spoken: (window.__spoken || []).length, log: window.__whisper.getMainTextLog().slice(-1)[0] || null })""")
+    ck('[25] 마이크 OFF + 전송(🌐 번역) → 즉시 번역 카드 “Where is the restroom?” · mode=interp · source=mainText · 입력칸 비움',
+       tr['cur'] and tr['cur'].get('mode') == 'interp' and tr['cur'].get('main') == 'Where is the restroom?' and tr['main'] == 'Where is the restroom?' and tr['val'] == '' and tr['cur'].get('source') == 'mainText' and tr['log'] and tr['log']['mode'] == 'interp', tr['cur'])
+    ck('[25] 번역 귓속말은 L(상대방 목소리) 채널 · 한국어→영어(en-US)', tr['wl'] and tr['wl']['ear'] == 'L' and tr['wl']['lang'] == 'en-US' and 'restroom' in tr['wl']['text'], tr['wl'])
+
+    # 5) 마이크 OFF · 📝 메모 — 메인 입력창 글이 메모 패널에 즉시 기록(무음 · 카드 0 · TTS 0)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('memo', true); window.__spoken.length = 0")
+    pg.fill('#mainTextInput', '내일 회의는 오후 3시입니다'); pg.click('#mainTextSend'); time.sleep(0.25)
+    mm = pg.evaluate("""() => ({ val: document.querySelector('#mainTextInput').value, lines: Array.from(document.querySelectorAll('#memoLines li')).map(li => { const sp = li.querySelectorAll('span'); return (sp[0]||{}).innerText || ''; }),
+        status: (document.querySelector('#memoStatus')||{}).innerText || '', panel: !document.querySelector('#memoPanel').hidden, log: window.__whisper.getMemoLog().slice(),
+        spoken: (window.__spoken || []).length, cards: document.querySelectorAll('#actionList .act').length, cur: window.__whisper.state.current, ml: window.__whisper.getMainTextLog().slice(-1)[0] || null,
+        session: window.__whisper.getMemoSession().lines.map(l => ({ text: l.text, source: l.source })) })""")
+    ck('[25] 마이크 OFF + 전송(📝 메모) → 메모 패널에 바로 기록 · 1문장 · source=mainText · 입력칸 비움',
+       mm['val'] == '' and mm['panel'] and len(mm['lines']) == 1 and mm['lines'][0] == '내일 회의는 오후 3시입니다' and '1문장' in mm['status']
+       and mm['log'] and mm['log'][0]['text'] == '내일 회의는 오후 3시입니다' and mm['log'][0]['source'] == 'mainText' and mm['session'] and mm['session'][0]['source'] == 'mainText' and mm['ml'] and mm['ml']['mode'] == 'memo', mm)
+    ck('[25] 메모 모드 텍스트 입력은 완전 무음 — TTS 0 · 답변 카드 0 · state.current 없음', mm['spoken'] == 0 and mm['cards'] == 0 and not mm['cur'], (mm['spoken'], mm['cards'], mm['cur']))
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__speakBreath = null")
+
+    # 6) 마이크 OFF · 🎧 AI 비서 + AI 키(Gemini 가짜 fetch) — 클릭 전송 → Gemini 답변 카드 + 양쪽 귀 TTS · 3초 쿨다운에 막히지 않고 연달아 질문
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.evaluate(r"""() => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({ url: String(url), opts: opts || {} });
+        return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text: '오늘 부천은 맑고 낮 최고 영상 3도예요. 겉옷을 챙기세요.' }] } }] }); } }); }; return 0; }""")
+    pg.fill('#mainTextInput', '부천 오늘 날씨 어때?'); pg.click('#mainTextSend'); time.sleep(0.45)
+    g1 = pg.evaluate("""() => ({ val: document.querySelector('#mainTextInput').value, fc: window.__fetchCalls.length, al: window.__whisper.getAnswerLog().slice(-1)[0] || null,
+        card: (document.querySelector('#actionList .act[data-kind="answer"]')||{}).innerText || '', wl: window.__whisperLog.filter(x => x.tag === 'answer').slice(-1)[0] || null,
+        cd: window.__whisper.state.answerCooldownUntil - Date.now(), cur: window.__whisper.state.current, listening: window.__whisper.state.listening })""")
+    ck('[25] 마이크 OFF + 전송 → Gemini 질문 응답(호출 1회) · 🤖 AI 답변 카드 · source=ai · 질문=“부천 오늘 날씨 어때?”',
+       g1['val'] == '' and g1['fc'] == 1 and g1['al'] and g1['al']['source'] == 'ai' and g1['al']['ai'] is True and '영상 3도' in g1['al']['text'] and '영상 3도' in g1['card']
+       and g1['al']['question'] == '부천 오늘 날씨 어때?' and not g1['listening'] and g1['cur'] and g1['cur'].get('source') == 'mainText', g1)
+    ck('[25] Gemini 답변은 양쪽 귀(C) TTS 태그 answer 로 재생 · 스피커 모드 3초 쿨다운 설정됨', g1['wl'] and g1['wl']['ear'] == 'C' and g1['wl']['tag'] == 'answer' and '영상 3도' in g1['wl']['text'] and 2000 < g1['cd'] <= 3050, (g1['wl'], g1['cd']))
+    # 3초 쿨다운 안이라도 메인 입력창에 직접 적은 질문은 막히지 않는다(마이크 에코가 아니므로)
+    pg.fill('#mainTextInput', '서울 내일 날씨 알려 줘'); pg.press('#mainTextInput', 'Enter'); time.sleep(0.45)
+    g2 = pg.evaluate("({ fc: window.__fetchCalls.length, cdLog: window.__whisper.getAnswerCooldownLog().slice(), al: window.__whisper.getAnswerLog().slice(-1)[0] || null })")
+    ck('[25] 답변 직후 3초 쿨다운 안에도 메인 입력창 글은 AI 호출 허용(에코 아님) — 두 번째 질문 호출 1→2 · 차단 로그 0', g2['fc'] == 2 and len(g2['cdLog']) == 0 and g2['al'] and g2['al']['question'] == '서울 내일 날씨 알려 줘', g2)
+
+    # 7) 마이크 ON + 텍스트 입력(스피커 모드) — 답변 TTS 가 나가면 기존 에코 가드(잔향 가드 + isSelfEcho)가 똑같이 자기 답변을 막는다
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
+    pg.click('#micBtn'); time.sleep(0.15)
+    on = pg.evaluate("({ listening: window.__whisper.state.listening, label: document.querySelector('#micBtn').innerText, starts: window.__recStarts })")
+    ck('[25] 마이크 켜짐(가짜 SpeechRecognition 듣는 중 · 버튼 ⏹️ 중지)', on['listening'] and on['label'] == '⏹️ 중지' and on['starts'] >= 1, on)
+    pg.evaluate("window.__whisper.reset()")
+    pg.fill('#mainTextInput', '오늘 무슨 요일이야?'); pg.click('#mainTextSend'); time.sleep(0.35)
+    e1 = pg.evaluate("""() => { const al = window.__whisper.getAnswerLog().slice(-1)[0] || null; return { listening: window.__whisper.state.listening, al: al,
+        guardRemain: window.__whisper.state.ttsUntil - Date.now(), echoBlocked: window.__whisper.echoBlocked(), actx: window.__whisper.acceptRecText(al ? al.text : ''), skips: window.__echoSkips.slice() }; }""")
+    ck('[25] 마이크 켜진 채 텍스트 질문 → 답변 카드 나오고 마이크는 그대로 듣는 중 · 답변 TTS 잔향 가드 켜짐(ttsUntil ↑ · echoBlocked)',
+       e1['listening'] and e1['al'] and e1['al']['source'] == 'device' and '요일' in e1['al']['text'] and e1['guardRemain'] > 0 and e1['echoBlocked'] is True and e1['actx'] is False and e1['skips'] and e1['skips'][-1]['reason'] == 'guard' and len(e1['skips']) == 1, e1)
+    ans_txt = (e1['al'] or {}).get('text', '')
+    # 가드 중 마이크에 자기 답변(토막)이 들어와도 새 질문으로 처리하지 않는다
+    pg.evaluate("window.__whisper.state.ttsUntil = 0")
+    pg.evaluate("(t) => window.__fireResults([{ text: t, final: true }])", ans_txt); time.sleep(0.25)
+    e2 = pg.evaluate("({ skips: window.__echoSkips.slice(), alN: window.__whisper.getAnswerLog().length, cur: window.__whisper.state.current, fc: window.__fetchCalls.length })")
+    ck('[25] 잔향 가드가 끝난 뒤 마이크에 들어온 자기 답변은 isSelfEcho 로 차단(새 답변 0 · reason=self-echo)', e2['skips'] and e2['skips'][-1]['reason'] == 'self-echo' and e2['alN'] == 1 and e2['fc'] == 2, e2)
+    pg.evaluate("window.__fireResults([{ text: '오늘 무슨 요일이야?', final: true }])"); time.sleep(0.15)
+    e3 = pg.evaluate("({ skips: window.__echoSkips.slice(), al: window.__whisper.getAnswerLog().slice(-1)[0] || null })")
+    pg.evaluate("window.__whisper.state.answerCooldownUntil = 0")
+    pg.evaluate("window.__fireResults([{ text: '프랑스 수도가 어디야?', final: true }])"); time.sleep(0.3)
+    e4 = pg.evaluate("({ skips: window.__echoSkips.slice(), al: window.__whisper.getAnswerLog().slice(-1)[0] || null, fc: window.__fetchCalls.length, cur: window.__whisper.state.current })")
+    ck('[25] 에코 필터는 진짜 새 질문은 그대로 통과시켜 AI 가 답한다(자기 답변 차단과 구분)', e4['al'] and e4['al']['question'] == '프랑스 수도가 어디야?' and e4['fc'] == 3 and e4['cur'] and e4['cur'].get('source') == 'mic', e4)
+    pg.click('#micBtn'); time.sleep(0.1)
+    ck('[25] ⏹️ 중지 → 마이크 꺼짐(대기)', pg.evaluate("window.__whisper.state.listening") is False)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.state.ttsUntil = 0; window.__whisper.state.answerCooldownUntil = 0")
+
+    # 8) 기존 ⚙️ 설정 모달의 #directInput 은 그대로 유지 — 메인 입력창과 충돌 없음
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('interp', true)")
+    pg.click('#settingsBtn'); time.sleep(0.15)
+    d1 = pg.evaluate("({ vis: !!document.querySelector('#directInput') && document.querySelector('#directInput').getClientRects().length > 0, judge: !!document.querySelector('#directJudge'), mainVal: document.querySelector('#mainTextInput').value })")
+    ck('[25] 기존 ⚙️ 설정 › 빠른 테스트 #directInput 유지(설정 모달 안에서 보임 · 메인 입력창과 별개)', d1['vis'] and d1['judge'], d1)
+    pg.fill('#directInput', '화장실이 어디예요?'); pg.click('#directJudge'); time.sleep(0.4)
+    d2 = pg.evaluate("({ cur: window.__whisper.getCurrent(), log: window.__whisper.getMainTextLog().length })")
+    ck('[25] #directInput 기존 동작 그대로(통역 카드 · 메인 입력 기록에는 안 섞임)', d2['cur'] and d2['cur'].get('main') == 'Where is the restroom?' and d2['log'] == 0, d2)
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+
+    # 9) 390×844 · 360×740 가로 넘침 0 · 긴 글도 한 줄 입력칸 밖으로 넘치지 않음
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    pg.fill('#mainTextInput', '이 문장은 아주 길게 적어서 입력칸이 화면 밖으로 넘치지 않는지 확인하는 문장입니다 정말로 길어요')
+    ov = body_no_overflow(pg)
+    ck('[25] 390×844 메인 텍스트 입력 바 포함 가로 넘침 0', ov['over'] <= 0 and not ov['bad'], ov)
+    pg.screenshot(path=os.path.join(SHOT, '13-v123-메인-텍스트입력.png'))
+    pg.set_viewport_size({'width': 360, 'height': 740}); time.sleep(0.2)
+    ov2 = body_no_overflow(pg)
+    ck('[25] 360×740 메인 텍스트 입력 바 포함 가로 넘침 0', ov2['over'] <= 0 and not ov2['bad'], ov2)
+    pg.evaluate("['whisper-memo-box','whisper-coach-ai-v2','whisper-word-fixes','whisper-coach-settings'].forEach(k => localStorage.removeItem(k)); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    ck('[25] v1.2.3 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -2669,7 +2812,8 @@ def live_smoke(pg, url):
     ck('라이브 v1.1.8 훅 존재(목소리·속도·음높이 설정 · 미리듣기 · STT 보정)', pg.evaluate("!!(window.__whisper.normalizeSttKorean && window.__whisper.normalizeSttKorean('번역보드 켜 줘') === '번역 모드 켜 줘' && window.__whisper.isCodingRequest('테트리스 코드 잡아') === true && typeof window.__whisper.previewTtsVoice === 'function' && document.querySelector('#voicePickCard') && document.querySelector('#ttsVoiceSelect') && document.querySelector('#ttsRate') && document.querySelector('#ttsPitch') && window.__whisper.TTS_RATE_DEFAULT === 1.05 && window.__whisper.TTS_PITCH_DEFAULT === 1 && window.__whisper.buildQASystemPrompt().indexOf('음성인식 오타 보정') >= 0)"))
     ck('라이브 v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · ⬇️ 파일 저장 버튼)', pg.evaluate("!!(typeof window.__whisper.stripCodeForTts === 'function' && window.__whisper.stripMarkdownForTts('테트리스 게임\\n```html\\n<div>hi</div><script>const x=1;</script>\\n```') === '테트리스 게임' && window.__whisper.inferCodeFilename({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘') === 'tetris.html' && window.__whisper.codeSpokenFallback({lang:'html'}).indexOf('HTML 파일을 만들었어요') >= 0 && typeof window.__whisper.saveGeneratedCode === 'function' && typeof window.__whisper.renderCodeCard === 'function' && window.__whisper.renderCodeCard({lang:'html', code:'<!DOCTYPE html><html></html>', html:'<!DOCTYPE html><html></html>', filename:'tetris.html', mime:'text/html', preview:true}, '테트리스').indexOf('⬇️ 파일 저장 (tetris.html)') >= 0)"))
     ck('라이브 v1.2.0 훅 존재(📝 메모 모드 · 📁 메모함 · 🔋 상시 대기 · 4단 모드 버튼)', pg.evaluate("!!(typeof window.__whisper.saveMemoSession === 'function' && typeof window.__whisper.loadMemoBox === 'function' && window.__whisper.MEMOBOX_KEY === 'whisper-memo-box' && typeof window.__whisper.buildLocalMemoSummary === 'function' && typeof window.__whisper.refreshStandbyUI === 'function' && document.querySelector('#segMemo') && document.querySelector('#memoPanel') && document.querySelector('#standbyCard') && document.querySelector('#memoBoxModal') && document.querySelectorAll('.mseg').length === 4 && window.__whisper.parseAppCommand('메모 모드 켜 줘').value === 'memo' && window.__whisper.parseAppCommand('메모 저장해 줘').app_action === 'save_memo_session' && window.__whisper.parseAppCommand('메모 끝내 줘').app_action === 'end_memo')"))
-    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.2.2/빌드 18)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 18 && window.__whisper.appVersionName() === '1.2.2' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:19, versionName:'1.3.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
+    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.2.3/빌드 19)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 19 && window.__whisper.appVersionName() === '1.2.3' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:20, versionName:'1.3.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
+    ck('라이브 v1.2.3 훅 존재(⌨️ 메인 화면 상시 텍스트 입력 — #mainTextInput · #mainTextSend · 모드별 placeholder · sendMainText)', pg.evaluate("!!(document.querySelector('#mainTextInput') && document.querySelector('#mainTextSend') && document.querySelector('#mainTextInput').getAttribute('enterkeyhint') === 'send' && document.querySelector('#mainTextInput').offsetParent !== null && document.querySelector('#mainTextInput').placeholder === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.mainTextPlaceholder('assistant') === '💬 질문이나 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('interp') === '💬 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('memo') === '📝 메모에 바로 기록할 내용을 입력하세요' && typeof window.__whisper.sendMainText === 'function' && window.__whisper.appVersionText() === 'v1.2.3 · 빌드 19')"))
     ck('라이브 v1.2.2 훅 존재(✨ 음성인식 단어 자동 보정 · 📖 나만의 단어 보정 사전 · corrected_query)', pg.evaluate("!!(typeof window.__whisper.proofreadMemoLineWithGemini === 'function' && typeof window.__whisper.proofreadMemoTranscriptWithGemini === 'function' && typeof window.__whisper.addWordFix === 'function' && window.__whisper.WORD_FIX_KEY === 'whisper-word-fixes' && window.__whisper.normalizeSttKorean('몇일 뒤에 볼까') === '며칠 뒤에 볼까' && window.__whisper.normalizeSttKorean('6시30분에 만나요') === '6시 30분에 만나요' && window.__whisper.normalizeSttKorean('6시까지') === '6시까지' && window.__whisper.extractCorrectedQuery('답이에요. ' + JSON.stringify({corrected_query:'질문 보정'})).correctedQuery === '질문 보정' && window.__whisper.buildQASystemPrompt().indexOf('[질문 보정]') >= 0 && window.__whisper.buildMemoLineProofreadPrompt('바라봤느냐', []).indexOf('알아봤느냐') >= 0 && document.querySelector('#correctCard') && document.querySelector('#autoCorrectOn') && document.querySelector('#wordFixList') && document.querySelector('#wordFixWrong') && document.querySelector('#wordFixAddBtn'))"))
 
 
