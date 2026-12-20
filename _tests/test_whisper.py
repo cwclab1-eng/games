@@ -145,6 +145,7 @@ def main():
             v117_context(br, url)
             v118_context(br, url)
             v119_context(br, url)
+            v120_context(br, url)
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -272,7 +273,7 @@ def local_full(pg, url):
     ck('언어 요약 한 줄 탭 → ⚙️ 설정 모달 열림', pg.locator('#settingsModal').is_visible())
     ck('⚙️ 설정 타이틀', pg.inner_text('#settingsTitle') == '⚙️ 설정', pg.inner_text('#settingsTitle'))
     ck('설정 섹션: 동작 방식 / 언어·듣는 방향 / 귓속말 음성 / 화면 / 빠른 테스트', all(k in pg.inner_text('#settingsModal') for k in ['동작 방식', '언어 · 듣는 방향', '귓속말 음성', '화면', '빠른 테스트']))
-    ck('⚙️ 설정 › 🎧 동작 방식 기본 = 🎧 AI 비서(listen) (AI 비서/자동/번역 3개 선택)', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'listen' and pg.locator('#modeSelect option').count() == 3, pg.input_value('#modeSelect'))
+    ck('⚙️ 설정 › 🎧 동작 방식 기본 = 🎧 AI 비서(listen) (AI 비서/자동/번역/메모 4개 선택)', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'listen' and pg.locator('#modeSelect option').count() == 4, pg.input_value('#modeSelect'))
     pg.select_option('#modeSelect', 'interp'); time.sleep(0.08)   # 아래 듀얼 토글·인식 언어 검증은 상시 양방향 통역 기준 (AI 비서 모드 인식 언어는 항상 ko-KR)
     ck('듀얼 사용 기본 체크 ON', pg.is_checked('#dualOn'))
     ck('상대방 언어 기본 = 🔄 자동 감지', pg.input_value('#dualLang') == 'auto')
@@ -945,12 +946,12 @@ def assistant_mode_context(br, url):
     time.sleep(0.35)
 
     ck('기본 동작 방식 = 🎧 AI 비서(listen) · 번역 끔 · 자동 통역 꺼짐', pg.evaluate("window.__whisper.state.mode") == 'listen' and pg.input_value('#modeSelect') == 'listen' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False, pg.evaluate("window.__whisper.state.mode"))
-    ck('첫 화면 상단 3단 모드 버튼 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 3
-       and 'AI 비서' in pg.inner_text('#segListen') and '자동' in pg.inner_text('#segAuto') and '번역' in pg.inner_text('#segInterp'), pg.inner_text('#modeSeg'))
+    ck('첫 화면 상단 4단 모드 버튼 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4
+       and 'AI 비서' in pg.inner_text('#segListen') and '자동' in pg.inner_text('#segAuto') and '번역' in pg.inner_text('#segInterp') and '메모' in pg.inner_text('#segMemo'), pg.inner_text('#modeSeg'))
     ck('상단 상태 배지 = 🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요' and pg.inner_text('.brand h1') == '이어폰 AI 비서', (pg.inner_text('.brand h1'), pg.inner_text('#autoBadge')))
     ck('메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     open_settings(pg)
-    ck('⚙️ 설정 › 🎧 동작 방식: AI 비서(기본) / 자동 / 번역 3개 선택 · 안내 문구', pg.locator('#modeSelect option').count() == 3 and 'AI 비서' in pg.inner_text('#modeSelect') and '자동 통역' in pg.inner_text('#modeCard'), pg.inner_text('#modeCard')[:120])
+    ck('⚙️ 설정 › 🎧 동작 방식: AI 비서(기본) / 자동 / 번역 / 메모 4개 선택 · 안내 문구', pg.locator('#modeSelect option').count() == 4 and 'AI 비서' in pg.inner_text('#modeSelect') and '자동 통역' in pg.inner_text('#modeCard') and '메모' in pg.inner_text('#modeSelect'), pg.inner_text('#modeCard')[:120])
     ck('⚙️ 설정 › 💬 질문하면 귀에 답하기 스위치 기본 켜짐', pg.locator('#qaOn').is_visible() and pg.is_checked('#qaOn') and '질문하면 귀에 답하기' in pg.inner_text('#coachCard'))
     close_modals(pg)
 
@@ -1039,9 +1040,9 @@ def v113_context(br, url):
     time.sleep(0.35)
 
     # 1) 3단 모드 버튼 UI · 기본 = 🔄 자동
-    ck('[16] 첫 화면 상단 3단 모드 버튼 표시', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 3, pg.inner_text('#modeSeg'))
-    labels = [pg.inner_text(s).strip() for s in ['#segListen', '#segAuto', '#segInterp']]
-    ck('[16] 버튼 문구 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역', 'AI 비서' in labels[0] and '자동' in labels[1] and labels[2].endswith('번역'), labels)
+    ck('[16] 첫 화면 상단 4단 모드 버튼 표시(AI 비서·자동·번역·메모)', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4, pg.inner_text('#modeSeg'))
+    labels = [pg.inner_text(s).strip() for s in ['#segListen', '#segAuto', '#segInterp', '#segMemo']]
+    ck('[16] 버튼 문구 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모', 'AI 비서' in labels[0] and '자동' in labels[1] and labels[2].endswith('번역') and labels[3].endswith('메모'), labels)
     ck('[16] 기본 선택 = 🎧 AI 비서(listen) · badge 🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.get_attribute('#segListen', 'aria-pressed') == 'true' and pg.get_attribute('#segAuto', 'aria-pressed') == 'false'
        and pg.get_attribute('#segInterp', 'aria-pressed') == 'false' and pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge'))
 
@@ -1642,25 +1643,25 @@ def v116_context(br, url):
     # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
     pg.click('#settingsBtn'); time.sleep(0.15)
     uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
-    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.1.9 · 빌드 15 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.1.9' in uc['now'] and '빌드 15' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.2.0 · 빌드 16 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.2.0' in uc['now'] and '빌드 16' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
     pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
     pg.evaluate("""() => { window.fetch = function(url, opts){
-      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:16, versionName:'1.2.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:17, versionName:'1.3.0', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
       return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
     }; return 0; }""")
     pg.click('#updateCheckBtn'); time.sleep(0.4)
     u1 = pg.evaluate("({ badgeVis: !document.querySelector('#updateBadge').hidden, badge: document.querySelector('#updateBadge').innerText, status: document.querySelector('#updateStatus').innerText, dl: !document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.2.0 배지 · 변경사항 · 내려받기 버튼', u1['badgeVis'] and '새 버전 v1.2.0' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'], u1)
+    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.3.0 배지 · 변경사항 · 내려받기 버튼', u1['badgeVis'] and '새 버전 v1.3.0' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'], u1)
     pg.click('#updateDownloadBtn'); time.sleep(0.15)
     opened = pg.evaluate("window.__opened")
     ck('[19] ⬇️ 새 버전 내려받기 → 드라이브 직링크 열기', len(opened) >= 1 and opened[-1] == 'https://drive.google.com/uc?export=download&id=NEWID', opened)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:15, versionName:'1.1.9'}, {manual:true})"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:16, versionName:'1.2.0'}, {manual:true})"); time.sleep(0.15)
     u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 최신 버전 응답(15) → 배지 숨김 · “최신 버전이에요 (v1.1.9 · 빌드 15)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.1.9' in u2['status'] and '빌드 15' in u2['status'], u2)
+    ck('[19] 최신 버전 응답(16) → 배지 숨김 · “최신 버전이에요 (v1.2.0 · 빌드 16)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.2.0' in u2['status'] and '빌드 16' in u2['status'], u2)
     upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:13, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
     ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 주소 생성', upj['m'] and upj['m']['apkUrl'].endswith('id=NEWID') and upj['badHtml'] is None and upj['badJson'] is None, upj)
     close_modals(pg)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:16, versionName:'1.2.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:17, versionName:'1.3.0', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
     o = body_no_overflow(pg)
     ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
@@ -2186,6 +2187,202 @@ def v119_context(br, url):
     ctx.close()
 
 
+def v120_context(br, url):
+    print('\n[23] 🎧 v1.2.0 — 📝 메모 모드(완전 무음 기록 · 시각 · 요약 저장 · 📁 메모함 · Download/memo_YYYYMMDD_HHMM.txt) · 🔋 상시 대기/배터리 절전 예외 안내')
+    ctx = br.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR', accept_downloads=True)
+    ctx.add_init_script(TTS_V118_STUB)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+    pg.evaluate("localStorage.removeItem('whisper-memo-box'); localStorage.removeItem('whisper-coach-ai-v2')")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+
+    # 1) 훅 · 4단 모드 버튼 · 설정(동작 방식 4개 · 🔋 상시 대기 · 📁 저장된 메모함)
+    hooks = pg.evaluate("""() => { const W = window.__whisper; return {
+      fns: [W.buildLocalMemoSummary, W.saveMemoSession, W.saveMemoFile, W.loadMemoBox, W.addMemoBoxEntry, W.deleteMemoBoxEntry, W.renderMemoBox, W.memoBoxEntryText, W.handleMemoUtterance, W.memoAddLine, W.memoTranscript, W.memoFileName, W.memoFileContent, W.generateMemoSummary, W.refreshStandbyUI, W.getStandbyStatus, W.openBatteryOptimizationSettings].map(f => typeof f).join(','),
+      key: W.MEMOBOX_KEY, ts: W.memoTranscript([{ts:'10:20:30', text:'안녕'}]), fn: /^memo_\\d{8}_\\d{4}\\.txt$/.test(W.memoFileName(Date.now())) }; }""")
+    ck('[23] v1.2.0 훅 존재(메모 모드·메모함·상시 대기) · MEMOBOX_KEY · [HH:MM:SS] 원문 · memo_YYYYMMDD_HHMM.txt 형식',
+       hooks['fns'] == ','.join(['function'] * 17) and hooks['key'] == 'whisper-memo-box' and hooks['ts'] == '[10:20:30] 안녕' and hooks['fn'], hooks)
+    ck('[23] 첫 화면 모드 버튼 4개 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모', pg.locator('.mseg').count() == 4 and '📝 메모' in pg.inner_text('#segMemo')
+       and pg.get_attribute('#segMemo', 'data-mode') == 'memo', pg.inner_text('#modeSeg'))
+    pg.click('#settingsBtn'); time.sleep(0.2)
+    st = pg.evaluate("""() => ({ opts: document.querySelectorAll('#modeSelect option').length, memoOpt: Array.from(document.querySelectorAll('#modeSelect option')).some(o => o.value === 'memo' && o.textContent.indexOf('메모') >= 0),
+        standby: !!document.querySelector('#standbyCard') && document.querySelector('#standbyCard').innerText.indexOf('상시 대기') >= 0,
+        stTxt: document.querySelector('#standbyStatus').innerText, stBtnHidden: document.querySelector('#standbyBatteryBtn').hidden,
+        boxCard: !!document.querySelector('#memoBoxCard') && document.querySelector('#memoBoxCard').innerText.indexOf('저장된 메모함') >= 0,
+        helpMentions: document.querySelector('#helpModal').innerText })""")
+    ck('[23] ⚙️ 설정 › 🎧 동작 방식 4개 선택(AI 비서·자동·번역·메모) · 📁 저장된 메모함 카드', st['opts'] == 4 and st['memoOpt'] and st['boxCard'], st)
+    ck('[23] ⚙️ 설정 › 🔋 상시 대기 카드 — 웹 브라우저에서는 화면 켜 둔 채 대기 안내 · ⚡ 배터리 절전 예외 허용 버튼은 앱 전용(숨김)',
+       st['standby'] and '웹 브라우저에서는' in st['stTxt'] and st['stBtnHidden'], st['stTxt'])
+    pg.keyboard.press('Escape'); time.sleep(0.12)
+    pg.click('#helpBtn'); time.sleep(0.15)
+    htxt = pg.inner_text('#helpModal')
+    ck('[23] ❓ 도움말에 📝 메모 모드(무음 경청 · 💾 메모·요약 저장 · 📁 메모함 · Download) · 🔋 상시 대기(⏹️ 대기 종료 · ⚡ 배터리 절전 예외 허용 · 2.5초) 안내',
+       '📝 메모 모드' in htxt and '완전 무음' in htxt and '저장된 메모함' in htxt and 'memo_YYYYMMDD_HHMM.txt' in htxt
+       and '⏹️ 대기 종료' in htxt and '⚡ 배터리 절전 예외 허용' in htxt and '2.5초' in htxt, htxt[-400:])
+    pg.keyboard.press('Escape'); time.sleep(0.12)
+
+    # 2) 📝 메모 버튼 → 완전 무음 경청 · [HH:MM:SS] 기록 · AI 답변/번역/TTS 0
+    pg.evaluate("""() => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}}); return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text:'AI가 끼어들면 안 돼요' }] } }] }); } }); }; return 0; }""")
+    pg.click('#segMemo'); time.sleep(0.2)
+    m1 = pg.evaluate("""() => ({ mode: window.__whisper.state.mode, pressed: document.querySelector('#segMemo').getAttribute('aria-pressed'), panel: !document.querySelector('#memoPanel').hidden,
+        badge: document.querySelector('#autoBadge').innerText, badgeCls: document.querySelector('#autoBadge').className, status: document.querySelector('#memoStatus').innerText,
+        save: document.querySelector('#memoSaveBtn').innerText, box: document.querySelector('#memoBoxBtn').innerText, toast: document.querySelector('#toast').innerText }) """)
+    ck('[23] 📝 메모 버튼 클릭 → memo 모드 · 패널 표시 · 배지/상태 “🔴 메모 녹취 중 · 0문장” · 💾 메모·요약 저장 · 📁 저장된 메모함',
+       m1['mode'] == 'memo' and m1['pressed'] == 'true' and m1['panel'] and m1['badge'] == '🔴 메모 녹취 중 · 0문장' and 'memo' in m1['badgeCls']
+       and m1['status'] == '🔴 메모 녹취 중 · 0문장' and m1['save'] == '💾 메모·요약 저장' and m1['box'] == '📁 저장된 메모함' and '메모 모드' in m1['toast'], m1)
+    pg.evaluate("window.__whisper.reset(); window.__spoken.length = 0")
+    pg.evaluate("window.__whisper.handleUtterance('내일 오전 10시에 병원 예약이 있어요.', 'mic')")
+    pg.evaluate("window.__whisper.handleUtterance('회의 자료를 준비해야 해요.', 'mic')")
+    pg.evaluate("window.__whisper.handleUtterance('How much is the deposit?', 'mic')")
+    time.sleep(0.25)
+    m2 = pg.evaluate("""() => ({ mode: window.__whisper.state.mode, lines: Array.from(document.querySelectorAll('#memoLines li')).map(li => ({ ts: (li.querySelector('time')||{}).innerText || '', text: (li.querySelector('span')||{}).innerText || '' })),
+        log: window.__whisper.getMemoLog().slice(), badge: document.querySelector('#autoBadge').innerText, status: document.querySelector('#memoStatus').innerText,
+        spoken: (window.__spoken || []).length, whisperLog: window.__whisperLog.slice(), fetchCalls: window.__fetchCalls.length, cards: document.querySelectorAll('#actionList .act').length,
+        cur: window.__whisper.state.current, live: document.querySelector('#liveText').innerText }) """)
+    ck('[23] 메모 모드 발화 3개 → 세션 버퍼 3문장 · 화면 기록 3줄(외국어 포함 원문 그대로)', len(m2['log']) == 3 and len(m2['lines']) == 3
+       and m2['lines'][0]['text'] == '내일 오전 10시에 병원 예약이 있어요.' and m2['lines'][2]['text'] == 'How much is the deposit?', m2['log'])
+    ck('[23] 모든 기록에 [HH:MM:SS] 시각 표시', all(re.match(r'^\[\d\d:\d\d:\d\d\]$', l['ts']) for l in m2['lines']), m2['lines'])
+    ck('[23] 상태 · 배지 “🔴 메모 녹취 중 · 3문장”', m2['badge'] == '🔴 메모 녹취 중 · 3문장' and m2['status'] == '🔴 메모 녹취 중 · 3문장', (m2['badge'], m2['status']))
+    ck('[23] 메모 모드 동안 완전 무음 경청 — TTS(웹) 0 · 귓속말 기록 0 · 번역 카드/AI 답변 카드 0 · Gemini 호출 0 · state.current 없음',
+       m2['spoken'] == 0 and len(m2['whisperLog']) == 0 and m2['fetchCalls'] == 0 and m2['cards'] == 0 and not m2['cur'], (m2['spoken'], m2['whisperLog'], m2['fetchCalls'], m2['cards']))
+
+    # 3) 💾 메모·요약 저장 (AI 키 없음 → 0원 폴백) → 웹 Blob 다운로드 · 📁 메모함 · 귀 안내
+    with pg.expect_download(timeout=5000) as dl_info:
+        pg.click('#memoSaveBtn')
+    dl = dl_info.value
+    dcontent = open(dl.path(), encoding='utf-8').read() if dl.path() else ''
+    time.sleep(0.25)
+    m3 = pg.evaluate("""() => { const box = window.__whisper.loadMemoBox(); const e = box[0] || null;
+        return { box, e, saveLog: window.__whisper.getMemoSaveLog().slice(-1)[0] || null, whisper: window.__whisperLog.slice(-1)[0] || {}, toast: document.querySelector('#toast').innerText,
+          status: document.querySelector('#memoStatus').innerText, badge: document.querySelector('#autoBadge').innerText, lines: document.querySelectorAll('#memoLines li').length,
+          summaryLog: window.__whisper.getMemoSummaryLog().slice(), session: window.__whisper.getMemoSession() }; }""")
+    e = m3['e']
+    ck('[23] ⬇️ 저장 클릭 → 웹 <a download> Blob 다운로드(memo_YYYYMMDD_HHMM.txt)', bool(re.match(r'^memo_\d{8}_\d{4}\.txt$', dl.suggested_filename)), dl.suggested_filename)
+    ck('[23] Download 파일 내용 = [요약](0원 폴백) + [대화 원문] 시각 포함 전문', '[요약' in dcontent and '[대화 원문]' in dcontent and re.search(r'\[\d\d:\d\d:\d\d\] 내일 오전 10시에 병원 예약이 있어요', dcontent) is not None and '회의 자료를 준비해야 해요' in dcontent, dcontent[:200])
+    ck('[23] 📁 메모함(localStorage) 저장 — 제목·일시·3문장·줄·원문·요약·파일명·by=button', e and e.get('count') == 3 and e.get('title') and e.get('at') and len(e.get('lines', [])) == 3 and e.get('transcript') and e.get('file') == dl.suggested_filename and e.get('by') == 'button', e and {k: e.get(k) for k in ['id', 'title', 'count', 'file', 'by']})
+    ck('[23] AI 키 없음 → 0원 키워드/문장 요약(주제: 회의·병원… · 핵심: 대표 문장 · 할 일: 회의 자료를 준비해야 해요) · summaryAi=false',
+       e and e.get('summaryAi') is False and '주제:' in e['summary'] and '핵심:' in e['summary'] and '할 일:' in e['summary'] and '회의' in e['summary'] and '병원' in e['summary']
+       and any('회의 자료' in t for t in e.get('todos', [])), e and e.get('summary'))
+    ck('[23] 저장은 웹 경로(__memoSaveLog via web · ok · filename 일치) · 자동요약 기록(ai=false)', m3['saveLog'] and m3['saveLog']['via'] == 'web' and m3['saveLog']['ok'] and m3['saveLog']['filename'] == dl.suggested_filename
+       and len(m3['summaryLog']) == 1 and m3['summaryLog'][0]['ok'] is False, (m3['saveLog'], m3['summaryLog']))
+    ck('[23] 귀 안내 “대화 3문장과 요약을 메모함과 다운로드 폴더에 저장했어요.” (양쪽 귀 C · cmd)', m3['whisper'].get('text') == '대화 3문장과 요약을 메모함과 다운로드 폴더에 저장했어요.'
+       and m3['whisper'].get('ear') == 'C' and m3['whisper'].get('tag') == 'cmd', m3['whisper'])
+    ck('[23] 토스트로 파일명 안내 · 저장 뒤 세션 비움(🔴 메모 녹취 중 · 0문장) · 메모 모드 유지', dl.suggested_filename in m3['toast'] and m3['status'] == '🔴 메모 녹취 중 · 0문장'
+       and m3['badge'] == '🔴 메모 녹취 중 · 0문장' and m3['lines'] == 0 and len(m3['session']['lines']) == 0 and pg.evaluate("window.__whisper.state.mode") == 'memo', m3['toast'])
+    pg.screenshot(path=os.path.join(SHOT, '10-v120-메모모드.png'))
+
+    # 4) 📁 저장된 메모함 — 다시 열어 보기 · 원문 · 복사용 텍스트 · 삭제
+    pg.click('#memoBoxBtn'); time.sleep(0.18)
+    bx = pg.evaluate("""() => ({ vis: !document.querySelector('#memoBoxModal').hidden, items: document.querySelectorAll('#memoBoxList li.memobox').length,
+        title: (document.querySelector('[data-testid="memo-box-title"]')||{}).innerText || '', sum: (document.querySelector('[data-testid="memo-box-summary"]')||{}).innerText || '',
+        tr: (document.querySelector('[data-testid="memo-box-transcript"] pre')||{}).textContent || '', meta: (document.querySelector('.memobox-meta')||{}).innerText || '',
+        copyTxt: window.__whisper.memoBoxEntryText(window.__whisper.loadMemoBox()[0]), count: document.querySelector('#memoBoxCount').innerText }) """)
+    ck('[23] 📁 저장된 메모함 모달 — 제목·요약·원문([HH:MM:SS]) · 3문장 · 파일명 · 복사/삭제 버튼', bx['vis'] and bx['items'] == 1 and bx['title'] == e['title'] and '주제:' in bx['sum']
+       and '내일 오전 10시에 병원 예약이 있어요.' in bx['tr'] and '3문장' in bx['meta'] and bx['count'] == '1개'
+       and e['summary'] in bx['copyTxt'] and e['transcript'] in bx['copyTxt'] and pg.locator('[data-testid="memo-box-copy"]').count() == 1, bx)
+    pg.click('#memoBoxList [data-testid="memo-box-del"]'); time.sleep(0.12)
+    ck('[23] 🗑 삭제 → 메모함과 저장소에서 제거', pg.evaluate("window.__whisper.loadMemoBox().length") == 0 and pg.locator('#memoBoxList li').count() == 0)
+    pg.keyboard.press('Escape'); time.sleep(0.12)
+
+    # 5) 새로고침 후에도 📁 메모함 영구 보관(localStorage)
+    pg.evaluate("window.__whisper.handleUtterance('금요일 오후 세 시에 치과 예약이 있어요.', 'mic')")
+    time.sleep(0.1)
+    with pg.expect_download(timeout=5000) as dl_info2:
+        pg.click('#memoSaveBtn')
+    dl2 = dl_info2.value
+    time.sleep(0.2)
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    p1 = pg.evaluate("({ box: window.__whisper.loadMemoBox(), count: document.querySelector('#memoBoxCount').innerText, mode: window.__whisper.state.mode, panel: !document.querySelector('#memoPanel').hidden, badge: document.querySelector('#autoBadge').innerText })")
+    ck('[23] 새로고침 뒤에도 📁 메모함 영구 보관(1개 · 저장된 제목/요약/원문 유지) · 저장된 📝 메모 모드 복원(0문장 대기)', len(p1['box']) == 1 and p1['box'][0]['title'] == '금요일 오후 세 시에 치과 예약이 있어요.' and '치과' in p1['box'][0]['summary']
+       and p1['count'] == '1개' and p1['mode'] == 'memo' and p1['panel'] and p1['badge'] == '🔴 메모 녹취 중 · 0문장', p1['count'])
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); localStorage.removeItem('whisper-memo-box')")
+
+    # 6) 말로 제어 — “메모 모드 켜 줘” · “메모 시작” · “메모 저장해 줘” · “메모 끝내 줘”
+    pg.evaluate("window.__whisper.reset(); window.__fetchCalls = []")
+    v1 = pg.evaluate("window.__whisper.handleUtterance('메모 모드 켜 줘', 'mic')")
+    time.sleep(0.1)
+    ac1 = pg.evaluate("({ mode: window.__whisper.state.mode, ac: window.__whisper.getAppControlLog().slice(-1)[0] || null, toast: document.querySelector('#toast').innerText, lg: window.__whisperLog.slice(-1)[0] || null })")
+    ck('[23] “메모 모드 켜 줘” → AI 없이 즉시 memo 모드 · “네, 메모 모드로 바꿨어요. 조용히 기록만 할게요.” 양쪽 귀(C)', ac1['mode'] == 'memo' and ac1['ac'] and ac1['ac']['app_action'] == 'set_mode' and ac1['ac']['value'] == 'memo'
+       and ac1['lg'] and ac1['lg']['text'] == '네, 메모 모드로 바꿨어요. 조용히 기록만 할게요.' and ac1['lg']['ear'] == 'C', ac1)
+    pg.evaluate("window.__whisper.reset(); window.__spoken.length = 0")
+    pg.evaluate("window.__whisper.handleUtterance('수요일까지 보고서를 제출해야 해요.', 'mic')"); time.sleep(0.1)
+    ck('[23] 메모 모드 발화는 말로 조종 뒤에도 조용히 기록(3문장→1문장 새 세션)', pg.evaluate("window.__whisper.memoLineCount()") == 1 and len(pg.evaluate("window.__whisperLog")) == 0 and len(pg.evaluate("window.__spoken")) == 0)
+    with pg.expect_download(timeout=5000) as dl_info3:
+        pg.evaluate("window.__whisper.handleUtterance('메모 저장해 줘', 'mic')")
+        time.sleep(0.25)
+    dl3 = dl_info3.value
+    time.sleep(0.15)
+    ac2 = pg.evaluate("({ mode: window.__whisper.state.mode, ac: window.__whisper.getAppControlLog().slice(-1)[0] || null, box: window.__whisper.loadMemoBox(), lines: window.__whisper.memoLineCount(), lg: window.__whisperLog.slice(-1)[0] || null })")
+    ck('[23] “메모 저장해 줘” → save_memo_session 실행 · 요약+원문 저장(Download) · 세션 비움 · “대화 1문장과 요약을 메모함과 다운로드 폴더에 저장했어요.”',
+       ac2['mode'] == 'memo' and ac2['ac'] and ac2['ac']['app_action'] == 'save_memo_session' and ac2['ac']['ok'] and len(ac2['box']) == 1 and ac2['box'][0]['count'] == 1
+       and ac2['lines'] == 0 and ac2['lg'] and ac2['lg']['text'] == '대화 1문장과 요약을 메모함과 다운로드 폴더에 저장했어요.' and dl3.suggested_filename.startswith('memo_'), ac2['ac'])
+    pg.evaluate("window.__whisper.handleUtterance('다음 주 월요일에 치과 예약이 있어요.', 'mic')"); time.sleep(0.1)
+    with pg.expect_download(timeout=5000) as dl_info4:
+        pg.evaluate("window.__whisper.handleUtterance('메모 끝내 줘', 'mic')")
+        time.sleep(0.3)
+    time.sleep(0.15)
+    ac3 = pg.evaluate("({ mode: window.__whisper.state.mode, ac: window.__whisper.getAppControlLog().slice(-1)[0] || null, box: window.__whisper.loadMemoBox().length, badge: document.querySelector('#autoBadge').innerText, panelHidden: document.querySelector('#memoPanel').hidden, lg: window.__whisperLog.slice(-1)[0] || null })")
+    ck('[23] “메모 끝내 줘” → 남은 1문장 자동 저장하며 AI 비서 모드 복귀 · 패널 숨김 · 배지 🎧 AI 비서', ac3['mode'] == 'listen' and ac3['ac'] and ac3['ac']['app_action'] == 'end_memo' and ac3['ac']['ok']
+       and ac3['box'] == 2 and ac3['panelHidden'] and ac3['badge'] == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요' and ac3['lg'] and '대화 1문장과 요약을' in ac3['lg']['text'], ac3)
+    pg.evaluate("window.__whisper.handleUtterance('메모 시작', 'mic')"); time.sleep(0.12)
+    ck('[23] “메모 시작” → memo 모드', pg.evaluate("window.__whisper.state.mode") == 'memo', pg.evaluate("window.__whisper.state.mode"))
+    pg.evaluate("window.__whisper.handleUtterance('금요일 오후에 거래처 미팅이 있어요.', 'mic')"); time.sleep(0.1)
+    with pg.expect_download(timeout=5000) as dl_info5:
+        pg.click('#segInterp')
+        time.sleep(0.3)
+    time.sleep(0.15)
+    ac4 = pg.evaluate("({ mode: window.__whisper.state.mode, box: window.__whisper.loadMemoBox(), sumLog: window.__whisper.getMemoSummaryLog().length })")
+    ck('[23] 다른 모드로 나갈 때(📝 메모 → 🌐 번역) 남은 기록 자동 저장 확인(by=mode-change · 새 파일 다운로드)', ac4['mode'] == 'interp' and len(ac4['box']) == 3 and ac4['box'][0].get('by') == 'mode-change'
+       and ac4['box'][0].get('count') == 1 and dl_info5.value.suggested_filename.startswith('memo_') and '거래처 미팅' in ac4['box'][0].get('title', ''), ac4['box'][0].get('by'))
+    pg.evaluate("localStorage.removeItem('whisper-memo-box'); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+
+    # 7) AI 키 있음 — Gemini 핵심 3~5줄 요약 + 할 일 추출 · 메모 모드 중에는 여전히 AI 호출 0
+    pg.evaluate("localStorage.setItem('whisper-coach-ai-v2', JSON.stringify({provider:'gemini', key:'test-key-123', model:'', url:''}))")
+    pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
+    pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('memo', true)")
+    pg.evaluate("""() => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}}); return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text:'주제: 거래처 미팅 준비\\n핵심: 금요일 오후에 거래처 미팅이 있어요.\\n핵심: 발표 자료를 미리 점검해야 해요.\\n할 일: 목요일까지 발표 자료 점검하기' }] } }] }); } }); }; return 0; }""")
+    pg.evaluate("window.__whisper.handleUtterance('금요일 오후에 거래처 미팅이 있어요.', 'mic')"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.handleUtterance('목요일까지 발표 자료를 점검해야 해요.', 'mic')"); time.sleep(0.1)
+    ck('[23] AI 키가 있어도 메모 모드 기록 중에는 Gemini 호출 0 (무음 경청 · AI가 끼어들지 않음)', pg.evaluate("window.__fetchCalls.length") == 0, pg.evaluate("window.__fetchCalls.length"))
+    with pg.expect_download(timeout=5000) as dl_info6:
+        pg.click('#memoSaveBtn')
+        pg.wait_for_timeout(400)
+    dl6 = dl_info6.value
+    time.sleep(0.25)
+    ai = pg.evaluate("({ box: window.__whisper.loadMemoBox(), fetchCalls: window.__fetchCalls.length, sLog: window.__whisper.getMemoSummaryLog().slice(-1)[0] || null, whisper: window.__whisperLog.slice(-1)[0] || null })")
+    ae = ai['box'][0] if ai['box'] else None
+    ck('[23] 💾 메모·요약 저장 → Gemini 1회 호출 · AI 핵심 3~5줄 요약(summaryAi=true) 적용', ai['fetchCalls'] == 1 and ae and ae.get('summaryAi') is True and '거래처 미팅 준비' in ae.get('summary', '')
+       and ai['sLog'] and ai['sLog']['ok'] and ai['sLog']['ai'], ae and ae.get('summary'))
+    ck('[23] AI 요약에서 할 일 추출(목요일까지 발표 자료 점검하기)', ae and ae.get('todos') and any('발표 자료' in t for t in ae['todos']), ae and ae.get('todos'))
+    dl6content = open(dl6.path(), encoding='utf-8').read() if dl6.path() else ''
+    ck('[23] AI 요약 파일 내용 = [요약 · AI] + [할 일] + [대화 원문](시각)', '[요약 · AI]' in dl6content and '[할 일]' in dl6content and '[대화 원문]' in dl6content and re.search(r'\[\d\d:\d\d:\d\d\] 금요일 오후에 거래처 미팅', dl6content) is not None, dl6content[:200])
+    ck('[23] AI 요약 저장 뒤에도 같은 귀 안내 “대화 2문장과 요약을 메모함과 다운로드 폴더에 저장했어요.”', ai['whisper'] and ai['whisper']['text'] == '대화 2문장과 요약을 메모함과 다운로드 폴더에 저장했어요.', ai['whisper'])
+
+    # 8) 390×844 · 360×740 가로 넘침 0 (4단 모드 버튼 · 메모 패널 · 메모함 모달)
+    ov = pg.evaluate("""() => { const d = document.documentElement; const over = d.scrollWidth - window.innerWidth; const bad = [];
+        document.querySelectorAll('.mseg, #memoPanel, #memoPanel button, #memoLines li').forEach(el => { const r = el.getBoundingClientRect(); if (r.width === 0) return; if (r.right > window.innerWidth + 1 || r.left < -1) bad.push((el.id || el.className) + ' ' + Math.round(r.left) + '~' + Math.round(r.right)); });
+        return { over, bad: bad.slice(0, 6) }; }""")
+    ck('[23] 390×844 4단 모드 버튼 · 메모 패널 가로 넘침 0', ov['over'] <= 0 and not ov['bad'], ov)
+    pg.click('#memoBoxBtn'); time.sleep(0.15)
+    ov2 = pg.evaluate("""() => { const d = document.documentElement; const over = d.scrollWidth - window.innerWidth; const bad = [];
+        document.querySelectorAll('#memoBoxModal .memobox, #memoBoxModal button').forEach(el => { const r = el.getBoundingClientRect(); if (r.width === 0) return; if (r.right > window.innerWidth + 1 || r.left < -1) bad.push((el.className || el.tagName) + ' ' + Math.round(r.right)); });
+        return { over, bad: bad.slice(0, 6) }; }""")
+    ck('[23] 📁 메모함 모달 390×844 가로 넘침 0', ov2['over'] <= 0 and not ov2['bad'], ov2)
+    pg.keyboard.press('Escape'); time.sleep(0.1)
+    pg.set_viewport_size({'width': 360, 'height': 740}); time.sleep(0.2)
+    ov3 = body_no_overflow(pg)
+    ck('[23] 360×740 4단 모드 버튼 포함 가로 넘침 0', ov3['over'] <= 0 and not ov3['bad'], ov3)
+    pg.screenshot(path=os.path.join(SHOT, '11-v120-메모모드-360.png'))
+    pg.evaluate("localStorage.removeItem('whisper-coach-ai-v2'); localStorage.removeItem('whisper-memo-box'); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
+    ck('[23] v1.2.0 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
+    ctx.close()
+
+
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
     pg.goto(url, wait_until='domcontentloaded', timeout=45000)
@@ -2195,8 +2392,8 @@ def live_smoke(pg, url):
     ck('라이브 헤더 title = 이어폰 AI 비서', pg.inner_text('.brand h1') == '이어폰 AI 비서', pg.inner_text('.brand h1'))
     ck('라이브 메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     ck('라이브 상단 배지 = 🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge'))
-    ck('라이브 첫 화면 3단 모드 버튼(AI 비서·자동·번역) 표시 · 기본 🎧 AI 비서', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 3
-       and pg.get_attribute('#segListen', 'aria-pressed') == 'true', pg.inner_text('#modeSeg'))
+    ck('라이브 첫 화면 4단 모드 버튼(AI 비서·자동·번역·메모) 표시 · 기본 🎧 AI 비서', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4
+       and pg.get_attribute('#segListen', 'aria-pressed') == 'true' and '메모' in pg.inner_text('#segMemo'), pg.inner_text('#modeSeg'))
     ck('라이브 출력 미니 뱃지 표시', ('스피커' in pg.inner_text('#outBadge')) or ('이어폰' in pg.inner_text('#outBadge')), pg.inner_text('#outBadge'))
     body = pg.inner_text('body')
     ck('라이브에 제거 대상 기능 문구 없음', all(w not in body for w in REMOVED_WORDS), [w for w in REMOVED_WORDS if w in body])
@@ -2273,6 +2470,7 @@ def live_smoke(pg, url):
     ck('라이브 v1.1.7 훅 존재(잔향 1500ms·쿨다운 3000ms·자기 목소리 필터·코딩 요청/미리보기·진행 배너)', pg.evaluate("!!(window.__whisper.isSelfEcho && window.__whisper.SPEAKER_ECHO_TAIL_MS === 1500 && window.__whisper.ANSWER_CHAIN_COOLDOWN_MS === 3000 && typeof window.__whisper.isCodingRequest === 'function' && window.__whisper.isCodingRequest('테트리스 코드 짜 줘') === true && typeof window.__whisper.openCodePreview === 'function' && document.querySelector('#codeProgress') && document.querySelector('#codePreviewModal'))"))
     ck('라이브 v1.1.8 훅 존재(목소리·속도·음높이 설정 · 미리듣기 · STT 보정)', pg.evaluate("!!(window.__whisper.normalizeSttKorean && window.__whisper.normalizeSttKorean('번역보드 켜 줘') === '번역 모드 켜 줘' && window.__whisper.isCodingRequest('테트리스 코드 잡아') === true && typeof window.__whisper.previewTtsVoice === 'function' && document.querySelector('#voicePickCard') && document.querySelector('#ttsVoiceSelect') && document.querySelector('#ttsRate') && document.querySelector('#ttsPitch') && window.__whisper.TTS_RATE_DEFAULT === 1.05 && window.__whisper.TTS_PITCH_DEFAULT === 1 && window.__whisper.buildQASystemPrompt().indexOf('음성인식 오타 보정') >= 0)"))
     ck('라이브 v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · ⬇️ 파일 저장 버튼)', pg.evaluate("!!(typeof window.__whisper.stripCodeForTts === 'function' && window.__whisper.stripMarkdownForTts('테트리스 게임\\n```html\\n<div>hi</div><script>const x=1;</script>\\n```') === '테트리스 게임' && window.__whisper.inferCodeFilename({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘') === 'tetris.html' && window.__whisper.codeSpokenFallback({lang:'html'}).indexOf('HTML 파일을 만들었어요') >= 0 && typeof window.__whisper.saveGeneratedCode === 'function' && typeof window.__whisper.renderCodeCard === 'function' && window.__whisper.renderCodeCard({lang:'html', code:'<!DOCTYPE html><html></html>', html:'<!DOCTYPE html><html></html>', filename:'tetris.html', mime:'text/html', preview:true}, '테트리스').indexOf('⬇️ 파일 저장 (tetris.html)') >= 0)"))
+    ck('라이브 v1.2.0 훅 존재(📝 메모 모드 · 📁 메모함 · 🔋 상시 대기 · 4단 모드 버튼)', pg.evaluate("!!(typeof window.__whisper.saveMemoSession === 'function' && typeof window.__whisper.loadMemoBox === 'function' && window.__whisper.MEMOBOX_KEY === 'whisper-memo-box' && typeof window.__whisper.buildLocalMemoSummary === 'function' && typeof window.__whisper.refreshStandbyUI === 'function' && document.querySelector('#segMemo') && document.querySelector('#memoPanel') && document.querySelector('#standbyCard') && document.querySelector('#memoBoxModal') && document.querySelectorAll('.mseg').length === 4 && window.__whisper.parseAppCommand('메모 모드 켜 줘').value === 'memo' && window.__whisper.parseAppCommand('메모 저장해 줘').app_action === 'save_memo_session' && window.__whisper.parseAppCommand('메모 끝내 줘').app_action === 'end_memo')"))
 
 
 if __name__ == '__main__':
