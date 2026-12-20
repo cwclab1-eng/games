@@ -1,4 +1,10 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.3.3 (웹 v3.3 · 앱 1.3.3)
+# 🎧 이어폰 AI 비서 (whisper) — v1.3.4 (웹 v3.4 · 앱 1.3.4)
+
+> **v1.3.4 (2026-12-20) — 🌐 유튜브 링크 Brave 브라우저 우선 열기**
+> - 정석호 님 요청(유튜브 앱 광고 재생 대신 폰에 설치된 `com.brave.browser` 로 먼저 열기 · `"그래"` 승인)을 반영했다. `versionCode 24 · versionName 1.3.4`.
+> - **앱 네이티브** — `AndroidManifest.xml` `<queries>` 에 `com.brave.browser`·`com.brave.browser_beta` 등록. `AppIntents.isYoutubeUrl`(youtube.com·m.youtube.com·www.youtube.com·youtu.be 등, 위장 도메인 거부)·`installedBravePackage`·`braveViewIntent`. `WhisperBridge.openYoutubeSearch`·`openExternalUrl` 은 유튜브 URL 이면 Brave 설치 시 Brave 패키지 고정 `ACTION_VIEW` 로 먼저 열고(`openedWith:"brave"`), 미설치·실행 실패 시 일반 `ACTION_VIEW` 로 안전하게 폴백. 구글 웹 검색·지도·전화·문자 등 비유튜브 URL 은 기존 그대로.
+> - **웹** — `openSearchAction` 이 `openedWith` 를 보존하고 `isBraveOpened(rec)` 품 추가. Brave 로 열리면 카드·귀 안내가 “Brave 브라우저에서 유튜브 '…' 검색 화면을 바로 열었어요.” · “폰에 저장된 파일이 없어 Brave 브라우저에서 유튜브를 바로 열었어요.” 로 바뀜(기존 응답은 기존 문구 그대로 하위 호환). v1.3.3 폰 안 MP3 우선 재생·⏹️ 정지 유지(폴백 유튜브만 Brave 우선).
+> - 버전 `APP_VERSION_FALLBACK {code:24,name:'1.3.4'}` · `지금 버전 v1.3.4 · 빌드 24` · `웹 v3.4 / 앱 1.3.4` · 도움말 `🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)`. 테스트 `verify_web_bridge.py` **617/617** · `test_whisper.py` **685/685** · 라이브 스모크 **43/43**.
 
 > **v1.3.3 (2026-12-20) — 🎵 폰 안 음악(MP3) 우선 검색·재생 → 없으면 유튜브**
 > - 정석호 님 요청(`#43617`, `#43622`: "틀어달라고할때 폰안에 있는지 먼저검색하고 없으면 유트브로")을 반영했다. `versionCode 23 · versionName 1.3.3`.
