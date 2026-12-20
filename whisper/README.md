@@ -7,7 +7,7 @@
 > - **마이크 OFF 상태에서도 즉시 동작 (`sendMainText` → `handleUtterance(t, 'mainText')`)** — ① 🎧 AI 비서면 Gemini(키 있음, 멀티턴·검색 그대로) 또는 기기·로컬 답변 + 카드 + 양쪽 귀(C) TTS, ② 🔄 자동이면 한국어는 경청·외국어는 자동 통역, ③ 🌐 번역이면 앱 ML Kit·웹 내장 사전 즉시 번역 + 카드 + L/R 귓속말, ④ 📝 메모면 AI·TTS 없이 메모 패널에 `[HH:MM:SS]` 와 함께 즉시 기록(문맥 보정·메모함·저장 그대로).
 > - **마이크 켜진 채 텍스트 입력** — 답변 TTS 가 나가면 기존 스피커 모드 에코 가드(`ttsUntil` 재생·종료 후 1500ms 잔향 가드 + `isSelfEcho` 텍스트 유사도 필터)가 마이크 인식만 똑같이 막아 자기 답변을 다시 질문으로 알아듣지 않는다. 사용자가 직접 적어 보낸 글(`source='mainText'`)은 마이크 에코가 아니므로 답변 직후 3초 AI 쿨다운(`shouldBlockAnswerChain`)에 막히지 않게 `answerQuestion` 에서 예외(`isMainTextSource`)로 두었다(마이크 입력 경로는 그대로).
 > - 기존 ⚙️ 설정 › 🧪 빠른 테스트의 `#directInput`·`#directJudge` 는 그대로 유지한다. 테스트 훅 `__mainTextLog`, `getMainTextLog()`, `sendMainText`, `mainTextPlaceholder`, `isMainTextSource`. 도움말에 `⌨️ 메인 텍스트 입력 (v1.2.3)` 항목 추가.
-> - 테스트: 웹 E2E 578/578(+24, `[25] v1.2.3`) · 앱 에셋 브릿지 515/515(+15, `[N] v1.2.3`) · JUnit/Robolectric 195개(+1) · 라이브 스모크 39/39(+2).
+> - 테스트: 웹 E2E 578/578(+24, `[25] v1.2.3`) · 앱 에셋 브릿지 515/515(+15, `[N] v1.2.3`) · JUnit/Robolectric 195개(+1) · 라이브 스모크 38/38(+1).
 >
 > **v1.2.2 (2026-12-20) — ✨ 음성인식 단어·문맥 자동 보정 · 📖 나만의 단어 보정 사전**
 > - 정석호 님 요청(`#43374`: "단어보정") + 실기기 메모 스크린샷 피드백(`#43387`: "바라봤느냐→알아봤느냐, 6시→역시")으로 음성인식(STT) 오인식을 문맥으로 고치는 기능을 넣었다.
@@ -55,7 +55,7 @@
 - 단독 실행본: `documents/실시간_AI_귓속말_코치.html` (`python3 work/gh_games/_tests/build_whisper_standalone.py`)
 - 안드로이드 앱: `work/whisper_apk/` → `documents/실시간_AI_귓속말_코치.apk` (**1.2.3**, versionCode 19)
 - 게임 포털 카드 목록에는 넣지 않는다(유틸리티).
-- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 578/578 (라이브 스모크 39/39: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 515/515
+- 테스트: `python3 work/gh_games/_tests/test_whisper.py` 578/578 (라이브 스모크 38/38: `--live`) · 앱 에셋 브릿지 검증 `python3 work/whisper_apk/tools/verify_web_bridge.py` 515/515
 
 ## 화면 구성 (단일 화면)
 - 상단 타이틀 `🎧 이어폰 AI 비서` + 출력 배지 + 모드 버튼 4단(`🎧 AI 비서` / `🔄 자동` / `🌐 번역` / `📝 메모`)
