@@ -1,4 +1,16 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.4.2 (웹 v4.2 · 앱 1.4.2)
+# 🎧 이어폰 AI 비서 (whisper) — v1.4.3 (웹 v4.3 · 앱 1.4.3)
+
+> **v1.4.3 (2026-12-22) — 🔧 다음 곡 먹통 수정 · 🎤 가수·키워드 노래 전체 재생 · 🎬 음악↔전체화면 동영상 자동 전환 · 📝 리치 마크다운 답변 (`#45217` · `#45267` · `#45280` · `#45342`)**
+> - 정석호 님 제보(`#45217`: “다음곡이 없을때 다음곡 틀어달라고했던 그다음 부터 먹통”) + 추가 요청 `#45267`(“변진섭 노래 틀어줘 하면 변진섭 곡 몽땅 틀어줘”) · `#45280`(확장자에 따라 음악/전체화면 동영상 플레이어 자동 선택) · `#45342`(Gemini 답변을 100%로: 리치 마크다운 답변란) 반영. `versionCode 33 · versionName 1.4.3`.
+> - **🔧 다음 곡 먹통 (`SpeechBridge.java`)** — 미디어 재생 중(`pausedByMedia`) 정지·다음 곡 명령 대기 상태에서 스피커 TTS(예: “다음 곡이 없어요” 안내)가 한 번 나오면 `enterTtsHold()` 뒤 TTS 종료 시 `pausedByMedia` 때문에 그냥 리턴해 인식기가 영구히 멈추던 버그. 이제 TTS 종료 뒤에도 `ttsHold=false` → 정지·플레이어 명령 대기 세션을 정상 재시작한다.
+> - **🔧 `WhisperBridge.nextLocalAudio()` no_queue + 내장 재생 아님** → `forceResumeFromLocalMedia()` 로 `pausedByMedia`·외부 오탐 즉시 해제 · `MainActivity.onBackPressed()` 는 전체화면 동영상 오버레이를 먼저 닫는다.
+> - **🎵 JS (`work/gh_games/whisper/index.html`)** — `next_music` ended → 즉시 `applyMediaActiveState(false,'local-stop')` + 카드 `markMusicCardsReplay('stopped')`; 실패(`no_queue`)인데 `isLocalAudioPlaying()` false 면 같은 정리; 앱 명령 실행 뒤 `clearLiveInterimAfterCommand()` 로 `🎤 듣는 중...` **“다음 곡”** interim 자막 잔존 제거.
+> - **🎤 가수·키워드 전체 재생 (`LocalAudioHelper.java` · `LocalVideoHelper.java`)** — `isKeywordMatch`(정규화·모음접기 포함 매칭, 2-gram 약한 오탐 제외) · `rankAllKeywordMatches`(MAX_RESULTS 제한 없음) · `searchAllMatchesWithVideo`(음악+동영상) — “변진섭 노래 틀어줘” → 매칭된 곡 전부를 `queue:true, keywordQueue:true` 큐로 재생, 카드 `🎵 내 폰 재생 중 (1/N): 제목 - 가수` + `⏭️ 다음 곡`.
+> - **🎬 확장자 기반 플레이어 자동 전환 (`LocalAudioHelper.AudioItem.mediaType` · `VideoSink` · `InAppVideoPlayer.java` 신설)** — 큐 항목이 오디오면 내장 음악 엔진, 동영상(`.mp4` 등)이면 앱 안 **전체화면 `VideoView` 오버레이**(제목 `🎬 label (i/N)` · ⏮️ ⏯️ ⏭️ ⏹️ 닫기 · 시크바 · 📺 외부 앱)로 자동 전환. 동영상 종료(OnCompletion) → 다음이 MP3 면 오버레이 닫고 음악 모드로, 동영상이면 계속 전체화면. `LocalVideoHelper.isExcludedVideo` 로 화면녹화·스크린샷·통화녹음 등 잡파일 제외, `listAllMedia()`·`playAll` 은 음악+동영상 혼합 큐. 웹은 `mediaTypeOfItem` + `webMixed*` (`<audio>` ↔ `#webVideoOverlay` `<video>`).
+> - **📝 Gemini 풀 출력 + 리치 마크다운 답변 (`#45342`)** — 일반 질문 `maxTokens` 700 → **4096**, 코딩 요청 3200 → **8192**. “3~5문장 구어체만, 마크다운 금지” 제약을 풀고 `[답변 형식 — 리치 마크다운]` 지침 추가. `renderMarkdownToSafeHtml()` (escape 선행 · http/https 링크만 · 헤딩/굵게/기울임/취소선/인라인 코드/목록/표 `.md-table-wrap`/인용/펜스 코드 블록 + 개별 📋 복사) 로 `🤖 AI 답변` 카드 본문 렌더링 + `📋 답변 복사` 버튼. 귀(TTS)는 `stripMarkdownForTts`(표 구분선 제거 추가)로 정제하고, 500자 초과 또는 표·코드 위주 답변은 `answerTtsSummary` 로 앞 핵심 2~3문장(≤380자)만 읽고 “자세한 내용은 화면 답변을 확인해 주세요.”로 마무리(짧은 답변은 전체 낭독).
+> - 도움말 `🔧 다음 곡 먹통 수정 · 가수·키워드 노래 전체 재생 (v1.4.3)` · `APP_VERSION_FALLBACK { code: 33, name: '1.4.3' }` · `지금 버전 v1.4.3 · 빌드 33` · `웹 v4.3 / 앱 1.4.3`. 직전 1.4.2 APK 는 `work/whisper_apk/release_backup/실시간_AI_귓속말_코치_1.4.2.apk`(MD5 `23028cc9989f840b79f85c260570258d`) 로 백업. 새 APK `documents/실시간_AI_귓속말_코치.apk` **31,434,799바이트 · MD5 `1d5eea0504beb16208d99317dac9a404`** · 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `612a9ed7d42e358b2d59a53928dc3203`.
+> - 테스트: JUnit/Robolectric **383개**(+14 `WhisperV143Test`) · `verify_web_bridge.py` **748/748**(+23 `[AC]`) · `test_whisper.py` **795/795** · Drive 교체 검증 MD5/크기 일치.
+
 
 > **v1.4.2 (2026-12-21) — 🎧 다른 앱 위에서도 백그라운드 음성인식 (직접 AudioRecord VAD · Gemini inlineData audio/wav · 알림 상태 · 무음 미리보기 오탐 방지)**
 > - 정석호 님 제보(`#44420`: Brave 로 `m.youtube.com/results?search_query=따뜻한` 검색 화면을 띄워 둔 상태에서 “이 상태에서처럼 대기 중인데도 음성 인식이 안 돼.”) 반영. `versionCode 32 · versionName 1.4.2`.
