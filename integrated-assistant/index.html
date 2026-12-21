@@ -571,6 +571,43 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .ps-mlist li{background:rgba(10,15,28,.55);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.55;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
 .ps-mlist li b{display:block;font-size:11.5px;color:#8ff3e8;font-weight:900;margin-bottom:2px}
 .ps-openbtn{width:auto;margin-top:6px;min-height:36px;padding:6px 10px;font-size:12px;display:inline-block}
+/* v1.0.1 📹 판독기 — 카메라 연속 판독 · ⚙️ 주소·코스 관리 · 배달 상세 호수 편집 CSS */
+.ps-menus{grid-template-columns:repeat(4,1fr)}
+.ps-menu{font-size:11px}
+.ps-camrow{display:grid;grid-template-columns:1fr;gap:6px}
+.ps-camrow .ps-btn{width:100%}
+.ps-campanel{display:flex;flex-direction:column;gap:6px;background:var(--glass2);border:1px solid var(--line);border-radius:16px;padding:8px}
+.ps-campanel[hidden]{display:none!important}
+.ps-camwrap{position:relative;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.ps-camwrap video{width:100%;height:100%;object-fit:cover;display:block}
+.ps-cambadge{position:absolute;top:8px;left:8px;right:8px;text-align:center;background:rgba(10,20,32,.74);color:#fff;font-size:11.5px;font-weight:900;border-radius:9px;padding:5px 8px;line-height:1.3}
+.ps-cambadge[data-kind="move"]{background:rgba(122,78,8,.86)}
+.ps-cambadge[data-kind="done"]{background:rgba(14,92,58,.88)}
+.ps-cambadge[data-kind="miss"]{background:rgba(140,30,40,.86)}
+.ps-camctl{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:5px}
+.ps-camctl .ps-btn{padding-left:6px;padding-right:6px;font-size:11.5px}
+.ps-camctl .ps-btn[aria-pressed="true"]{border-color:rgba(49,214,196,.6);background:rgba(49,214,196,.16);color:#bff5ef}
+.ps-adminfind{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px}
+.ps-adminfind input,.ps-adminfind select{min-width:0;background:var(--glass2);border:1.5px solid var(--line);border-radius:12px;padding:8px 9px;color:var(--ink);font-size:12.5px;min-height:42px}
+.ps-adminfind select option{color:#0b0f17;background:#fff}
+.ps-adminacts{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.ps-adminlock{display:flex;flex-direction:column;gap:8px;background:var(--glass2);border:1px solid var(--line);border-radius:16px;padding:11px 12px}
+.ps-adminlock[hidden],#psAdminBody[hidden]{display:none!important}
+#psAdminBody{display:flex;flex-direction:column;gap:7px}
+.ps-alist{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.ps-alist li{background:rgba(10,15,28,.55);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;font-weight:800;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.ps-alist li small{display:block;font-size:11px;color:var(--ink2);font-weight:700;margin-top:2px}
+.ps-alist li button{width:100%;text-align:left;border:none;background:transparent;color:inherit;font:inherit;padding:0;min-height:36px}
+.ps-aedit{display:flex;flex-direction:column;gap:5px;background:rgba(10,15,28,.6);border:1px solid rgba(124,108,255,.5);border-radius:14px;padding:9px 11px}
+.ps-aedit[hidden]{display:none!important}
+.ps-aedit>b{font-size:12.5px;color:#cfd7ff;font-weight:900}
+.ps-aedit label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:var(--ink2)}
+.ps-aedit input,.ps-aedit textarea{background:rgba(10,15,28,.6);border:1px solid var(--line);border-radius:9px;padding:7px 9px;color:var(--ink);font-size:13px;min-height:38px;font-family:inherit}
+.ps-aeditbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ps-detailedit{flex-basis:100%;display:flex;gap:6px}
+.ps-detailedit[hidden]{display:none!important}
+.ps-detailedit input{flex:1;min-width:0;background:rgba(10,15,28,.6);border:1px solid var(--line);border-radius:9px;padding:7px 9px;color:var(--ink);font-size:12.5px;min-height:38px}
+
 </style>
 </head>
 <body>
@@ -693,7 +730,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.0 · 빌드 1</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.1 · 빌드 2</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -873,7 +910,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0 / 앱 1.0.0<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.1 / 앱 1.0.1<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -941,7 +978,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
-          <li><b>📮 우편물 판독기 통합 · 음성 주소 즉시 판독 (v1.0.0)</b> — 통합비서 안에 구로·금천 전체 <b>33,445 배달점</b> 주소표와 판독기를 그대로 넣었어요. 첫 화면 위 <b>📮 판독기</b> 버튼을 누르면 <b>🗂 구분 시 판독</b>(팀별·집배구별·코스·순로 4모드)과 <b>📦 배달 시 판독</b>(배달 목록 자동 누적 · 건물명·상세호수·특이사항 · <b>코스순로 / 거리순(가장 가까운 순서 · Haversine 최근접 이웃)</b> 정렬 · <b>🧭 순서대로 길안내</b> 카카오내비) 화면이 열려요. 📷 사진 버튼으로 봉투 사진을 찍거나 골라 주소를 읽고(앱은 기기 안 ML Kit 글자 인식), 주소를 글로 적어도 돼요. <b>비서에게 주소를 말하거나 글로 보내면</b>(예: “구로구 개봉로 20”, “개봉로 20 301호”, “경인로 33나길 15-13”) Gemini로 보내기 전에 <b>기기 안 주소 판별기가 먼저 가로채</b> 판독 결과를 보여 주고 <b>팀 · 집배구 뒤 3자리(공 공 일) · 코스 · 순로</b>를 양쪽 귀로 안내하며 <b>배달 목록에 자동 등록</b>해요. 주소가 아닌 일반 질문(예: “특별송달에 대해 설명해 줘”)은 그대로 Gemini가 답해요. 판독기 안 <b>📘 매뉴얼 질문</b>에서는 질문과 관련된 <b>매뉴얼 조항만 기기 안에서 찾아 그 조항만</b> AI에게 묻고(매뉴얼 통째 전송 없음) <b>근거 조항</b>을 함께 보여 줘요. AI 키가 없으면 찾은 조항 원문을 그대로 보여 드려요. 주소·사진은 외부 API로 보내지 않아요.</li>
+          <li><b>📹 카메라 연속 판독 · 주소·코스 관리 · 배달 목록 편집 (v1.0.1)</b> — 판독기 화면의 <b>📹 카메라 연속 판독</b>을 누르면 카메라가 켜지고 봉투를 비추기만 하면 알아서 연속으로 읽어요(새 편지 감지 · 판독 직후 <b>0.5초 휴지</b> · 같은 편지 중복 안내 방지 · 새 편지면 같은 주소여도 재안내 · 탭 초점 · 플래시 · 해상도/화각 · 줄바꿈 주소 연결 · 받는 사람 영역 2차 판독). 앱에서는 기기 안 CameraX + ML Kit 카메라 화면이 열리고, 웹에서는 폰 카메라(getUserMedia)와 Tesseract로 같은 방식으로 판독해요. 판독 결과는 <b>📦 배달 목록</b>·<b>🗂 구분 결과</b>에 즉시 쌓여요. <b>⚙️ 주소·코스 관리</b>(관리자 비밀번호 <b>koreapost160</b>)에서 주소·팀·집배구·코스·순로·건물명·특이사항을 고치고 공용 배분표(overrides.json)로 동기화하며(사진·주소 원문 전송 없음 · 배분표 변경분만), 📦 배달 목록에서 <b>상세 호수·특이사항을 직접 고칠 수 있어요</b>.</li>
+        <li><b>📮 우편물 판독기 통합 · 음성 주소 즉시 판독 (v1.0.0)</b> — 통합비서 안에 구로·금천 전체 <b>33,445 배달점</b> 주소표와 판독기를 그대로 넣었어요. 첫 화면 위 <b>📮 판독기</b> 버튼을 누르면 <b>🗂 구분 시 판독</b>(팀별·집배구별·코스·순로 4모드)과 <b>📦 배달 시 판독</b>(배달 목록 자동 누적 · 건물명·상세호수·특이사항 · <b>코스순로 / 거리순(가장 가까운 순서 · Haversine 최근접 이웃)</b> 정렬 · <b>🧭 순서대로 길안내</b> 카카오내비) 화면이 열려요. 📷 사진 버튼으로 봉투 사진을 찍거나 골라 주소를 읽고(앱은 기기 안 ML Kit 글자 인식), 주소를 글로 적어도 돼요. <b>비서에게 주소를 말하거나 글로 보내면</b>(예: “구로구 개봉로 20”, “개봉로 20 301호”, “경인로 33나길 15-13”) Gemini로 보내기 전에 <b>기기 안 주소 판별기가 먼저 가로채</b> 판독 결과를 보여 주고 <b>팀 · 집배구 뒤 3자리(공 공 일) · 코스 · 순로</b>를 양쪽 귀로 안내하며 <b>배달 목록에 자동 등록</b>해요. 주소가 아닌 일반 질문(예: “특별송달에 대해 설명해 줘”)은 그대로 Gemini가 답해요. 판독기 안 <b>📘 매뉴얼 질문</b>에서는 질문과 관련된 <b>매뉴얼 조항만 기기 안에서 찾아 그 조항만</b> AI에게 묻고(매뉴얼 통째 전송 없음) <b>근거 조항</b>을 함께 보여 줘요. AI 키가 없으면 찾은 조항 원문을 그대로 보여 드려요. 주소·사진은 외부 API로 보내지 않아요.</li>
           <li><b>🎧 다른 앱 위에서도 백그라운드 음성 인식 (v1.4.2)</b> — 유튜브·Brave 같은 <b>다른 앱을 보고 있을 때도</b> 비서가 말을 알아들어요. 예전에는 다른 앱이 화면에 떠 있으면 안드로이드 백그라운드 마이크 제한 때문에 음성 인식기가 멈췄는데, 이제는 상시 대기 중 앱이 백그라운드로 내려가면 <b>포그라운드 서비스 안에서 직접 마이크(AudioRecord 16kHz 모노)로 녹음</b>하고 말의 시작·끝(VAD)을 스스로 감지해요. 말이 끝나면 <b>AI가 음성을 듣고 받아 적은 말과 대답·명령(유튜브 열기·음악 재생·정지·모드 변경 등)을 한 번에</b> 처리해 양쪽 귀로 바로 답해요. 📝 메모 모드면 조용히 받아 적어 메모에 추가하고, 🌐 번역 모드면 통역해 상대방 채널로 들려줘요. 잡음뿐이면 조용히 무시하고, 목소리(TTS)가 나오는 중·통화 중·다른 앱 음악이 실제로 재생 중일 때는 녹음하지 않아요. <b>🔔 알림바 상태</b>도 <b>🎧 듣는 중</b> / <b>🎧 다른 앱 위에서 대기 중</b> / <b>🎵 미디어 재생으로 일시정지</b>로 실시간 바뀌고, 비서 화면으로 돌아오면 즉시 실시간 음성 인식으로 되돌아와요. 또 모바일 유튜브 검색의 <b>무음 자동 미리보기</b>처럼 소리가 나지 않는 트랙(isMusicActive=false)은 미디어 재생으로 잘못 알아채지 않아요.</li>
           <li><b>🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (v1.4.1)</b> — 유튜브·Brave·크롬 앱에서 영상을 멈추고 <b>비서 화면으로 돌아오면</b> 바로 질문·명령을 받아요. 유튜브·Brave가 일시정지 뒤에도 OS에 남겨 두는 <b>무음 오디오 트랙(AudioTrack)</b>을 외부 미디어로 잘못 알아채 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b> 배지가 계속 남고 음성인식이 먹통이던 문제를 고쳤어요. 비서 화면이 다시 보이면 미디어 대기 잠금을 <b>즉시 풀고</b>, 화면을 보고 있는 동안은 그 남아 있는 트랙 때문에 다시 잠그지 않아요. 다른 앱으로 내려가 <b>백그라운드 상시 대기</b>로 돌아가면 외부 음악·영상 보호가 다시 켜지고, <b>내장 MP3</b>를 직접 재생할 때는 화면을 보고 있어도 질문 대기를 멈춰요. 상태를 확인할 수 없는 트랙은 재생 중으로 단정하지 않아 일시정지된 유튜브 창을 <b>오탐하지 않아요</b>.</li>
           <li><b>⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)</b> — 음악을 <b>⏸️ 일시정지</b>하거나 <b>⏹️ 정지</b>하거나 곡이 끝나면 <b>0초 만에</b> 바로 다음 질문·명령을 받아요. 정지·일시정지 직후 화면의 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b> 배지와 질문 필터를 그 즉시(0ms) 내려서 “정지하고 바로 말한 질문”이 가사·소음으로 버려지지 않아요. 삼성 One UI 가 일시정지·정지 직후 1~2초 동안 <b>남는 재생 잔향</b>을 미디어로 잘못 알아채 다시 잠그지 않도록 <b>1.8초 잔향 가드</b>를 둬요(다른 앱이 실제로 새로 재생 중이면 바로 감지). 유튜브 등 <b>다른 앱 미디어</b>를 멈추면 <b>0.2초</b> 만에 다시 들어요(0.8초 → 0.2초).</li>
@@ -1045,6 +1083,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <button type="button" class="ps-menu" id="psMenuSort" data-psmenu="sort" data-testid="ps-menu-sort" aria-pressed="true">🗂 구분 시 판독</button>
     <button type="button" class="ps-menu" id="psMenuDelivery" data-psmenu="delivery" data-testid="ps-menu-delivery" aria-pressed="false">📦 배달 시 판독</button>
     <button type="button" class="ps-menu" id="psMenuManual" data-psmenu="manual" data-testid="ps-menu-manual" aria-pressed="false">📘 매뉴얼 질문</button>
+    <button type="button" class="ps-menu" id="psMenuAdmin" data-psmenu="admin" data-testid="ps-menu-admin" aria-pressed="false" title="⚙️ 주소·코스 관리 (관리자 비밀번호)">⚙️ 관리</button>
   </div>
   <div class="ps-addr">
     <input id="psAddrInput" data-testid="ps-addr-input" type="text" autocomplete="off" enterkeyhint="search" placeholder="주소 입력·음성 (예: 개봉로 20 301호)" aria-label="주소 입력">
@@ -1053,6 +1092,23 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     <input id="psPhotoInput" data-testid="ps-photo-input" type="file" accept="image/*" hidden>
   </div>
   <p class="ps-note" id="psStatus" data-testid="ps-status">주소를 입력하거나 말하면 판독기가 바로 반응해요.</p>
+
+  <!-- v1.0.1 📹 카메라 연속 판독 (앱: 네이티브 CameraX 화면 · 웹: getUserMedia + Tesseract) -->
+  <div class="ps-camrow">
+    <button type="button" id="psCamBtn" class="ps-btn primary" data-testid="ps-cam-btn" title="실시간 카메라로 봉투 주소를 자동 연속 판독">📹 카메라 연속 판독 <span style="font-weight:700;opacity:.8">· 봉투를 비추면 알아서 읽어요</span></button>
+  </div>
+  <section id="psCamPanel" class="ps-campanel" data-testid="ps-cam-panel" hidden>
+    <div class="ps-camwrap">
+      <video id="psCamVideo" playsinline muted autoplay></video>
+      <div id="psCamBadge" class="ps-cambadge" data-testid="ps-cam-badge">🟢 자동 판독 중 — 편지를 비춰 주세요</div>
+    </div>
+    <div class="ps-camctl">
+      <button type="button" id="psCamNow" class="ps-btn primary" data-testid="ps-cam-now">지금 바로 판독</button>
+      <button type="button" id="psCamAuto" class="ps-btn primary" data-testid="ps-cam-auto" aria-pressed="true">연속 판독 켜짐</button>
+      <button type="button" id="psCamOff" class="ps-btn" data-testid="ps-cam-off">카메라 끄기</button>
+    </div>
+    <p class="ps-note">새 봉투가 들어오면 자동으로 읽고, 같은 편지가 머무는 동안에는 다시 안내하지 않아요 — 판독 직후 0.5초 쉬고 다음 편지를 기다립니다. 영상·글자는 기기 안에서만 판독해요(외부 전송 0).</p>
+  </section>
 
   <!-- 🗂 구분 시 판독 (팀별·집배구별·코스·순로 4모드) -->
   <section id="psSortPane" class="ps-pane" data-pspane="sort">
@@ -1112,6 +1168,49 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
     </div>
     <div id="psManualAns" class="ps-manans" data-testid="ps-manual-answer" hidden></div>
     <ol id="psManualEvidence" class="ps-mlist" data-testid="ps-manual-evidence"></ol>
+  </section>
+
+  <!-- v1.0.1 ⚙️ 주소·코스 관리 (관리자 비밀번호 koreapost160) — 주소·팀·집배구·코스·순로·특이사항 수정 · 공용 배분표 동기화 -->
+  <section id="psAdminPane" class="ps-pane" data-pspane="admin" hidden>
+    <div id="psAdminLock" class="ps-adminlock">
+      <p class="ps-note"><b>⚙️ 주소·코스 관리</b> — 관리자 비밀번호를 넣으면 주소·팀·집배구·코스·순로·건물명·특이사항을 고칠 수 있어요. 고친 내용은 내 기기에 먼저 쌓이고, [🌐 전체 반영]을 누르면 공용 배분표(overrides.json)로 모든 사용자에게 퍼져요. 사진·인식 글자·주소 원문은 보내지 않아요.</p>
+      <div class="ps-mq">
+        <input id="psAdminPw" data-testid="ps-admin-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호" aria-label="관리자 비밀번호">
+        <button type="button" id="psAdminUnlock" class="ps-btn primary" data-testid="ps-admin-unlock">열기</button>
+      </div>
+      <p class="ps-note err" id="psAdminPwMsg" data-testid="ps-admin-pw-msg"></p>
+    </div>
+    <div id="psAdminBody" hidden>
+      <p class="ps-note" id="psAdminStatus" data-testid="ps-admin-status"></p>
+      <div class="ps-adminfind">
+        <input id="psAdminQuery" data-testid="ps-admin-query" type="text" placeholder="도로명·건물명·코스·팀 검색" aria-label="주소 검색">
+        <select id="psAdminDong" data-testid="ps-admin-dong" aria-label="동"></select>
+        <button type="button" id="psAdminFind" class="ps-btn" data-testid="ps-admin-find">🔍 찾기</button>
+      </div>
+      <div class="ps-adminacts">
+        <button type="button" id="psAdminSync" class="ps-btn" data-testid="ps-admin-sync">☁️ 공용 받기</button>
+        <button type="button" id="psAdminPush" class="ps-btn primary" data-testid="ps-admin-push">🌐 전체 반영</button>
+        <button type="button" id="psAdminReset" class="ps-btn" data-testid="ps-admin-reset">↩️ 되돌리기</button>
+        <button type="button" id="psAdminExport" class="ps-btn" data-testid="ps-admin-export">💾 내보내기</button>
+      </div>
+      <button type="button" id="psAdminNativeBtn" class="ps-btn" data-testid="ps-admin-native" title="앱 관리 화면(AdminActivity) 열기" hidden>📱 앱 관리 화면 열기</button>
+      <p class="ps-note" id="psAdminNote" data-testid="ps-admin-note"></p>
+      <div id="psAdminEdit" class="ps-aedit" data-testid="ps-admin-edit" hidden>
+        <b id="psAdminEditTitle"></b>
+        <label>팀 <input id="psAdmTeam" data-testid="ps-adm-team" type="text"></label>
+        <label>집배구(5자리 번호) <input id="psAdmGu" data-testid="ps-adm-gu" type="text" inputmode="numeric"></label>
+        <label>코스 <input id="psAdmCourse" data-testid="ps-adm-course" type="text"></label>
+        <label>담당 <input id="psAdmName" data-testid="ps-adm-name" type="text"></label>
+        <label>순로 <input id="psAdmSeq" data-testid="ps-adm-seq" type="text" inputmode="numeric"></label>
+        <label>건물명 <input id="psAdmPlace" data-testid="ps-adm-place" type="text"></label>
+        <label>특이사항 <textarea id="psAdmNote" data-testid="ps-adm-note" rows="2"></textarea></label>
+        <div class="ps-aeditbtns">
+          <button type="button" id="psAdmSave" class="ps-btn primary" data-testid="ps-admin-save">저장</button>
+          <button type="button" id="psAdmCancel" class="ps-btn" data-testid="ps-admin-cancel">취소</button>
+        </div>
+      </div>
+      <ol id="psAdminList" class="ps-alist" data-testid="ps-admin-list"></ol>
+    </div>
   </section>
 </section>
 
@@ -8527,7 +8626,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 1, name: '1.0.0' };
+var APP_VERSION_FALLBACK = { code: 2, name: '1.0.1' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -8820,6 +8919,9 @@ function psEnsureData() {
     return { road: roads[a[0]] || '', dong: dongs[a[1]] || '', zip: psZip5(a[2]), odd: a[3] || 0, no_from: a[4], no_to: a[5], place: places[a[6]] || '',
       team: teams[a[7]] || '', gu: gus[a[8]] || '', course: courses[a[9]] || '', name: names[a[10]] || '', seq: a[11] || 0, sub: a[12] || 0 };
   });
+  psData.base = list;                       /* v1.0.1 — 내장 기본표(수정 전) */
+  if (typeof psLoadOverrides === 'function') psLoadOverrides();   /* v1.0.1 — 공용 수정분 + 내 수정분 */
+  if (typeof psRebuildData === 'function') return psRebuildData();
   psData.rows = list;
   psData.idx = psBuildIndex(list);
   return list;
@@ -9453,8 +9555,10 @@ function psDeliveryRowHtml(d, ord) {
     + (d.note ? '<small class="dnote">📝 ' + esc(d.note) + '</small>' : '')
     + '</span>'
     + '<button type="button" class="ps-mini" data-psnav="' + esc(d.k) + '" title="카카오내비 길안내" aria-label="길안내">🗺️</button>'
+    + '<button type="button" class="ps-mini" data-psdetail="' + esc(d.k) + '" title="상세 호수 적기" aria-label="상세호수">🏠</button>'
     + '<button type="button" class="ps-mini" data-psnote="' + esc(d.k) + '" title="특이사항 적기" aria-label="특이사항">📝</button>'
     + '<button type="button" class="ps-mini" data-psdel="' + esc(d.k) + '" title="목록에서 빼기" aria-label="빼기">✕</button>'
+    + '<span class="ps-detailedit" data-psdetailed="' + esc(d.k) + '" hidden><input type="text" data-psdetailin="' + esc(d.k) + '" value="' + esc(d.detail || '') + '" placeholder="상세 호수 (예: 301호)"><button type="button" class="ps-mini" data-psdetailsave="' + esc(d.k) + '">저장</button></span>'
     + '<span class="ps-noteedit" data-psnoteed="' + esc(d.k) + '" hidden><input type="text" data-psnotein="' + esc(d.k) + '" value="' + esc(d.note || '') + '" placeholder="특이사항 (예: 경비실 맡김)"><button type="button" class="ps-mini" data-psnotesave="' + esc(d.k) + '">저장</button></span>'
     + '</li>';
 }
@@ -9637,7 +9741,7 @@ function psPushLog(match, opts) {
   var row = match.row; var now = new Date();
   var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
   var rec = { at: now.getTime(), time: p2(now.getHours()) + ':' + p2(now.getMinutes()) + ':' + p2(now.getSeconds()),
-    address: (opts && opts.address) || match.label || '', mode: psState.mode, announce: psAnnouncementFor(row), full: psFullAnnounce(row),
+    address: (opts && opts.address) || match.label || '', mode: (opts && opts.mode) || psState.mode, announce: (opts && opts.announceOverride) || psAnnouncementFor(row), full: psFullAnnounce(row),
     road: row.road, no: row.no_from, sub: row.sub || 0, team: row.team, gu: row.gu, course: row.course, seq: row.seq, place: row.place || '',
     detail: (opts && opts.detail) || match.detail || '', source: (opts && opts.source) || 'text' };
   window.__psLog.push(rec);
@@ -9711,8 +9815,8 @@ function handlePostalAddressUtterance(text, hit, source) {
 
 /* ---------- 화면 열기/닫기 · 메뉴 ---------- */
 function psSetMenu(menu) {
-  psState.menu = (menu === 'delivery' || menu === 'manual') ? menu : 'sort';
-  var ids = { sort: '#psMenuSort', delivery: '#psMenuDelivery', manual: '#psMenuManual' };
+  psState.menu = (menu === 'delivery' || menu === 'manual' || menu === 'admin') ? menu : 'sort';
+  var ids = { sort: '#psMenuSort', delivery: '#psMenuDelivery', manual: '#psMenuManual', admin: '#psMenuAdmin' };
   Object.keys(ids).forEach(function (m) {
     var b = $(ids[m]); if (b) b.setAttribute('aria-pressed', String(psState.menu === m));
     var pane = document.querySelector('[data-pspane="' + m + '"]'); if (pane) pane.hidden = psState.menu !== m;
@@ -9720,6 +9824,7 @@ function psSetMenu(menu) {
   if (psState.menu === 'delivery') psRenderDelivery();
   else if (psState.menu === 'sort') psRenderSort();
   else if (psState.menu === 'manual') psRenderManualEvidence(psState.lastManual ? psState.lastManual.clauses : []);
+  else if (psState.menu === 'admin' && typeof psAdminOnOpen === 'function') psAdminOnOpen();
 }
 function openScanner(menu) {
   var scr = $('#scannerScreen'); if (!scr) return;
@@ -9748,16 +9853,22 @@ function psSetMyGu(code) { psState.myGu = /^\d{5}$/.test(String(code || '')) ? S
 function psFillSelects() {
   var ts = $('#psTeamSel'), gs = $('#psGuSel');
   var d = window.__SAMPLE_DATA__ || {};
-  if (ts && !ts.options.length) {
+  var teamsNow = [], gusNow = [];
+  if (psData.rows && psData.rows.length) {
+    var tset = {}, gset = {};
+    psData.rows.forEach(function (r) { if (r.team && !tset[r.team]) { tset[r.team] = 1; teamsNow.push(r.team); } if (r.gu && !gset[r.gu]) { gset[r.gu] = 1; gusNow.push(r.gu); } });
+    teamsNow.sort(); gusNow.sort();
+  } else { teamsNow = (d.teams || []).slice(); gusNow = (d.gus || []).slice(); }
+  if (ts && (!ts.options.length || ts.getAttribute('data-n') !== String(teamsNow.length))) {
     var th = '<option value="">전체 팀</option>';
-    (d.teams || []).forEach(function (t) { th += '<option value="' + esc(t) + '">' + esc(t) + '</option>'; });
-    ts.innerHTML = th;
+    teamsNow.forEach(function (t) { th += '<option value="' + esc(t) + '">' + esc(t) + '</option>'; });
+    ts.innerHTML = th; ts.setAttribute('data-n', String(teamsNow.length));
   }
   if (ts && ts.value !== psState.team) ts.value = psState.team || '';
-  if (gs && !gs.options.length) {
+  if (gs && (!gs.options.length || gs.getAttribute('data-n') !== String(gusNow.length))) {
     var gh = '<option value="">전체 (미지정)</option>';
-    (d.gus || []).forEach(function (g) { gh += '<option value="' + esc(g) + '">' + esc(psGuLabel(g)) + '</option>'; });
-    gs.innerHTML = gh;
+    gusNow.forEach(function (g) { gh += '<option value="' + esc(g) + '">' + esc(psGuLabel(g)) + '</option>'; });
+    gs.innerHTML = gh; gs.setAttribute('data-n', String(gusNow.length));
   }
   if (gs && gs.value !== psState.myGu) gs.value = psState.myGu || '';
 }
@@ -9843,6 +9954,850 @@ function psPhotoPicked(file) {
   rd.readAsDataURL(file);
 }
 
+/* ==========================================================================
+ * v1.0.1 📹 판독기 — 카메라 연속 판독(웹: getUserMedia + Tesseract · 앱: 네이티브 CameraX 화면)
+ *   · 0.5초 휴지(psCool) · 같은 편지 중복 안내 방지(psGate) · 새 편지면 같은 주소도 재안내
+ *   · 수취인(받는 사람) 영역 판별(psDetectRecipientRegion) → 2차 판독
+ *   · ⚙️ 주소·코스 관리(koreapost160) — 주소·팀·집배구·코스·순로·특이사항 수정 · 공용 배분표(overrides.json) 동기화
+ *   · 📦 배달 목록 상세 호수·특이사항 편집
+ *   · 외부로 보내는 것은 관리자가 [🌐 전체 반영]을 누를 때 배분표 수정분만 — 사진·인식 글자·주소 원문은 보내지 않는다
+ * ========================================================================== */
+
+/* ---------- 같은 편지 중복 안내 방지 (AnnounceGate 이식) · 판독 직후 0.5초 휴지 (ScanCooldown 이식) ---------- */
+function psGateNorm(s) { return String(s == null ? '' : s).replace(/[\s\u00A0\u3000]+/g, '').trim(); }
+var psGate = { lastKey: '', lastText: '', announced: 0, skipped: 0 };
+function psGateReset() { psGate.lastKey = ''; psGate.lastText = ''; }
+function psGateDiagReset() { psGate.announced = 0; psGate.skipped = 0; }
+function psGateDecide(key, text, sceneReplaced, forced) {
+  var k = psGateNorm(key), t = psGateNorm(text);
+  if (!t) return { announce: false, updateScreen: false, reason: 'empty' };
+  var same = !!psGate.lastText && k === psGate.lastKey && t === psGate.lastText;
+  var remember = function () { psGate.lastKey = k; psGate.lastText = t; psGate.announced++; };
+  if (forced) { remember(); return { announce: true, updateScreen: true, reason: same ? 'forced' : 'new' }; }
+  if (sceneReplaced) { remember(); return { announce: true, updateScreen: true, reason: same ? 'replaced' : 'new' }; }
+  if (same) { psGate.skipped++; return { announce: false, updateScreen: false, reason: 'same' }; }
+  remember(); return { announce: true, updateScreen: true, reason: 'new' };
+}
+var psCool = { until: 0 };
+var PS_COOL_MS = 500;
+function psCoolHold(now) { psCool.until = now + PS_COOL_MS; }
+function psCoolReady(now) { return now >= psCool.until; }
+function psCoolReset() { psCool.until = 0; }
+/* 📦 배달 시 판독 한 줄 — 팀·집배구·코스·순로 (음성은 집배구 뒤 3자리 "공 공 일") */
+function psDeliveryLine(row, spoken) {
+  if (!row) return '';
+  var course = String(row.course == null ? '' : row.course).trim() || '코스 미지정';
+  var seqTxt = row.seq ? ('순로 ' + row.seq) : '순로 미지정';
+  if (!spoken) return [row.team, [row.team ? '' : '', row.gu].join('').trim()].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() + ' · ' + course + ' · ' + seqTxt;
+  return [row.team, psGuSpoken(row.gu), course, seqTxt].filter(Boolean).join(', ');
+}
+
+/* ---------- 수취인(받는 사람) 주소 영역 자동 판별 (웹 detectRecipientRegion 이식) ---------- */
+var PS_RECIPIENT_RE = /(받는\s*사람|받는분|받으실\s*분|수취인|수신인|수신\s*[:：]|귀하|받는이)/;
+var PS_SENDER_MARK_RE = /(보내\s*는\s*사람|보낸\s*사람|보내는분|발신인?|송신인?|반송처|반송\s*주소|우편요금|요금별납|별납|성명\s*[:：]|인\s*[:：])/;
+var PS_NOISE_RE = /(우편번호\s*\d{5}|\d{4}\s*[.년]\s*\d{1,2}\s*[.월]|소인|우표)/;
+function psBoxUnion(a, b) {
+  if (!a) return b; if (!b) return a;
+  return { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) };
+}
+function psDetectRecipientRegion(ocr, W, H) {
+  var lines = psGetLines(ocr).filter(function (l) { return !!l.box; });
+  if (!lines.length) return null;
+  var senderLabel = null, recipientLabel = null;
+  lines.forEach(function (ln) {
+    if (!recipientLabel && PS_RECIPIENT_RE.test(ln.text)) recipientLabel = ln;
+    if (!senderLabel && PS_SENDER_MARK_RE.test(ln.text)) senderLabel = ln;
+  });
+  var senderPenalty = function (u) {
+    if (PS_SENDER_MARK_RE.test(u.text)) return -260;
+    if (!senderLabel || u === senderLabel) return 0;
+    var b = u.box, s = senderLabel.box;
+    var nearLeft = Math.abs(b.x0 - s.x0) < W * 0.06;
+    var below = b.y0 > s.y0 - u.h * 0.5 && b.y0 < s.y1 + senderLabel.h * 3.2;
+    var smaller = u.h <= senderLabel.h * 1.6;
+    return (nearLeft && below && smaller) ? -180 : 0;
+  };
+  var cands = [];
+  lines.forEach(function (ln) {
+    var u = { text: ln.text, box: ln.box, h: ln.h, conf: ln.conf, line: ln };
+    var cs = psFindCandidates(u.text);
+    if (!cs.length) return;
+    var zips = psFindZips(u.text);
+    var sc = 0;
+    cs.forEach(function (c) { var v = psScoreCandidate(c, zips); if (v && v.score > sc) sc = v.score; });
+    if (!sc) return;
+    var bonus = Math.min(60, u.h * 0.9) + Math.min(20, u.conf * 0.2);
+    if (recipientLabel) {
+      var dy = u.box.y0 - recipientLabel.box.y1;
+      if (dy > -recipientLabel.h && dy < recipientLabel.h * 6) bonus += 45;
+    }
+    if (zips.size) bonus += 8;
+    if (PS_NOISE_RE.test(u.text)) bonus -= 30;
+    var total = sc + bonus + senderPenalty(u);
+    if (total > 30) cands.push({ ln: u, score: total });
+  });
+  if (!cands.length) return null;
+  cands.sort(function (a, b) { return a.ln.box.y0 - b.ln.box.y0; });
+  var groups = [];
+  cands.forEach(function (c) {
+    var g = null;
+    for (var i = 0; i < groups.length; i++) {
+      var g2 = groups[i], last = g2.items[g2.items.length - 1].ln.box;
+      var lastH = Math.max(6, last.y1 - last.y0);
+      var gapY = c.ln.box.y0 - last.y1;
+      var gapX = Math.max(0, Math.max(c.ln.box.x0 - last.x1, last.x0 - c.ln.box.x1));
+      var nearX = gapX < Math.max(26, c.ln.h * 2.2);
+      if (gapY < Math.max(lastH, c.ln.h) * 1.8 && gapY > -Math.max(lastH, c.ln.h) * 0.6 && nearX) { g = g2; break; }
+    }
+    if (g) { g.items.push(c); g.box = psBoxUnion(g.box, c.ln.box); }
+    else groups.push({ items: [c], box: Object.assign({}, c.ln.box) });
+  });
+  var best = null;
+  groups.forEach(function (g) {
+    var top = g.items.reduce(function (a, c) { return Math.max(a, c.score); }, 0);
+    var tall = Math.max.apply(null, g.items.map(function (c) { return c.ln.h; }));
+    var total = top + tall * 1.2 + g.items.length * 6;
+    if (!best || total > best.total) best = { box: g.box, total: total, items: g.items.length, score: top };
+  });
+  if (!best) return null;
+  var padX = Math.max(12, (best.box.x1 - best.box.x0) * 0.06);
+  var padY = Math.max(10, (best.box.y1 - best.box.y0) * 0.35);
+  var box = { x0: Math.max(0, best.box.x0 - padX), y0: Math.max(0, best.box.y0 - padY), x1: Math.min(W || 1e9, best.box.x1 + padX), y1: Math.min(H || 1e9, best.box.y1 + padY) };
+  return { box: box, score: best.score, lines: best.items.length, sender: senderLabel ? senderLabel.text : '' };
+}
+
+/* ---------- 📹 카메라 연속 판독 (웹: getUserMedia + Tesseract.js · 앱: 네이티브 CameraX 화면) ---------- */
+var PS_CAM = { GW: 48, GH: 36, MOV_DIFF: 2.6, MOV_STRONG: 0.006, STILL_DIFF: 1.9, STILL_STRONG: 0.004,
+  IDLE_GAP: 2000, MISS_GAP: 2200, CONTENT_DIFF: 2.2, CONTENT_STRONG: 0.010, REPLACE_CELLS: 40, REPLACE_MAD: 2.2,
+  SAME_SHIFT: 2, STRONG_WHOLE_RATIO: 0.60, STRONG_WHOLE_MAD: 40, STRONG_AC_RATIO: 0.28, STRONG_AC_MAD: 7.0 };
+var psCam = { on: false, stream: null, timer: null, prev: null, base: null, moving: false, moveSince: 0, stable: 0,
+  lastScanAt: 0, lastMissAt: 0, ticks: 0, moves: 0, interval: 260, noFrame: 0, busy: false, scans: 0, lastScanMs: 0,
+  coolUntil: 0, strongPeak: false, auto: true, cv: null, ctx: null, token: 0, focusMode: '' };
+window.__psCameraLog = window.__psCameraLog || [];
+window.__psCamScanLog = window.__psCamScanLog || [];
+window.__psAdminLog = window.__psAdminLog || [];
+
+function psCamBadge(text, kind) {
+  var el = $('#psCamBadge'); if (!el) return;
+  el.textContent = text || '';
+  if (kind) el.setAttribute('data-kind', kind); else el.removeAttribute('data-kind');
+}
+function psCamSetAutoUI(on) {
+  var b = $('#psCamAuto'); if (!b) return;
+  b.setAttribute('aria-pressed', String(!!on));
+  b.textContent = on ? '연속 판독 켜짐' : '연속 판독 꺼짐';
+  b.classList.toggle('primary', !!on);
+}
+function psCamEl() {
+  if (window.__psCamTestEl) return window.__psCamTestEl;
+  var v = $('#psCamVideo');
+  return (v && v.videoWidth) ? v : null;
+}
+function psCamGrayNow() {
+  try {
+    if (typeof window.__psCamTestGray === 'function') return window.__psCamTestGray();
+    var v = psCamEl(); if (!v) return null;
+    if (!psCam.cv) { psCam.cv = document.createElement('canvas'); psCam.cv.width = PS_CAM.GW; psCam.cv.height = PS_CAM.GH; psCam.ctx = psCam.cv.getContext('2d', { willReadFrequently: true }); }
+    psCam.ctx.drawImage(v, 0, 0, PS_CAM.GW, PS_CAM.GH);
+    var d = psCam.ctx.getImageData(0, 0, PS_CAM.GW, PS_CAM.GH).data;
+    var n = PS_CAM.GW * PS_CAM.GH, g = new Array(n);
+    for (var i = 0, p = 0; i < n; i++, p += 4) g[i] = (d[p] * 3 + d[p + 1] * 4 + d[p + 2]) >> 3;
+    return g;
+  } catch (e) { return null; }
+}
+function psCamDiff(a, b) {
+  if (!a || !b || a.length !== b.length) return null;
+  var n = a.length, s = 0, st = 0;
+  for (var i = 0; i < n; i++) { var dd = Math.abs(a[i] - b[i]); s += dd; if (dd > 12) st++; }
+  return { mean: s / n, strong: st / n };
+}
+function psCamDiffAC(a, b) {
+  if (!a || !b || a.length !== b.length) return null;
+  var n = a.length, ma = 0, mb = 0, i;
+  for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+  ma /= n; mb /= n;
+  var s = 0, st = 0;
+  for (i = 0; i < n; i++) { var ad = Math.abs((a[i] - ma) - (b[i] - mb)); s += ad; if (ad > 12) st++; }
+  return { mean: s / n, strong: st / n };
+}
+/* 판독 직전 — 이 장면이 ‘새 편지’인가(장면 교체 판정) */
+function psCamJudgeReplaced(g, forced) {
+  if (forced) return true;
+  if (!psCam.base || !g) return true;
+  var c = psCamDiffAC(g, psCam.base);
+  var replaced = !!psCam.strongPeak || (!!c && c.mean >= PS_CAM.REPLACE_MAD && c.strong >= 0.010);
+  psCam.strongPeak = false;
+  return replaced;
+}
+function psCamTimerStart() {
+  if (psCam.timer) clearInterval(psCam.timer);
+  psCam.timer = setInterval(function () { try { psCamTick(); } catch (e) {} }, psCam.interval);
+}
+function psCamTick() {
+  if (!psCam.on || !psCam.auto) return false;
+  var now = Date.now();
+  if (psCam.coolUntil && now < psCam.coolUntil) return false;   /* 0.5초 휴지 */
+  psCam.ticks++;
+  var g = psCamGrayNow();
+  if (!g) {
+    psCam.noFrame++;
+    if (!psCam.busy && psCam.noFrame > 8 && now - (psCam.lastScanAt || 0) > 2500) { psCam.noFrame = 0; psCamScan('watch:noFrame'); }
+    return false;
+  }
+  psCam.noFrame = 0;
+  var d = psCam.prev ? psCamDiff(g, psCam.prev) : null;
+  var dAC = psCam.prev ? psCamDiffAC(g, psCam.prev) : null;
+  psCam.prev = g;
+  var isMove = !!d && (d.mean >= PS_CAM.MOV_DIFF || d.strong >= PS_CAM.MOV_STRONG || (!!dAC && dAC.strong >= PS_CAM.MOV_STRONG * 1.6));
+  if (d && ((d.strong >= PS_CAM.STRONG_WHOLE_RATIO && d.mean >= PS_CAM.STRONG_WHOLE_MAD) || (!!dAC && (dAC.strong >= PS_CAM.STRONG_AC_RATIO || dAC.mean >= PS_CAM.STRONG_AC_MAD)))) psCam.strongPeak = true;
+  if (isMove) {
+    if (!psCam.moving) {
+      psCam.moves++; psCam.lastMissAt = 0; psCam.moveSince = now;
+      psCamBadge('👀 새 편지 감지 — 잠시 그대로…', 'move');
+      psStatus('새 편지를 감지했습니다 — 손을 멈추면 바로 읽습니다', 'busy');
+    }
+    psCam.moving = true; psCam.stable = 0;
+    return false;
+  }
+  if (psCam.moving) {
+    psCam.stable++;
+    var still = !d || (d.mean <= PS_CAM.STILL_DIFF && d.strong <= PS_CAM.STILL_STRONG);
+    var held = now - (psCam.moveSince || now);
+    if ((still && psCam.stable >= 1) || held >= 1600) {
+      psCam.moving = false; psCam.stable = 0; psCam.moveSince = 0;
+      if (!psCam.busy) psCamScan('watch:stop');
+    }
+    return false;
+  }
+  if (psCam.busy) return false;
+  if (psCam.base && now - (psCam.lastScanAt || 0) > 500) {
+    var c = psCamDiffAC(g, psCam.base);
+    if (c && c.mean >= PS_CAM.CONTENT_DIFF && c.strong >= PS_CAM.CONTENT_STRONG) { psCamScan('watch:content'); return true; }
+  }
+  var gap = now - (psCam.lastScanAt || 0);
+  var slow = Math.max(PS_CAM.IDLE_GAP, Math.min(3000, (psCam.lastScanMs || 0) * 2));
+  var need = (psCam.lastMissAt && now - psCam.lastMissAt < PS_CAM.MISS_GAP) ? PS_CAM.MISS_GAP : slow;
+  if (gap >= Math.max(need, 700)) { psCamScan('watch:regular'); return true; }
+  return false;
+}
+function psCamGrabCanvas() {
+  try {
+    var v = psCamEl(); if (!v) return null;
+    var vw = v.videoWidth || v.width || 0, vh = v.videoHeight || v.height || 0;
+    if (!vw || !vh) return null;
+    var scale = Math.min(1, 1440 / Math.max(vw, vh));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(vw * scale)); c.height = Math.max(1, Math.round(vh * scale));
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    return { canvas: c, imgEl: c, w: c.width, h: c.height };
+  } catch (e) { return null; }
+}
+function psCropCanvas(src, box, W, H) {
+  try {
+    var sw = W || src.width || src.videoWidth || 0, sh = H || src.height || src.videoHeight || 0;
+    var x = Math.max(0, Math.floor(box.x0)), y = Math.max(0, Math.floor(box.y0));
+    var w = Math.min(sw - x, Math.ceil(box.x1 - box.x0)), h = Math.min(sh - y, Math.ceil(box.y1 - box.y0));
+    if (w <= 0 || h <= 0) return null;
+    var scale = Math.max(1, Math.min(3, 1400 / w));
+    var c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    var ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+    return c;
+  } catch (e) { return null; }
+}
+var psWebWorkerPromise = null;
+function psWebEnsureWorker(cb) {
+  if (psWebWorker) return cb(true);
+  psWebEnsureTesseract(function (ok) {
+    if (!ok) return cb(false);
+    if (psWebWorkerPromise) { psWebWorkerPromise.then(function (w) { psWebWorker = w; cb(!!w); }, function () { cb(false); }); return; }
+    psWebWorkerPromise = window.Tesseract.createWorker('kor', 1, {
+      workerPath: '../post-scanner/vendor/worker.min.js', corePath: '../post-scanner/vendor/core',
+      langPath: '../post-scanner/vendor/lang', workerBlobURL: true });
+    psWebWorkerPromise.then(function (w) {
+      psWebWorker = w;
+      try { w.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1', user_defined_dpi: '300' }); } catch (e) {}
+      cb(true);
+    }, function () { psWebWorkerPromise = null; cb(false); });
+  });
+}
+function psWebRecognizeCanvas(canvas, cb) {
+  psWebEnsureWorker(function (ok) {
+    if (!ok) return cb(false, null, 'tesseract_unavailable');
+    try {
+      psWebWorker.recognize(canvas, {}, { text: true, blocks: true }).then(function (res) {
+        cb(true, res && res.data ? res.data : null, '');
+      }, function (e) { cb(false, null, String(e && e.message || e)); });
+    } catch (e) { cb(false, null, String(e && e.message || e)); }
+  });
+}
+function psCamScan(trigger, forced) {
+  if (!psCam.on && !forced && typeof window.__psCamTestOcr !== 'function') return false;
+  if (psCam.busy && !forced) return false;
+  var g = psCamGrayNow();
+  var replaced = psCamJudgeReplaced(g, !!forced);
+  if (g) psCam.base = g;
+  var now = Date.now();
+  psCam.busy = true; psCam.lastScanAt = now;
+  psCamBadge('🔍 판독 중…', 'scan');
+  var t0 = Date.now();
+  var finish = function (ok, ocrData, err) {
+    psCam.busy = false; psCam.lastScanMs = Date.now() - t0; psCam.scans++;
+    if (!ok || !ocrData) { psCam.lastMissAt = Date.now(); psCamBadge('🔍 주소를 찾지 못했습니다 — 다시 비춰 주세요', 'miss'); return; }
+    var hit = psCamHandleOcr(ocrData, replaced, !!forced, trigger || 'watch');
+    if (!hit) { psCam.lastMissAt = Date.now(); psCamBadge('🔍 주소를 찾지 못했습니다 — 다시 비춰 주세요', 'miss'); }
+  };
+  if (typeof window.__psCamTestOcr === 'function') {
+    var r = null; try { r = window.__psCamTestOcr(trigger || 'watch'); } catch (e) { r = null; }
+    setTimeout(function () { finish(!!r, r, r ? '' : 'test_no_ocr'); }, 0);
+    return true;
+  }
+  var data = psCamGrabCanvas();
+  if (!data) { psCam.busy = false; return false; }
+  psWebRecognizeCanvas(data.canvas, function (ok, res, err) {
+    if (!ok || !res) { finish(false, null, err); return; }
+    var region = null; try { region = psDetectRecipientRegion(res, data.w, data.h); } catch (e) {}
+    var m0 = psMatchOcr(res);
+    var run = function (finalRes) { finish(true, finalRes, ''); };
+    try {
+      if (region && region.box && (region.box.x1 - region.box.x0) > 30 && (region.box.y1 - region.box.y0) > 20
+          && ((region.box.x1 - region.box.x0) * (region.box.y1 - region.box.y0)) / (data.w * data.h) < 0.8) {
+        var c2 = psCropCanvas(data.imgEl || data.canvas, region.box, data.w, data.h);
+        if (c2) {
+          psWebRecognizeCanvas(c2, function (ok2, res2) {
+            if (ok2 && res2) { var m2 = psMatchOcr(res2); if (m2 && (!m0 || m2.score >= m0.score - 6)) res = res2; }
+            run(res);
+          });
+          return;
+        }
+      }
+    } catch (e) {}
+    run(res);
+  });
+  return true;
+}
+/* 카메라 OCR 결과 한 장 → 판독 · 중복 방지 · 0.5초 휴지 · 배달 목록/구분 결과 반영 */
+function psCamHandleOcr(ocrData, sceneReplaced, forced, trigger) {
+  psEnsureData();
+  var m = psMatchOcr(ocrData);
+  if (!m || !psIsConfidentMatch(m)) { var z = psZipFastMatch(ocrData.text || ''); if (z && (!m || z.score >= m.score)) m = z; }
+  if (!m || !m.row) return null;
+  var row = m.row;
+  var detail = psExtractDetail(ocrData.text || '');
+  var deliveryMode = (psState.menu === 'delivery');
+  var text = deliveryMode ? psDeliveryLine(row, false) : psAnnouncementFor(row);
+  var say = deliveryMode ? psDeliveryLine(row, true) : psFullAnnounce(row, { spoken: true });
+  var key = psState.mode + '|' + psState.team + '|' + psState.myGu + '|' + psRowKey(row);
+  var dec = psGateDecide(key, text, sceneReplaced, forced);
+  var added = false;
+  var hit = { row: row, label: m.label || '', type: m.type, score: m.score, detail: detail };
+  if (dec.updateScreen) {
+    if (deliveryMode) added = psAddDelivery(row, detail);
+    psState.lastMatch = hit;
+    psState.lastExtra = { address: m.label || '', source: 'camera', raw: ocrData.text || '', at: Date.now() };
+    psPushLog(hit, { source: 'camera', raw: ocrData.text || '', address: m.label || '', detail: detail, announceOverride: text });
+    psRenderSort(); psRenderDelivery();
+    psStatus('📹 카메라 판독 — ' + (deliveryMode ? psFullAnnounce(row) : text) + (detail ? ' · 상세 ' + detail : '')
+      + (deliveryMode ? (added ? ' · 배달 목록에 담았어요' : ' · 이미 목록에 있어요') : ''), 'ok');
+    psCamBadge('✅ 안내 완료 — 다음 편지를 비춰 주세요', 'done');
+  }
+  window.__psCameraLog.push({ at: Date.now(), trigger: trigger || 'watch', key: psRowKey(row), text: text, say: say,
+    announce: dec.announce, updateScreen: dec.updateScreen, reason: dec.reason, sceneReplaced: !!sceneReplaced, forced: !!forced,
+    addedToDelivery: added, detail: detail });
+  if (dec.announce) {
+    psCoolHold(Date.now());
+    psCam.coolUntil = Date.now() + PS_COOL_MS;
+    speakWhisper(say, 'pscam:' + psRowKey(row) + ':' + (detail || '') + ':' + Date.now(), { lang: 'ko-KR', ear: assistantEar(), tag: 'postal' });
+  }
+  return hit;
+}
+/* 📹 카메라 버튼 — 앱이면 네이티브 CameraX 판독 화면, 브라우저면 웹 카메라(getUserMedia + Tesseract) */
+function psOpenCamera() {
+  var menuNow = (psState.menu === 'delivery') ? 'delivery' : 'sort';
+  var opts = { menu: menuNow, mode: (menuNow === 'delivery') ? 'delivery' : psState.mode,
+    team: psState.team || '', myGu: psState.myGu || '', sortMode: psState.sortMode || 'course',
+    delivery: psDeliveryExport() };
+  var N = window.WhisperNative;
+  if (N && typeof N.openPostalCamera === 'function') {
+    try {
+      if (N.openPostalCamera(JSON.stringify(opts))) {
+        window.__psCameraLog.push({ at: Date.now(), op: 'native_open', opts: opts });
+        psStatus('📹 카메라 연속 판독 화면을 열었어요 — 봉투를 비추면 자동으로 안내해요(결과는 여기 목록에 바로 쌓여요)', 'ok');
+        return 'native';
+      }
+    } catch (e) {}
+  }
+  psCamStart();
+  return 'web';
+}
+async function psCamStart() {
+  if (psCam.on) { psCamSetAutoUI(true); psCamSetAuto(true); return true; }
+  var panel = $('#psCamPanel'); if (panel) panel.hidden = false;
+  var v = $('#psCamVideo');
+  if (typeof window.__psCamTestStart === 'function') {
+    /* 시험용 — 실제 카메라 장치 없이 감시 루프·게이트·배달 반영만 돌려 본다 */
+    psCam.on = true; psCam.auto = true; psCam.token++;
+    psCam.prev = null; psCam.base = null; psCam.moving = false; psCam.stable = 0; psCam.moveSince = 0;
+    psCam.lastScanAt = 0; psCam.lastMissAt = 0; psCam.coolUntil = 0;
+    psGateReset(); psCoolReset();
+    psCamBadge('🟢 자동 판독 중 — 편지를 비춰 주세요', 'on');
+    psCamSetAutoUI(true);
+    psCamTimerStart();
+    psStatus('카메라를 켰습니다 — 봉투를 비추면 자동으로 판독해요', 'ok');
+    return true;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    psStatus('이 브라우저에서는 카메라를 열 수 없어요 — 📷 사진 판독이나 주소 입력을 써 주세요', 'err');
+    if (panel) panel.hidden = true;
+    return false;
+  }
+  try {
+    psStatus('카메라 여는 중…', 'busy');
+    var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920, min: 1280 }, height: { ideal: 1080, min: 720 }, frameRate: { ideal: 30 } }, audio: false });
+    try {
+      var tk = stream.getVideoTracks()[0];
+      var caps = tk && tk.getCapabilities ? tk.getCapabilities() : {};
+      var adv = [];
+      if (Array.isArray(caps.focusMode) && caps.focusMode.indexOf('continuous') >= 0) { adv.push({ focusMode: 'continuous' }); psCam.focusMode = 'continuous'; }
+      else if (Array.isArray(caps.focusMode) && caps.focusMode.indexOf('single-shot') >= 0) { adv.push({ focusMode: 'single-shot' }); psCam.focusMode = 'single-shot'; }
+      if (Array.isArray(caps.exposureMode) && caps.exposureMode.indexOf('continuous') >= 0) adv.push({ exposureMode: 'continuous' });
+      if (Array.isArray(caps.whiteBalanceMode) && caps.whiteBalanceMode.indexOf('continuous') >= 0) adv.push({ whiteBalanceMode: 'continuous' });
+      if (adv.length) await tk.applyConstraints({ advanced: adv });
+    } catch (e) {}
+    psCam.stream = stream; psCam.on = true; psCam.auto = true; psCam.token++;
+    psCam.prev = null; psCam.base = null; psCam.moving = false; psCam.stable = 0; psCam.moveSince = 0;
+    psCam.lastScanAt = 0; psCam.lastMissAt = 0; psCam.coolUntil = 0;
+    psGateReset(); psCoolReset();
+    if (v) { v.srcObject = stream; v.hidden = false; try { await v.play(); } catch (e) {} }
+    psCamBadge('🟢 자동 판독 중 — 편지를 비춰 주세요', 'on');
+    psCamSetAutoUI(true);
+    psCamTimerStart();
+    psStatus('카메라를 켰습니다 — 봉투를 비추면 자동으로 판독해요 (기기 안 Tesseract)', 'ok');
+    return true;
+  } catch (e) {
+    psCam.on = false;
+    if (panel) panel.hidden = true;
+    psStatus('카메라를 열 수 없습니다 (' + (e && e.name ? e.name : '오류') + ') — 📷 사진 판독이나 주소 입력을 써 주세요', 'err');
+    return false;
+  }
+}
+function psCamStop() {
+  psCam.token++;
+  if (psCam.timer) { clearInterval(psCam.timer); psCam.timer = null; }
+  try { if (psCam.stream) { psCam.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} }); } } catch (e) {}
+  psCam.stream = null; psCam.on = false; psCam.busy = false;
+  var v = $('#psCamVideo'); if (v) { try { v.pause(); } catch (e) {} v.srcObject = null; }
+  var panel = $('#psCamPanel'); if (panel) panel.hidden = true;
+  psCamSetAutoUI(false);
+  psCamBadge('', '');
+  psCoolReset();
+  psStatus('카메라를 껐어요', '');
+}
+function psCamSetAuto(on) {
+  psCam.auto = !!on;
+  psCamSetAutoUI(psCam.auto);
+  if (psCam.auto) { psCam.lastScanAt = 0; psCam.lastMissAt = 0; psCam.coolUntil = 0; psCam.moving = false; psCam.prev = null; psCam.stable = 0; psCamBadge('🟢 자동 판독 중 — 편지를 비춰 주세요', 'on'); }
+  else psCamBadge('⚪ 연속 판독 꺼짐 — [지금 바로 판독]', '');
+  return psCam.auto;
+}
+function psCamRequestNow() {
+  if (!psCam.on && typeof window.__psCamTestOcr !== 'function') { psCamStart(); return false; }
+  return psCamScan('manual', true);
+}
+
+/* ---------- 네이티브(앱) 카메라 연속 판독 결과 → 웹 판독기 화면 실시간 반영 ---------- */
+function psDeliveryExport() {
+  return psState.delivery.map(function (d) { return { k: d.k, on: !!d.on, done: !!d.done, detail: d.detail || '', note: d.note || '', row: d.row }; });
+}
+function psOnCameraScan(p) {
+  if (!p || !p.row) return null;
+  psEnsureData();
+  var row = p.row;
+  if (PS_MODES[p.mode]) {
+    psState.mode = p.mode;
+    $$('.ps-mode').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-psmode') === p.mode)); });
+  }
+  var detail = p.detail || '';
+  var hit = { row: row, label: p.label || '', type: 'camera', score: 100, detail: detail };
+  psState.lastMatch = hit;
+  psState.lastExtra = { address: p.label || '', source: 'camera', raw: p.raw || '', at: Date.now() };
+  var deliveryMode = (p.menu === 'delivery') || (p.mode === 'delivery');
+  var added = false;
+  if (deliveryMode || p.addedToDelivery) added = psAddDelivery(row, detail);
+  psPushLog(hit, { source: 'camera', raw: p.raw || '', address: p.label || '', detail: detail,
+    announceOverride: p.display || psAnnouncementFor(row) });
+  psRenderSort(); psRenderDelivery();
+  psStatus('📹 카메라 판독 — ' + (p.display || psFullAnnounce(row)) + (detail ? ' · 상세 ' + detail : '')
+    + (deliveryMode ? (added ? ' · 배달 목록에 담았어요' : ' · 목록 반영') : ''), 'ok');
+  return hit;
+}
+function psOnPostalDelivery(arr) {
+  if (!Array.isArray(arr)) return 0;
+  psState.delivery = arr.map(function (d) {
+    var row = d.row || {};
+    var k = String(d.k || psRowKey(row));
+    return { k: k, on: d.on !== false, done: !!d.done, detail: String(d.detail || ''), note: String(d.note || ''), row: row };
+  });
+  psSaveDelivery(); psRenderDelivery();
+  return psState.delivery.length;
+}
+window.__whisperNativeOnCameraScan = function (json) {
+  try {
+    var p = typeof json === 'string' ? JSON.parse(json || '{}') : (json || {});
+    window.__psCamScanLog.push(p);
+    return psOnCameraScan(p);
+  } catch (e) { return null; }
+};
+window.__whisperNativeOnPostalDelivery = function (json) {
+  try {
+    var arr = typeof json === 'string' ? JSON.parse(json || '[]') : json;
+    return psOnPostalDelivery(arr);
+  } catch (e) { return 0; }
+};
+
+/* ==========================================================================
+ * ⚙️ 주소·코스 관리 (관리자 비밀번호 koreapost160) — DataStore · Patch · SyncClient 이식
+ *   ① 내장 기본표 → ② 공용 수정분(shared, overrides.json) → ③ 내 미반영 수정분(draft)
+ *   사진·인식 글자는 저장하거나 보내지 않는다 — 배분표(팀·구·코스·담당·순로·건물명·특이사항)만 다룬다.
+ * ========================================================================== */
+var PS_ADMIN_PW = 'koreapost160';
+var PS_RELAY_URL = 'https://script.google.com/macros/s/AKfycbw3cFK4abrqc7RmaQxE53byUYXESMwtqAAw0CtKDBBHM0YCQ5sZmu5FXnX46-ZlghfE/exec';
+var PS_OV_DIR = 'post-scanner/data';
+var PS_SHARED_KEY = 'whisper-ps-shared', PS_DRAFT_KEY = 'whisper-ps-draft';
+var PS_OV_FIELDS = ['road', 'dong', 'zip', 'odd', 'no_from', 'no_to', 'sub', 'place', 'team', 'gu', 'course', 'name', 'seq', 'note'];
+var PS_OV_NUM_FIELDS = { odd: 1, no_from: 1, no_to: 1, sub: 1, seq: 1 };
+var psAdmin = { unlocked: false, shared: null, draft: null, sharedUpdated: '', loaded: false, editingKey: '', query: '', dong: '', note: '' };
+
+function psEmptyPatch() { return { keys: {}, added: [], deleted: [] }; }
+function psAdminPersistShared() { try { localStorage.setItem(PS_SHARED_KEY, JSON.stringify({ overrides: psAdmin.shared || psEmptyPatch(), updated: psAdmin.sharedUpdated || '' })); } catch (e) {} }
+function psAdminPersistDraft() { try { localStorage.setItem(PS_DRAFT_KEY, JSON.stringify(psAdmin.draft || psEmptyPatch())); } catch (e) {} }
+function psLoadOverrides() {
+  if (psAdmin.loaded) return;
+  psAdmin.loaded = true;
+  try {
+    var sh = JSON.parse(localStorage.getItem(PS_SHARED_KEY) || 'null');
+    psAdmin.shared = psNormPatch(sh && sh.overrides ? sh.overrides : sh);
+    psAdmin.sharedUpdated = sh && sh.updated ? String(sh.updated) : '';
+  } catch (e) { psAdmin.shared = psEmptyPatch(); }
+  try { psAdmin.draft = psNormPatch(JSON.parse(localStorage.getItem(PS_DRAFT_KEY) || 'null')); } catch (e) { psAdmin.draft = psEmptyPatch(); }
+}
+function psGuCode(team, gu) {
+  var s = String(gu == null ? '' : gu).replace(/\s+/g, '');
+  if (!s) return '';
+  if (/^\d{5}$/.test(s)) return s;
+  var m = s.match(/^(\d{1,2})\s*구?$/);
+  var pre = PS_TEAM_CODE[String(team || '').trim()];
+  if (m && pre) return pre + ('000' + (parseInt(m[1], 10) || 0)).slice(-3);
+  return s;
+}
+function psNameForGu(gu, name) {
+  var s = String(name == null ? '' : name).trim();
+  if (s) return s.slice(0, 20);
+  return /^\d{5}$/.test(String(gu || '')) ? String(gu).slice(2) : '';
+}
+function psPatchSize(p) {
+  var x = p || {};
+  return Object.keys(x.keys || {}).length + (x.added || []).length + (x.deleted || []).length;
+}
+function psNormPatch(p) {
+  var out = psEmptyPatch();
+  if (!p || typeof p !== 'object') return out;
+  if (p.keys && typeof p.keys === 'object') {
+    Object.keys(p.keys).forEach(function (k) {
+      var v = p.keys[k]; if (!v || typeof v !== 'object') return;
+      var clean = {};
+      PS_OV_FIELDS.forEach(function (f) {
+        if (v[f] === undefined || v[f] === null) return;
+        var s = String(v[f]);
+        if (s.length > (f === 'note' ? 400 : 60)) return;
+        clean[f] = PS_OV_NUM_FIELDS[f] ? (parseInt(s, 10) || 0) : s.trim();
+      });
+      var key = String(k).slice(0, 90);
+      if (Object.keys(clean).length && key) out.keys[key] = clean;
+    });
+  }
+  if (Array.isArray(p.added)) {
+    p.added.slice(0, 3000).forEach(function (r) {
+      if (!r || typeof r !== 'object') return;
+      var road = String(r.road || r.dong || '').replace(/\s+/g, '');
+      var team = String(r.team || '').trim();
+      if (!road || !team) return;
+      var num = function (v, d) { var n = parseInt(String(v == null ? '' : v).replace(/[^0-9]/g, ''), 10); return isNaN(n) ? d : n; };
+      var a = num(r.no_from, null), b = num(r.no_to, a);
+      var oddV = num(r.odd, 0);
+      var gu = psGuCode(team, r.gu);
+      out.added.push({ road: road, no_from: a == null ? 0 : Math.min(a, b == null ? a : b), no_to: a == null ? 0 : Math.max(a, b == null ? a : b),
+        sub: Math.max(0, num(r.sub, 0)), dong: String(r.dong || '').replace(/\s+/g, ''), zip: psZip5(r.zip),
+        odd: (oddV === 1 || oddV === 2) ? oddV : 0, team: team, gu: gu, course: String(r.course || '').trim(),
+        name: psNameForGu(gu, r.name), seq: num(r.seq, 0), place: String(r.place || '').trim() || String(r.dong || ''),
+        note: String(r.note || '').trim() });
+    });
+  }
+  if (Array.isArray(p.deleted)) {
+    var seen = {};
+    p.deleted.slice(0, 8000).forEach(function (k) { var s = String(k || '').slice(0, 90); if (s && !seen[s]) { seen[s] = 1; out.deleted.push(s); } });
+  }
+  return out;
+}
+function psIsLegacyKey(k) { return typeof k === 'string' && k.split('|').length === 4; }
+function psLegacyHits(k, r) {
+  var f = String(k).split('|'); if (f.length !== 4) return false;
+  if (f[0] !== r.road) return false;
+  var a = parseInt(f[1], 10), b = parseInt(f[2], 10), odd = parseInt(f[3], 10) || 0;
+  if (isNaN(a) || isNaN(b)) return false;
+  var n = Number(r.no_from) || 0;
+  if (n < Math.min(a, b) || n > Math.max(a, b)) return false;
+  if (odd === 1) return n % 2 === 1;
+  if (odd === 2) return n % 2 === 0;
+  return true;
+}
+function psApplyPatch(baseList, patch) {
+  var p = psNormPatch(patch);
+  if (!psPatchSize(p)) return baseList.slice();
+  var dead = {}; p.deleted.forEach(function (k) { dead[k] = 1; });
+  var legacyKeys = Object.keys(p.keys).filter(psIsLegacyKey);
+  var legacyDel = p.deleted.filter(psIsLegacyKey);
+  var out = [];
+  baseList.forEach(function (r) {
+    var k = psRowKey(r);
+    if (dead[k]) return;
+    if (legacyDel.length && legacyDel.some(function (lk) { return psLegacyHits(lk, r); })) return;
+    var c = Object.assign({}, r);
+    if (p.keys[k]) Object.assign(c, p.keys[k]);
+    if (legacyKeys.length) legacyKeys.forEach(function (lk) { if (psLegacyHits(lk, r)) Object.assign(c, p.keys[lk]); });
+    c.gu = psGuCode(c.team, c.gu);
+    c.name = psNameForGu(c.gu, c.name);
+    out.push(c);
+  });
+  p.added.forEach(function (r) { out.push(Object.assign({}, r)); });
+  return out;
+}
+function psMergePatches(a, b) {
+  var A = psNormPatch(a), B = psNormPatch(b), out = psEmptyPatch();
+  Object.assign(out.keys, A.keys);
+  Object.keys(B.keys).forEach(function (k) { out.keys[k] = Object.assign({}, out.keys[k] || {}, B.keys[k]); });
+  var dead = {}; A.deleted.concat(B.deleted).forEach(function (k) { dead[k] = 1; });
+  Object.keys(B.keys).forEach(function (k) { delete dead[k]; });
+  var seen = {};
+  A.added.concat(B.added).forEach(function (r) { var k = psRowKey(r); if (dead[k] || seen[k]) return; seen[k] = 1; out.added.push(r); delete dead[k]; });
+  out.deleted = Object.keys(dead);
+  return out;
+}
+function psRebuildData() {
+  var base = psData.base || [];
+  var merged = psApplyPatch(base, psAdmin.shared || psEmptyPatch());
+  var rows = psApplyPatch(merged, psAdmin.draft || psEmptyPatch());
+  psData.rows = rows;
+  psData.idx = psBuildIndex(rows);
+  return rows;
+}
+
+/* ---------- 관리자 화면 ---------- */
+function psAdminOnOpen() {
+  psLoadOverrides(); psEnsureData();
+  var lock = $('#psAdminLock'), body = $('#psAdminBody');
+  if (psAdmin.unlocked) {
+    if (lock) lock.hidden = true; if (body) body.hidden = false;
+    psAdminFillDong(); psAdminRender(); psAdminFilter();
+  } else {
+    if (lock) lock.hidden = false; if (body) body.hidden = true;
+  }
+  var nat = $('#psAdminNativeBtn');
+  if (nat) nat.hidden = !(window.WhisperNative && typeof window.WhisperNative.openPostalAdmin === 'function');
+}
+function psAdminUnlock(pw) {
+  var ok = (String(pw == null ? '' : pw) === PS_ADMIN_PW);
+  var msg = $('#psAdminPwMsg');
+  window.__psAdminLog.push({ at: Date.now(), op: 'unlock', ok: ok });
+  if (!ok) { if (msg) msg.textContent = '비밀번호가 맞지 않아요'; return false; }
+  if (msg) msg.textContent = '';
+  psAdmin.unlocked = true;
+  psAdminOnOpen();
+  return true;
+}
+function psAdminSetNote(t) { psAdmin.note = t || ''; var el = $('#psAdminNote'); if (el) el.textContent = t || ''; }
+function psAdminStatusText() {
+  return '지금 표 ' + (psData.rows ? psData.rows.length.toLocaleString() : 0) + '행 (기본 ' + (psData.base ? psData.base.length.toLocaleString() : 0) + '행)'
+    + ' · 공용 수정 ' + psPatchSize(psAdmin.shared) + '건' + (psAdmin.sharedUpdated ? ' (' + psAdmin.sharedUpdated + ')' : '')
+    + ' · 내 수정분 ' + psPatchSize(psAdmin.draft) + '건';
+}
+function psAdminRender() {
+  var st = $('#psAdminStatus'); if (st) st.textContent = psAdminStatusText();
+  var nl = $('#psAdminNote'); if (nl) nl.textContent = psAdmin.note || '';
+}
+function psAdminFillDong() {
+  var sel = $('#psAdminDong'); if (!sel) return;
+  if (sel.options.length) return;
+  var set = {}; (psData.rows || []).forEach(function (r) { if (r.dong) set[r.dong] = 1; });
+  var h = '<option value="">동 전체</option>';
+  Object.keys(set).sort().forEach(function (d) { h += '<option value="' + esc(d) + '">' + esc(d) + '</option>'; });
+  sel.innerHTML = h;
+}
+function psAdminFilter() {
+  psEnsureData();
+  var q = (($('#psAdminQuery') || {}).value || psAdmin.query || '').trim();
+  var dong = ($('#psAdminDong') || {}).value || '';
+  psAdmin.query = q; psAdmin.dong = dong;
+  var toks = q ? q.split(/\s+/).filter(Boolean) : [];
+  var out = [];
+  var rows = psData.rows || [];
+  for (var i = 0; i < rows.length && out.length < 60; i++) {
+    var r = rows[i];
+    if (dong && r.dong !== dong) continue;
+    if (toks.length) {
+      var hay = [r.road, r.place || '', r.course || '', r.team || '', r.zip || '', r.gu || '', r.note || '', r.name || '', psBunjiRange(r)].join(' ');
+      var all = true;
+      for (var t = 0; t < toks.length; t++) { if (hay.indexOf(toks[t]) < 0) { all = false; break; } }
+      if (!all) continue;
+    }
+    out.push(r);
+  }
+  psAdmin.filtered = out;
+  var ol = $('#psAdminList');
+  if (ol) {
+    ol.innerHTML = out.map(function (r, idx) {
+      return '<li data-testid="ps-admin-row"><button type="button" data-psarow="' + idx + '">' + esc(psAddrTextOf(r))
+        + ' · ' + esc(r.dong) + '<small>' + esc(r.team) + ' ' + esc(psGuLabel(r.gu)) + ' ' + esc(r.course) + ' · ' + esc(r.name || '담당 미지정')
+        + (r.seq ? ' · ' + r.seq + '번 순로' : '') + (r.place ? ' · ' + esc(r.place) : '') + '</small></button></li>';
+    }).join('');
+  }
+  psAdminRender();
+  return out.length;
+}
+function psAddrTextOf(r) { return (r.road + ' ' + psBunjiRange(r)); }
+function psAdminEdit(idx) {
+  var r = (psAdmin.filtered || [])[idx]; if (!r) return false;
+  psAdmin.editingKey = psRowKey(r);
+  var box = $('#psAdminEdit'); if (box) box.hidden = false;
+  var set = function (id, v) { var el = $('#' + id); if (el) el.value = v == null ? '' : String(v); };
+  var t = $('#psAdminEditTitle'); if (t) t.textContent = psAddrTextOf(r) + ' · ' + r.dong + ' — 지금 ' + r.team + ' ' + psGuLabel(r.gu) + ' ' + r.course + ' · ' + (r.name || '');
+  set('psAdmTeam', r.team); set('psAdmGu', r.gu); set('psAdmCourse', r.course); set('psAdmName', r.name);
+  set('psAdmSeq', r.seq); set('psAdmPlace', r.place); set('psAdmNote', r.note || '');
+  return true;
+}
+function psAdminSaveEdit() {
+  var idx = -1, list = psAdmin.filtered || [];
+  for (var i = 0; i < list.length; i++) { if (psRowKey(list[i]) === psAdmin.editingKey) { idx = i; break; } }
+  if (idx < 0) return false;
+  var r = list[idx];
+  var val = function (id) { var el = $('#' + id); return el ? String(el.value || '').trim() : ''; };
+  var team = val('psAdmTeam'), guRaw = val('psAdmGu'), course = val('psAdmCourse'), name = val('psAdmName');
+  var seq = parseInt(val('psAdmSeq'), 10); if (isNaN(seq)) seq = r.seq || 0;
+  var place = val('psAdmPlace'), note = val('psAdmNote');
+  var gu = psGuCode(team, guRaw);
+  name = psNameForGu(gu, name);
+  var d = {};
+  if (team !== r.team) d.team = team;
+  if (gu !== r.gu) d.gu = gu;
+  if (course !== r.course) d.course = course;
+  if (name !== r.name) d.name = name;
+  if (seq !== (r.seq || 0)) d.seq = seq;
+  if (place !== (r.place || '')) d.place = place;
+  if (note !== (r.note || '')) d.note = note;
+  window.__psAdminLog.push({ at: Date.now(), op: 'edit', key: psRowKey(r), changes: d });
+  if (!Object.keys(d).length) { psAdminSetNote('바뀐 내용이 없습니다'); return false; }
+  var k = psRowKey(r);
+  psAdmin.draft = psNormPatch(psAdmin.draft);
+  var cur = psAdmin.draft.keys[k] || {};
+  Object.assign(cur, d);
+  psAdmin.draft.keys[k] = cur;
+  var di = psAdmin.draft.deleted.indexOf(k); if (di >= 0) psAdmin.draft.deleted.splice(di, 1);
+  psAdminPersistDraft();
+  psRebuildData();
+  try { psFillSelects(); } catch (e) {}
+  psAdminFilter();
+  psAdminSetNote('내 기기에 저장했습니다 — [🌐 전체 반영]을 누르면 모든 사용자에게 퍼집니다');
+  return true;
+}
+function psAdminCancelEdit() { psAdmin.editingKey = ''; var box = $('#psAdminEdit'); if (box) box.hidden = true; }
+function psAdminDiscardDraft() {
+  var n = psPatchSize(psAdmin.draft);
+  if (!n) { psAdminSetNote('되돌릴 내 수정이 없습니다'); return 0; }
+  psAdmin.draft = psEmptyPatch(); psAdminPersistDraft(); psRebuildData();
+  try { psFillSelects(); } catch (e) {}
+  psAdminFilter();
+  psAdminSetNote('내 수정 ' + n + '건을 되돌렸습니다 (공용 배분표대로)');
+  return n;
+}
+function psAdminExportJson() {
+  var merged = psMergePatches(psAdmin.shared, psAdmin.draft);
+  merged.format = 'guro-post-scanner-overrides'; merged.version = 1;
+  merged.updated = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  window.__psAdminLog.push({ at: Date.now(), op: 'export', size: psPatchSize(merged) });
+  try {
+    var blob = new Blob([JSON.stringify(merged, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'post-scanner-overrides.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) {}
+  psAdminSetNote('💾 post-scanner-overrides.json 내보내기 — ' + psPatchSize(merged) + '건');
+  return merged;
+}
+function psNormOverridesJson(j) {
+  if (!j || typeof j !== 'object') return null;
+  var src = (j.overrides && typeof j.overrides === 'object') ? j.overrides : j;
+  if (!src.keys && !src.added && !src.deleted) return null;
+  return { patch: psNormPatch(src), updated: String(src.updated || j.updated || '') };
+}
+async function psAdminSyncShared(manual) {
+  if (window.__PS_NO_SYNC__) { psAdminSetNote('검증 모드라 서버에 연결하지 않았습니다'); return false; }
+  if (manual) psAdminSetNote('☁️ 공용 배분표를 받는 중…');
+  try {
+    var r = await fetch(PS_RELAY_URL + '?dir=' + encodeURIComponent(PS_OV_DIR) + '&t=' + Date.now(), { cache: 'no-store', credentials: 'omit' });
+    var j = await r.json();
+    if (j && j.ok === false) throw new Error(String(j.error || '서버 응답 오류'));
+    var n = null;
+    if (j && j.ok === true && j.overrides === null) n = { patch: psEmptyPatch(), updated: '' };
+    else n = psNormOverridesJson(j);
+    if (!n) throw new Error('배분표 형식이 아닙니다');
+    psAdmin.shared = n.patch; psAdmin.sharedUpdated = n.updated || '';
+    psAdminPersistShared(); psRebuildData();
+    try { psFillSelects(); } catch (e) {}
+    psAdminFillDong(); psAdminFilter();
+    if (manual) psAdminSetNote('☁️ 공용 배분표 ' + psPatchSize(psAdmin.shared) + '건을 받았습니다');
+    return true;
+  } catch (e) {
+    if (manual) psAdminSetNote('공용 배분표를 불러오지 못했습니다: ' + String(e && e.message || e));
+    return false;
+  }
+}
+async function psAdminPushShared() {
+  var merged = psMergePatches(psAdmin.shared, psAdmin.draft);
+  if (!psPatchSize(merged)) { psAdminSetNote('반영할 수정 내용이 없습니다 — 먼저 행을 고쳐 주세요'); return false; }
+  if (window.__PS_NO_SYNC__) { psAdminSetNote('검증 모드라 서버에 보내지 않았습니다'); return false; }
+  psAdminSetNote('🌐 전체 사용자에게 반영하는 중…');
+  try {
+    var ov = Object.assign({}, merged, { format: 'guro-post-scanner-overrides', version: 1, updated: new Date().toISOString().replace(/\.\d+Z$/, 'Z') });
+    var body = JSON.stringify({ dir: PS_OV_DIR, action: 'overrides', token: PS_ADMIN_PW, overrides: ov });
+    window.__psAdminLog.push({ at: Date.now(), op: 'push', size: psPatchSize(merged), bodyChars: body.length });
+    var r = await fetch(PS_RELAY_URL, { method: 'POST', cache: 'no-store', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body });
+    var j = await r.json();
+    if (!j || j.ok !== true) { psAdminSetNote('반영하지 못했습니다: ' + String(j && j.error || '서버 응답 오류')); return false; }
+    psAdmin.shared = psNormPatch(merged); psAdmin.draft = psEmptyPatch();
+    psAdmin.sharedUpdated = String(j.updated || ov.updated || '');
+    psAdminPersistDraft(); psAdminPersistShared(); psRebuildData();
+    try { psFillSelects(); } catch (e) {}
+    psAdminFillDong(); psAdminFilter();
+    psAdminSetNote('✅ 전체 사용자에게 반영했습니다 — ' + psPatchSize(psAdmin.shared) + '건 저장');
+    return true;
+  } catch (e) {
+    psAdminSetNote('반영하지 못했습니다: ' + String(e && e.message || e));
+    return false;
+  }
+}
+function psAdminOpenNative() {
+  var N = window.WhisperNative;
+  if (N && typeof N.openPostalAdmin === 'function') { try { return !!N.openPostalAdmin(); } catch (e) {} }
+  return false;
+}
+
+/* ---------- 📦 배달 목록 상세 호수 편집 ---------- */
+function psSetDeliveryDetail(k, detail) {
+  var i = psDeliveryIndexOf(k); if (i < 0) return false;
+  psState.delivery[i].detail = String(detail == null ? '' : detail).trim().slice(0, 40);
+  psSaveDelivery(); psRenderDelivery();
+  return true;
+}
+
 /* ---------- UI 이벤트 연결 ---------- */
 function psBindUI() {
   var scr = $('#scannerScreen'); if (!scr) return;
@@ -9873,6 +10828,8 @@ function psBindUI() {
     list.addEventListener('click', function (e) {
       var t = e.target; if (!t || !t.getAttribute) return;
       var nav = t.getAttribute('data-psnav'); if (nav) { var i = psDeliveryIndexOf(nav); if (i >= 0) { psOpenNav(psState.delivery[i].row); psStatus('🗺️ ' + psFullAddress(psState.delivery[i].row) + ' — 카카오내비로 길안내합니다', 'ok'); } return; }
+      var det = t.getAttribute('data-psdetail'); if (det) { var edd = list.querySelector('[data-psdetailed="' + det.replace(/"/g, '\\"') + '"]'); if (edd) { edd.hidden = !edd.hidden; var ii2 = edd.querySelector('input'); if (ii2 && !edd.hidden) ii2.focus(); } return; }
+      var dsv = t.getAttribute('data-psdetailsave'); if (dsv) { var edd2 = list.querySelector('[data-psdetailed="' + dsv.replace(/"/g, '\\"') + '"]'); var in2 = edd2 ? edd2.querySelector('input') : null; if (in2) psSetDeliveryDetail(dsv, in2.value); return; }
       var del = t.getAttribute('data-psdel'); if (del) { psRemoveDelivery(del); return; }
       var nte = t.getAttribute('data-psnote'); if (nte) { var ed = list.querySelector('[data-psnoteed="' + nte.replace(/"/g, '\\"') + '"]'); if (ed) { ed.hidden = !ed.hidden; var ii = ed.querySelector('input'); if (ii && !ed.hidden) ii.focus(); } return; }
       var sav = t.getAttribute('data-psnotesave'); if (sav) { var ed2 = list.querySelector('[data-psnoteed="' + sav.replace(/"/g, '\\"') + '"]'); var inp = ed2 ? ed2.querySelector('input') : null; if (inp) psSetDeliveryNote(sav, inp.value); return; }
@@ -9901,6 +10858,27 @@ function psBindUI() {
       psStatus('이 브라우저는 음성 인식이 없어요 — 질문을 글로 입력해 주세요', 'err');
     }
   });
+  /* v1.0.1 📹 카메라 연속 판독 · ⚙️ 주소·코스 관리 · 📦 배달 상세 호수 */
+  var camBtn = $('#psCamBtn'); if (camBtn) camBtn.addEventListener('click', function () { psOpenCamera(); });
+  var camNow = $('#psCamNow'); if (camNow) camNow.addEventListener('click', function () { psCamRequestNow(); });
+  var camAuto = $('#psCamAuto'); if (camAuto) camAuto.addEventListener('click', function () { psCamSetAuto(!psCam.auto); });
+  var camOff = $('#psCamOff'); if (camOff) camOff.addEventListener('click', function () { psCamStop(); });
+  var admUnlock = $('#psAdminUnlock'); if (admUnlock) admUnlock.addEventListener('click', function () { var p = $('#psAdminPw'); psAdminUnlock(p ? p.value : ''); });
+  var admPw = $('#psAdminPw'); if (admPw) admPw.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); psAdminUnlock(admPw.value); } });
+  var admFind = $('#psAdminFind'); if (admFind) admFind.addEventListener('click', function () { psAdminFilter(); });
+  var admDong = $('#psAdminDong'); if (admDong) admDong.addEventListener('change', function () { psAdminFilter(); });
+  var admQ = $('#psAdminQuery'); if (admQ) admQ.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); psAdminFilter(); } });
+  var admList = $('#psAdminList'); if (admList) admList.addEventListener('click', function (e) {
+    var t = e.target; while (t && t !== admList && !(t.getAttribute && t.getAttribute('data-psarow'))) t = t.parentNode;
+    if (t && t.getAttribute && t.getAttribute('data-psarow') != null) psAdminEdit(parseInt(t.getAttribute('data-psarow'), 10));
+  });
+  var admSave = $('#psAdmSave'); if (admSave) admSave.addEventListener('click', function () { psAdminSaveEdit(); });
+  var admCancel = $('#psAdmCancel'); if (admCancel) admCancel.addEventListener('click', function () { psAdminCancelEdit(); });
+  var admSync = $('#psAdminSync'); if (admSync) admSync.addEventListener('click', function () { psAdminSyncShared(true); });
+  var admPush = $('#psAdminPush'); if (admPush) admPush.addEventListener('click', function () { psAdminPushShared(); });
+  var admReset = $('#psAdminReset'); if (admReset) admReset.addEventListener('click', function () { psAdminDiscardDraft(); });
+  var admExport = $('#psAdminExport'); if (admExport) admExport.addEventListener('click', function () { psAdminExportJson(); });
+  var admNat = $('#psAdminNativeBtn'); if (admNat) admNat.addEventListener('click', function () { psAdminOpenNative(); });
   psRenderSort(); psRenderDelivery(); psRenderLog();
 }
 
@@ -10183,7 +11161,22 @@ Object.assign(window.__whisper, {
   psGetLastMatch: function(){ return psState.lastMatch; }, psGetRoute: function(){ return psState.route; }, psGetManualLast: function(){ return psState.lastManual; },
   psGetMode: function(){ return psState.mode; }, psGetMenu: function(){ return psState.menu; }, psGetSortMode: function(){ return psState.sortMode; },
   PS_MANUAL_SYS: PS_MANUAL_SYS,
-  getPsLog: function(){ return window.__psLog || []; }, getManualQALog: function(){ return window.__manualQALog || []; }, getScanNavLog: function(){ return window.__scanNavLog || []; }
+  getPsLog: function(){ return window.__psLog || []; }, getManualQALog: function(){ return window.__manualQALog || []; }, getScanNavLog: function(){ return window.__scanNavLog || []; },
+  /* v1.0.1 📹 카메라 연속 판독 · ⚙️ 주소·코스 관리 · 📦 배달 상세 호수 */
+  psOpenCamera: psOpenCamera, psCamStart: psCamStart, psCamStop: psCamStop, psCamTick: psCamTick, psCamScan: psCamScan,
+  psCamSetAuto: psCamSetAuto, psCamRequestNow: psCamRequestNow, psCamHandleOcr: psCamHandleOcr, psCamGrayNow: psCamGrayNow,
+  psGateDecide: psGateDecide, psGateReset: psGateReset, psGateDiagReset: psGateDiagReset, psGateState: function(){ return { announced: psGate.announced, skipped: psGate.skipped }; },
+  psCoolReady: psCoolReady, psCoolHold: psCoolHold, psCoolReset: psCoolReset, PS_COOL_MS: PS_COOL_MS,
+  psDetectRecipientRegion: psDetectRecipientRegion, psDeliveryLine: psDeliveryLine,
+  psOnCameraScan: psOnCameraScan, psOnPostalDelivery: psOnPostalDelivery, psDeliveryExport: psDeliveryExport,
+  psSetDeliveryDetail: psSetDeliveryDetail, psCamGetState: function(){ return psCam; }, psCamIsOn: function(){ return !!psCam.on; },
+  psAdminUnlock: psAdminUnlock, psAdminFilter: psAdminFilter, psAdminEdit: psAdminEdit, psAdminSaveEdit: psAdminSaveEdit,
+  psAdminCancelEdit: psAdminCancelEdit, psAdminDiscardDraft: psAdminDiscardDraft, psAdminExportJson: psAdminExportJson,
+  psAdminSyncShared: psAdminSyncShared, psAdminPushShared: psAdminPushShared, psAdminOpenNative: psAdminOpenNative,
+  psNormPatch: psNormPatch, psApplyPatch: psApplyPatch, psMergePatches: psMergePatches, psPatchSize: psPatchSize, psGuCode: psGuCode,
+  psAdminState: function(){ return { unlocked: psAdmin.unlocked, shared: psPatchSize(psAdmin.shared), draft: psPatchSize(psAdmin.draft), sharedUpdated: psAdmin.sharedUpdated }; },
+  getPsAdminLog: function(){ return window.__psAdminLog || []; }, getPsCameraLog: function(){ return window.__psCameraLog || []; }, getPsCamScanLog: function(){ return window.__psCamScanLog || []; },
+  PS_SHARED_KEY: PS_SHARED_KEY, PS_DRAFT_KEY: PS_DRAFT_KEY, PS_RELAY_URL: PS_RELAY_URL
 });
 /* v1.3.1 🎵 네이티브 미디어 감지 콜백 — 다른 앱(유튜브·MP3·동영상) 재생 시작/종료 */
 window.__whisperNativeOnMediaActive = function(active){
