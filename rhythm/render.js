@@ -6,7 +6,7 @@
    노트 종류별 모양
      · tap      파란 사각 노트
      · long     초록 띠(머리→꼬리, 곡선 가능)
-     · flick    분홍 크리스탈 노트 + 발광 셰브론 화살표(1칸 폭 3중/2중, 좌/우)
+     · flick    분홍 크리스탈 노트 + 발광 셰브론 화살표(2칸 폭 3중/2중, 좌/우)
      · critical 금색 노트 + 별
    ============================================================================= */
 (function (root) {
@@ -609,11 +609,11 @@
     function noteBox(L, n, q) {
       var pr = proj(L, Math.max(0, q));
       var laneW = 2 * pr.halfW / LANES;
-      /* 엄지 세로는 레인이 좀아 세로로 조금 높게 — 폭은 언제나 1칸 그대로 */
-      var h = Math.max(7, Math.min(laneW * (L.portrait ? 0.86 : 0.66), 30));
-      /* 1칸 고정 너비 — 노트 상자는 언제나 한 레인 폭(laneW)과 정확히 같다 */
-      var w = Math.max(3, laneW);
-      var x = L.cx + (n.lane + 0.5 - LANES / 2) * laneW - w / 2;
+      /* 엄지 세로는 레인이 좁아 세로로 조금 높게 — 폭은 언제나 2칸 그대로 */
+      var h = Math.max(7, Math.min(laneW * (L.portrait ? 1.05 : 0.80), 42));
+      /* 2칸 고정 너비 — 노트 상자는 언제나 두 레인 폭(2 * laneW)과 정확히 같다 */
+      var w = Math.max(3, laneW * 2);
+      var x = L.cx + (n.lane + 1 - LANES / 2) * laneW - w / 2;
       return { x: x, y: pr.y, cy: pr.y, w: w, h: h, laneW: laneW, halfW: pr.halfW };
     }
 
@@ -626,7 +626,7 @@
       var col = noteShape(type);
       var fadeK = opt && opt.fade != null ? opt.fade : 1;
       if (fadeK <= 0.01) return;
-      /* 1칸 고정 폭 — 레인 칸 안에 양옆 여백을 조금 남기고 몸통을 그린다 */
+      /* 2칸 고정 폭 — 두 레인 칸 안에 양옆 여백을 조금 남기고 몸통을 그린다 */
       var pad = Math.max(1.2, Math.min(4, w * 0.065));
       var bx = x + pad, bw = w - pad * 2;
       var rad = Math.min(h * 0.42, bw * 0.42);
@@ -711,7 +711,7 @@
         ctx2.globalAlpha = fadeK * 0.9;
         ctx2.fillText('★', cx0, cy + 0.5);
       } else if (flick) {
-        /* 1칸 폭에 맞춘 발광 셰브론 — 넓으면 3중, 좁은 엄지 세로에서는 2중 */
+        /* 2칸 폭에 맞춘 발광 셰브론 — 넓으면 3중, 좁은 엄지 세로에서는 2중 */
         var chev = bw >= 34 ? 3 : 2;
         var s2 = Math.max(2.0, Math.min(h * 0.56, bw / (chev === 3 ? 4.4 : 3.4)));
         var cGap = chev === 3 ? 1.02 : 1.24;
@@ -815,7 +815,7 @@
         var pr = proj(L, q);
         var laneW = 2 * pr.halfW / LANES;
         var xL = cx + (laneNow - LANES / 2) * laneW;
-        /* 1칸 고정 폭 — 머리 노트 몸통과 같은 너비로 띠를 그린다 */
+        /* 2칸 고정 폭 — 머리 노트 몸통과 같은 너비로 띠를 그린다 */
         left.push([xL + laneW * 0.08, pr.y]);
         right.push([xL + n.w * laneW - laneW * 0.08, pr.y]);
       }
@@ -865,7 +865,7 @@
     /* 판정 연출 — opts(type, dir, tail)는 2026-12-22 추가(없어도 그대로 동작) */
     R.addHit = function (lane, w, judge, opts) {
       var now = performance.now() / 1000;
-      var ww = Math.max(1, Math.round(w || 1));
+      var ww = Math.max(1, Math.round(w || 2));
       var lane0 = Math.max(0, Math.round(lane == null ? 0 : lane));
       opts = opts || {};
       R.effects.push({
@@ -973,7 +973,7 @@
           }
         }
 
-        /* ③ 확산 충격파 링 — 바깥 색 고리 + 안쪽 하얀 고리(1칸 폭에 맞춘 반지름) */
+        /* ③ 확산 충격파 링 — 바깥 색 고리 + 안쪽 하얀 고리(2칸 폭에 맞춘 반지름) */
         var grow = p * (eW * 0.95 + 20) * (perfect ? 1.18 : 1);
         var ringN = (crit || perfect) && !isMiss ? 2 : 1;
         for (var rg = 0; rg < ringN; rg++) {
@@ -1195,8 +1195,8 @@
       ctx2.globalCompositeOperation = 'lighter';
       for (var i = 0; i < holds.length; i++) {
         var n = holds[i];
-        var eW = laneW * (n.w || 1);
-        var xc = L.cx + ((n.lane + (n.w || 1) / 2) - LANES / 2) * laneW;
+        var eW = laneW * (n.w || 2);
+        var xc = L.cx + ((n.lane + (n.w || 2) / 2) - LANES / 2) * laneW;
         var pulse = 0.5 + 0.5 * Math.sin(now * 14 + i * 1.7);
         /* 접촉점에서 위로 피어오르는 에너지 오라 */
         var auraH = Math.min(L.H * 0.17, Math.max(40, L.yN - L.yF) * 0.26) * (0.82 + 0.22 * pulse);

@@ -4,7 +4,7 @@
    타임라인(박자·마디 격자 + 오디오 파형) 위에서 노트를 직접 고친다.
      · 빈 곳 누르기 = 노트 추가, 노트 누르기 = 선택
      · 끌기 = 시각·레인 이동 / 롱 노트 오른쪽 끝 끌기 = 길이 조절
-     · 종류(일반·롱·플릭·크리티컬) 바꾸기 — 노트 폭은 1칸 고정(2026-12-22), 삭제, 되돌리기
+     · 종류(일반·롱·플릭·크리티컬) 바꾸기 — 노트 폭은 2칸 고정(2026-12-22), 삭제, 되돌리기
      · BPM·오프셋 수정, 격자(1/1~1/16), 확대·축소
      · 재생(파형과 함께) / 테스트 플레이(게임 화면에서 바로) / 저장 / JSON
    ============================================================================= */
@@ -258,7 +258,7 @@
       if (n.pair != null) o.pair = n.pair;
       return o;
     });
-    /* 예전 넓은 노트(w 2~4칸)는 중심을 유지해 1칸 고정 폭으로 옮긴다 */
+    /* 예전 다른 폭 노트(w 1~4칸)는 중심을 유지해 2칸 고정 폭으로 옮긴다 */
     c.notes = Array.prototype.slice.call(E.sanitizeNotes(c.notes));
     Ed.chart = c;
     Ed.notes = c.notes;
@@ -392,7 +392,7 @@
   }
 
   function addNote(t, lane) {
-    var w = 1;                       /* 1칸 고정 너비 */
+    var w = 2;                       /* 2칸 고정 너비 */
     var n = { t: Math.round(t * 1000) / 1000, lane: clamp(lane, 0, LANES - w), w: w, type: Ed.tool };
     if (n.type === 'long') {
       var beat = beatLen();
@@ -452,8 +452,8 @@
     }
   }
 
-  /* 폭 조절은 없어졌다 — 모든 노트가 1칸 고정(2026-12-22) */
-  function setWidth() { Ed.width = 1; }
+  /* 폭 조절은 없어졌다 — 모든 노트가 2칸 고정(2026-12-22) */
+  function setWidth() { Ed.width = 2; }
 
   /* ── 입력 ───────────────────────────────────────────────────────────── */
   function pointerPos(e) {
@@ -614,7 +614,7 @@
           if (n.pair != null) o.pair = n.pair;
           return o;
         });
-        /* 예전 넓은 노트도 1칸 고정 폭으로 옮겨 받는다 */
+        /* 예전 다른 폭 노트도 2칸 고정 폭으로 옮겨 받는다 */
         Ed.notes = Array.prototype.slice.call(E.sanitizeNotes(Ed.notes));
         if (c.bpm) { Ed.bpm = c.bpm; $('edBpm').value = c.bpm; }
         if (c.duration) Ed.dur = c.duration;
@@ -753,7 +753,7 @@
   };
   Ed.addNoteAt = function (t, lane, type, w) {
     if (type) Ed.tool = type;
-    Ed.width = 1;                 /* 1칸 고정 너비 — 넣어 준 w 는 무시한다 */
+    Ed.width = 2;                 /* 2칸 고정 너비 — 넣어 준 w 는 무시한다 */
     return addNote(t, lane);
   };
   Ed.deleteSel = deleteSel;

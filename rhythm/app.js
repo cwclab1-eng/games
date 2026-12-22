@@ -1178,7 +1178,7 @@
   function handleEvent(P, ev) {
     if (ev.kind === 'judge') {
       var n = P.chart.notes[ev.note];
-      var w = n ? n.w : 1;
+      var w = n ? n.w : 2;
       if (ev.judge === 'miss') {
         App.renderer.addMiss(ev.lane, w);
         P.damage = Math.min(1, P.damage + 0.55);
@@ -2625,8 +2625,8 @@
     for (var i = 0; i < notes.length; i++) {
       var n = notes[i];
       var c = n.type === 'long' ? 1 : (n.type === 'flick' ? 2 : (n.type === 'critical' ? 3 : 0));
-      /* 1칸 고정 너비 — w 는 항상 1(관전 중계도 같은 폭으로 본다) */
-      var a = [Math.round((n.t || 0) * 100) / 100, n.lane | 0, 1, c];
+      /* 2칸 고정 너비 — w 는 항상 2(관전 중계도 같은 폭으로 본다) */
+      var a = [Math.round((n.t || 0) * 100) / 100, n.lane | 0, 2, c];
       if (n.type === 'long') a.push(Math.round((n.to == null ? n.t : n.to) * 100) / 100);
       out.push(a);
     }
@@ -2638,11 +2638,11 @@
       var a = arr[i];
       if (!a || a.length < 4) continue;
       var type = ['tap', 'long', 'flick', 'critical'][a[3] | 0] || 'tap';
-      /* 예전 관전 신호에 넓은 w 가 실려 와도 1칸 고정 위치(중심 유지)로 바꿔 그린다 */
-      var rw = E.rawWidth ? E.rawWidth(a[2]) : 1;
+      /* 예전 관전 신호에 다른 폭(w)이 실려 와도 2칸 고정 위치(중심 유지)로 바꿔 그린다 */
+      var rw = E.rawWidth ? E.rawWidth(a[2]) : 2;
       var lane0 = Math.max(0, Math.min(LANES - rw, a[1] | 0));
       var lane = E.fixedLane ? E.fixedLane(lane0, rw) : lane0;
-      var n = { t: +a[0] || 0, lane: lane, w: 1, type: type };
+      var n = { t: +a[0] || 0, lane: lane, w: 2, type: type };
       if (type === 'long') n.to = a[4] != null ? +a[4] : n.t;
       out.push(n);
     }
@@ -3463,8 +3463,8 @@
       for (var wk = 0; wk < wl.length; wk++) {
         var cand = wl[wk];
         if (!cand) continue;
-        var cl = cand.lane || 0, cw = cand.w || 1;
-        if (cl > e.lane + (e.w || 1) - 1 || cl + cw - 1 < e.lane) continue;
+        var cl = cand.lane || 0, cw = cand.w || 2;
+        if (cl > e.lane + (e.w || 2) - 1 || cl + cw - 1 < e.lane) continue;
         var cd = Math.abs((cand.t || 0) - wtm);
         if (cd < wbest && cd < 0.4) { wbest = cd; wn = cand; }
       }

@@ -208,6 +208,11 @@ def main():
         st2 = ph.evaluate("() => RHYTHM_APP.api.stream()")
         last = st2.get('last') or {}
         ck('실시간 프레임 — 점수·콤보·판정 수·경과 시간', (last.get('sc') or 0) > 0 and (last.get('cb') or 0) > 0 and last.get('tm', 0) > 0.5, last)
+        ck('플레이 채보 — 모든 노트 w = 2 · 레인 0~10',
+           ph.evaluate("() => RHYTHM_APP.api.chart().notes.every(n => n.w === 2 && n.lane >= 0 && n.lane <= 10)"),
+           ph.evaluate("() => RHYTHM_APP.api.chart().notes.slice(0, 2)"))
+        evw = [e[1] for e in (last.get('ev') or [])]
+        ck('판정 이벤트 — 관전 중계 폭 w = 2', bool(evw) and all(w == 2 for w in evw), evw[:6])
 
         # ── 3. 포털 [👀 관전] → 관전 화면 ──
         print('\n[3] 포털 [👀 관전] → /rhythm/?watch=코드')
@@ -318,6 +323,9 @@ def main():
         st4 = ph.evaluate("() => RHYTHM_APP.api.stream()")
         code2 = st4['code']
         ck('기기 전용 곡 송출 — kind=local · 노트 타임라인 12개', st4['on'] and st4['kind'] == 'local' and st4['notes'] == 12 and len(code2) == 4, st4)
+        ck('기기 전용 곡 송출 — 모든 노트 w = 2 · 레인 0~10',
+           ph.evaluate("() => RHYTHM_APP.P.chart.notes.every(n => n.w === 2 && n.lane >= 0 && n.lane <= 10)"),
+           ph.evaluate("() => RHYTHM_APP.P.chart.notes.slice(0, 3)"))
         # 방 코드 입력으로 관전
         pw.fill('#wnCode', code2.lower())
         pw.click('#wnGo')

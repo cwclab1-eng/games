@@ -1159,8 +1159,8 @@
       notesInPhrase++;
 
       var accent = on.s / Math.max(1e-6, maxS);
-      /* 1칸 고정 너비 — 강세와 무관하게 모든 노트가 1칸(2026-12-22 정확한 타격) */
-      var w = 1;
+      /* 2칸 고정 너비 — 강세와 무관하게 모든 노트가 2칸(2026-12-22) */
+      var w = 2;
       var barStart = Math.abs(beatPos - Math.round(beatPos / 4) * 4) < 0.09;
       var nextT = (i + 1 < picked.length) ? picked[i + 1].t : t + 2;
       var gapNext = nextT - t;
