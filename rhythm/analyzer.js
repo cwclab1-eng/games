@@ -1063,6 +1063,66 @@
     return res;
   }
 
+  /* ── 클라이맥스 X자 쌍 롱노트 (2026-12-22 "엑스자로") ──────────────────
+     클라이맥스 안에서 다른 노트가 비는 0.6~0.8초 창을 찾아 와쪽 롱노트(0→10)와
+     오른쪽 롱노트(10→0)를 같은 pair·같은 시각으로 넣는다. 창에 낀 일반 노트는 비우고(전환),
+     단발 동시치기 쌍(pair)은 건드리지 않는다. 좌우 균형·연속(≤4)·12노트 창(≤8)을 지키는 창을 고른다. */
+  function addClimaxXLongs(notes, win, opt) {
+    opt = opt || {};
+    var src = Array.prototype.slice.call(notes || []);
+    var res = src.slice();
+    res.xPairs = 0;
+    if (!win || !(win.t1 > win.t0)) return res;
+    var dur = opt.dur > 0 ? opt.dur : 1e9;
+    var t0 = win.t0, t1 = win.t1, peak = (win.peak != null) ? win.peak : (t0 + t1) / 2;
+    function sideOf(x) { return (x.lane + 1 < 6) ? 'L' : 'R'; }
+    function met(arr) {
+      var n = arr.length, L = 0, cur = 0, prev = null, mx = 0, worst = 0, i, j;
+      for (i = 0; i < n; i++) {
+        var s = sideOf(arr[i]); if (s === 'L') L++;
+        cur = (s === prev) ? cur + 1 : 1; prev = s; if (cur > mx) mx = cur;
+        if (i >= 11) { var l = 0; for (j = i - 11; j <= i; j++) if (sideOf(arr[j]) === 'L') l++; worst = Math.max(worst, l, 12 - l); }
+      }
+      return { leftPct: L * 100 / Math.max(1, n), maxStreak: mx, worst12: worst };
+    }
+    var base = met(src);
+    var maxPair = 0;
+    for (var q = 0; q < src.length; q++) if (typeof src[q].pair === 'number' && src[q].pair > maxPair) maxPair = src[q].pair;
+    var pid = maxPair + 1;
+    var best = null, tt = t0 + 0.2, durs = [0.6, 0.7, 0.8];
+    while (tt <= t1 - 0.3 + 1e-9) {
+      for (var di = 0; di < durs.length; di++) {
+        var d = durs[di], to = tt + d;
+        if (to > Math.min(t1 + 0.4, dur - 0.2)) continue;
+        var inside = [], rem = [], i, ok = true;
+        for (i = 0; i < src.length; i++) {
+          var m = src[i];
+          var mt0 = m.t, mt1 = (m.type === 'long') ? Math.max(m.to == null ? m.t : m.to, m.t) : m.t;
+          if (mt0 < to + 0.12 && mt1 > tt - 0.12) {
+            if (m.pair != null) { ok = false; break; }
+            inside.push(m);
+          } else rem.push(m);
+        }
+        if (!ok) continue;
+        rem.push({ t: round3(tt), lane: 0, w: 2, type: 'long', to: round3(to), curve: 10, endLane: 10, pair: pid });
+        rem.push({ t: round3(tt), lane: 10, w: 2, type: 'long', to: round3(to), curve: -10, endLane: 0, pair: pid });
+        rem.sort(function (a, b) { return a.t - b.t || a.lane - b.lane; });
+        var mm = met(rem);
+        if (mm.leftPct < 45.5 || mm.leftPct > 54.5 || mm.maxStreak > 4 || mm.worst12 > 8) continue;
+        var delCost = 0;
+        for (i = 0; i < inside.length; i++) delCost += (inside[i].type === 'long' ? 4 : 1);
+        var score = delCost * 3 + Math.abs((tt + to) / 2 - peak) * 0.5 + Math.abs(mm.leftPct - base.leftPct) * 2 + Math.abs(d - 0.7) * 4;
+        if (!best || score < best.score) best = { score: score, t: tt, to: to, rem: rem };
+      }
+      tt += 0.05;
+    }
+    if (!best) return res;
+    res = best.rem;
+    res.xPairs = 1;
+    res.xT = round3(best.t);
+    return res;
+  }
+
   function generate(A, difficulty, opt) {
     opt = opt || {};
     var cfg = PROFILES.SONG;
@@ -1153,6 +1213,11 @@
        업로드한 MP3 자동 생성과 관리자 자동 생성 모두 이 generate() 를 쓴다. */
     var BAL_STREAK = 3, BAL_WIN = 12, BAL_WIN_MAX = 6, BAL_TOL = 0.04;
     var balHist = [], balL = 0, balR = 0;
+    /* ── 플릭 최소 간격 (2026-12-22) — engine.js FLICK_MIN_GAP(0.75초)와 같은 규칙 ──
+       화살표가 빠르게 연달아 내려오면 손가락으로 밀기 힘드니, 앞 플릭과 0.75초보다
+       가까운 자리는 일반 탭으로 낸다. 마지막 안전망인 ENG.sanitizeNotes 도 같은 규칙을 쓴다. */
+    var FLICK_MIN = 0.75;
+    var lastFlickT = -1e9;
     function sideOfLane(lane) { return (lane + 1 < 6) ? 'L' : 'R'; }
     function balAllowed(side) {
       if (balHist.length) {
@@ -1206,6 +1271,9 @@
         type = 'flick';                                       /* 연속 플릭 */
       }
 
+      /* 앞 플릭과 너무 가까우면 일반 탭 (리듬·자리·노트 수는 그대로) */
+      if (type === 'flick' && t - lastFlickT < FLICK_MIN - 1e-9) type = 'tap';
+
       /* 목표 위치: 소리 높이(무게중심) → 왼쪽(낮음)·오른쪽(높음) */
       var cn = clamp(((on.cen || 800) - cenMin) / Math.max(1, cenMax - cenMin), 0, 1);
       var pitchPos = w / 2 + cn * (12 - w);
@@ -1244,9 +1312,15 @@
         hold = Math.min(clamp(sus * 0.8, 0.42, 0.70), gapNext - 0.16);
         if (hold < 0.40) type = 'tap';
         else {
-          var curve0 = 0;
-          if (rnd() < 0.45) curve0 = (rnd() < 0.5 ? -1 : 1) * Math.round(0.5 + rnd() * 1.4);
-          curves = curve0 ? [curve0, 0] : [0];
+          /* 2026-12-22 — 롱노트 물결 확대: 길이에 비례해 이동 폭을 크게.
+             짧은(0.45초 미만) 3~4칸 · 중간(0.60초 미만) 5~7칸 · 긴(0.60초 이상)은 끝↔끝(0↔10) */
+          if (hold >= 0.60) {
+            curves = [10, -10];
+          } else {
+            var wdist = (hold >= 0.45) ? (5 + Math.floor(rnd() * 3)) : (3 + Math.floor(rnd() * 2));
+            var sgn = rnd() < 0.5 ? -1 : 1;
+            curves = [sgn * wdist, -sgn * wdist, 0];
+          }
         }
       }
       var flickDir;
@@ -1275,24 +1349,61 @@
         searchC = (wantSide === 'L') ? Math.min(mir, 4) : Math.max(mir, 5);
       }
       var pick = null;
+      var isLong = (type === 'long');
       for (var pass = 0; pass < 2 && !pick; pass++) {
         var ctr = pass === 0 ? searchC : lane0;
-        for (var ci = 0; ci < curves.length && !pick; ci++) {
-          var cv = curves[ci];
-          for (var k = 0; k < 12; k++) {
-            var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
-            var lane = ctr + d;
-            if (lane < 0 || lane + w > 12) continue;
-            if (pass === 0 && sideOfLane(lane) !== wantSide) continue;
-            var endLane = lane;
-            if (type === 'long') {
-              endLane = clamp(lane + cv, 0, 12 - w);
-              if (endLane - lane !== cv) continue;
+        if (isLong) {
+          for (var ci = 0; ci < curves.length && !pick; ci++) {
+            var cv = curves[ci];
+            var starts = [];
+            if (cv === 10) starts = [0];
+            else if (cv === -10) starts = [12 - w];
+            else {
+              var loL = Math.max(0, -cv), hiL = Math.min(12 - w, 12 - w - cv);
+              for (var sl = loL; sl <= hiL; sl++) starts.push(sl);
+              starts.sort(function (a, b) { return Math.abs(a - ctr) - Math.abs(b - ctr) || a - b; });
             }
-            if (occFree(occ, lane, w, type === 'long' ? endLane : null, t, type === 'long' ? t + hold : t)) {
-              pick = { lane: lane, endLane: endLane, curve: cv };
-              break;
+            for (var si = 0; si < starts.length; si++) {
+              var laneL = starts[si];
+              if (laneL < 0 || laneL + w > 12) continue;
+              if (pass === 0 && sideOfLane(laneL) !== wantSide) continue;
+              var endL = laneL + cv;
+              if (endL < 0 || endL + w > 12) continue;
+              if (occFree(occ, laneL, w, endL, t, t + hold)) {
+                pick = { lane: laneL, endLane: endL, curve: cv };
+                break;
+              }
             }
+          }
+        } else {
+          for (var ci2 = 0; ci2 < curves.length && !pick; ci2++) {
+            var cv2 = curves[ci2];
+            for (var k = 0; k < 12; k++) {
+              var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
+              var lane = ctr + d;
+              if (lane < 0 || lane + w > 12) continue;
+              if (pass === 0 && sideOfLane(lane) !== wantSide) continue;
+              var endLane = lane + cv2;
+              if (endLane < 0 || endLane + w > 12) continue;
+              if (occFree(occ, lane, w, cv2 ? endLane : null, t, cv2 ? t + hold : t)) {
+                pick = { lane: lane, endLane: endLane, curve: cv2 };
+                break;
+              }
+            }
+          }
+        }
+      }
+      if (!pick && isLong) {
+        /* 물결 롱노트 놓을 자리가 없으면 일반 탭으로 내린다 — 물결 규칙을 깨지 않게 */
+        type = 'tap'; hold = 0; isLong = false; curves = [0];
+        for (var passT = 0; passT < 2 && !pick; passT++) {
+          var ctrT = passT === 0 ? searchC : lane0;
+          for (var kt = 0; kt < 12 && !pick; kt++) {
+            var dT = kt === 0 ? 0 : (kt % 2 ? Math.ceil(kt / 2) : -kt / 2);
+            var laneT = ctrT + dT;
+            if (laneT < 0 || laneT + w > 12) continue;
+            if (passT === 0 && sideOfLane(laneT) !== wantSide) continue;
+            if (occFree(occ, laneT, w, null, t, t)) pick = { lane: laneT, endLane: laneT, curve: 0 };
           }
         }
       }
@@ -1315,6 +1426,7 @@
       lastCenter = posC;
       lastType = type;
       occAdd(occ, pick.lane, w, type === 'long' ? pick.endLane : null, t, type === 'long' ? t + hold : t);
+      if (type === 'flick') lastFlickT = note.t;
       notes.push(note);
     }
 
@@ -1347,6 +1459,12 @@
       pairN = paired.pairs || 0;
       clean = Array.prototype.slice.call(paired);
     }
+    /* 클라이맥스 X자 쌍 롱노트 — 보컬 곡의 단발 동시치기 위에 한 쌍 (드럼만 있는 반주 트랙은 롱 노트 없음) */
+    var xPairN = 0;
+    if (cw && vocal) {
+      var xp = addClimaxXLongs(clean, cw, { dur: dur });
+      if (xp && xp.xPairs) { clean = Array.prototype.slice.call(xp); xPairN = xp.xPairs; }
+    }
 
     return {
       bpm: A.bpm,
@@ -1360,7 +1478,7 @@
         onsets: onsets.length, vocal: vocal, mode: 'song',
         vocalNps: A.vocalNps || 0, bpm: A.bpm,
         cand: cand.length, picked: picked.length,
-        climax: cw ? { t0: cw.t0, t1: cw.t1, peak: cw.peak, pairs: pairN } : null
+        climax: cw ? { t0: cw.t0, t1: cw.t1, peak: cw.peak, pairs: pairN, xPairs: xPairN } : null
       }
     };
   }

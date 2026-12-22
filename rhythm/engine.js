@@ -70,6 +70,11 @@
      롱 노트가 [t, to] 로 진행 중일 때 시작하는 노트도 버려, 어떤 순간에도
      판정선에 노트가 하나만 있게 한다(1노트씩 순차 진행). */
   var SEQ_MIN = 0.045;
+  /* 플릭(화살표) 노트 최소 간격(초) — 2026-12-22 정석호 님 지시:
+     "화살표가 빠르게 여러 개 내려오면 힘든 것 같아. 화살표 연속도 괜찮긴 한데 빠르게 같이는 없게."
+     앞 플릭과 이 간격보다 가까운 뒤 플릭은 일반 탭으로 바꾼다(노트 수·자리·시각은 그대로).
+     0.75초 = 140BPM 기준 1.75박 — 손가락으로 밀고 다시 대기에 무리 없는 최소 간격. */
+  var FLICK_MIN_GAP = 0.75;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
@@ -137,8 +142,9 @@
     var e = { a: ts[0], b: ts[1], lo: lo, hi: hi, n: n, ref: ref };
     for (var L = lo; L < hi; L++) idx[L].push(e);
   }
-  /* 후보 자리(c)가 이미 놓인 노트와 겹치지 않는가 */
-  function indexFree(idx, c, opt, span) {
+  /* 후보 자리(c)가 이미 놓인 노트와 겹치지 않는가 — skip 이 있으면 그 노트는 무시한다
+     (X자 쌍 롱노트는 자기 pair 상대와 중앙에서 겹치는 것이 의도된 모양이다) */
+  function indexFree(idx, c, opt, span, skip) {
     var lo = span[0], hi = span[1];
     var t0 = c.t, t1 = c.type === 'long' ? Math.max(num(c.to, c.t), c.t) : c.t;
     /* gap 칸 띄우기 규칙은 '한 칸 옆' 노트까지 봐야 하므로 양옆으로 gap 만큼 더 훑는다 */
@@ -147,6 +153,7 @@
       var list = idx[L];
       for (var k = list.length - 1; k >= 0; k--) {
         var e = list[k];
+        if (skip && e.n === skip) continue;
         if (e.a > t1 + opt.margin) continue;             /* 아직 멀리 뒤 */
         if (e.b < t0 - opt.margin - idx.maxLen) break;   /* a 가 앞선 것들은 더 짧다 */
         if (!(e.a < t1 + opt.margin && e.b > t0 - opt.margin)) continue;
@@ -180,6 +187,54 @@
     var ha = halfOf(a), hb = halfOf(b);
     if (!ha || !hb || ha === hb) return false;
     return !collide(a, b, OVERLAP);      /* 두 손 자리가 겹치면 동시치기가 아니다 */
+  }
+
+  /* 롱 노트의 끝 레인 — endLane 이 없으면 lane + curve */
+  function endLaneOf(n) {
+    return n.endLane != null ? Math.round(num(n.endLane, n.lane)) : n.lane + Math.round(num(n.curve, 0));
+  }
+  /* 롱 노트가 시각 t 에 지나가는 왼쪽 레인(소수) — 시작 lane 에서 끝 레인까지 일정하게 미끄러진다.
+     [0, LANES - w] 안으로 클램프한다. 판정·연출·중계가 모두 이 함수 하나를 본다. */
+  function longLaneAt(n, t) {
+    if (!n) return 0;
+    if (n.type !== 'long') return n.lane;
+    var t0 = n.t, t1 = num(n.to, n.t);
+    var end = endLaneOf(n);
+    var p = (t1 > t0) ? clamp((t - t0) / (t1 - t0), 0, 1) : 0;
+    return clamp(n.lane + (end - n.lane) * p, 0, LANES - MAX_W);
+  }
+  /* ── X자 쌍 롱노트(2026-12-22 정석호 님 지시 "엑스자로") ──
+     같은 pair 로 묶인 두 롱노트가 같은 시각에 시작·종료하며, 한쪽은 왼끝(0~1)→오른끝(9~10),
+     다른 쪽은 오른끝(9~10)→왼끝(0~1)로 대각선 물결을 그린다. 둘은 중앙에서만 서로 겹치는
+     것이 의도된 X자 모양이라, 겹침·동시치기 검사에서 이 쌍만 예외로 허용한다. */
+  var CROSS_EDGE = LANES - 1 - MAX_W;    /* 9 — 왼끝 0~1 · 오른끝 9~10 */
+  function crossPairOk(a, b) {
+    if (!a || !b || a === b) return false;
+    if (a.pair == null || b.pair == null || a.pair !== b.pair) return false;
+    if (a.type !== 'long' || b.type !== 'long') return false;
+    if (Math.abs(a.t - b.t) > 1e-6) return false;
+    if (Math.abs(num(a.to, a.t) - num(b.to, b.t)) > 1e-6) return false;
+    var ae = endLaneOf(a), be = endLaneOf(b);
+    var aLR = a.lane <= 1 && ae >= CROSS_EDGE, bRL = b.lane >= CROSS_EDGE && be <= 1;
+    var aRL = a.lane >= CROSS_EDGE && ae <= 1, bLR = b.lane <= 1 && be >= CROSS_EDGE;
+    return (aLR && bRL) || (aRL && bLR);
+  }
+  /* X자 쌍 롱노트 목록 — [{ pair, t, to, a, b }] (검사·관리자·중계 확인용) */
+  function crossPairList(notes) {
+    var byKey = {}, i, n, list = [], k, g;
+    for (i = 0; i < (notes || []).length; i++) {
+      n = notes[i];
+      if (!n || n.pair == null || n.type !== 'long' || !isFinite(n.t)) continue;
+      (byKey[n.pair] = byKey[n.pair] || []).push(n);
+    }
+    for (k in byKey) {
+      g = byKey[k];
+      if (g.length !== 2 || !crossPairOk(g[0], g[1])) continue;
+      var a = g[0].lane <= 1 ? g[0] : g[1], b = a === g[0] ? g[1] : g[0];
+      list.push({ pair: g[0].pair, t: Math.round(g[0].t * 1000) / 1000, to: Math.round(num(g[0].to, g[0].t) * 1000) / 1000, a: a, b: b });
+    }
+    list.sort(function (x, y) { return x.t - y.t; });
+    return list;
   }
 
   /* ── 겹침 정리(sanitize) ───────────────────────────────────────────────────
@@ -226,6 +281,9 @@
     var lastStart = -1e9, holdUntil = -1e9;
     var lastPlaced = null, pairSeen = {};
     var allowPairs = opt.pairs !== false;      /* 클라이맥스 2노트 동시치기 허용(기본) */
+    /* 플릭 최소 간격 — 실제로 놓인(버려지지 않은) 플릭끼리만 잰다 */
+    var flickMin = (opt.flickMin == null ? FLICK_MIN_GAP : num(opt.flickMin, FLICK_MIN_GAP));
+    var lastFlickT = -1e9, flickToTap = 0;
     for (i = 0; i < src.length; i++) {
       var n = src[i];
       /* ── 동시치기 ──
@@ -235,8 +293,14 @@
       if (allowPairs && n.pair != null && lastPlaced && (pairSeen[n.pair] || 0) === 1 &&
         lastPlaced.pair === n.pair && Math.abs(n.t - lastPlaced.t) <= 1e-6 &&
         n.type !== 'long' && lastPlaced.type !== 'long' && n.t >= holdUntil - 1e-9) twin = true;
-      if (!twin && n.t - lastStart < seqMin - 1e-9) { dropped++; continue; }
-      if (n.t < holdUntil - 1e-9) { dropped++; continue; }
+      /* X자 쌍 롱노트의 두 번째 — 같은 pair·같은 시작/종료 시각·0↔10 반대 대각선.
+         앞 롱노트가 holdUntil 을 채워 두었어도, 자기 상대와만 중앙에서 겹치는 것이라 함께 놓는다. */
+      var crossTwin = false;
+      if (!twin && allowPairs && n.pair != null && lastPlaced && (pairSeen[n.pair] || 0) === 1 &&
+        lastPlaced.pair === n.pair && Math.abs(n.t - lastPlaced.t) <= 1e-6 &&
+        crossPairOk(lastPlaced, n)) crossTwin = true;
+      if (!twin && !crossTwin && n.t - lastStart < seqMin - 1e-9) { dropped++; continue; }
+      if (!crossTwin && n.t < holdUntil - 1e-9) { dropped++; continue; }
       var twinHalf = twin ? (halfOf(lastPlaced) === 'L' ? 'R' : 'L') : '';
       var w = n.w, baseLane = n.lane, baseEnd = baseLane;
       if (n.type === 'long') {
@@ -247,7 +311,8 @@
       var curveOpts = [0];
       if (n.type === 'long') {
         usedCurve = baseEnd - baseLane;
-        curveOpts = usedCurve ? [usedCurve, 0] : [0];   /* 곡선이 안 들어가면 직선으로 */
+        /* X자 쌍은 대각선 그대로만 — 모양을 직선으로 바꾸지 않는다 */
+        curveOpts = usedCurve ? (crossTwin ? [usedCurve] : [usedCurve, 0]) : [0];
       }
       for (var ci = 0; ci < curveOpts.length && placed < 0; ci++) {
         var cv = curveOpts[ci];
@@ -259,20 +324,26 @@
           /* 동시치기 짝은 반드시 반대편 손 자리로 — 같은 손에 두 개가 오면 안 된다 */
           if (twinHalf && halfOfLane(lane, w) !== twinHalf) continue;
           var cand = { t: n.t, lane: lane, w: w, type: n.type, to: n.to, endLane: endLane };
-          if (indexFree(idx, cand, opt, laneSpan(cand))) {
+          if (indexFree(idx, cand, opt, laneSpan(cand), crossTwin ? lastPlaced : null)) {
             placed = lane; endAt = endLane; usedCurve = cv;
           }
         }
       }
       if (placed < 0) { dropped++; continue; }
       if (placed !== baseLane || (n.type === 'long' && (endAt - placed) !== (baseEnd - baseLane))) moved++;
-      var keep = { t: n.t, lane: placed, w: w, type: n.type };
+      /* 플릭 최소 간격 — 앞 플릭과 너무 가까운 뒤 플릭은 일반 탭으로 바꾼다(방향 표시도 지운다) */
+      var ktype = n.type;
+      if (n.type === 'flick') {
+        if (n.t - lastFlickT < flickMin - 1e-9) { ktype = 'tap'; flickToTap++; }
+        else lastFlickT = n.t;
+      }
+      var keep = { t: n.t, lane: placed, w: w, type: ktype };
       if (n.type === 'long') {
         keep.to = n.to;
         keep.curve = endAt - placed;
         keep.endLane = endAt;
       }
-      if (n.type === 'flick' && n.dir) keep.dir = n.dir;
+      if (ktype === 'flick' && n.dir) keep.dir = n.dir;
       if (n.pair != null) keep.pair = n.pair;
       indexAdd(idx, keep, laneSpan(keep)[0], laneSpan(keep)[1]);
       lastStart = n.t;
@@ -288,7 +359,29 @@
     out.moved = moved;
     out.dropped = dropped;
     out.pairs = pairList(out).length;
+    out.flickToTap = flickToTap;
     return out;
+  }
+
+  /* 플릭 노트 사이 최소 간격(초) — 시간 순 두 플릭 사이 거리의 최솟값(플릭 2개 미만이면 Infinity) */
+  function minFlickGap(notes) {
+    var list = (notes || []).filter(function (n) { return n && n.type === 'flick' && isFinite(n.t); });
+    list.sort(function (a, b) { return a.t - b.t; });
+    var m = Infinity;
+    for (var i = 1; i < list.length; i++) m = Math.min(m, list[i].t - list[i - 1].t);
+    return m;
+  }
+  /* 최소 간격을 어기는 이웃 플릭 쌍 — [{ dt }] (검사·관리자 표시용) */
+  function flickViolations(notes, minGap) {
+    var g = (minGap == null ? FLICK_MIN_GAP : num(minGap, FLICK_MIN_GAP));
+    var list = (notes || []).filter(function (n) { return n && n.type === 'flick' && isFinite(n.t); });
+    list.sort(function (a, b) { return a.t - b.t; });
+    var bad = [];
+    for (var i = 1; i < list.length; i++) {
+      var dt = list[i].t - list[i - 1].t;
+      if (dt < g - 1e-9) bad.push({ dt: Math.round(dt * 1000) / 1000, t: list[i].t });
+    }
+    return bad;
   }
 
   /* 이 채보의 동시치기 쌍 목록 — [{ pair, t, a, b, hands }] (검사·관리자 표시용) */
@@ -324,7 +417,7 @@
       var grp = order.slice(i, j);
       var tt = Math.round(order[i].t * 1000) / 1000;
       if (grp.length > 2) bad.push('동시 ' + grp.length + '개 @' + tt);
-      else if (grp.length === 2 && !pairOk(grp[0], grp[1])) bad.push('허용되지 않은 동시 @' + tt);
+      else if (grp.length === 2 && !pairOk(grp[0], grp[1]) && !crossPairOk(grp[0], grp[1])) bad.push('허용되지 않은 동시 @' + tt);
     }
     return bad;
   }
@@ -349,6 +442,8 @@
           var key = e.ref + ':' + i;
           if (seen[key]) continue;
           if (collide(e.n, n, opt)) {
+            /* X자 쌍 롱노트가 중앙에서 서로 겹치는 것은 의도된 모양 — 겹침으로 세지 않는다 */
+            if (crossPairOk(e.n, n)) continue;
             seen[key] = 1;
             var a = timeSpan(e.n), b = timeSpan(n);
             pairs.push({ i: e.ref, j: i, dt: Math.round(Math.max(b[0] - a[1], a[0] - b[1]) * 1000) / 1000, a: e.n, b: n });
@@ -405,7 +500,8 @@
             o.to = to;
             var rawCurve = n.curve != null ? Math.round(num(n.curve, 0))
               : (n.endLane != null ? Math.round(num(n.endLane, rawLane)) - rawLane : 0);
-            rawCurve = clamp(rawCurve, -3, 3);
+            /* 2026-12-22 — 롱노트 물결 확대: 끝에서 끝까지(±10칸)까지 허용 */
+            rawCurve = clamp(rawCurve, -(LANES - rawW), LANES - rawW);
             var rawEnd = clamp(rawLane + rawCurve, 0, LANES - rawW);
             var endLane = fixedLane(rawEnd, rawW);
             o.curve = endLane - lane;
@@ -662,25 +758,39 @@
     var hi = clamp(Math.ceil(pos + fuzzy), 0, LANES - 1);
     var best = -1, bestScore = 1e9, bestDelta = 0, bestLane = base;
     var only = (opt.onlyIdx == null) ? -1 : (opt.onlyIdx | 0);
+    function consider(i) {
+      var n = run.notes[i];
+      /* 롱노트는 머리 시각이 지나면 곡선을 따라 레인이 움직인다 — 지금 시각의 레인을 본다 */
+      var laneNow = (n.type === 'long') ? longLaneAt(n, now - run.sync) : n.lane;
+      /* 노트가 차지한 레인 폭 안이면 거리 0 */
+      var d = 0;
+      if (pos < laneNow) d = laneNow - pos;
+      else if (pos >= laneNow + n.w) d = pos - (laneNow + n.w);
+      else d = 0;
+      if (d > fuzzy) return;
+      var delta = (now - (n.t + run.sync)) * 1000;
+      var w = win(n.type, 'bad');
+      if (delta < -w || delta > w) return;
+      var score = Math.abs(delta) + d * LANE_PENALTY;
+      if (score < bestScore) { bestScore = score; best = i; bestDelta = delta; bestLane = clamp(Math.floor(pos), 0, LANES - 1); }
+    }
     for (var lane = lo; lane <= hi; lane++) {
       var list = run.laneIndex[lane] || [];
       for (var k = 0; k < list.length; k++) {
         var i = list[k];
         if (run.state[i] !== 0) continue;
         if (only >= 0 && i !== only) continue;
-        var n = run.notes[i];
-        /* 노트가 차지한 레인 폭 안이면 거리 0 */
-        var d = 0;
-        if (pos < n.lane) d = n.lane - pos;
-        else if (pos >= n.lane + n.w) d = pos - (n.lane + n.w);
-        else d = 0;
-        if (d > fuzzy) continue;
-        var delta = (now - (n.t + run.sync)) * 1000;
-        var w = win(n.type, 'bad');
-        if (delta < -w || delta > w) continue;
-        var score = Math.abs(delta) + d * LANE_PENALTY;
-        if (score < bestScore) { bestScore = score; best = i; bestDelta = delta; bestLane = clamp(Math.floor(pos), 0, LANES - 1); }
+        consider(i);
       }
+    }
+    /* 입력한 자리가 머리 레인 색인 밖일 수 있는 움직이는 롱노트 — 전체에서 한 번 더 살핀다 */
+    for (var q = 0; q < run.notes.length; q++) {
+      if (run.notes[q].type !== 'long' || run.state[q] !== 0) continue;
+      if (only >= 0 && q !== only) continue;
+      var ln = run.notes[q];
+      var lnNow = longLaneAt(ln, now - run.sync);
+      if (pos < lnNow - fuzzy || pos > lnNow + ln.w + fuzzy) continue;
+      consider(q);
     }
     return { best: best, delta: bestDelta };
   }
@@ -876,14 +986,20 @@
     version: 1,
     LANES: LANES, MIN_W: MIN_W, MAX_W: MAX_W, RAW_W_MAX: RAW_W_MAX,
     TYPES: TYPES, TYPE_ORDER: ORDER, WIN: WIN, JW: JW,
-    OVERLAP: OVERLAP, SEQ_MIN: SEQ_MIN,
+    OVERLAP: OVERLAP, SEQ_MIN: SEQ_MIN, FLICK_MIN_GAP: FLICK_MIN_GAP,
     clamp: clamp, fixedLane: fixedLane, rawWidth: rawWidth,
+    minFlickGap: minFlickGap,
+    flickViolations: flickViolations,
     noteLaneSpan: laneSpan,
     noteTimeSpan: timeSpan,
     collide: collide,
     sanitizeNotes: sanitizeNotes,
     pairOk: pairOk,
     pairList: pairList,
+    crossPairOk: crossPairOk,
+    crossPairList: crossPairList,
+    endLaneOf: endLaneOf,
+    longLaneAt: longLaneAt,
     halfOf: halfOf,
     simulViolations: simulViolations,
     findOverlaps: findOverlaps,

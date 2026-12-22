@@ -486,7 +486,12 @@ UNIT_JS = r"""
         var twin = a.pair != null && a.pair === b.pair && Math.abs(a.t - b.t) <= 1e-6 &&
           a.type !== 'long' && b.type !== 'long' &&
           (a.lane + a.w <= 6) !== (b.lane + b.w <= 6);
-        if (!twin) bad.push('동시시작 ' + i + ' ' + Math.round((b.t - a.t) * 1000) + 'ms');
+        /* 2026-12-22 — 클라이맥스 X자 쌍 롱노트(0↔10 대각선 · 같은 시각·끝)는 허용 */
+        var xpair = a.pair != null && a.pair === b.pair && Math.abs(a.t - b.t) <= 1e-6 &&
+          a.type === 'long' && b.type === 'long' && Math.abs((a.to || 0) - (b.to || 0)) <= 1e-6 &&
+          ((a.lane <= 1 && b.lane >= 9 && (a.endLane || 0) >= 9 && (b.endLane || 0) <= 1) ||
+           (b.lane <= 1 && a.lane >= 9 && (b.endLane || 0) >= 9 && (a.endLane || 0) <= 1));
+        if (!twin && !xpair) bad.push('동시시작 ' + i + ' ' + Math.round((b.t - a.t) * 1000) + 'ms');
       }
     }
     /* 세 개 이상이 한 시각에 시작하면 무조건 위반 */
@@ -498,6 +503,10 @@ UNIT_JS = r"""
       if (n.type !== 'long') continue;
       for (var j = i + 1; j < notes.length; j++) {
         if (notes[j].t >= n.to - 1e-9) break;
+        var m = notes[j];
+        if (m.pair != null && m.pair === n.pair && m.type === 'long' && Math.abs(m.t - n.t) <= 1e-6
+            && ((n.lane <= 1 && m.lane >= 9 && (n.endLane || 0) >= 9 && (m.endLane || 0) <= 1)
+                || (m.lane <= 1 && n.lane >= 9 && (m.endLane || 0) >= 9 && (n.endLane || 0) <= 1))) continue;
         bad.push('롱중 시작 ' + j + ' ' + Math.round((notes[j].t - n.t) * 1000) + 'ms');
       }
     }
@@ -3171,21 +3180,34 @@ def run_climax(br):
     ck('롱 노트는 동시치기 짝이 되지 않는다', rule['longPair']['pairs'] == 0, rule['longPair'])
     ck('짝 없는 pair 표시는 지워진다', rule['orphan']['pair'] == 0, rule['orphan'])
 
-    # ── 3) 단일 타격음 ──
+    # ── 3) 판정별 타격음 (2026-12-22 — PERFECT 가 가장 밝은 소리) ──
     se = pg.evaluate("""() => {
       const api = RHYTHM_APP.api;
-      const kinds = [['perfect', 'tap'], ['great', 'tap'], ['good', 'tap'], ['bad', 'tap'],
-        ['perfect', 'critical'], ['great', 'flick'], ['tail', 'long'], ['empty', '']];
-      const plans = kinds.map(k => api.sePlan(k[0], k[1]));
-      const toneOf = p => p.filter(x => x.f).map(x => x.f).join('+');
-      const tones = plans.map(toneOf);
-      return { tones: tones, same: tones.every(t => t === tones[0]),
-               miss: api.sePlan('miss', 'tap').filter(x => x.f).map(x => x.f),
-               hitPitch: plans[0].filter(x => x.f).map(x => x.f) };
+      const pl = k => api.sePlan(k[0], k[1]);
+      const fs = p => p.filter(x => x.f && !x.noise).map(x => x.f);
+      const nz = p => { const n = p.filter(x => x.noise); return n.length ? n[0].f2 : 0; };
+      const pick = k => fs(pl(k));
+      return {
+        p: pick(['perfect', 'tap']), g: pick(['great', 'tap']), gd: pick(['good', 'tap']),
+        b: pick(['bad', 'tap']), m: pick(['miss', 'tap']), e: pick(['empty', '']),
+        crit: pick(['perfect', 'critical']), flickP: pick(['perfect', 'flick']),
+        greatFlick: fs(pl(['great', 'flick'])), greatTap: fs(pl(['great', 'tap'])),
+        nzP: nz(pl(['perfect', 'tap'])), nzCrit: nz(pl(['perfect', 'critical'])), nzFlick: nz(pl(['perfect', 'flick'])),
+        missWave: pl(['miss', 'tap'])[0].w,
+        shapes: [['perfect', 'tap'], ['great', 'tap'], ['good', 'tap'], ['bad', 'tap'], ['miss', 'tap'], ['empty', '']]
+          .map(k => JSON.stringify(pl(k).map(x => x.noise ? 'n' + x.f2 : x.f + '/' + x.w)))
+      };
     }""")
-    ck('타격음 — 판정·노트 종류와 무관하게 같은 단일음', se['same'] and len(set(se['tones'])) == 1, se['tones'])
-    ck('타격음 — 한 가지 높이만 쓴다(음정 차이 없음)', len(set(se['hitPitch'])) == 1, se['hitPitch'])
-    ck('MISS 는 타격음이 아니라 낮은 실패음 하나', se['miss'] == [120], se['miss'])
+    ck('판정별 타격음 — 가장 높은 음이 PERFECT > GREAT > GOOD > BAD > MISS(120Hz)',
+       se['p'][0] > se['g'][0] > se['gd'][0] > se['b'][0] > se['m'][0] == 120, se)
+    ck('PERFECT 가 가장 밝다 — 1760Hz + 2637Hz + 3520Hz 반짝임 + 6.5kHz 노이즈',
+       se['p'][0] == 1760 and 2637 in se['p'] and max(se['p']) >= 3500 and se['nzP'] >= 6000, se['p'])
+    ck('크리티컬 PERFECT 는 4186Hz 반짝임까지 더해 더 화사 · 플릭 PERFECT 도 같은 밝은 계열',
+       max(se['crit']) >= 4186 and se['nzCrit'] >= 7000 and se['flickP'][:3] == se['p'][:3] and se['nzFlick'] >= 7000,
+       (se['crit'], se['flickP'], se['nzCrit'], se['nzFlick']))
+    ck('GREAT 는 플릭이어도 GREAT 소리 · MISS 는 120Hz 톱니파 · 판정 5종+빈 레인 소리가 모두 다르다',
+       se['greatFlick'] == se['greatTap'] and se['m'] == [120] and se['missWave'] == 'sawtooth'
+       and len(set(se['shapes'])) == len(se['shapes']) and max(se['e']) < max(se['gd']), (se['shapes'], se['e']))
 
     # ── 4) 두 손가락 동시 터치 판정 ──
     pg.evaluate("""() => {
@@ -3263,10 +3285,13 @@ def run_flickfx(br):
     time.sleep(1.3)
 
     # ── 1) 플릭 노트 — 흰 셰브론 + 방향 ──
+    # 플릭 최소 간격 0.75초(2026-12-22) 때문에 왼·오른 플릭을 0.8초 떨어뜨려 놓고,
+    # 느린 속도(look 3초)로 두 화살표가 한 화면에 크게 보이게 한다.
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('speed', 1.2)")
     pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
       autoplay: false,
-      chart: { notes: [{ t: 3.0, lane: 2, w: 2, type: 'flick', dir: 'left', pair: 1 },
-                       { t: 3.0, lane: 8, w: 2, type: 'flick', dir: 'right', pair: 1 }],
+      chart: { notes: [{ t: 3.0, lane: 2, w: 2, type: 'flick', dir: 'left' },
+                       { t: 3.8, lane: 8, w: 2, type: 'flick', dir: 'right' }],
                bpm: 120, phase: 0, duration: 12, level: 5 }
     })""")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 2.9, 20, 0.02)
@@ -3312,6 +3337,7 @@ def run_flickfx(br):
        and abs(right[0]['bw'] - right[0]['laneW'] * 2) < 0.5
        and left[0]['noteW'] == 2 and right[0]['noteW'] == 2, (left[:1], right[:1]))
     pg.evaluate('() => RHYTHM_APP.api.quit()')
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('speed', 4)")
 
     # ── 2) 터치 이펙트 — 빔·플래시·링·파편 + 방향성 슬래시 ──
     pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
@@ -3722,6 +3748,706 @@ def run_flickbalance(br):
     pg.context.close()
 
 
+def run_sfxflick(br):
+    """판정별 타격음 차별화 + 플릭 최소 간격 (2026-12-22 정석호 님 지시).
+    · 판정별 타격음: PERFECT(가장 밝고 높은 차임) > GREAT > GOOD > BAD > MISS(120Hz) 가
+      주파수·파형·구성으로 뚜렷하게 다르고, 크리티컬·플릭 PERFECT 도 같은 밝은 계열
+    · 기존 13곡 + 공개 예시곡: 이웃 플릭 간격 ≥ 0.75초 · 위반 0 · 노트 4963·플릭 480/
+      w=2·좌우 균형·연속 ≤4·12노트 창 ≤8·겹침 0·클라이맥스 63쌍 유지
+    · 엔진 sanitizeNotes/normalizeChart: 앞 플릭과 0.75초 미만인 뒤 플릭을 탭으로
+      (노트 수·자리·시각·쌍 유지, 방향 지움, 두 번 돌려도 그대로)
+    · 자동 생성기(analyze→generate): 새 곡도 플릭 간격 ≥ 0.75초
+    · 실브라우저 Web Audio: 실제 재생 경로(sfx)가 판정마다 그 주파수로 울리고,
+      타격음 끔(se=0)이면 올리지 않는다
+    """
+    print('\n[타격음·플릭간격] 판정별 타격음 차별화 + 플릭 최소 간격 검사', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.add_init_script(r"""
+      (function(){
+        window.__osc = [];
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        var orig = AC.prototype.createOscillator;
+        AC.prototype.createOscillator = function() {
+          var o = orig.call(this);
+          var rec = { f: [], type: '' };
+          window.__osc.push(rec);
+          try {
+            var origSet = o.frequency.setValueAtTime.bind(o.frequency);
+            o.frequency.setValueAtTime = function(v, t) { rec.f.push(Math.round(v * 10) / 10); return origSet(v, t); };
+            Object.defineProperty(o, 'type', { configurable: true,
+              get: function(){ return rec.type || 'sine'; }, set: function(v){ rec.type = v; } });
+          } catch (e) {}
+          return o;
+        };
+      })();
+    """)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.4)
+
+    # ── 1) sePlan 단위 — 판정별 주파수·파형·구성 ──
+    sp = pg.evaluate("""() => {
+      const api = RHYTHM_APP.api;
+      const pl = (k, t) => api.sePlan(k, t);
+      const fs = p => p.filter(x => x.f && !x.noise).map(x => x.f);
+      const nz = p => { const n = p.filter(x => x.noise); return n.length ? n[0].f2 : 0; };
+      const kinds = ['perfect', 'great', 'good', 'bad', 'miss'];
+      const main = {}; kinds.forEach(k => { main[k] = fs(pl(k, 'tap'))[0]; });
+      const plans = { perf: pl('perfect', 'tap'), crit: pl('perfect', 'critical'), flick: pl('perfect', 'flick'),
+        great: pl('great', 'tap'), good: pl('good', 'tap'), bad: pl('bad', 'tap'), miss: pl('miss', 'tap'), empty: pl('empty', '') };
+      const sumG = p => p.reduce((a, x) => a + (x.g || 0), 0);
+      const a = pl('perfect', 'tap'); a[0].f = 1;
+      const fresh = pl('perfect', 'tap')[0].f === 1760;
+      return {
+        main: main, waves: Object.fromEntries(kinds.map(k => [k, pl(k, 'tap').map(x => x.w || ('n' + x.f2))])),
+        maxf: Object.fromEntries(Object.keys(plans).map(k => [k, Math.max.apply(null, fs(plans[k]))])),
+        nz: { perf: nz(plans.perf), crit: nz(plans.crit), flick: nz(plans.flick), great: nz(plans.great) },
+        crit: fs(plans.crit), flick: fs(plans.flick), perf: fs(plans.perf),
+        miss: fs(plans.miss), greatFlick: fs(pl('great', 'flick')), greatTap: fs(plans.great),
+        sumG: Object.fromEntries(Object.keys(plans).map(k => [k, Math.round(sumG(plans[k]) * 1000) / 1000])),
+        maxDur: Math.max.apply(null, Object.values(plans).flat().map(x => x.d)),
+        fresh: fresh, emptyMax: Math.max.apply(null, fs(plans.empty)),
+        shapes: [['perfect', 'tap'], ['great', 'tap'], ['good', 'tap'], ['bad', 'tap'], ['miss', 'tap'], ['empty', '']]
+          .map(k => JSON.stringify(pl(k[0], k[1]).map(x => x.noise ? 'n' + x.f2 : x.f + '/' + x.w)))
+      };
+    }""")
+    ck('판정별 주파수 — PERFECT(1760Hz) > GREAT(1318.5) > GOOD(880) > BAD(415.3) > MISS(120)',
+       sp['main']['perfect'] == 1760 and sp['main']['great'] == 1318.5 and sp['main']['good'] == 880
+       and sp['main']['bad'] == 415.3 and sp['main']['miss'] == 120, sp['main'])
+    ck('PERFECT 가 가장 밝다 — 최고음 3520Hz + 6.5kHz 반짝임 · GREAT/GOOD/BAD 는 그보다 낮고 단순',
+       sp['maxf']['perf'] >= 3500 and sp['nz']['perf'] >= 6500 and sp['maxf']['great'] < 2500
+       and sp['maxf']['good'] < 1000 and sp['maxf']['bad'] < 500 and sp['nz']['great'] == 0, sp['maxf'])
+    ck('크리티컬 PERFECT 는 4186Hz 반짝임 추가 · 플릭 PERFECT 도 같은 밝은 계열(1760+2637+3520)',
+       max(sp['crit']) >= 4186 and sp['nz']['crit'] >= 7000 and sp['flick'][:3] == sp['perf'][:3]
+       and sp['nz']['flick'] >= 7000, (sp['crit'], sp['flick'], sp['nz']))
+    ck('파형 — PERFECT/GREAT/GOOD 트라이앵글 · BAD 사각파 · MISS 톱니파 · 판정 4종+빈 레인 모두 다른 소리',
+       sp['waves']['perfect'][0] == 'triangle' and sp['waves']['great'][0] == 'triangle'
+       and sp['waves']['good'][0] == 'triangle' and sp['waves']['bad'][0] == 'square'
+       and sp['waves']['miss'][0] == 'sawtooth' and sp['emptyMax'] < 880
+       and len(set(sp['shapes'])) == 6, (sp['waves'], sp['shapes']))
+    ck('GREAT 판정은 플릭이어도 GREAT 소리 · sePlan 은 매번 새 복사본 · 합산 gain ≤ 0.6 · 길이 ≤ 0.2초',
+       sp['greatFlick'] == sp['greatTap'] and sp['fresh'] and all(v <= 0.6 for v in sp['sumG'].values())
+       and sp['maxDur'] <= 0.2, (sp['greatFlick'], sp['fresh'], sp['sumG'], sp['maxDur']))
+
+    # ── 2) 기존 13곡 + 공개 예시곡 — 플릭 최소 간격과 불변식 ──
+    charts = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE;
+      function metrics(notes) {
+        const n = notes.length; let L = 0, cur = 0, prev = null, mx = 0, worst = 0;
+        for (let i = 0; i < n; i++) {
+          const side = notes[i].lane + 1 < 6; if (side) L++;
+          const s = side ? 'L' : 'R'; cur = (s === prev) ? cur + 1 : 1; prev = s; if (cur > mx) mx = cur;
+          if (i >= 11) { let l = 0; for (let j = i - 11; j <= i; j++) if (notes[j].lane + 1 < 6) l++; worst = Math.max(worst, l, 12 - l); }
+        }
+        return { leftPct: Math.round(L * 1000 / Math.max(1, n)) / 10, maxStreak: mx, worst12: worst };
+      }
+      return RHYTHM_CHARTS.songs.map(s => {
+        const notes = s.charts.SONG.notes, m = metrics(notes);
+        return Object.assign({ id: s.id, notes: notes.length, flicks: notes.filter(x => x.type === 'flick').length,
+          minGap: E.minFlickGap(notes), viol: E.flickViolations(notes).length,
+          overlaps: E.findOverlaps(notes).length, pairs: E.pairList(notes).length,
+          badW: notes.filter(x => x.w !== 2).length, badDir: notes.filter(x => x.type === 'flick' && !x.dir).length }, m);
+      });
+    }""")
+    print('   13곡 플릭 최소 간격:', json.dumps({c['id']: c['minGap'] for c in charts}, ensure_ascii=False), flush=True)
+    print('   13곡 플릭 수(→탭 변환 후):', json.dumps({c['id']: c['flicks'] for c in charts}, ensure_ascii=False), flush=True)
+    ck('13곡 — 모든 곡 플릭 위반 0 · 이웃 플릭 최소 간격 ≥ 0.75초',
+       all(c['viol'] == 0 and c['minGap'] >= 0.75 - 1e-9 for c in charts),
+       [(c['id'], c['minGap'], c['viol']) for c in charts if c['viol'] or c['minGap'] < 0.75 - 1e-9])
+    ck('13곡 — 노트 4963·플릭 480 (flick→tap 변환·클라이맥스 X쌍 전환 반영) · w=2 · 방향 있는 플릭만',
+       sum(c['notes'] for c in charts) == 4963 and sum(c['flicks'] for c in charts) == 480
+       and all(c['badW'] == 0 and c['badDir'] == 0 for c in charts),
+       (sum(c['notes'] for c in charts), sum(c['flicks'] for c in charts)))
+    ck('13곡 — 겹침 0 · 클라이맥스 63쌍 · 좌우 45~55% · 연속 ≤4 · 12창 ≤8 유지',
+       all(c['overlaps'] == 0 and 45 <= c['leftPct'] <= 55 and c['maxStreak'] <= 4 and c['worst12'] <= 8 for c in charts)
+       and sum(c['pairs'] for c in charts) == 63,
+       [(c['id'], c['overlaps'], c['leftPct'], c['maxStreak'], c['worst12']) for c in charts if c['overlaps'] or not 45 <= c['leftPct'] <= 55][:3])
+
+    pub = pg.evaluate("""async () => {
+      const E = RHYTHM_ENGINE;
+      const d = await (await fetch('charts/public/pub-dance03.json')).json();
+      const notes = d.chart.notes;
+      return { notes: notes.length, flicks: notes.filter(x => x.type === 'flick').length,
+        minGap: E.minFlickGap(notes), viol: E.flickViolations(notes).length,
+        overlaps: E.findOverlaps(notes).length, badW: notes.filter(x => x.w !== 2).length };
+    }""")
+    ck('공개 예시곡 — 플릭 37 · 위반 0 · 최소 간격 ≥ 0.75초 · 노트 334·겹침 0·w=2',
+       pub['notes'] == 334 and pub['flicks'] == 37 and pub['viol'] == 0 and pub['minGap'] >= 0.75 - 1e-9
+       and pub['overlaps'] == 0 and pub['badW'] == 0, pub)
+
+    # ── 3) 엔진 sanitizeNotes / normalizeChart — 가까운 플릭을 탭으로 ──
+    eng = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE;
+      const raw = [
+        { t: 1.0, lane: 2, w: 2, type: 'flick', dir: 'left' },
+        { t: 1.4, lane: 6, w: 2, type: 'flick', dir: 'right' },
+        { t: 2.2, lane: 3, w: 2, type: 'flick', dir: 'left' },
+        { t: 2.9, lane: 8, w: 2, type: 'flick', dir: 'right' },
+        { t: 4.0, lane: 1, w: 2, type: 'flick', dir: 'left', pair: 1 },
+        { t: 4.0, lane: 7, w: 2, type: 'flick', dir: 'right', pair: 1 }
+      ];
+      const snapshot = JSON.stringify(raw);
+      const violBefore = E.flickViolations(raw).length;
+      const out = E.sanitizeNotes(raw);
+      const again = E.sanitizeNotes(out);
+      const norm = E.normalizeChart({ bpm: 120, duration: 6, notes: JSON.parse(snapshot) });
+      return {
+        unchanged: JSON.stringify(raw) === snapshot,
+        n: out.length, types: out.map(x => x.type), dirs: out.map(x => x.dir || ''),
+        flickToTap: out.flickToTap, againConv: again.flickToTap || 0,
+        same: JSON.stringify(Array.from(out)) === JSON.stringify(Array.from(again)),
+        minGap: E.minFlickGap(out), viol: E.flickViolations(out).length, violBefore: violBefore,
+        pairs: E.pairList(out).length, dropped: out.dropped || 0, moved: out.moved || 0,
+        normTypes: norm.notes.map(x => x.type), normN: norm.notes.length, valid: E.validateChart(norm).ok,
+        noDirOnTap: out.every(x => x.type !== 'tap' || x.dir == null)
+      };
+    }""")
+    ck('엔진 — 0.75초 미만 뒤 플릭을 탭으로(1.4s·2.9s·동시쌍 두 번째) · 노트 6개·자리·시각 그대로',
+       eng['types'] == ['flick', 'tap', 'flick', 'tap', 'flick', 'tap'] and eng['n'] == 6 and eng['flickToTap'] == 3
+       and eng['dropped'] == 0 and eng['moved'] == 0 and eng['unchanged'], (eng['types'], eng['flickToTap']))
+    ck('엔진 — 탭으로 바뀐 노트는 방향 표시 제거 · 동시쌍 유지 · 플릭 위반 0 · 최소 간격 ≥ 0.75',
+       eng['noDirOnTap'] and eng['pairs'] == 1 and eng['viol'] == 0 and eng['minGap'] >= 0.75 - 1e-9
+       and eng['violBefore'] >= 3, eng)
+    ck('엔진 — 두 번 정리해도 그대로(멱등) · normalizeChart 도 같은 규칙(6노트·유효)',
+       eng['same'] and eng['againConv'] == 0 and eng['normN'] == 6 and eng['normTypes'] == eng['types'] and eng['valid'],
+       (eng['againConv'], eng['normTypes']))
+
+    # ── 4) 자동 생성기 — 새로 만든 곡도 빠른 플릭 연속 없음 ──
+    gen = pg.evaluate("""() => {
+      const A = RHYTHM_ANALYZER, E = RHYTHM_ENGINE, out = [];
+      function synth(dur, bpm) {
+        const sr = 22050, n = Math.floor(dur * sr), pcm = new Float32Array(n), beat = 60 / bpm;
+        for (let k = 0; k * beat < dur; k++) {
+          const t0 = Math.floor(k * beat * sr);
+          for (let j = 0; j < 900 && t0 + j < n; j++) { const env = Math.exp(-j / 180); pcm[t0 + j] += 0.8 * env * Math.sin(2 * Math.PI * 60 * j / sr) + 0.25 * env * (Math.random() * 2 - 1); }
+        }
+        let v = 0;
+        while (v * 0.28 + 0.2 < dur) {
+          const tt = v * 0.28 + 0.05 + (v % 3) * 0.07; if (tt + 0.2 > dur) break;
+          const s0 = Math.floor(tt * sr), len = Math.floor(0.18 * sr), f0 = 220 * Math.pow(2, ((v * 7) % 12) / 12);
+          for (let q = 0; q < len && s0 + q < n; q++) { const en = Math.min(1, q / (0.01 * sr)) * Math.min(1, (len - q) / (0.03 * sr)); const ph = 2 * Math.PI * f0 * q / sr; pcm[s0 + q] += en * (0.30 * Math.sin(ph) + 0.18 * Math.sin(2 * ph) + 0.10 * Math.sin(3 * ph)); }
+          v++;
+        }
+        return pcm;
+      }
+      for (const [bpm, seed] of [[125, 7403], [150, 33], [160, 91]]) {
+        const Aa = A.analyze(synth(32, bpm), 22050, {});
+        const c = A.generate(Aa, 'SONG', { seed: seed });
+        const nc = E.normalizeChart(c);
+        out.push({ bpm: bpm, seed: seed, notes: c.notes.length, flicks: c.notes.filter(x => x.type === 'flick').length,
+          minGap: E.minFlickGap(c.notes), viol: E.flickViolations(c.notes).length,
+          violN: E.flickViolations(nc.notes).length, overlaps: E.findOverlaps(nc.notes).length });
+      }
+      return out;
+    }""")
+    print('   생성기 합성곡 플릭 간격:', json.dumps([(g['bpm'], g['flicks'], g['minGap'], g['viol']) for g in gen], ensure_ascii=False), flush=True)
+    ck('자동 생성기 — 합성곡 3개 모두 플릭 위반 0 · 간격 ≥ 0.75초 · 플릭 있음 · 겹침 0',
+       all(g['viol'] == 0 and g['violN'] == 0 and g['flicks'] >= 1 and g['minGap'] >= 0.75 - 1e-9 and g['overlaps'] == 0 for g in gen), gen)
+
+    # ── 5) 실브라우저 Web Audio — 실제 재생 경로가 판정별 주파수로 울린다 ──
+    pg.click('#btnPlay')
+    time.sleep(0.5)
+    pg.evaluate("() => RHYTHM_APP.api.quit()")
+    time.sleep(0.3)
+    se_state = pg.evaluate("() => RHYTHM_APP.api.se()")
+    ck('오디오 컨텍스트 실행 중(running) — 실제 타격음 재생 가능', se_state.get('ctx') == 'running', se_state.get('ctx'))
+
+    base_counts = pg.evaluate('() => RHYTHM_APP.api.seCounts()')
+    pg.evaluate("() => { window.__osc.length = 0; }")
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: [
+        { t: 1.0, lane: 2, w: 2, type: 'tap' },
+        { t: 1.8, lane: 8, w: 2, type: 'critical' },
+        { t: 2.6, lane: 3, w: 2, type: 'flick', dir: 'left' },
+        { t: 3.4, lane: 6, w: 2, type: 'long', to: 3.9, curve: 0, endLane: 6 },
+        { t: 4.6, lane: 1, w: 2, type: 'tap' }],
+        bpm: 120, phase: 0, duration: 6.0, level: 2 }, preview: true, autoplay: true })""")
+    okr = wait_for(lambda: pg.is_visible('#scr-result'), 16)
+    osc = pg.evaluate('() => window.__osc.map(x => ({ f: x.f, type: x.type }))')
+    counts = pg.evaluate('() => RHYTHM_APP.api.seCounts()')
+    delta = {k: counts.get(k, 0) - base_counts.get(k, 0) for k in counts}
+    allf = [x['f'][0] for x in osc if x['f']]
+    tri1760 = [x for x in osc if x['f'] and x['f'][0] == 1760 and x['type'] == 'triangle']
+    ck('자동 연주 실제 재생 — PERFECT(1760) · 크리티컬(4186) · 플릭(3520) 주파수가 실제로 울림',
+       okr and 1760 in allf and 2637 in allf and 3520 in allf and 4186 in allf and 1318.5 not in allf and 120 not in allf,
+       (okr, sorted(set(allf))))
+    ck('실제 재생 — 판정별로 소리가 갈린다(perfect 4 = 탭2·롱 머리·롱 꼬리 · critical 1 · flick 1 · 다른 판정 소리 없음)',
+       delta.get('perfect') == 4 and delta.get('critical') == 1 and delta.get('flick') == 1
+       and delta.get('great', 0) == 0 and delta.get('good', 0) == 0 and delta.get('bad', 0) == 0 and delta.get('miss', 0) == 0,
+       delta)
+    ck('실제 재생 — PERFECT 주인공 소리는 트라이앵글 파형', len(tri1760) >= 1, osc[:3])
+    pg.click('#btnToSongs')
+    time.sleep(0.4)
+
+    # 판정별 수동 타격(great/good/bad/perfect) — 실제로 난 판정과 오실레이터 주파수가 그 판정의 sePlan 과 일치
+    HIT_JS = r"""async (o) => {
+      RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: [{ t: 1.2, lane: 3, w: 2, type: 'tap' }],
+        bpm: 120, phase: 0, duration: 3.0, level: 2 }, preview: true, autoplay: false });
+      await new Promise(res => { const iv = setInterval(() => { const st = RHYTHM_APP.api.state();
+        if (st.playing && st.time >= 1.2 + o.off) { clearInterval(iv); res(); } }, 1); });
+      window.__osc.length = 0;
+      const r = RHYTHM_APP.api.hitAt(4, 0.6);
+      await new Promise(r2 => setTimeout(r2, 40));
+      return { r: r, last: RHYTHM_APP.api.seLast(), osc: window.__osc.map(x => x.f) };
+    }"""
+    achieved = {}
+    for kind, off in [('perfect', 0.0), ('great', 0.082), ('good', 0.128), ('bad', 0.185)]:
+        got = pg.evaluate(HIT_JS, {'off': off})
+        time.sleep(0.1)
+        pg.evaluate("() => RHYTHM_APP.api.quit()")
+        time.sleep(0.25)
+        plans = pg.evaluate("(o) => RHYTHM_APP.api.sePlan(o.kind, 'tap').filter(x => x.f).map(x => x.f)", {'kind': got['last']['kind'] if got['last'] else 'good'})
+        oscf = [f[0] for f in got['osc'] if f]
+        achieved[kind] = {'judge': got['last']['kind'] if got['last'] else None, 'osc': oscf, 'plan': plans}
+    ck('실제 타격 — PERFECT·GREAT·GOOD·BAD 각각 그 판정의 주파수(1760 / 1318.5 / 880 / 415.3)로 울림',
+       all(achieved[k]['judge'] == k and achieved[k]['osc'] == achieved[k]['plan'] and achieved[k]['osc'][0] == f for k, f in
+           [('perfect', 1760), ('great', 1318.5), ('good', 880), ('bad', 415.3)]), achieved)
+
+    # MISS — 놓친 노트는 120Hz 톱니파
+    miss = pg.evaluate(r"""async () => {
+      RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: [{ t: 1.2, lane: 3, w: 2, type: 'tap' }],
+        bpm: 120, phase: 0, duration: 3.0, level: 2 }, preview: true, autoplay: false });
+      window.__osc.length = 0;
+      await new Promise(res => { const iv = setInterval(() => { const st = RHYTHM_APP.api.state();
+        if (st.playing && st.time >= 1.5) { clearInterval(iv); res(); } }, 1); });
+      await new Promise(r2 => setTimeout(r2, 60));
+      return { last: RHYTHM_APP.api.seLast(), osc: window.__osc.map(x => ({ f: x.f, type: x.type })) };
+    }""")
+    pg.evaluate("() => RHYTHM_APP.api.quit()")
+    time.sleep(0.25)
+    ck('실제 놓침 — MISS 120Hz 톱니파로 울림', miss['last'] and miss['last']['kind'] == 'miss'
+       and any(x['f'] and x['f'][0] == 120 and x['type'] == 'sawtooth' for x in miss['osc']), miss)
+
+    # 타격음 끄기(se=0) — 소리도 올리지 않고 횟수도 세지 않는다
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('se', 0)")
+    before = pg.evaluate('() => RHYTHM_APP.api.seCounts()')
+    got = pg.evaluate(HIT_JS, {'off': 0.0})
+    time.sleep(0.1)
+    pg.evaluate("() => RHYTHM_APP.api.quit()")
+    time.sleep(0.25)
+    after = pg.evaluate('() => RHYTHM_APP.api.seCounts()')
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('se', 0.7)")
+    osc_off = [f for f in got['osc'] if f]
+    ck('타격음 끔(se=0) — 오실레이터 0개 · 판정은 정상(PERFECT) · seCounts 그대로',
+       got['r'] and got['r']['judge'] == 'perfect' and len(osc_off) == 0 and before == after, (got['r'], osc_off, before, after))
+
+    errs2 = [e for e in errs if 'PAGEERROR' in e]
+    ck('타격음·플릭 간격 검사 중 스크립트 오류 없음', len(errs2) == 0, errs2[:3])
+    pg.context.close()
+
+
+def run_xlongs(br):
+    """클라이맥스 X자 쌍 롱노트 · 롱노트 물결 확대 · 노트 막대 디자인 (2026-12-22 3~5번 지시).
+    · 물결 — 짧은 3~4칸 · 중간 5~7칸 · 긴 것(≥0.60초) 0↔10 끝에서 끝까지 (13곡+공개곡+생성기), [0,10] 클램프
+    · X자 쌍 롱노트 — 0→10 / 10→0 같은 pair·같은 시각·클라이맥스 안, 13곡+공개곡 각 1쌍, 생성기 자동 삽입
+    · 불변식 — 단발 동시치기 63쌍·플릭 간격 0.75초·겹침 0(X쌍 중앙 교차만 예외)·좌우 48~50%·연속 ≤4·12창 ≤8
+    · 엔진 — sanitize 가 X쌍을 안 버림, 곡선 ±10 클램프 보존, 움직이는 롱노트 히트박스가 곡선 레인을 따라감
+    · 멀티터치 — pointerId 2개로 X자 두 롱노트를 동시에 잡고 교차하며 끝까지 → 각자 독립 PERFECT,
+      한 손 먼저 놓으면 그 노트만 실패하고 다른 롱노트는 계속 진행
+    · 관전 중계 — 롱노트 endLane 이 실려 X쌍 두 리본이 관전에서도 같은 곡선으로 그려짐
+    · 스크린샷 X1~X6 (가로 막대 디자인·끝→끝 롱노트·엄지 세로·플릭 간격·X자 쌍·교차 추적)
+    """
+    print('\n[롱노트 물결·X자] 막대 디자인 · 물결 끝→끝 · 클라이맥스 X쌍 · 멀티터치 교차 추적', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.4)
+
+    # ── 1) 13곡 데이터 — X자 쌍·물결 폭·불변식 ──
+    M = r"""() => {
+      const E = RHYTHM_ENGINE;
+      function metrics(notes) {
+        const n = notes.length; let L = 0, cur = 0, prev = null, mx = 0, worst = 0;
+        for (let i = 0; i < n; i++) {
+          const side = notes[i].lane + 1 < 6; if (side) L++;
+          const s = side ? 'L' : 'R'; cur = (s === prev) ? cur + 1 : 1; prev = s; if (cur > mx) mx = cur;
+          if (i >= 11) { let l = 0; for (let j = i - 11; j <= i; j++) if (notes[j].lane + 1 < 6) l++; worst = Math.max(worst, l, 12 - l); }
+        }
+        return { leftPct: Math.round(L * 1000 / Math.max(1, n)) / 10, maxStreak: mx, worst12: worst };
+      }
+      const songs = RHYTHM_CHARTS.songs.map(s => {
+        const c = s.charts.SONG, notes = c.notes, cw = (c.gen || {}).climax || {};
+        const xp = E.crossPairList(notes);
+        const badWave = [];
+        let nShort = 0, nMed = 0, nLong = 0, nEnd2End = 0;
+        notes.forEach(n => {
+          if (n.type !== 'long' || n.pair != null) return;
+          const dd = n.to - n.t, dist = Math.abs(n.endLane - n.lane);
+          const ok = dd < 0.45 ? (nShort++, dist >= 3 && dist <= 4)
+            : (dd < 0.60 ? (nMed++, dist >= 5 && dist <= 7) : (nLong++, dist === 10 && (n.lane === 0 || n.lane === 10)));
+          if (dd >= 0.60 && dist === 10) nEnd2End++;
+          if (!ok || n.endLane < 0 || n.endLane > 10 || n.endLane !== n.lane + Math.round(n.curve || 0)) badWave.push([n.t, dd, n.lane, n.endLane]);
+        });
+        let rawCol = 0;
+        for (let i = 0; i < notes.length; i++) for (let j = i + 1; j < notes.length; j++) if (E.collide(notes[i], notes[j])) rawCol++;
+        const m = metrics(notes);
+        const v = E.validateChart(c);
+        const x0 = xp[0] || null;
+        return { id: s.id, notes: notes.length, flicks: notes.filter(x => x.type === 'flick').length,
+          singles: E.pairList(notes).length, xp: xp.length,
+          xOk: !!x0 && x0.a.lane === 0 && x0.a.endLane === 10 && x0.b.lane === 10 && x0.b.endLane === 0
+            && Math.abs(x0.a.t - x0.b.t) < 1e-6 && Math.abs(x0.a.to - x0.b.to) < 1e-6,
+          xInClim: !!x0 && !!cw && cw.t0 - 0.01 <= x0.t && x0.to <= cw.t1 + 0.45,
+          xT: x0 ? x0.t : 0, xTo: x0 ? x0.to : 0,
+          badWave, nShort, nMed, nLong, nEnd2End, rawCol,
+          ov: E.findOverlaps(notes).length, viol: E.simulViolations(notes).length,
+          valid: v.ok, badW: notes.filter(x => x.w !== 2 || x.lane < 0 || x.lane > 10).length,
+          badLong: notes.filter(x => x.type === 'long' && !(x.endLane >= 0 && x.endLane <= 10 && x.endLane === x.lane + Math.round(x.curve || 0))).length,
+          flickViol: E.flickViolations(notes).length, minGap: E.minFlickGap(notes), ...m };
+      });
+      return { songs, total: songs.reduce((a, x) => a + x.notes, 0), flick: songs.reduce((a, x) => a + x.flicks, 0),
+        singles: songs.reduce((a, x) => a + x.singles, 0), xp: songs.reduce((a, x) => a + x.xp, 0) };
+    }"""
+    mb = pg.evaluate(M)
+    print('   13곡 X자 쌍 롱노트:', json.dumps({s['id']: [round(s['xT'], 2), round(s['xTo'], 2)] for s in mb['songs']}, ensure_ascii=False), flush=True)
+    print('   13곡 롱노트 물결 (짧/중/긴·끝→끝):', json.dumps({s['id']: [s['nShort'], s['nMed'], s['nLong'], s['nEnd2End']] for s in mb['songs']}, ensure_ascii=False), flush=True)
+    ck('13곡 — 클라이맥스마다 X자 쌍 롱노트 1쌍(0→10 · 10→0 · 같은 시각 · 클라이맥스 안)',
+       mb['xp'] == 13 and all(s['xp'] == 1 and s['xOk'] and s['xInClim'] for s in mb['songs']),
+       [(s['id'], s['xp'], s['xOk'], s['xInClim']) for s in mb['songs'] if not (s['xp'] == 1 and s['xOk'] and s['xInClim'])])
+    ck('13곡 — 롱노트 물결: 짧은 3~4칸 · 중간 5~7칸 · 긴 것(≥0.60초)은 모두 0↔10 끝에서 끝까지',
+       all(not s['badWave'] for s in mb['songs']) and all(s['nEnd2End'] >= 1 for s in mb['songs']),
+       [(s['id'], s['badWave'][:2], s['nEnd2End']) for s in mb['songs'] if s['badWave'] or s['nEnd2End'] < 1])
+    ck('13곡 — 노트 4963·플릭 480·단발 동시치기 63쌍 유지 · w=2 · 방향 있는 플릭 · 플릭 간격 ≥0.75초',
+       mb['total'] == 4963 and mb['flick'] == 480 and mb['singles'] == 63
+       and all(s['badW'] == 0 and s['flickViol'] == 0 for s in mb['songs']), (mb['total'], mb['flick'], mb['singles']))
+    ck('13곡 — 겹침 0 (원시 collide 는 X쌍 13건만 의도된 교차) · 규칙 위반 0 · 유효 · 롱 끝레인 0~10',
+       all(s['ov'] == 0 and s['viol'] == 0 and s['valid'] and s['badLong'] == 0 and s['rawCol'] == 1 for s in mb['songs']),
+       [(s['id'], s['ov'], s['viol'], s['valid'], s['rawCol'], s['badLong']) for s in mb['songs'] if not (s['ov'] == 0 and s['viol'] == 0 and s['valid'] and s['rawCol'] == 1 and s['badLong'] == 0)])
+    ck('13곡 — 좌우 균형 48~50.2% · 연속 같은 쪽 ≤4 · 12노트 창 ≤8 유지',
+       all(48.0 <= s['leftPct'] <= 50.2 and s['maxStreak'] <= 4 and s['worst12'] <= 8 for s in mb['songs']),
+       [(s['id'], s['leftPct'], s['maxStreak'], s['worst12']) for s in mb['songs'] if not (48.0 <= s['leftPct'] <= 50.2 and s['maxStreak'] <= 4 and s['worst12'] <= 8)])
+
+    # ── 2) 공개 예시곡 ──
+    pub = pg.evaluate("""async () => {
+      const E = RHYTHM_ENGINE;
+      const d = await (await fetch('charts/public/pub-dance03.json')).json();
+      const notes = d.chart.notes, xp = E.crossPairList(notes), cw = (d.chart.gen || {}).climax || {};
+      const badWave = [];
+      let end2 = 0;
+      notes.forEach(n => {
+        if (n.type !== 'long' || n.pair != null) return;
+        const dd = n.to - n.t, dist = Math.abs(n.endLane - n.lane);
+        const ok = dd < 0.45 ? (dist >= 3 && dist <= 4) : (dd < 0.60 ? (dist >= 5 && dist <= 7) : (dist === 10));
+        if (dd >= 0.60 && dist === 10) end2++;
+        if (!ok) badWave.push([n.t, dd, n.lane, n.endLane]);
+      });
+      const x0 = xp[0] || null;
+      return { notes: notes.length, flicks: notes.filter(x => x.type === 'flick').length, xp: xp.length,
+        xOk: !!x0 && x0.a.lane === 0 && x0.a.endLane === 10 && x0.b.lane === 10 && x0.b.endLane === 0
+          && Math.abs(x0.a.t - x0.b.t) < 1e-6 && Math.abs(x0.a.to - x0.b.to) < 1e-6,
+        xInClim: !!x0 && !!cw.t0 && cw.t0 - 0.01 <= x0.t && x0.to <= cw.t1 + 0.45,
+        badWave, end2, ov: E.findOverlaps(notes).length, viol: E.simulViolations(notes).length,
+        flickViol: E.flickViolations(notes).length, minGap: E.minFlickGap(notes) };
+    }""")
+    ck('공개 예시곡 — X자 쌍 1쌍(클라이맥스 안) · 물결 규칙 위반 0 · 끝→끝 롱노트 · 겹침 0 · 플릭 37·간격 ≥0.75',
+       pub['notes'] == 334 and pub['flicks'] == 37 and pub['xp'] == 1 and pub['xOk'] and pub['xInClim']
+       and not pub['badWave'] and pub['end2'] >= 1 and pub['ov'] == 0 and pub['viol'] == 0
+       and pub['flickViol'] == 0 and pub['minGap'] >= 0.75 - 1e-9, pub)
+
+    # ── 3) 엔진 단위 — X쌍 예외 · sanitize 보존 · 곡선 ±10 · 움직이는 롱노트 히트박스 ──
+    eng = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE;
+      const xa = { t: 1.0, lane: 0, w: 2, type: 'long', to: 1.7, curve: 10, endLane: 10, pair: 1 };
+      const xb = { t: 1.0, lane: 10, w: 2, type: 'long', to: 1.7, curve: -10, endLane: 0, pair: 1 };
+      const raw = JSON.stringify([xa, xb]);
+      const out = E.sanitizeNotes([JSON.parse(JSON.stringify(xa)), JSON.parse(JSON.stringify(xb))]);
+      const again = E.sanitizeNotes(out);
+      const tapIn = E.sanitizeNotes([JSON.parse(JSON.stringify(xa)), JSON.parse(JSON.stringify(xb)), { t: 1.4, lane: 5, w: 2, type: 'tap' }]);
+      const notX = E.sanitizeNotes([
+        { t: 2.0, lane: 0, w: 2, type: 'long', to: 2.6, curve: 5, endLane: 5, pair: 2 },
+        { t: 2.0, lane: 1, w: 2, type: 'long', to: 2.6, curve: 1, endLane: 2, pair: 2 }]);
+      const nc = E.normalizeChart({ bpm: 120, duration: 4, notes: JSON.parse(raw) });
+      const runM = E.createRun({ bpm: 120, duration: 4, notes: [JSON.parse(JSON.stringify(xa)), JSON.parse(JSON.stringify(xb))] });
+      const hm = E.hitAt(runM, 3.8, 1.2, { fuzzy: 0.6 });   /* 1.20초(+200ms 창 안): 곡선 레인 ≈2.86~4.86 */
+      return {
+        n: out.length, xp: E.crossPairList(out).length, sp: E.pairList(out).length,
+        ov: E.findOverlaps(out).length, viol: E.simulViolations(out).length, collideX: E.collide(out[0], out[1]),
+        same: JSON.stringify(Array.from(out)) === JSON.stringify(Array.from(again)), conv2: again.flickToTap || 0,
+        tapInN: tapIn.length, tapInDrop: tapIn.dropped || 0,
+        notXLen: notX.length, notXXp: E.crossPairList(notX).length, notXPair: notX.filter(x => x.pair != null).length,
+        ncN: nc.notes.length, ncEnds: nc.notes.map(x => x.endLane).sort((a, b) => a - b), ncCurves: nc.notes.map(x => x.curve).sort((a, b) => a - b),
+        valid: E.validateChart(nc).ok,
+        hitMoving: hm.hit && hm.idx === 0 && hm.type === 'long',
+        laneMid: Math.round(E.longLaneAt(xa, 1.2) * 100) / 100, laneEnd: E.longLaneAt(xa, 2.0), laneClamp: E.longLaneAt({ type: 'long', lane: 8, to: 2, endLane: 12, t: 1 }, 3)
+      };
+    }""")
+    ck('엔진 — X자 쌍은 sanitize 에서 살아남고(2노트·pair 유지) 정리 두 번도 그대로 · crossPairList 1',
+       eng['n'] == 2 and eng['xp'] == 1 and eng['sp'] == 0 and eng['same'] and eng['conv2'] == 0, eng)
+    ck('엔진 — X쌍 둘의 중앙 교차는 collide 참이지만 의도된 예외(겹침 0·동시치기 위반 0)',
+       eng['collideX'] is True and eng['ov'] == 0 and eng['viol'] == 0, eng)
+    ck('엔진 — X쌍 진행 중 다른 노트가 레인 안에 들어오면 sanitize 가 버린다(1개 드롭)',
+       eng['tapInN'] == 2 and eng['tapInDrop'] == 1, eng)
+    ck('엔진 — X자 모양이 아닌 롱노트 pair 는 쌍으로 안 인정(하나만 남음 · pair 지움)',
+       eng['notXLen'] == 1 and eng['notXXp'] == 0 and eng['notXPair'] == 0, eng)
+    ck('엔진 — normalizeChart 가 롱노트 곡선 ±10 을 보존(endLane 0·10, curve ±10) · 채보 유효',
+       eng['ncN'] == 2 and eng['ncEnds'] == [0, 10] and eng['ncCurves'] == [-10, 10] and eng['valid'], eng)
+    ck('엔진 — 움직이는 롱노트 히트박스: 머리 창 안에서 지금 곡선 레인(1.20초 → 2.86)을 누르면 잡힌다 · [0,10] 클램프',
+       eng['hitMoving'] and eng['laneMid'] == 2.86 and eng['laneEnd'] == 10 and eng['laneClamp'] == 10, eng)
+
+    # ── 4) 자동 생성기 — 물결 확대 + 클라이맥스 X자 쌍 + 플릭 간격 ──
+    gen = pg.evaluate("""() => {
+      const A = RHYTHM_ANALYZER, E = RHYTHM_ENGINE, out = [];
+      function synth(dur, bpm) {
+        const sr = 22050, n = Math.floor(dur * sr), pcm = new Float32Array(n), beat = 60 / bpm;
+        for (let k = 0; k * beat < dur; k++) {
+          const t0 = Math.floor(k * beat * sr);
+          for (let j = 0; j < 900 && t0 + j < n; j++) { const env = Math.exp(-j / 180); pcm[t0 + j] += 0.8 * env * Math.sin(2 * Math.PI * 60 * j / sr) + 0.25 * env * (Math.random() * 2 - 1); }
+        }
+        let v = 0;
+        while (v * 0.28 + 0.2 < dur) {
+          const tt = v * 0.28 + 0.05 + (v % 3) * 0.07; if (tt + 0.2 > dur) break;
+          const s0 = Math.floor(tt * sr), len = Math.floor(0.18 * sr), f0 = 220 * Math.pow(2, ((v * 7) % 12) / 12);
+          for (let q = 0; q < len && s0 + q < n; q++) { const en = Math.min(1, q / (0.01 * sr)) * Math.min(1, (len - q) / (0.03 * sr)); const ph = 2 * Math.PI * f0 * q / sr; pcm[s0 + q] += en * (0.30 * Math.sin(ph) + 0.18 * Math.sin(2 * ph) + 0.10 * Math.sin(3 * ph)); }
+          v++;
+        }
+        return pcm;
+      }
+      for (const [bpm, seed] of [[125, 7403], [150, 33], [160, 91]]) {
+        const Aa = A.analyze(synth(32, bpm), 22050, {});
+        const c = A.generate(Aa, 'SONG', { seed: seed });
+        const nc = E.normalizeChart(c);
+        const notes = c.notes, xp = E.crossPairList(notes), xpN = E.crossPairList(nc.notes);
+        const badWave = [];
+        notes.forEach(n => {
+          if (n.type !== 'long' || n.pair != null) return;
+          const dd = n.to - n.t, dist = Math.abs(n.endLane - n.lane);
+          const ok = dd < 0.45 ? (dist >= 3 && dist <= 4) : (dd < 0.60 ? (dist >= 5 && dist <= 7) : (dist === 10));
+          if (!ok) badWave.push([n.t, dd, n.lane, n.endLane]);
+        });
+        let L = 0, cur = 0, prev = null, mx = 0, worst = 0;
+        for (let i = 0; i < notes.length; i++) { const s = notes[i].lane + 1 < 6 ? 'L' : 'R'; if (s === 'L') L++;
+          cur = (s === prev) ? cur + 1 : 1; prev = s; mx = Math.max(mx, cur);
+          if (i >= 11) { let l = 0; for (let j = i - 11; j <= i; j++) if (notes[j].lane + 1 < 6) l++; worst = Math.max(worst, l, 12 - l); } }
+        const x0 = xp[0] || null;
+        out.push({ bpm, notes: notes.length, leftPct: Math.round(L * 1000 / notes.length) / 10, mx, worst,
+          badWave, xp: xp.length, xpN: xpN.length,
+          xOk: !!x0 && x0.a.lane === 0 && x0.a.endLane === 10 && x0.b.lane === 10 && x0.b.endLane === 0 && Math.abs(x0.a.t - x0.b.t) < 1e-6,
+          flicks: notes.filter(x => x.type === 'flick').length, flickViol: E.flickViolations(notes).length,
+          ov: E.findOverlaps(nc.notes).length, viol: E.simulViolations(nc.notes).length, valid: E.validateChart(nc).ok });
+      }
+      return out;
+    }""")
+    print('   생성기 X쌍·물결:', json.dumps([(g['bpm'], g['xp'], g['xpN'], len(g['badWave']), g['leftPct'], g['mx'], g['worst']) for g in gen], ensure_ascii=False), flush=True)
+    ck('생성기 — 합성곡 3개 모두 클라이맥스 X자 쌍 롱노트 + 물결 폭 규칙 + 겹침 0·위반 0·균형 45~55%·연속 ≤4·12창 ≤8·플릭 간격',
+       all(g['xp'] == 1 and g['xpN'] == 1 and g['xOk'] and not g['badWave'] and g['ov'] == 0 and g['viol'] == 0
+           and g['valid'] and 45 <= g['leftPct'] <= 55 and g['mx'] <= 4 and g['worst'] <= 8 and g['flickViol'] == 0 for g in gen), gen)
+
+    # ── 5) 관전 중계 데이터 — 롱노트 endLane 까지 실려 두 X 리본이 보존 ──
+    rl = pg.evaluate("""() => {
+      const A = RHYTHM_APP.api, E = RHYTHM_ENGINE;
+      const notes = RHYTHM_CHARTS.songs.filter(s => s.id === 'dance05')[0].charts.SONG.notes;
+      const arr = A.relayArr(notes), back = A.relayNotes(arr);
+      const longs = notes.filter(n => n.type === 'long'), bl = back.filter(n => n.type === 'long');
+      const okAll = back.length === notes.length && bl.length === longs.length
+        && longs.every((n, i) => bl[i].endLane === n.endLane && Math.abs(bl[i].to - n.to) <= 0.011);
+      const xa = back.filter(n => n.type === 'long' && n.lane === 0 && n.endLane === 10).length;
+      const xb = back.filter(n => n.type === 'long' && n.lane === 10 && n.endLane === 0).length;
+      const xpBack = back.filter(n => n.xp === 1).length;
+      return { n: notes.length, bn: back.length, longs: longs.length, bl: bl.length, okAll, xa, xb, xpBack,
+        sample: arr.filter(a => a[3] === 1 && a[6] === 1).slice(0, 2) };
+    }""")
+    ck('관전 중계 — 모든 롱노트가 to·endLane 까지 그대로 전달(X쌍 0→10·10→0 두 리본 유지)',
+       rl['bn'] == rl['n'] and rl['bl'] == rl['longs'] and rl['okAll'] and rl['xa'] >= 1 and rl['xb'] >= 1
+       and rl['xpBack'] == 2 and len(rl['sample']) == 2 and all(len(s) == 7 and s[5] in (0, 10) for s in rl['sample']), rl)
+
+    # ── 6) 멀티터치 — 두 손가락으로 X자 쌍 롱노트를 동시에 잡고 교차하며 완주 ──
+    XC = [
+        {'t': 1.2, 'lane': 0, 'w': 2, 'type': 'long', 'to': 2.0, 'curve': 10, 'endLane': 10, 'pair': 1},
+        {'t': 1.2, 'lane': 10, 'w': 2, 'type': 'long', 'to': 2.0, 'curve': -10, 'endLane': 0, 'pair': 1},
+    ]
+    MT_JS = r"""(notes) => {
+      window.__mt = { down: null, cross: null, done: null, minGap: 99, log: [] };
+      RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: notes, bpm: 120, phase: 0, duration: 3.4, level: 3 }, preview: true, autoplay: false });
+      const R = RHYTHM_APP.renderer, cv = document.getElementById('playCv');
+      const E = RHYTHM_ENGINE;
+      const g = R.geom(); const y = (g.yN + g.yB) / 2;
+      const pt = (laneF) => RHYTHM_APP.api.toScreen(R.laneX(laneF, y), y);
+      const ev = (type, id, p) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: id === 41 }));
+      const snap = () => {
+        const P = RHYTHM_APP.P, st = RHYTHM_APP.api.state();
+        return { state: Array.from(P.run.state), holds: Object.keys(P.holds || {}).sort().map(k => [Number(k), P.holds[k].idx]),
+          counts: Object.assign({}, st.counts), time: Math.round(P.time * 100) / 100 };
+      };
+      const waitT = (tt) => new Promise(res => { const iv = setInterval(() => { const st = RHYTHM_APP.api.state(); if (st.playing && st.time >= tt) { clearInterval(iv); res(); } }, 1); });
+      (async () => {
+        await waitT(1.19);
+        ev('pointerdown', 41, pt(1));      /* 왼쪽(0→10) 롱노트 */
+        ev('pointerdown', 42, pt(11));     /* 오른쪽(10→0) 롱노트 */
+        window.__mt.down = snap();
+        const iv = setInterval(() => {
+          const P = RHYTHM_APP.P, st = RHYTHM_APP.api.state();
+          if (!P || st.time >= 2.03) {
+            clearInterval(iv);
+            window.__mt.done = snap();
+            ev('pointerup', 41, pt(11)); ev('pointerup', 42, pt(1));
+            return;
+          }
+          const n0 = P.chart.notes[0], n1 = P.chart.notes[1];
+          const l0 = E.longLaneAt(n0, P.time), l1 = E.longLaneAt(n1, P.time);
+          const gap = Math.abs((l0 + 1) - (l1 + 1));
+          if (gap < window.__mt.minGap) window.__mt.minGap = gap;
+          /* 두 손가락이 서로를 지나쳐 레인이 역전(l0 > l1)된 뒤 첫 순간을 교차 순간으로 잡는다 */
+          if (!window.__mt.cross && l0 > l1 && gap <= 1.5) {
+            window.__mt.cross = snap();
+            window.__mt.gap = Math.round(gap * 100) / 100;
+            window.__mt.lanes = [Math.round(l0 * 100) / 100, Math.round(l1 * 100) / 100];
+            window.__mt.crossed = true;
+          }
+          ev('pointermove', 41, pt(l0 + 1)); ev('pointermove', 42, pt(l1 + 1));
+        }, 16);
+      })();
+      return true;
+    }"""
+    pg.evaluate(MT_JS, XC)
+    okd = wait_for(lambda: pg.evaluate('() => !!window.__mt && !!window.__mt.down'), 10, 0.02)
+    down = pg.evaluate('() => window.__mt.down')
+    okc = wait_for(lambda: pg.evaluate('() => !!window.__mt && !!window.__mt.cross'), 5, 0.02)
+    pg.screenshot(path=os.path.join(SHOTS, 'X6-X자-두손가락-교차중.png'))
+    okf = wait_for(lambda: pg.evaluate('() => !!window.__mt && !!window.__mt.done'), 8, 0.02)
+    mt = pg.evaluate('() => ({ down: window.__mt.down, cross: window.__mt.cross, done: window.__mt.done, gap: window.__mt.gap, lanes: window.__mt.lanes, crossed: window.__mt.crossed, minGap: window.__mt.minGap })')
+    time.sleep(0.25)
+    st_end = pg.evaluate('() => RHYTHM_APP.api.state()')
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.25)
+    ck('멀티터치 — 두 손가락이 X쌍 두 롱노트를 각각 잡는다(상태 [1,1] · holds 41→0, 42→1)',
+       okd and down and down['state'] == [1, 1] and down['holds'] == [[41, 0], [42, 1]] and sum(down['counts'].values()) == 2
+       and down['counts'].get('miss', 0) == 0, (okd, down))
+    ck('멀티터치 — 레인이 역전되는 교차 순간에도 pointerId 가 처음 잡은 노트를 유지(41→0, 42→1 · 상태 [1,1])',
+       okc and mt['cross'] and mt['crossed'] is True and mt['cross']['holds'] == [[41, 0], [42, 1]]
+       and mt['cross']['state'] == [1, 1] and mt['gap'] <= 1.5, mt)
+    ck('멀티터치 — 교차하며 끝까지 밀면 두 롱노트 모두 정확히 완료(상태 [2,2] · PERFECT 2 · MISS 0)',
+       okf and mt['done'] and mt['done']['state'] == [2, 2] and mt['done']['counts'].get('perfect', 0) == 2
+       and mt['done']['counts'].get('miss', 0) == 0 and sum(st_end['counts'].values()) == 2, (okf, mt['done'], st_end['counts']))
+
+    # 한 손을 먼저 놓으면 그 롱노트만 실패, 다른 손 롱노트는 계속 진행해 완주
+    EARLY_JS = r"""(notes) => {
+      window.__mt2 = {};
+      RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: notes, bpm: 120, phase: 0, duration: 3.4, level: 3 }, preview: true, autoplay: false });
+      const R = RHYTHM_APP.renderer, cv = document.getElementById('playCv');
+      const g = R.geom(); const y = (g.yN + g.yB) / 2;
+      const pt = (laneF) => RHYTHM_APP.api.toScreen(R.laneX(laneF, y), y);
+      const ev = (type, id, p) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: p.x, clientY: p.y, bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: id === 51 }));
+      const snap = () => { const P = RHYTHM_APP.P, st = RHYTHM_APP.api.state();
+        return { state: Array.from(P.run.state), holds: Object.keys(P.holds || {}).sort().map(k => [Number(k), P.holds[k].idx]),
+          counts: Object.assign({}, st.counts), breaks: P.run.breaks, combo: P.run.combo }; };
+      const waitT = (tt) => new Promise(res => { const iv = setInterval(() => { const st = RHYTHM_APP.api.state(); if (st.playing && st.time >= tt) { clearInterval(iv); res(); } }, 1); });
+      (async () => {
+        await waitT(1.19);
+        ev('pointerdown', 51, pt(1)); ev('pointerdown', 52, pt(11));
+        window.__mt2.both = snap();
+        await new Promise(r => setTimeout(r, 260));
+        ev('pointerup', 51, pt(4));        /* 왼쪽(0→10)만 먼저 손을 뗀다 — 끝보다 0.5초 이상 빠름 */
+        await new Promise(r => setTimeout(r, 40));
+        window.__mt2.afterUp = snap();
+        await waitT(2.05);
+        window.__mt2.final = snap();
+        ev('pointerup', 52, pt(11));
+      })();
+      return true;
+    }"""
+    pg.evaluate(EARLY_JS, XC)
+    oke = wait_for(lambda: pg.evaluate('() => !!window.__mt2 && !!window.__mt2.final'), 10, 0.02)
+    mt2 = pg.evaluate('() => window.__mt2')
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.25)
+    ck('멀티터치 — 한 손 먼저 놓기: 그 롱노트(51→0)만 꼬리 MISS(콤보 끊김), 다른 롱노트(52→1)는 계속 진행해 완주',
+       oke and mt2['both']['holds'] == [[51, 0], [52, 1]] and mt2['both']['state'] == [1, 1]
+       and mt2['afterUp']['state'] == [2, 1] and mt2['afterUp']['breaks'] == 1 and mt2['afterUp']['combo'] == 0
+       and mt2['afterUp']['holds'] == [[52, 1]]
+       and mt2['final']['state'] == [2, 2] and mt2['final']['breaks'] == 1
+       and mt2['final']['counts'].get('perfect', 0) == 2 and mt2['final']['counts'].get('miss', 0) == 0, (oke, mt2))
+
+    # ── 7) 스크린샷 — 가로 막대 디자인 · 플릭 간격 · X자 쌍 · 엄지 세로 · 끝→끝 롱노트 ──
+    def freeze_shot(name, T_js, chart, speed=None):
+        if speed:
+            pg.evaluate("(v) => RHYTHM_APP.api.setSetting('speed', v)", speed)
+        pg.evaluate("""(c) => RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: c, bpm: 120, phase: 0, duration: 4.2, level: 3 }, preview: true, autoplay: false })""", chart)
+        wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10, 0.05)
+        T = pg.evaluate(T_js)
+        ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] >= T, 12, 0.02)
+        pg.evaluate('() => RHYTHM_APP.api.pause()')
+        time.sleep(0.12)
+        pg.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
+        time.sleep(0.05)
+        pg.screenshot(path=os.path.join(SHOTS, name))
+        pg.evaluate('() => RHYTHM_APP.api.quit()')
+        if speed:
+            pg.evaluate("() => RHYTHM_APP.api.setSetting('speed', 4)")
+        time.sleep(0.25)
+        return ok
+
+    design = [
+        {'t': 1.10, 'lane': 1, 'w': 2, 'type': 'tap'},
+        {'t': 1.30, 'lane': 7, 'w': 2, 'type': 'critical'},
+        {'t': 1.50, 'lane': 4, 'w': 2, 'type': 'flick', 'dir': 'left'},
+        {'t': 1.72, 'lane': 9, 'w': 2, 'type': 'tap'},
+        {'t': 1.90, 'lane': 2, 'w': 2, 'type': 'long', 'to': 2.32, 'curve': 7, 'endLane': 9},
+    ]
+    ok1 = freeze_shot('X1-막대디자인-가로.png', "() => { const P = RHYTHM_APP.P; return 1.10 - 0.08 * P.lookAhead; }", design)
+    ck('스크린샷 X1 — 가로모드 막대 디자인(탭·크리티컬·플릭·롱)', ok1, ok1)
+
+    flickchart = [
+        {'t': 1.5, 'lane': 2, 'w': 2, 'type': 'flick', 'dir': 'left'},
+        {'t': 1.9, 'lane': 9, 'w': 2, 'type': 'tap'},
+        {'t': 2.3, 'lane': 7, 'w': 2, 'type': 'flick', 'dir': 'right'},
+        {'t': 2.7, 'lane': 5, 'w': 2, 'type': 'tap'},
+        {'t': 3.1, 'lane': 3, 'w': 2, 'type': 'flick', 'dir': 'left'},
+    ]
+    ok4 = freeze_shot('X4-플릭간격-디자인.png', "() => { const P = RHYTHM_APP.P; return 1.5 - 0.02 * P.lookAhead; }", flickchart, speed=1.5)
+    ck('스크린샷 X4 — 플릭 화살표 간격(0.8초 이상)·디자인', ok4, ok4)
+
+    xchart = [
+        {'t': 1.9, 'lane': 0, 'w': 2, 'type': 'long', 'to': 2.7, 'curve': 10, 'endLane': 10, 'pair': 1},
+        {'t': 1.9, 'lane': 10, 'w': 2, 'type': 'long', 'to': 2.7, 'curve': -10, 'endLane': 0, 'pair': 1},
+        {'t': 3.3, 'lane': 6, 'w': 2, 'type': 'tap'},
+    ]
+    ok5 = freeze_shot('X5-클라이맥스-X자쌍롱노트.png', "() => { const P = RHYTHM_APP.P; return 1.9 - 0.20 * P.lookAhead; }", xchart)
+    ck('스크린샷 X5 — 클라이맥스 X자 쌍 롱노트(시안 0→10 · 마젠타 10→0)', ok5, ok5)
+
+    # 끝→끝 롱노트 실곡 화면 — dance07 번개처럼 고백 (35.70초 10→0, 0.70초) 자동 연주
+    # (직전 노트와 0.81초 간격 — 타격 이펙트가 사라진 깨끗한 순간에 찍는다)
+    pg.evaluate("() => RHYTHM_APP.api.start('dance07', 'SONG', { preview: true, autoplay: true })")
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['playing'], 10, 0.05)
+    LT = pg.evaluate("""() => {
+      const P = RHYTHM_APP.P, ns = P.chart.notes;
+      const l = ns.filter(n => n.type === 'long' && n.pair == null && Math.abs(n.endLane - n.lane) === 10 && n.t > 20).sort((a, b) => a.t - b.t)[0];
+      window.__lt = l;
+      const T = l.t - 0.05;   /* 판정선에 닿기 직전 — 직전 노트 이펙트도 사라진 뒤 */
+      const iv = setInterval(() => { const st = RHYTHM_APP.api.state(); if (st.playing && st.time >= T) { clearInterval(iv); RHYTHM_APP.api.pause(); } }, 4);
+      return T;
+    }""")
+    ok2 = wait_for(lambda: pg.evaluate('() => { const P = RHYTHM_APP.P; return !!P && P.paused; }'), 50, 0.02)
+    time.sleep(0.1)
+    pg.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
+    time.sleep(0.05)
+    pg.screenshot(path=os.path.join(SHOTS, 'X2-긴롱노트-끝에서끝까지.png'))
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
+    lnote = pg.evaluate('() => window.__lt')
+    ck('스크린샷 X2 — 실곡(dance07)에서 긴 롱노트가 끝에서 끝까지(0↔10) 물결치는 모습', ok2 and lnote and abs(abs(lnote['endLane'] - lnote['lane']) - 10) < 1e-6, (ok2, lnote))
+    pg.context.close()
+
+    # 엄지 세로모드 스크린샷 (393×851)
+    pg2, errs2 = new_page(br, 393, 851, mobile=True)
+    pg2.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.2)
+    pg2.evaluate("() => RHYTHM_APP.api.setMode('thumb')")
+    time.sleep(0.4)
+    pg2.evaluate("""(c) => RHYTHM_APP.api.start('ep1', 'SONG', { chart: { notes: c, bpm: 120, phase: 0, duration: 4.2, level: 3 }, preview: true, autoplay: false })""", design)
+    wait_for(lambda: pg2.evaluate('RHYTHM_APP.api.state()')['playing'], 10, 0.05)
+    T3 = pg2.evaluate("() => { const P = RHYTHM_APP.P; return 1.10 - 0.08 * P.lookAhead; }")
+    ok3 = wait_for(lambda: pg2.evaluate('RHYTHM_APP.api.state()')['time'] >= T3, 12, 0.02)
+    pg2.evaluate('() => RHYTHM_APP.api.pause()')
+    time.sleep(0.12)
+    pg2.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
+    time.sleep(0.05)
+    pg2.screenshot(path=os.path.join(SHOTS, 'X3-엄지세로-막대디자인.png'))
+    pg2.evaluate('() => RHYTHM_APP.api.quit()')
+    ck('스크린샷 X3 — 엄지 세로모드 막대 디자인', ok3, ok3)
+    pg2.context.close()
+
+    errs2 = [e for e in errs if 'PAGEERROR' in e]
+    ck('물결·X자·멀티터치 검사 중 스크립트 오류 없음', len(errs2) == 0, errs2[:3])
+
+
 # RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
@@ -3735,9 +4461,11 @@ PARTS = {
     '6': [('nick', '닉네임 검사')],
     '7': [('thumb', '엄지 세로모드 검사')],
     '8': [('touchline', '판정 바·스킬 검사')],
-    '9': [('climax', '클라이맥스 동시치기·단일 타격음 검사')],
+    '9': [('climax', '클라이맥스 동시치기·판정별 타격음 검사')],
     '10': [('flickfx', '플릭 노트 디자인·터치 이펙트 검사')],
     '11': [('flickbalance', '좌우 균형 재분배·플릭 방향 판정 검사')],
+    '12': [('sfxflick', '판정별 타격음·플릭 최소 간격 검사')],
+    '13': [('xlongs', '롱노트 물결·클라이맥스 X자 쌍·멀티터치 교차 추적 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -3750,6 +4478,8 @@ FN = {
     'climax': run_climax,
     'flickfx': run_flickfx,
     'flickbalance': run_flickbalance,
+    'sfxflick': run_sfxflick,
+    'xlongs': run_xlongs,
 }
 
 
@@ -3771,10 +4501,12 @@ def main():
                                               ('public', '공개곡 검사'),
                                               ('nick', '닉네임 검사'),
                                               ('touchline', '판정 바·스킬 검사'),
-                                              ('climax', '클라이맥스 동시치기·단일 타격음 검사'),
+                                              ('climax', '클라이맥스 동시치기·판정별 타격음 검사'),
                                               ('thumb', '엄지 세로모드 검사'),
                                               ('flickfx', '플릭 노트 디자인·터치 이펙트 검사'),
-                                              ('flickbalance', '좌우 균형 재분배·플릭 방향 판정 검사')]
+                                              ('flickbalance', '좌우 균형 재분배·플릭 방향 판정 검사'),
+                                              ('sfxflick', '판정별 타격음·플릭 최소 간격 검사'),
+                                              ('xlongs', '롱노트 물결·클라이맥스 X자 쌍·멀티터치 교차 추적 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])

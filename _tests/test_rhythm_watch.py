@@ -252,7 +252,7 @@ def main():
         pw.wait_for_timeout(900)
         w = pw.evaluate("() => RHYTHM_APP.api.watch()")
         ck('관전자 입장 — 곡 메타 수신(네온 밤거리)', ok and w['meta']['title'] == '네온 밤거리' and w['local'] is True, w)
-        ck('수록곡 — 같은 채보 337노트를 기기에서 로드', w['notes'] == 337 and w['local'], w['notes'])
+        ck('수록곡 — 같은 채보 339노트를 기기에서 로드', w['notes'] == 339 and w['local'], w['notes'])
         ck('관전 바 — "👀 석호 님 플레이 관전 중 (관전자 1명)"', w['bar'] and '석호' in w['barText'] and '님 플레이 관전 중' in w['barText'] and '관전자' in w['barText'], w['barText'])
         ck('관전 [나가기] 버튼', pw.locator('#btnWatchExit').is_visible() and '나가기' in pw.inner_text('#btnWatchExit'))
         ck('관전 — 읽기 전용(body.watch · 일시정지 버튼 감춤)', pw.evaluate("() => document.body.classList.contains('watch')") and not pw.locator('#btnPause').is_visible())
@@ -495,7 +495,23 @@ def main():
         ck('판정 이벤트 분산 처리 — 한 프레임 대기 6개 이하 · 96개 모두 처리(evN=96, evPending=0)',
            max_evq <= 6 and lw['evN'] == 96 and lw['evPending'] == 0, (max_evq, lw['evN'], lw['evPending']))
         ck('보이는 노트만 전달 — 창 안 노트 최대 < 20 (전체 30개)', 0 < max_vis < 20, max_vis)
+        # ── 9b. 관전 중계 — 클라이맥스 X자 쌍 롱노트(끝 레인 포함) 두 리본이 그대로 전달·표시 ──
+        pj.evaluate(META_J, 'xpair_watch')
+        pj.wait_for_timeout(200)
+        pj.evaluate("""() => {
+          const nt = [[1.4, 0, 2, 1, 2.1, 10, 1], [1.4, 10, 2, 1, 2.1, 0, 1], [2.6, 4, 2, 0]];
+          RHYTHM_APP.api.watchInject({ t: 'nt', i: 0, n: nt.length, chunk: nt });
+          RHYTHM_APP.api.watchInject({ t: 'f', tm: 1.1, sc: 0, cb: 0, lf: 100, pz: 0, ev: [], wc: 1 });
+        }""")
+        okx = wait_js(pj, "() => RHYTHM_APP.api.watch().notes === 3 && RHYTHM_APP.api.watch().visNotes >= 2", 5000)
+        xw = pj.evaluate("() => ({ w: RHYTHM_APP.api.watch(), nl: RHYTHM_APP.api.watchNoteList() })")
+        xlongs = [n for n in xw['nl'] if n.get('type') == 'long']
+        ck('관전 중계 — X자 쌍 롱노트 2개가 endLane(10·0)까지 전달되고 화면에 보인다(visNotes ≥ 2)',
+           okx and len(xlongs) == 2 and {n.get('endLane') for n in xlongs} == {0, 10}
+           and all(abs(n.get('to', 0) - 2.1) < 1e-6 and n.get('xp') == 1 for n in xlongs) and xw['w']['visNotes'] >= 2,
+           (okx, xw['w'].get('visNotes'), xlongs))
         pj.screenshot(path=SHOT + '/66-관전-지터시계.png')
+        pj.screenshot(path=SHOT + '/X7-관전-X자쌍롱노트.png')
         pj.close(); ctxJ.close()
 
         # 음원이 있을 때 — 드리프트 소프트 보정(playbackRate 0.96~1.04) · 0.60초 이상만 currentTime 점프

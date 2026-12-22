@@ -623,93 +623,120 @@
       var box = noteBox(L, n, q);
       var cy = box.y, laneW = box.laneW, h = box.h, w = box.w, x = box.x;
       var type = n.type || 'tap';
-      var col = noteShape(type);
+      var col = (opt && opt.pal) ? opt.pal : noteShape(type);
       var fadeK = opt && opt.fade != null ? opt.fade : 1;
       if (fadeK <= 0.01) return;
-      /* 2칸 고정 폭 — 두 레인 칸 안에 양옆 여백을 조금 남기고 몸통을 그린다 */
-      var pad = Math.max(1.2, Math.min(4, w * 0.065));
+      /* 2026-12-22 정석호 님 "막대 디자인을 좀더 깔끔하고 세련되게" —
+         반복되던 두꺼운 테두리·굵은 흰 하이라이트 막대·진한 내부 무늬를 걷어내고
+         매끈한 라운드 캡슐 + 슬림 베벨 + 은은한 유리질 한 줄 하이라이트 + 절제된 글로우로.
+         타입별 색 구분(일반 시안 · 크리티컬 골드 · 롱 민트 · 플릭 마젠타)은 더 또렷하게. */
+      var pad = Math.max(1.3, Math.min(4, w * 0.07));
       var bx = x + pad, bw = w - pad * 2;
-      var rad = Math.min(h * 0.42, bw * 0.42);
+      var rad = Math.min(h * 0.46, bw * 0.46);
       var flick = type === 'flick';
+      var crit = type === 'critical';
       var dir = n.dir === 'left' ? -1 : 1;
-      var cx0 = bx + bw / 2;
+      var cx0 = bx + bw / 2, cyT = cy - h / 2, cyB = cy + h / 2;
+      var base = flick ? '#ff4fa0' : col[0];
       ctx2.save();
       ctx2.globalAlpha = fadeK;
 
-      /* ⓪ 플릭 — 노트 뒤로 번지는 마젠타 오라(꼬리는 화살표 반대쪽으로 흐른다) */
-      if (flick) {
-        ctx2.save();
-        ctx2.globalCompositeOperation = 'lighter';
-        var ax0 = cx0 - dir * bw * 0.06;
-        var auraR = Math.max(bw * 0.78, h * 1.55);
-        var au = ctx2.createRadialGradient(ax0, cy, h * 0.1, ax0, cy, auraR);
-        au.addColorStop(0, 'rgba(255,120,196,.46)');
-        au.addColorStop(0.5, 'rgba(255,70,162,.18)');
-        au.addColorStop(1, 'rgba(255,50,150,0)');
-        ctx2.fillStyle = au;
-        ctx2.beginPath();
-        ctx2.ellipse(ax0, cy, auraR * 0.95, h * 1.5, 0, 0, 6.2832);
-        ctx2.fill();
-        ctx2.restore();
-      }
-
-      /* ① 몸통 — 크리스탈 비벨(위는 밝게, 아래는 깊은 색) */
-      var g = ctx2.createLinearGradient(bx, cy - h / 2, bx, cy + h / 2);
-      if (flick) {
-        g.addColorStop(0, '#ffe0f1');
-        g.addColorStop(0.16, '#ff92c8');
-        g.addColorStop(0.50, '#ff3f95');
-        g.addColorStop(0.84, '#d2156f');
-        g.addColorStop(1, '#8b0a4b');
-      } else {
-        g.addColorStop(0, col[1]);
-        g.addColorStop(0.30, col[0]);
-        g.addColorStop(0.74, col[0]);
-        g.addColorStop(1, col[2]);
-      }
-      ctx2.shadowColor = rgba(flick ? '#ff4f9e' : col[0], 0.9);
-      ctx2.shadowBlur = type === 'critical' ? 26 : (flick ? 20 : 16);
-      ctx2.fillStyle = g;
-      rr(ctx2, bx, cy - h / 2, bw, h, rad);
-      ctx2.fill();
-      ctx2.shadowBlur = 0;
-
-      /* ② 클립 안쪽 — 대각선 유리 광택 + 아래쪽 어두운 림 */
+      /* ⓪ 절제된 글로우 — 몸통 뒤로 은은하게 번지는 색빛 */
       ctx2.save();
-      rr(ctx2, bx, cy - h / 2, bw, h, rad);
-      ctx2.clip();
-      var gl = ctx2.createLinearGradient(bx, cy - h / 2, bx + bw * 0.55, cy + h / 2);
-      gl.addColorStop(0, flick ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.46)');
-      gl.addColorStop(0.34, 'rgba(255,255,255,.12)');
-      gl.addColorStop(0.55, 'rgba(255,255,255,0)');
-      ctx2.fillStyle = gl;
-      ctx2.fillRect(bx, cy - h / 2, bw, h);
-      var dg = ctx2.createLinearGradient(0, cy + h * 0.10, 0, cy + h / 2);
-      dg.addColorStop(0, 'rgba(8,0,26,0)');
-      dg.addColorStop(1, 'rgba(8,0,26,.46)');
-      ctx2.fillStyle = dg;
-      ctx2.fillRect(bx, cy - h / 2, bw, h);
+      ctx2.shadowColor = rgba(base, crit ? 0.95 : (flick ? 0.7 : 0.75));
+      ctx2.shadowBlur = crit ? 20 : (flick ? 16 : 12);
+      ctx2.fillStyle = base;
+      rr(ctx2, bx, cyT, bw, h, rad);
+      ctx2.fill();
       ctx2.restore();
 
-      /* ③ 윗면 하이라이트 + 얇은 크리스탈 테두리 */
-      ctx2.globalAlpha = fadeK * (flick ? 0.85 : 0.6);
-      ctx2.fillStyle = '#ffffff';
-      rr(ctx2, bx + bw * 0.10, cy - h / 2 + Math.max(1.2, h * 0.07), bw * 0.80,
-         Math.max(1.4, h * 0.15), h * 0.08);
+      /* ① 몸통 — 매끈한 캡슐 + 슬림 베벨(위는 맑게, 아래는 깊게) */
+      var g = ctx2.createLinearGradient(bx, cyT, bx, cyB);
+      if (flick) {
+        g.addColorStop(0, '#ffd3ec');
+        g.addColorStop(0.22, '#ff8cc4');
+        g.addColorStop(0.60, '#ff4b9c');
+        g.addColorStop(1, '#b8145c');
+      } else if (crit) {
+        g.addColorStop(0, '#fff6cf');
+        g.addColorStop(0.24, '#ffd94f');
+        g.addColorStop(0.66, '#f0b21c');
+        g.addColorStop(1, '#9a6400');
+      } else if (type === 'long') {
+        g.addColorStop(0, col[1]);
+        g.addColorStop(0.24, col[0]);
+        g.addColorStop(0.66, col[0]);
+        g.addColorStop(1, col[2]);
+      } else {
+        g.addColorStop(0, '#c8f0ff');
+        g.addColorStop(0.24, '#55c4ff');
+        g.addColorStop(0.66, '#2a9cf2');
+        g.addColorStop(1, '#0f5a9c');
+      }
+      ctx2.fillStyle = g;
+      rr(ctx2, bx, cyT, bw, h, rad);
       ctx2.fill();
-      ctx2.globalAlpha = fadeK;
-      ctx2.strokeStyle = flick ? 'rgba(255,235,248,.62)' : 'rgba(255,255,255,.34)';
-      ctx2.lineWidth = Math.max(1, h * 0.045);
-      rr(ctx2, bx + 1.2, cy - h / 2 + 1.2, bw - 2.4, h - 2.4, Math.max(2, rad - 1));
+
+      /* ② 클립 안쪽 — 은은한 대각선 유리 광택 + 아래 림 그늘 */
+      ctx2.save();
+      rr(ctx2, bx, cyT, bw, h, rad);
+      ctx2.clip();
+      var gl = ctx2.createLinearGradient(bx, cyT, bx + bw * 0.60, cy);
+      gl.addColorStop(0, 'rgba(255,255,255,.40)');
+      gl.addColorStop(0.32, 'rgba(255,255,255,.10)');
+      gl.addColorStop(0.55, 'rgba(255,255,255,0)');
+      ctx2.fillStyle = gl;
+      ctx2.fillRect(bx, cyT, bw, h);
+      var dg = ctx2.createLinearGradient(0, cy + h * 0.18, 0, cyB);
+      dg.addColorStop(0, 'rgba(4,0,24,0)');
+      dg.addColorStop(1, 'rgba(4,0,24,.32)');
+      ctx2.fillStyle = dg;
+      ctx2.fillRect(bx, cyT, bw, h);
+      ctx2.restore();
+
+      /* ③ 슬림 유리 하이라이트 — 캡슐 상단을 따라 가늘게 흐르는 빛 한 줄 */
+      ctx2.save();
+      ctx2.globalAlpha = fadeK * 0.55;
+      var hl = ctx2.createLinearGradient(bx + bw * 0.12, 0, bx + bw * 0.88, 0);
+      hl.addColorStop(0, 'rgba(255,255,255,0)');
+      hl.addColorStop(0.5, 'rgba(255,255,255,.92)');
+      hl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx2.strokeStyle = hl;
+      ctx2.lineCap = 'round';
+      ctx2.lineWidth = Math.max(1, h * 0.075);
+      ctx2.beginPath();
+      ctx2.moveTo(bx + bw * 0.18, cyT + Math.max(1.4, h * 0.16));
+      ctx2.lineTo(bx + bw * 0.82, cyT + Math.max(1.4, h * 0.16));
+      ctx2.stroke();
+      ctx2.restore();
+
+      /* ④ 얇은 림 — 반투명 화이트 한 겹만 */
+      ctx2.strokeStyle = 'rgba(255,255,255,.38)';
+      ctx2.lineWidth = Math.max(0.9, h * 0.038);
+      rr(ctx2, bx + 0.8, cyT + 0.8, bw - 1.6, h - 1.6, Math.max(2, rad - 0.8));
       ctx2.stroke();
 
-      /* ④ 종류 표시 */
-      if (type === 'critical') {
-        ctx2.fillStyle = '#5a3a00';
-        ctx2.font = 'bold ' + Math.round(Math.min(h * 0.86, bw * 0.74)) + 'px system-ui,sans-serif';
-        ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-        ctx2.globalAlpha = fadeK * 0.9;
-        ctx2.fillText('★', cx0, cy + 0.5);
+      /* ⑤ 종류 표시 */
+      if (crit) {
+        /* 크리티컬 — 골드 캡슐 가운데 작은 별빛(4각) */
+        var sr = Math.max(2.6, Math.min(h * 0.26, bw * 0.15));
+        ctx2.fillStyle = 'rgba(104,66,0,.92)';
+        ctx2.beginPath();
+        for (var si = 0; si < 8; si++) {
+          var sang = -Math.PI / 2 + si * Math.PI / 4;
+          var sr0 = (si % 2 === 0) ? sr : sr * 0.36;
+          var spx0 = cx0 + Math.cos(sang) * sr0, spy0 = cy + Math.sin(sang) * sr0;
+          if (si === 0) ctx2.moveTo(spx0, spy0); else ctx2.lineTo(spx0, spy0);
+        }
+        ctx2.closePath();
+        ctx2.fill();
+      } else if (type === 'long') {
+        /* 롱 머리 — 가운데 작은 다이아몬드 표식 */
+        var dr = Math.max(2.2, Math.min(h * 0.20, bw * 0.10));
+        ctx2.fillStyle = 'rgba(6,90,62,.70)';
+        ctx2.beginPath();
+        ctx2.moveTo(cx0, cy - dr); ctx2.lineTo(cx0 + dr, cy); ctx2.lineTo(cx0, cy + dr); ctx2.lineTo(cx0 - dr, cy);
+        ctx2.closePath(); ctx2.fill();
       } else if (flick) {
         /* 2칸 폭에 맞춘 발광 셰브론 — 넓으면 3중, 좁은 엄지 세로에서는 2중 */
         var chev = bw >= 34 ? 3 : 2;
@@ -792,8 +819,32 @@
         ctx2.beginPath();
         ctx2.arc(spx, cy, s2 * 0.62, 0, 6.2832);
         ctx2.fill();
+      } else {
+        /* 일반 — 가운데 작은 슬림 광택 점 */
+        ctx2.fillStyle = 'rgba(255,255,255,.32)';
+        ctx2.beginPath();
+        ctx2.ellipse(cx0, cy, Math.max(2, bw * 0.11), Math.max(1.2, h * 0.13), 0, 0, 6.2832);
+        ctx2.fill();
       }
       ctx2.restore();
+    }
+
+    /* 롱노트 색 — 일반 민트 그린 · X자 쌍 롱노트는 시작 쪽으로 구분
+       (왼쪽 0→10 시안 / 오른쪽 10→0 마젠타) — 중앙 교차에서 두 빛이 만나 X자가 또렷하다 */
+    /* X자 쌍 롱노트인가 — pair 번호 또는 관전 중계의 X쌍 표식(xp)으로 판별,
+       모양도 0~1 ↔ 9~10 대각선일 때만 X쌍 색(시안/마젠타)을 낸다. 일반 끝→끝 물결은 민트. */
+    function isCrossLong(n) {
+      if (!n || n.type !== 'long') return false;
+      if (n.pair == null && !n.xp) return false;
+      var e = (n.endLane != null) ? n.endLane : (n.lane + Math.round(n.curve || 0));
+      return (n.lane <= 1 && e >= LANES - 3) || (n.lane >= LANES - 3 && e <= 1);
+    }
+    function longPal(n) {
+      if (isCrossLong(n)) {
+        if (n.lane <= 1) return { main: '#3fdfff', light: '#e2fbff', deep: '#0a4f78', a0: 0.16, a1: 0.52, glow: 'rgba(90,235,255,' };
+        return { main: '#ff5cc4', light: '#ffe2f6', deep: '#7a0a54', a0: 0.16, a1: 0.52, glow: 'rgba(255,100,200,' };
+      }
+      return { main: '#39f0a6', light: '#c8ffea', deep: '#075c3f', a0: 0.18, a1: 0.56, glow: 'rgba(120,255,205,' };
     }
 
     function drawLong(L, n, now, look, state, sync) {
@@ -803,15 +854,15 @@
       var ctx2 = ctx, cx = L.cx;
       var qa = Math.max(q0, -0.04), qb = Math.min(q1, 1.0);
       if (qb <= qa) return;
-      var steps = 14;
+      var endLane = (n.endLane != null ? n.endLane : n.lane + Math.round(n.curve || 0));
+      var steps = Math.max(14, Math.ceil(Math.abs(endLane - n.lane) * 2.2));
       var left = [], right = [];
-      var endLane = (n.endLane != null ? n.endLane : n.lane);
       for (var i = 0; i <= steps; i++) {
         var f = i / steps;
         var q = lerp(qa, qb, f);
         var tt = now + q * look;
         var prog = (t1 > t0) ? clamp((tt - t0) / (t1 - t0), 0, 1) : 0;
-        var laneNow = lerp(n.lane, endLane, prog);
+        var laneNow = clamp(lerp(n.lane, endLane, prog), 0, LANES - 2);
         var pr = proj(L, q);
         var laneW = 2 * pr.halfW / LANES;
         var xL = cx + (laneNow - LANES / 2) * laneW;
@@ -819,39 +870,60 @@
         left.push([xL + laneW * 0.08, pr.y]);
         right.push([xL + n.w * laneW - laneW * 0.08, pr.y]);
       }
-      var col = COLOR.long;
+      var pal = longPal(n);
       ctx2.save();
       ctx2.beginPath();
       ctx2.moveTo(left[0][0], left[0][1]);
       for (i = 1; i < left.length; i++) ctx2.lineTo(left[i][0], left[i][1]);
       for (i = right.length - 1; i >= 0; i--) ctx2.lineTo(right[i][0], right[i][1]);
       ctx2.closePath();
+      /* 반투명 유리질 네온 리본 — 은은한 글로우가 깔린 다음 맑은 띠 */
+      ctx2.save();
+      ctx2.shadowColor = pal.glow + '0.85)';
+      ctx2.shadowBlur = 14;
+      ctx2.fillStyle = pal.glow + pal.a0 + ')';
+      ctx2.fill();
+      ctx2.restore();
       var gr = ctx2.createLinearGradient(0, L.yF, 0, L.yN);
-      gr.addColorStop(0, 'rgba(37,229,154,.22)');
-      gr.addColorStop(1, 'rgba(120,255,205,.62)');
+      gr.addColorStop(0, pal.glow + '0.10)');
+      gr.addColorStop(0.55, pal.glow + '0.26)');
+      gr.addColorStop(1, pal.glow + pal.a1 + ')');
       ctx2.fillStyle = gr;
       ctx2.fill();
-      ctx2.strokeStyle = 'rgba(170,255,225,.85)';
-      ctx2.lineWidth = 1.6;
+      /* 테두리 — 맑은 한 줄 */
+      ctx2.strokeStyle = pal.light;
+      ctx2.globalAlpha = 0.72;
+      ctx2.lineWidth = 1.4;
       ctx2.stroke();
-      /* 속심 하이라이트 — 띠 가운데를 밝게 흐르는 에너지 코어 */
+      ctx2.globalAlpha = 1;
+      /* 속심 하이라이트 — 띠 가운데를 밝게 흐르는 유리 코어 + 상단 슬림 빛 */
       ctx2.save();
       ctx2.globalCompositeOperation = 'lighter';
       var coreG = ctx2.createLinearGradient(0, L.yF, 0, L.yN);
-      coreG.addColorStop(0, 'rgba(190,255,235,.08)');
-      coreG.addColorStop(1, 'rgba(225,255,245,.46)');
+      coreG.addColorStop(0, 'rgba(255,255,255,.05)');
+      coreG.addColorStop(1, 'rgba(255,255,255,.42)');
       ctx2.strokeStyle = coreG;
-      ctx2.lineWidth = Math.max(2, Math.min(2.6, laneW * 0.07));
+      ctx2.lineWidth = Math.max(1.8, Math.min(2.6, laneW * 0.07));
       ctx2.beginPath();
       for (i = 0; i <= steps; i++) {
         var mx = (left[i][0] + right[i][0]) / 2, my = left[i][1];
         if (i === 0) ctx2.moveTo(mx, my); else ctx2.lineTo(mx, my);
       }
       ctx2.stroke();
+      ctx2.strokeStyle = pal.light;
+      ctx2.globalAlpha = 0.30;
+      ctx2.lineWidth = Math.max(0.8, laneW * 0.03);
+      ctx2.beginPath();
+      for (i = 0; i <= steps; i++) {
+        var gx = left[i][0] + (right[i][0] - left[i][0]) * 0.22, gy = left[i][1];
+        if (i === 0) ctx2.moveTo(gx, gy); else ctx2.lineTo(gx, gy);
+      }
+      ctx2.stroke();
       ctx2.restore();
-      /* 머리·꼬리 캡 */
-      var headQ = Math.max(q0, 0);
-      if (q0 >= -0.05) drawNote(L, { type: 'tap', lane: n.lane, w: n.w }, Math.max(q0, 0), {});
+      /* 머리 캡 — 롱노트 색 캡슐(일반 민트, X쌍은 시작 쪽 색) */
+      if (q0 >= -0.05) {
+        drawNote(L, { type: 'long', lane: n.lane, w: n.w }, Math.max(q0, 0), { pal: [pal.main, pal.light, pal.deep] });
+      }
       ctx2.restore();
     }
 
@@ -913,7 +985,7 @@
         var xc = x0 + eW / 2;
         var base = isMiss ? '#ff5a5a' : flick ? '#ff6fbe' : crit ? '#ffd247' : perfect ? '#ffd76a' : e.judge === 'great' ? '#7ce7ff' : '#9ff0c8';
         var col = (skillCol && !isMiss) ? mixHex(base, skillCol, 0.42) : base;
-        var power = (perfect ? 1.35 : 1) + (sk ? 0.45 : 0) + (R.fever ? 0.08 : 0) + (crit ? 0.30 : 0);
+        var power = (perfect ? 1.35 : 1) + (sk ? 0.45 : 0) + (R.fever ? 0.08 : 0) + (crit ? 0.42 : 0);
         ctx2.save();
         ctx2.globalCompositeOperation = 'lighter';
 
@@ -1191,13 +1263,16 @@
       if (!holds || !holds.length) return;
       var ctx2 = ctx, b = barGeom(L), laneW = b.w / LANES;
       var skc = sk ? sk.s.color : null;
-      var col = skc ? mixHex('#25e59a', skc, 0.40) : '#39f0a6';
       ctx2.save();
       ctx2.globalCompositeOperation = 'lighter';
       for (var i = 0; i < holds.length; i++) {
-        var n = holds[i];
+        var hh = holds[i], n = hh.n || hh;
+        /* 접촉점은 지금 시각의 곡선 레인(laneNow)을 따라간다 — 넓게 물결치는 롱노트에서도 불꽃이 리본 위에 있다 */
+        var laneNow = (hh.laneNow != null) ? hh.laneNow : n.lane;
+        var palH = longPal(n);
+        var col = skc ? mixHex(palH.main, skc, 0.40) : palH.main;
         var eW = laneW * (n.w || 2);
-        var xc = L.cx + ((n.lane + (n.w || 2) / 2) - LANES / 2) * laneW;
+        var xc = L.cx + ((laneNow + (n.w || 2) / 2) - LANES / 2) * laneW;
         var pulse = 0.5 + 0.5 * Math.sin(now * 14 + i * 1.7);
         /* 접촉점에서 위로 피어오르는 에너지 오라 */
         var auraH = Math.min(L.H * 0.17, Math.max(40, L.yN - L.yF) * 0.26) * (0.82 + 0.22 * pulse);
@@ -1506,7 +1581,7 @@
       var map = {}, i, n, q, key;
       for (i = 0; i < notes.length; i++) {
         n = notes[i];
-        if (!n || n.pair == null) continue;
+        if (!n || n.pair == null || n.type === 'long') continue;   /* X자 쌍 롱노트는 연결선 대신 리본 교차로 보여 준다 */
         if (state && state[i] === 2) continue;
         q = (n.t + sync - now) / look;
         if (q < -0.16 || q > 1.0) continue;
@@ -1581,6 +1656,28 @@
         if (state && state[i] === 2 && (n.to + sync) < now) continue;
         drawLong(L, n, now, look, state, sync);
       }
+      /* X자 쌍 롱노트 — 두 리본이 중앙에서 만나는 지점에 은은한 별빛 한 점 */
+      for (i = 0; i < notes.length; i++) {
+        n = notes[i];
+        if (!isCrossLong(n) || !(n.lane <= 1)) continue;   /* 왼쪽 시작 리본 기준 한 번만 */
+        var xt0 = n.t + sync, xt1 = (n.to || n.t) + sync;
+        if (now < xt0 - 0.02 || now > xt1 + 0.15) continue;
+        var xpr = proj(L, clamp((xt0 + (xt1 - xt0) * 0.5 - now) / look, -0.04, 1.0));
+        var xlaneW = 2 * xpr.halfW / LANES;
+        var xcx = L.cx;                            /* 트랙 한가운데 = 레인 5~6 경계 */
+        var xr = Math.max(10, xlaneW * 1.5) * (0.8 + 0.2 * Math.sin(performance.now() / 1000 * 6));
+        var xg = ctx.createRadialGradient(xcx, xpr.y, 0, xcx, xpr.y, xr);
+        xg.addColorStop(0, 'rgba(255,255,255,.55)');
+        xg.addColorStop(0.45, 'rgba(170,240,255,.22)');
+        xg.addColorStop(1, 'rgba(170,240,255,0)');
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = xg;
+        ctx.beginPath();
+        ctx.arc(xcx, xpr.y, xr, 0, 6.2832);
+        ctx.fill();
+        ctx.restore();
+      }
       /* 클라이맥스 두 손 동시치기 — 노트 뒤에 연결선 */
       drawPairLinks(L, notes, state, sync, now, look);
       /* 일반 노트 — 먼 것부터 */
@@ -1602,7 +1699,9 @@
           if (!n || n.type !== 'long' || state[i] !== 1) continue;
           var ht0 = n.t + sync, ht1 = (n.to != null ? n.to : n.t) + sync;
           if (now < ht0 - 0.05 || now > ht1 + 0.25) continue;
-          holds.push(n);
+          var hEnd = (n.endLane != null ? n.endLane : n.lane + Math.round(n.curve || 0));
+          var hProg = (ht1 > ht0) ? clamp((now - ht0) / (ht1 - ht0), 0, 1) : 0;
+          holds.push({ n: n, laneNow: clamp(lerp(n.lane, hEnd, hProg), 0, LANES - 2) });
         }
       }
       if (holds.length) drawHoldFx(L, holds, wall, sk);

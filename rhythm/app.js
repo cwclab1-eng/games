@@ -942,7 +942,10 @@
       lookAhead: look, damage: 0, lastJudge: '', judgeT: 0,
       anchorT: 0, anchorP: 0, countdown: 0, pressed: {},
       clockSt: { init: false }, latency: 0,
-      pointers: {}, holdNote: null, skillFired: {}
+      pointers: {}, holds: {}, holdNote: null, skillFired: {}
+      /* holds — 길게 잡고 있는 롱노트를 손가락(pointerId)별로 따로 기억한다.
+         2026-12-22 X자 쌍 롱노트: 두 손가락이 동시에 서로 다른 롱노트를 잡고 교차해도
+         각 pointerId 가 처음 잡은 note idx 를 끝까지 따라간다(가까운 레인으로 다시 매칭하지 않는다). */
     };
     P.chart = P.run.chart;
     P.chart.level = chart.level || 1;
@@ -1345,24 +1348,66 @@
   }
 
   /* ── 타격음 설계 ───────────────────────────────────────────────────────
-     2026-12-16 — "판정선 터치음은 단일음으로 … 차라리 단음이 나은 것 같다":
-     판정(PERFECT/GREAT/GOOD/BAD)·노트 종류(일반·크리티컬·플릭·롱 끝)·빈 레인
-     모두 **같은 높이의 짧은 『탁』 하나**를 낸다. 음정이 곡과 어긋나지 않고,
-     연타에서도 소리가 세로 쌓이지 않는다. MISS 만은 타격이 아니라 실패 신호라
-     낮은 둔탁한 소리로 남긴다. */
-  var SE_TICK = 1180;          /* 단일음 높이(Hz) — 모든 타격음이 같다 */
+     2026-12-22 정석호 님 지시 — "판정별 사운드를 달리해줘. 퍼펙트를 가장 밝은 소리로."
+     (2026-12-16 의 '모두 같은 1180Hz 단음' 설계를 판정별 차별화로 바꾼다.)
+     판정마다 높이·밝기를 다르게 해 귀로 바로 구분된다. 위로 갈수록 높고 밝고 화사하다.
 
+       PERFECT  1760Hz(A6) 트라이앵글 + 2637Hz(E7) 사인 + 3520Hz(A7) 사인 + 6.5kHz 노이즈 —
+                가장 높고 밝은 차임. 크리티컬 PERFECT 는 4186Hz·7.8kHz 반짝임을 더하고,
+                플릭 정방향 PERFECT 는 3520Hz·노이즈를 살짝 키워 더 경쾌하게 울린다.
+       GREAT    1318Hz(E6) 트라이앵글 + 1976Hz(B6) 사인 — PERFECT 보다 한 톤 낮은 차분한 중간 밝기
+       GOOD      880Hz(A5) 트라이앵글 + 659Hz(E5) 사인 — 더 낮고 부드러운(둔한) 톤
+       BAD       415Hz(G#4) 사각파(살짝 내려가는 글라이드) + 208Hz 트라이앵글 — 더 낮고 탁한 짧은 톤
+       MISS      120Hz 톱니파 — 가장 낮은 둔탁음(실패 신호, 예전 그대로)
+       empty     660Hz 사인 — 빈 레인을 눌렀을 때의 작은 중립 틱
+     모든 소리는 짧은 attack(3ms)·지수 decay 봉투라 연타·동시치기에서도 세로로 쌓이지 않고,
+     설정의 타격음(se) 볼륨과 끔을 그대로 따른다. */
+  var SE_PLANS = {
+    perfect: [
+      { f: 1760, d: 0.070, w: 'triangle', g: 0.20 },
+      { f: 2637, d: 0.048, w: 'sine', g: 0.09 },
+      { f: 3520, d: 0.030, w: 'sine', g: 0.045 },
+      { noise: true, d: 0.010, g: 0.040, f2: 6500 }
+    ],
+    great: [
+      { f: 1318.5, d: 0.065, w: 'triangle', g: 0.20 },
+      { f: 1976, d: 0.036, w: 'sine', g: 0.050 }
+    ],
+    good: [
+      { f: 880, d: 0.060, w: 'triangle', g: 0.17 },
+      { f: 659.3, d: 0.045, w: 'sine', g: 0.050 }
+    ],
+    bad: [
+      { f: 415.3, d: 0.065, w: 'square', g: 0.10, glideTo: 370 },
+      { f: 207.7, d: 0.060, w: 'triangle', g: 0.08 }
+    ],
+    miss: [
+      { f: 120, d: 0.16, w: 'sawtooth', g: 0.08 }
+    ],
+    empty: [
+      { f: 660, d: 0.035, w: 'sine', g: 0.07 }
+    ]
+  };
+
+  function seCopy(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) out.push(Object.assign({}, list[i]));
+    return out;
+  }
   function sePlan(kind, noteType) {
-    var j = kind || 'good';
-    if (j === 'miss') {
-      return [{ f: 120, d: 0.16, w: 'sawtooth', g: 0.08, kind: 'miss' }];
+    var j = String(kind || 'good').toLowerCase();
+    if (j === 'perfect' && (noteType === 'critical' || noteType === 'flick')) {
+      var p = seCopy(SE_PLANS.perfect);
+      p[2].g = 0.060;
+      if (noteType === 'critical') {
+        p.push({ f: 4186, d: 0.026, w: 'sine', g: 0.055 });
+        p[3] = { noise: true, d: 0.010, g: 0.050, f2: 7800 };
+      } else {
+        p[3] = { noise: true, d: 0.012, g: 0.055, f2: 7000 };
+      }
+      return p;
     }
-    /* 모든 타격 — 같은 단일음 하나(짧은 틱) */
-    return [
-      { f: SE_TICK, d: 0.055, w: 'triangle', g: 0.22, kind: 'tick' },
-      { f: SE_TICK, d: 0.030, w: 'sine', g: 0.10, kind: 'tick' },
-      { noise: true, d: 0.012, g: 0.06, f2: 4200, kind: 'tick' }
-    ];
+    return seCopy(SE_PLANS[j] || SE_PLANS.good);
   }
 
   function sfx(kind, noteType) {
@@ -1381,7 +1426,7 @@
     for (var i = 0; i < plan.length; i++) {
       var p = plan[i];
       if (p.noise) seClick(ctx, out, t, p.d, p.g * vol, p.f2, 1.2);
-      else seBeep(ctx, out, t, p.f, p.d, p.w, p.g * vol);
+      else seBeep(ctx, out, t, p.f, p.d, p.w, p.g * vol, p.glideTo);
     }
   }
 
@@ -1471,7 +1516,10 @@
     P.pointers[e.pointerId] = { lane: lane, laneF: laneF, t0: t, x: px, y: py, idx: res.hit ? res.idx : -1 };
     if (!res.hit) sfx('empty');
     drainEvents(P);
-    if (res.hit && res.type === 'long') P.holdNote = { id: e.pointerId, idx: res.idx };
+    if (res.hit && res.type === 'long') {
+      if (!P.holds) P.holds = {};
+      P.holds[e.pointerId] = { idx: res.idx, laneF: laneF };
+    }
   }
 
   /* 끌기(드래그) — 누른 채 옆으로 문지르면 눌린 레인이 따라간다(롱·플릭).
@@ -1509,10 +1557,10 @@
         if (r0.hit) drainEvents(P);
       }
     }
-    if (P.holdNote && P.holdNote.id === e.pointerId) {
-      var idx = P.holdNote.idx;
-      P.holdNote = null;
-      var r = E.releaseLong(P.run, idx, clock(P));
+    if (P.holds && P.holds[e.pointerId]) {
+      var h = P.holds[e.pointerId];
+      delete P.holds[e.pointerId];
+      var r = E.releaseLong(P.run, h.idx, clock(P));
       if (r) drainEvents(P);
     }
   }
@@ -1541,7 +1589,10 @@
     var res = E.hit(P.run, lane, clock(P), {});
     if (!res.hit) sfx('empty');
     drainEvents(P);
-    if (res.hit && res.type === 'long') P.holdNote = { id: 'k' + lane, idx: res.idx };
+    if (res.hit && res.type === 'long') {
+      if (!P.holds) P.holds = {};
+      P.holds['k' + lane] = { idx: res.idx };
+    }
   }
   function onKeyUp(e) {
     if (App.screen !== 'play' || !App.P) return;
@@ -1549,10 +1600,10 @@
     if (lane == null) return;
     var P = App.P;
     delete P.pressed['k' + lane];
-    if (P.holdNote && P.holdNote.id === 'k' + lane) {
-      var idx = P.holdNote.idx;
-      P.holdNote = null;
-      var r = E.releaseLong(P.run, idx, clock(P));
+    if (P.holds && P.holds['k' + lane]) {
+      var h = P.holds['k' + lane];
+      delete P.holds['k' + lane];
+      var r = E.releaseLong(P.run, h.idx, clock(P));
       if (r) drainEvents(P);
     }
   }
@@ -2686,7 +2737,14 @@
       var c = n.type === 'long' ? 1 : (n.type === 'flick' ? 2 : (n.type === 'critical' ? 3 : 0));
       /* 2칸 고정 너비 — w 는 항상 2(관전 중계도 같은 폭으로 본다) */
       var a = [Math.round((n.t || 0) * 100) / 100, n.lane | 0, 2, c];
-      if (n.type === 'long') a.push(Math.round((n.to == null ? n.t : n.to) * 100) / 100);
+      /* 롱노트는 5번째 칸에 끝 시각, 6번째 칸에 끝 레인(endLane) — 2026-12-22 넓어진
+         물결·X자 쌍 롱노트를 관전 화면도 같은 곡선으로 그린다 */
+      if (n.type === 'long') {
+        a.push(Math.round((n.to == null ? n.t : n.to) * 100) / 100);
+        var eL = (n.endLane != null) ? n.endLane : (n.lane + Math.round(n.curve || 0));
+        a.push(Math.max(0, Math.min(LANES - 2, Math.round(eL))));
+        a.push(n.pair != null ? 1 : 0);           /* 7번째 칸 — X자 쌍 롱노트 표식(관전 화면 색 구분) */
+      }
       /* 플릭은 5번째 칸에 방향(0 왼쪽·1 오른쪽) — 관전 화면의 화살표·방향 안내용 */
       else if (n.type === 'flick') a.push(n.dir === 'left' ? 0 : 1);
       out.push(a);
@@ -2704,7 +2762,14 @@
       var lane0 = Math.max(0, Math.min(LANES - rw, a[1] | 0));
       var lane = E.fixedLane ? E.fixedLane(lane0, rw) : lane0;
       var n = { t: +a[0] || 0, lane: lane, w: 2, type: type };
-      if (type === 'long') n.to = a[4] != null ? +a[4] : n.t;
+      if (type === 'long') {
+        n.to = a[4] != null ? +a[4] : n.t;
+        if (a[5] != null && isFinite(+a[5])) {
+          n.endLane = Math.max(0, Math.min(LANES - 2, Math.round(+a[5])));
+          n.curve = n.endLane - n.lane;
+        }
+        if (a[6] === 1) n.xp = 1;
+      }
       if (type === 'flick') n.dir = (a[4] === 0) ? 'left' : 'right';
       out.push(n);
     }
@@ -3911,10 +3976,14 @@
     fireSkill: function (o) { return (App.renderer && App.renderer.startSkill) ? App.renderer.startSkill(o || {}) : null; },
     skillList: function () { return SKILLS.slice(); },
     bar: function () { return (App.renderer && App.renderer.bar) ? App.renderer.bar() : null; },
-    /* 타격음 — 단일음 설계와 실제 올린 횟수(확인용) */
+    /* 타격음 — 판정별 설계(sePlan)와 실제 올린 횟수(확인용) */
     sePlan: function (kind, type) { return sePlan(kind, type); },
     seCounts: function () { return Object.assign({}, App.seCounts); },
     seLast: function () { return App.seLast || null; },
+    /* 관전 중계 노트 타임라인 변환(확인용) — 롱노트 끝 레인(endLane)까지 실려 가는지 검사 */
+    relayArr: function (notes) { return buildNoteArr({ notes: notes || [] }); },
+    relayNotes: function (arr) { return notesFromArr(arr || []); },
+    watchNoteList: function () { return WATCH.notes ? JSON.parse(JSON.stringify(WATCH.notes)) : []; },
     /* 클라이맥스 두 손 동시치기 — 지금 플레이 중인 채보의 쌍 목록 */
     pairs: function () { return (App.P && App.P.chart) ? E.pairList(App.P.chart.notes) : []; },
     climax: function () { return (App.P && App.P.chart && App.P.chart.gen) ? (App.P.chart.gen.climax || null) : null; },

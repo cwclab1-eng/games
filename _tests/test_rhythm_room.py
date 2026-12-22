@@ -473,7 +473,7 @@ def main():
         pv.wait_for_timeout(500)
         wv = pv.evaluate("() => RHYTHM_APP.api.watch()")
         ck('대기 중부터 보던 관전러 — 같은 방 코드로 곡 메타(네온 밤거리) 수신',
-           okm1 and wv['code'] == code and wv['meta']['title'] == '네온 밤거리' and wv['notes'] == 337,
+           okm1 and wv['code'] == code and wv['meta']['title'] == '네온 밤거리' and wv['notes'] == 339,
            (wv['code'], wv['meta'] and wv['meta'].get('title'), wv['notes']))
         ck('포털 초대 관전자 — 같은 방 코드로 곡 메타 수신', okm2, pp.evaluate("() => RHYTHM_APP.api.watch().meta"))
         ck('관전 바 — “👀 석호 님 플레이 관전 중”', '석호' in wv['barText'] and '님 플레이 관전 중' in wv['barText'], wv['barText'])
