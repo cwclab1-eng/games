@@ -1179,31 +1179,40 @@
     if (ev.kind === 'judge') {
       var n = P.chart.notes[ev.note];
       var w = n ? n.w : 2;
+      /* 플릭을 그냥 탭했거나 반대 방향으로 밀었을 때 — 화살표 방향을 바로 알려 준다 */
+      var hint = '';
+      if (ev.flick === 'tap' || ev.flick === 'wrong') hint = flickHintOf(ev.needDir || (n && n.dir));
       if (ev.judge === 'miss') {
         App.renderer.addMiss(ev.lane, w);
         P.damage = Math.min(1, P.damage + 0.55);
         sfx('miss', n ? n.type : '');
       } else {
-        App.renderer.addHit(ev.lane, w, ev.judge, { type: n ? n.type : 'tap', dir: n ? n.dir : null, tail: !!ev.tail });
+        App.renderer.addHit(ev.lane, w, ev.judge, {
+          type: n ? n.type : 'tap', dir: n ? n.dir : null, tail: !!ev.tail,
+          flickOk: ev.flick !== 'tap' && ev.flick !== 'wrong'   /* 탭으로 낮춘 플릭은 슬래시 없이 */
+        });
         sfx(ev.judge, n ? n.type : '');
       }
-      showJudge(ev.judge, !!ev.tail);
-      try { streamPushEv(ev.lane, w, ev.judge, !!ev.tail); } catch (e) { }
+      showJudge(ev.judge, !!ev.tail, hint);
+      try { streamPushEv(ev.lane, w, ev.judge, !!ev.tail, ev.flick || ''); } catch (e) { }
     } else if (ev.kind === 'fail') {
       P.damage = 1;
     }
   }
 
-  function showJudge(j, tail) {
+  function showJudge(j, tail, hint) {
     var el = $('hudJudge');
     var label = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', bad: 'BAD', miss: 'MISS' }[j] || '';
-    var txt = label + (tail ? ' ◆' : '');
-    var cls = 'hud-judge on ' + j;
+    var txt = label + (tail ? ' ◆' : '') + (hint ? ' ' + hint : '');
+    var cls = 'hud-judge on ' + j + (hint ? ' hint' : '');
     /* 같은 판정이 연달아 들어올 때는 DOM 을 다시 쓰지 않고 표시 시간만 늘린다 */
-    if (el.textContent !== txt) el.textContent = txt;
+    if (el.getAttribute('data-t') !== txt) {
+      el.innerHTML = label + (tail ? ' ◆' : '') + (hint ? '<small class="jhint">' + hint + '</small>' : '');
+      el.setAttribute('data-t', txt);
+    }
     if (el.className !== cls) el.className = cls;
     clearTimeout(showJudge._t);
-    showJudge._t = setTimeout(function () { el.classList.remove('on'); }, 220);
+    showJudge._t = setTimeout(function () { el.classList.remove('on'); }, hint ? 420 : 220);
   }
 
   /* ── 스킬 연출 ─────────────────────────────────────────────────────────
@@ -1398,6 +1407,16 @@
   }
 
   /* ── 입력 ─────────────────────────────────────────────────────────────── */
+  /* 플릭 노트 — 화살표 방향으로 이만큼(게임 좌표 px) 이상 가로로 밀어야 방향 인정.
+     2026-12-22 정석호 님 지시: 정방향 + PERFECT 타이밍만 PERFECT, 반대 방향은 MISS,
+     그냥 탭(이동 부족)은 PERFECT 불가(GOOD 상한). */
+  var FLICK_PX = 22;
+  function flickHintOf(dir) { return dir === 'left' ? '← 밀기' : '→ 밀기'; }
+  /* 그동안 쌓인 판정 이벤트를 화면·소리·중계로 흩는다 */
+  function drainEvents(P) {
+    for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
+    P.run.events.length = 0;
+  }
   /* 화면 좌표 → 게임 좌표.
      가로모드의 90도 회전과 세로모드의 프레임 축소를 landscape.js 가 모두 역변환한다. */
   function pointOf(e) {
@@ -1430,28 +1449,50 @@
     if (P.autoplayRun) return;
     if (e.target.closest && (e.target.closest('#btnPause') || e.target.closest('.overlay'))) return;
     e.preventDefault();
+    /* 끌기(플릭) 중 손가락·마우스가 캔버스 밖으로 나가도 pointermove 를 계속 받는다 */
+    try { var cvs = $('playCv'); if (cvs && cvs.setPointerCapture) cvs.setPointerCapture(e.pointerId); } catch (err) { }
     var pt = pointOf(e);
     var px = pt.x, py = pt.y;
     var laneF = laneFloatFromPoint(px, py);
     var lane = clamp(Math.floor(laneF), 0, LANES - 1);
     P.pressed[e.pointerId] = { lane: lane };
     var t = clock(P);
+    /* 플릭 노트 — 누른 순간 바로 판정하지 않고 손가락이 화살표 방향으로 밀릴 때까지 기다린다 */
+    var pk = E.peekHitAt ? E.peekHitAt(P.run, laneF, t, { fuzzy: 1.0 }) : null;
+    if (pk && pk.hit && pk.type === 'flick') {
+      P.pointers[e.pointerId] = {
+        lane: lane, laneF: laneF, t0: t, x: px, y: py, idx: pk.idx,
+        pendingFlick: true, dir: pk.dir
+      };
+      return;
+    }
     /* 손가락 위치 보정 — 좌우 ±1레인 안의 가장 자연스러운 노트를 집는다 */
     var res = (E.hitAt ? E.hitAt(P.run, laneF, t, { fuzzy: 1.0 }) : E.hit(P.run, lane, t, {}));
     P.pointers[e.pointerId] = { lane: lane, laneF: laneF, t0: t, x: px, y: py, idx: res.hit ? res.idx : -1 };
     if (!res.hit) sfx('empty');
-    for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
-    P.run.events.length = 0;
+    drainEvents(P);
     if (res.hit && res.type === 'long') P.holdNote = { id: e.pointerId, idx: res.idx };
   }
 
-  /* 끌기(드래그) — 누른 채 옆으로 문지르면 눌린 레인이 따라간다(롱·플릭) */
+  /* 끌기(드래그) — 누른 채 옆으로 문지르면 눌린 레인이 따라간다(롱·플릭).
+     플릭 노트를 잡고 있으면 가로로 FLICK_PX 이상 움직인 순간 그 방향으로 판정한다. */
   function onMove(e) {
     var P = App.P;
-    if (!P || !P.pressed[e.pointerId]) return;
+    if (!P || !P.pointers[e.pointerId]) return;
     var pt = pointOf(e);
     var lane = clamp(Math.floor(laneFloatFromPoint(pt.x, pt.y)), 0, LANES - 1);
-    P.pressed[e.pointerId].lane = lane;
+    if (P.pressed[e.pointerId]) P.pressed[e.pointerId].lane = lane;
+    var p = P.pointers[e.pointerId];
+    if (!p.pendingFlick) return;
+    var dx = pt.x - p.x;
+    if (Math.abs(dx) < FLICK_PX) return;
+    /* 방향대로 밀었다 — 이 순간 판정한다. 정방향이면 타이밍 판정(최고 PERFECT), 반대면 MISS */
+    p.pendingFlick = false;
+    var dir = dx < 0 ? 'left' : 'right';
+    var res = E.hitAt(P.run, p.laneF, clock(P), {
+      fuzzy: 1.0, onlyIdx: p.idx, flicked: true, flickDir: dir
+    });
+    if (res.hit) drainEvents(P);
   }
 
   function onUp(e) {
@@ -1460,11 +1501,19 @@
     var p = P.pointers[e.pointerId];
     delete P.pointers[e.pointerId];
     if (P.pressed[e.pointerId]) delete P.pressed[e.pointerId];
+    if (p && p.pendingFlick) {
+      p.pendingFlick = false;
+      /* 손을 떼기까지 밀지 않았다 — 단순 탭: 방향 없이 판정(PERFECT 불가, GOOD 상한) */
+      if (P.run.state[p.idx] === 0) {
+        var r0 = E.hitAt(P.run, p.laneF, clock(P), { fuzzy: 1.0, onlyIdx: p.idx });
+        if (r0.hit) drainEvents(P);
+      }
+    }
     if (P.holdNote && P.holdNote.id === e.pointerId) {
       var idx = P.holdNote.idx;
       P.holdNote = null;
       var r = E.releaseLong(P.run, idx, clock(P));
-      if (r) { showJudge(r.judge, true); sfx('tail', 'long'); }
+      if (r) drainEvents(P);
     }
   }
 
@@ -1473,6 +1522,17 @@
     if (WATCH.on) return;
     if (App.screen !== 'play' || !App.P) return;
     if (e.key === 'Escape' || e.code === 'Space') { e.preventDefault(); togglePause(); return; }
+    /* ← / → — 지금 창 안의 플릭 노트를 그 방향으로 민다(PC 에서도 방향 플릭 가능) */
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (e.repeat) return;
+      e.preventDefault();
+      var Pk = App.P;
+      var dir = e.key === 'ArrowLeft' ? 'left' : 'right';
+      var rf = E.hitFlick ? E.hitFlick(Pk.run, clock(Pk), dir) : { hit: false };
+      if (!rf.hit) sfx('empty');
+      drainEvents(Pk);
+      return;
+    }
     var lane = KEYMAP[String(e.key).toLowerCase()];
     if (lane == null || e.repeat) return;
     e.preventDefault();
@@ -1480,8 +1540,7 @@
     P.pressed['k' + lane] = { lane: lane };
     var res = E.hit(P.run, lane, clock(P), {});
     if (!res.hit) sfx('empty');
-    for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
-    P.run.events.length = 0;
+    drainEvents(P);
     if (res.hit && res.type === 'long') P.holdNote = { id: 'k' + lane, idx: res.idx };
   }
   function onKeyUp(e) {
@@ -1494,7 +1553,7 @@
       var idx = P.holdNote.idx;
       P.holdNote = null;
       var r = E.releaseLong(P.run, idx, clock(P));
-      if (r) { showJudge(r.judge, true); sfx('tail', 'long'); }
+      if (r) drainEvents(P);
     }
   }
 
@@ -2339,8 +2398,8 @@
     modalOpen(
       '<h3>❓ 조작법</h3>' +
       '<p class="muted">노트가 판정선(화면 아래쪽 밝은 선)에 닿는 순간 칩니다. 판정선 아래 넓은 터치 패드를 눌러도 그 높이의 레인으로 정확히 들어갑니다.</p>' +
-      '<div class="card2" style="margin-top:8px"><h3>📱 폰</h3><p class="muted">두 손가락 멀티터치. 노트가 있는 가로 위치를 누르면 됩니다. 엄지가 편한 판정선 언저리나 그 아래를 눌러도 됩니다. 롱 노트는 끝까지 잡고, 플릭 노트는 눌러도 되고 옆으로 밀어도 됩니다.</p></div>' +
-      '<div class="card2" style="margin-top:8px"><h3>⌨️ PC 키보드</h3><p class="muted">왼쪽부터 12레인 = <b>A S D F G H J K L ; \' \\</b><br>일시정지 = Space 또는 Esc</p></div>' +
+      '<div class="card2" style="margin-top:8px"><h3>📱 폰</h3><p class="muted">두 손가락 멀티터치. 노트가 있는 가로 위치를 누르면 됩니다. 엄지가 편한 판정선 언저리나 그 아래를 눌러도 됩니다. 롱 노트는 끝까지 잡으세요. <b>플릭 노트(➤/◀)는 화살표 방향으로 22px 이상 밀어야 PERFECT</b> — 반대 방향으로 밀면 MISS, 그냥 탭만 하면 GOOD 입니다.</p></div>' +
+      '<div class="card2" style="margin-top:8px"><h3>⌨️ PC 키보드</h3><p class="muted">왼쪽부터 12레인 = <b>A S D F G H J K L ; \' \\</b><br>플릭 = <b>← / →</b> 키 · 일시정지 = Space 또는 Esc</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🎯 판정</h3><p class="muted">PERFECT · GREAT · GOOD · BAD · MISS. 크리티컬(금색)은 판정이 더 엄격하고 점수가 높습니다. 라이프가 0이 되면 실패합니다(설정에서 끌 수 있어요).</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🔊 타격음</h3><p class="muted">일시정지 화면의 [🔊 타격음] 버튼이나 설정의 타격음 슬라이더로 켜고 끄고 볼륨을 바꿉니다.</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🎧 내 음악</h3><p class="muted">MP3·WAV 를 올리면 자동으로 분석해 4난이도 채보를 만들고 바로 플레이합니다. 파일은 기기 밖으로 나가지 않습니다.</p></div>'
@@ -2628,6 +2687,8 @@
       /* 2칸 고정 너비 — w 는 항상 2(관전 중계도 같은 폭으로 본다) */
       var a = [Math.round((n.t || 0) * 100) / 100, n.lane | 0, 2, c];
       if (n.type === 'long') a.push(Math.round((n.to == null ? n.t : n.to) * 100) / 100);
+      /* 플릭은 5번째 칸에 방향(0 왼쪽·1 오른쪽) — 관전 화면의 화살표·방향 안내용 */
+      else if (n.type === 'flick') a.push(n.dir === 'left' ? 0 : 1);
       out.push(a);
     }
     return out;
@@ -2644,6 +2705,7 @@
       var lane = E.fixedLane ? E.fixedLane(lane0, rw) : lane0;
       var n = { t: +a[0] || 0, lane: lane, w: 2, type: type };
       if (type === 'long') n.to = a[4] != null ? +a[4] : n.t;
+      if (type === 'flick') n.dir = (a[4] === 0) ? 'left' : 'right';
       out.push(n);
     }
     return out;
@@ -3022,9 +3084,11 @@
     STREAM.bus.send(pkt);
     if (STREAM.frameN % 4 === 0) renderWatchPill();
   }
-  function streamPushEv(lane, w, judge, tail) {
+  /* 판정 이벤트 — 5번째 칸은 플릭 결과(0 없음 · 1 정방향 · 2 탭만 → GOOD · 3 반대 방향 → MISS) */
+  var FKMAP = { ok: 1, tap: 2, wrong: 3 };
+  function streamPushEv(lane, w, judge, tail, flick) {
     if (!STREAM.on) return;
-    STREAM.evQ.push([lane | 0, w | 0, EVMAP[judge] || 'O', tail ? 1 : 0]);
+    STREAM.evQ.push([lane | 0, w | 0, EVMAP[judge] || 'O', tail ? 1 : 0, FKMAP[flick || ''] || 0]);
     if (STREAM.evQ.length > 40) STREAM.evQ.splice(0, STREAM.evQ.length - 40);
   }
   function streamResult(P, res) {
@@ -3417,7 +3481,8 @@
       var stepMs = d.ev.length > 1 ? Math.min(60, 200 / d.ev.length) : 0;
       for (var i = 0; i < d.ev.length; i++) {
         var e = d.ev[i];
-        WATCH.evQ.push({ lane: e[0] | 0, w: e[1] | 0, j: WMAP[e[2]] || 'good', tail: e[3] === 1, at: nowMs + i * stepMs });
+        WATCH.evQ.push({ lane: e[0] | 0, w: e[1] | 0, j: WMAP[e[2]] || 'good', tail: e[3] === 1,
+          fk: e[4] | 0, at: nowMs + i * stepMs });
       }
     }
     if (d.sk && R && R.startSkill) {
@@ -3455,11 +3520,12 @@
     if (nowMs < e.at) return;
     WATCH.evQ.shift();
     var R = App.renderer;
-    /* 관전 중계에는 노트 종류가 없어 타임라인에서 가장 가까운 노트를 찾아 연출을 맞춘다 */
-    var wo = null;
+    /* 관전 중계에는 노트 종류가 없어 타임라인에서 가장 가까운 노트를 찾아 연출을 맞춘다.
+       플릭 결과(fk)가 실려 오면 방향 안내(← 밀기 / → 밀기)도 같이 보여 준다. */
+    var wo = null, wn = null;
     var wl = WATCH.notes || WATCH.chartNotes;
-    if (wl && wl.length && e.j !== 'miss') {
-      var wtm = WATCH.localTm || 0, wbest = 1e9, wn = null;
+    if (wl && wl.length && (e.j !== 'miss' || e.fk >= 2)) {
+      var wtm = WATCH.localTm || 0, wbest = 1e9;
       for (var wk = 0; wk < wl.length; wk++) {
         var cand = wl[wk];
         if (!cand) continue;
@@ -3468,10 +3534,12 @@
         var cd = Math.abs((cand.t || 0) - wtm);
         if (cd < wbest && cd < 0.4) { wbest = cd; wn = cand; }
       }
-      if (wn) wo = { type: wn.type || 'tap', dir: wn.dir, tail: !!e.tail };
+      if (wn && e.j !== 'miss') wo = { type: wn.type || 'tap', dir: wn.dir, tail: !!e.tail,
+        flickOk: e.fk !== 2 && e.fk !== 3 };
     }
+    var whint = (e.fk === 2 || e.fk === 3) ? flickHintOf(wn && wn.dir) : '';
     if (R) { if (e.j === 'miss') R.addMiss(e.lane, e.w); else R.addHit(e.lane, e.w, e.j, wo); }
-    showJudge(e.j, e.tail);
+    showJudge(e.j, e.tail, whint);
     WATCH.lastLane = e.lane; WATCH.lastW = Math.max(1, e.w); WATCH.lastLaneAt = nowMs;
   }
   function onWatchResult(d) {
@@ -3826,13 +3894,15 @@
       var r = E.hit(P.run, lane, clock(P), {});
       return r;
     },
-    /* 손가락 보정 경로 그대로 — 레인 소수 좌표로 판정 */
-    hitAt: function (laneFloat, fuzzy) {
+    /* 손가락 보정 경로 그대로 — 레인 소수 좌표로 판정. opt 에 flicked·flickDir 등을 넘길 수 있다 */
+    hitAt: function (laneFloat, fuzzy, opt) {
       var P = App.P;
       if (!P) return null;
-      var r = E.hitAt(P.run, laneFloat, clock(P), { fuzzy: fuzzy == null ? 1.0 : fuzzy });
-      for (var i = 0; i < P.run.events.length; i++) handleEvent(P, P.run.events[i]);
-      P.run.events.length = 0;
+      var o = {};
+      if (opt) for (var k in opt) o[k] = opt[k];
+      o.fuzzy = (o.fuzzy == null) ? (fuzzy == null ? 1.0 : fuzzy) : o.fuzzy;
+      var r = E.hitAt(P.run, laneFloat, clock(P), o);
+      drainEvents(P);
       return r;
     },
     chartDiff: function () { return CHART; },

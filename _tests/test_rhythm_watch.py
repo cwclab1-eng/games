@@ -139,7 +139,11 @@ AUTO_JS = """() => {
     for (var i = 0; i < P.chart.notes.length; i++) {
       var n = P.chart.notes[i]; if (n._hit) continue;
       var d = t - (n.t + sync);
-      if (d >= -0.05 && d <= 0.09) { n._hit = 1; RHYTHM_APP.api.hitAt(n.lane + 0.5, 1.0); }
+      if (d >= -0.05 && d <= 0.09) {
+        n._hit = 1;
+        /* 플릭 노트는 화살표 방향 그대로 밀어야 PERFECT (2026-12-22) */
+        RHYTHM_APP.api.hitAt(n.lane + 0.5, 1.0, n.type === 'flick' ? { flicked: true, flickDir: n.dir || 'right' } : null);
+      }
     }
   }, 35);
 }"""
@@ -201,7 +205,10 @@ def main():
         ck('포털 접속 표시 — playing · 방 코드 등록', ph.evaluate("() => PortalPresence.status() === 'playing' && PortalPresence.room() === '%s'" % code))
         ck('body.streaming (포털 [👀 관전] 대상)', ph.evaluate("() => document.body.classList.contains('streaming')"))
         ck('플레이 화면 관전 알약 — "관전 코드 XXXX · 👀 N명"', ph.locator('#watchPill').is_visible() and ('관전 코드 ' + code) in ph.inner_text('#watchPill'), ph.inner_text('#watchPill'))
-        # 자동 연주로 판정·점수 올리기
+        # 자동 연주로 판정·점수 올리기 — 플릭 판정 결과 칸(5번째)도 중계되는지 모은다
+        ph.evaluate("""() => { window.__fk = []; clearInterval(window.__fkT);
+          window.__fkT = setInterval(() => { const l = RHYTHM_APP.api.stream().last;
+            if (l && l.ev) l.ev.forEach(e => { if (e[4] !== undefined && e[4] > 0) window.__fk.push(e); }); }, 40); }""")
         ph.evaluate(AUTO_JS)
         wait_js(ph, "() => { const l = RHYTHM_APP.api.stream().last; return !!(l && l.sc > 0 && l.cb > 0 && l.ev && l.ev.length > 0); }", 9000)
         ph.wait_for_timeout(300)
@@ -213,6 +220,13 @@ def main():
            ph.evaluate("() => RHYTHM_APP.api.chart().notes.slice(0, 2)"))
         evw = [e[1] for e in (last.get('ev') or [])]
         ck('판정 이벤트 — 관전 중계 폭 w = 2', bool(evw) and all(w == 2 for w in evw), evw[:6])
+        ck('판정 이벤트 — 플릭 결과 칸(5번째): 정방향 PERFECT = 1 로 중계',
+           wait_js(ph, "() => (window.__fk || []).some(e => e[4] === 1 && e[2] === 'P' && e[1] === 2)", 6000)
+           and all(len(e) == 5 for e in ph.evaluate("() => window.__fk.slice(0, 5)")),
+           ph.evaluate("() => window.__fk.slice(0, 4)"))
+        ck('판정 이벤트 — 일반 노트 이벤트에도 5번째 칸 0(없음)',
+           ph.evaluate("() => { const l = RHYTHM_APP.api.stream().last; return !l || !l.ev || l.ev.every(e => e.length === 5); }"),
+           ph.evaluate("() => RHYTHM_APP.api.stream().last"))
 
         # ── 3. 포털 [👀 관전] → 관전 화면 ──
         print('\n[3] 포털 [👀 관전] → /rhythm/?watch=코드')
@@ -336,10 +350,12 @@ def main():
         ck('기기 전용 곡 배지 — "상대 기기 전용 곡 · 실시간 판정 중계 중"', wl['relay'] is True and '상대 기기 전용 곡' in wl['relayText'] and '실시간 판정 중계 중' in wl['relayText'], (wl['relay'], wl['relayText']))
         ck('기기 전용 곡 — 송출 타임라인으로 노트 12개를 레일에 그림', wl['local'] is False and wl['audio'] is False and wl['notes'] == 12, (wl['local'], wl['audio'], wl['notes']))
         pw.screenshot(path=SHOT + '/62-관전-기기전용곡-중계.png')
+        ph.evaluate("() => { window.__fk = []; }")
         ph.evaluate(AUTO_JS)
         ph.wait_for_timeout(3600)
         wl2 = pw.evaluate("() => RHYTHM_APP.api.watch()")
         ck('기기 전용 곡 — 실시간 판정 중계(점수·판정 이벤트)', wl2['evN'] > 0 and pw.inner_text('#hudScore').replace(',', '') != '0', (wl2['evN'], pw.inner_text('#hudScore')))
+        ck('기기 전용 곡 — 플릭 정방향 판정(1)도 중계', wait_js(ph, "() => (window.__fk || []).some(e => e[4] === 1)", 4000), ph.evaluate("() => window.__fk.slice(0, 4)"))
         # 곡 종료까지 기다린다
         ok_end = wait_js(ph, "() => RHYTHM_APP.api.state().result != null", 14000)
         ph.wait_for_timeout(700)
@@ -529,6 +545,19 @@ def main():
         ck('0.60초 이상 어긋나면 그때만 currentTime 점프(audioSeeks >= 1) · playbackRate 1.0',
            wc['audioSeeks'] >= 1 and wc['playbackRate'] == 1, (wc['audioSeeks'], wc['playbackRate'], wc['lastAudioDiff']))
         pa.evaluate("() => { window.__aStop = true; clearInterval(window.__aT); }")
+        # 관전 화면의 플릭 방향 안내 — 중계 5번째 칸(fk): 2 = 탭만(GOOD) · 3 = 오방향(MISS)
+        fnote = pa.evaluate("() => RHYTHM_CHARTS.songs.filter(s => s.id === 'dance01')[0].charts.SONG.notes.filter(n => n.type === 'flick')[0]")
+        want = '← 밀기' if fnote['dir'] == 'left' else '→ 밀기'
+        pa.evaluate("(o) => RHYTHM_APP.api.watchInject({ t: 'f', tm: o.t, sc: 100, cb: 0, lf: 100, pz: 1, ev: [], wc: 1 })", fnote)
+        pa.wait_for_timeout(200)
+        pa.evaluate("(o) => RHYTHM_APP.api.watchInject({ t: 'f', tm: o.t, sc: 100, cb: 0, lf: 100, pz: 1, ev: [[o.lane, 2, 'M', 0, 3]], wc: 1 })", fnote)
+        pa.wait_for_timeout(400)
+        hudw = pa.inner_text('#hudJudge')
+        ck('관전 — 오방향 플릭 이벤트(fk=3) → MISS + 화살표 방향 안내(밀기)', 'MISS' in hudw and '밀기' in hudw and want in hudw, (fnote['dir'], hudw))
+        pa.evaluate("(o) => RHYTHM_APP.api.watchInject({ t: 'f', tm: o.t, sc: 100, cb: 0, lf: 100, pz: 1, ev: [[o.lane, 2, 'O', 0, 2]], wc: 1 })", fnote)
+        pa.wait_for_timeout(400)
+        hudw2 = pa.inner_text('#hudJudge')
+        ck('관전 — 탭만 한 플릭 이벤트(fk=2) → GOOD + 화살표 방향 안내', 'GOOD' in hudw2 and '밀기' in hudw2 and want in hudw2, (fnote['dir'], hudw2))
         pa.screenshot(path=SHOT + '/67-관전-음원-소프트보정.png')
         pa.close(); ctxA.close()
 

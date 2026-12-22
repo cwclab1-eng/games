@@ -525,6 +525,9 @@ button{font-family:inherit}
 .hud-judge.good{color:#9ff0c8;text-shadow:0 0 18px rgba(63,240,168,.6)}
 .hud-judge.bad{color:#ff9a9a;text-shadow:0 0 16px rgba(255,107,107,.55)}
 .hud-judge.miss{color:#c3cbe0;text-shadow:0 0 14px rgba(180,190,220,.4)}
+.hud-judge .jhint{display:block;margin-top:.06em;font-size:.42em;font-weight:800;letter-spacing:.05em;color:#ffd0e2;text-shadow:0 0 14px rgba(255,95,168,.7)}
+.hud-judge.miss .jhint{color:#ffc2c2;text-shadow:0 0 14px rgba(255,90,90,.75)}
+.hud-judge.good .jhint{color:#ffe9a8;text-shadow:0 0 14px rgba(255,210,87,.6)}
 .hud-combo{
   position:absolute;right:14px;top:40%;text-align:right;opacity:0;transition:opacity .18s ease;
 }
@@ -1111,14 +1114,14 @@ body.watch #scr-play .pause-hint{display:none}
           <div class="helpgrid">
             <div class="hcard">
               <h4>👆 터치 조작</h4>
-              <p>판정선에 닿는 순간 칩니다. <b>아래를 눌러도</b> 되고 <b>±1레인</b>은 보정됩니다. <b>클라이맥스</b>에서 <b>금빛 선</b>으로 이어진 두 노트는 두 손으로 함께 치세요.</p>
+              <p>판정선에 닿을 때 칩니다. <b>아래를 눌러도</b> 되고 <b>±1레인</b>은 보정. <b>클라이맥스</b> <b>금빛 선</b>은 두 손으로. <b>플릭(➤/◀)</b>은 화살표 방향으로 밀기 — 반대는 MISS, 탭은 GOOD.</p>
             </div>
             <div class="hcard">
               <h4>🎵 노트 4종</h4>
               <div class="nts">
                 <div class="ntrow"><span class="nt t">● 일반</span>한 번 터치</div>
                 <div class="ntrow"><span class="nt l">▬ 롱</span>끝까지 잡기</div>
-                <div class="ntrow"><span class="nt f">➤ 플릭</span>옆으로 밀기</div>
+                <div class="ntrow"><span class="nt f">➤ 플릭</span>화살표 방향으로 밀기</div>
                 <div class="ntrow"><span class="nt c">★ 크리티컬</span>엄격·고득점</div>
               </div>
             </div>
@@ -1132,7 +1135,7 @@ body.watch #scr-play .pause-hint{display:none}
             </div>
             <div class="hcard wide low">
               <h4>⌨️ PC 키보드</h4>
-              <p>왼쪽부터 12레인 = <b>A S D F G H J K L ; ' \</b> · 일시정지 = Space 또는 Esc</p>
+              <p>12레인 = <b>A S D F G H J K L ; ' \</b> · 플릭 <b>← / →</b> · 일시정지 Space/Esc</p>
             </div>
           </div>
         </div>

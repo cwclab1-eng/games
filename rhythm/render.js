@@ -871,7 +871,7 @@
       R.effects.push({
         kind: 'hit', lane: lane0, w: ww, judge: judge,
         ntype: opts.type || 'tap', dir: opts.dir === 'left' ? -1 : 1, tail: !!opts.tail,
-        t0: now, seed: Math.random() * 6.2832
+        flickOk: opts.flickOk !== false, t0: now, seed: Math.random() * 6.2832
       });
       for (var i = 0; i < ww && lane0 + i < LANES; i++) R.laneHit[lane0 + i] = now;
       if (R.effects.length > 120) R.effects.splice(0, R.effects.length - 120);
@@ -898,7 +898,8 @@
       for (var i = 0; i < R.effects.length; i++) {
         var e = R.effects[i];
         var isMiss = e.kind === 'miss';
-        var flick = !isMiss && e.ntype === 'flick' && !e.tail;
+        /* flickOk === false — 플릭을 그냥 탭해 GOOD 으로 낮춘 판정: 방향 슬래시 없이 평범한 GOOD 연출 */
+        var flick = !isMiss && e.ntype === 'flick' && !e.tail && e.flickOk !== false;
         var crit = !isMiss && e.ntype === 'critical';
         var perfect = !isMiss && e.judge === 'perfect';
         var isFl = flick && e.judge !== 'bad';

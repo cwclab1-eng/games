@@ -1144,6 +1144,29 @@
     var cenMin = quantile(onsets.map(function (x) { return x.cen || 800; }), 0.15) || 200;
     var cenMax = quantile(onsets.map(function (x) { return x.cen || 800; }), 0.9) || 3000;
 
+    /* ── 좌우 균형 (2026-12-22) — 한쪽으로 쏠리지 않게 배치한다 ──
+       좌/우는 노트 중심(lane + 1) < 6 이면 왼쪽, >= 6 이면 오른쪽(2칸 고정 폭 → 왼쪽 자리
+       0~4·오른쪽 자리 5~10). 최근 노트와 합쳐 12노트 창 안에서 한쪽이 BAL_WIN_MAX(6)개를
+       넘지 않게(클라이맥스 쌍 노트가 더해져도 8을 넘지 않게), 연속 같은 쪽은 BAL_STREAK(3)노트까지로 제한한다. 곡 전체로도 좌우 차가
+       BAL_TOL 을 넘으면 적은 쪽으로 민다. 원래 패턴·음높이 방향은 살리되, 쪽을 바꿔야
+       하면 중심 거울 자리(10 - lane) 쪽에서 가장 가까운 빈 레인을 고른다.
+       업로드한 MP3 자동 생성과 관리자 자동 생성 모두 이 generate() 를 쓴다. */
+    var BAL_STREAK = 3, BAL_WIN = 12, BAL_WIN_MAX = 6, BAL_TOL = 0.04;
+    var balHist = [], balL = 0, balR = 0;
+    function sideOfLane(lane) { return (lane + 1 < 6) ? 'L' : 'R'; }
+    function balAllowed(side) {
+      if (balHist.length) {
+        var k = 0;
+        for (var q = balHist.length - 1; q >= 0; q--) {
+          if (balHist[q] === side) k++; else break;
+        }
+        if (k >= BAL_STREAK) return false;
+      }
+      var from = Math.max(0, balHist.length - (BAL_WIN - 1)), cnt = 0;
+      for (var q2 = from; q2 < balHist.length; q2++) if (balHist[q2] === side) cnt++;
+      return cnt + 1 <= BAL_WIN_MAX;
+    }
+
     for (i = 0; i < picked.length; i++) {
       var on = picked[i];
       var t = on.t;
@@ -1229,26 +1252,56 @@
       var flickDir;
       if (type === 'flick') flickDir = (dir >= 0 || rnd() < 0.3) ? 'right' : 'left';
 
-      /* 자리 찾기 — 목표 레인에서 가까운 순서로, 롱 노트는 곡선 경로까지 비었는지 */
+      /* 자리 찾기 — 목표 쪽(좌우 균형) 안에서 가장 가까운 레인부터, 롱 노트는 곡선 경로까지 비었는지 */
+      var origSide = sideOfLane(lane0), altSide = origSide === 'L' ? 'R' : 'L';
+      var okOrig = balAllowed(origSide), okAlt = balAllowed(altSide);
+      var wantSide = origSide;
+      if (okOrig && !okAlt) wantSide = origSide;
+      else if (okAlt && !okOrig) wantSide = altSide;
+      else if (okOrig && okAlt) {
+        var tol = Math.max(1, BAL_TOL * balHist.length);
+        var biasL = balL - balR;             /* 양수 = 왼쪽이 더 많음 */
+        if ((origSide === 'L' && biasL > tol) || (origSide === 'R' && -biasL > tol)) wantSide = altSide;
+      } else {
+        var fromH = Math.max(0, balHist.length - (BAL_WIN - 1)), co = 0, ca = 0;
+        for (var qh = fromH; qh < balHist.length; qh++) {
+          if (balHist[qh] === origSide) co++; else if (balHist[qh] === altSide) ca++;
+        }
+        wantSide = co <= ca ? origSide : altSide;
+      }
+      var searchC = lane0;
+      if (wantSide !== origSide) {
+        var mir = 10 - lane0;
+        searchC = (wantSide === 'L') ? Math.min(mir, 4) : Math.max(mir, 5);
+      }
       var pick = null;
-      for (var ci = 0; ci < curves.length && !pick; ci++) {
-        var cv = curves[ci];
-        for (var k = 0; k < 12; k++) {
-          var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
-          var lane = lane0 + d;
-          if (lane < 0 || lane + w > 12) continue;
-          var endLane = lane;
-          if (type === 'long') {
-            endLane = clamp(lane + cv, 0, 12 - w);
-            if (endLane - lane !== cv) continue;
-          }
-          if (occFree(occ, lane, w, type === 'long' ? endLane : null, t, type === 'long' ? t + hold : t)) {
-            pick = { lane: lane, endLane: endLane, curve: cv };
-            break;
+      for (var pass = 0; pass < 2 && !pick; pass++) {
+        var ctr = pass === 0 ? searchC : lane0;
+        for (var ci = 0; ci < curves.length && !pick; ci++) {
+          var cv = curves[ci];
+          for (var k = 0; k < 12; k++) {
+            var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
+            var lane = ctr + d;
+            if (lane < 0 || lane + w > 12) continue;
+            if (pass === 0 && sideOfLane(lane) !== wantSide) continue;
+            var endLane = lane;
+            if (type === 'long') {
+              endLane = clamp(lane + cv, 0, 12 - w);
+              if (endLane - lane !== cv) continue;
+            }
+            if (occFree(occ, lane, w, type === 'long' ? endLane : null, t, type === 'long' ? t + hold : t)) {
+              pick = { lane: lane, endLane: endLane, curve: cv };
+              break;
+            }
           }
         }
       }
       if (!pick) continue;               /* 12레인 어디에도 자리가 없다 → 이 노트는 넣지 않는다 */
+      /* 좌우 기록 — 실제로 놓인 레인 기준 */
+      var placedSide = sideOfLane(pick.lane);
+      balHist.push(placedSide);
+      if (balHist.length > 48) balHist.shift();
+      if (placedSide === 'L') balL++; else balR++;
 
       var note = { t: round3(t), lane: pick.lane, w: w, type: type };
       if (type === 'long') {

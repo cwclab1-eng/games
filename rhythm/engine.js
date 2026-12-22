@@ -24,6 +24,14 @@
      PERFECT / GREAT / GOOD / BAD / MISS. 창(ms)은 노트 종류마다 다르고
      크리티컬이 가장 엄격하다. BAD·MISS 는 콤보를 끊는다.
      · 싱크(ms)는 app 의 sync 값을 초로 바꿔 run.sync 에 넣는다(양수 = 판정선이 늦게).
+   ── 플릭 노트 판정 (2026-12-22 정석호 님 지시) ────────────────────────────────
+     플릭 노트는 화살표(dir) 방향으로 실제로 밀었을 때만 상위 판정이 나온다.
+       · 정방향으로 밈 (opt.flicked && opt.flickDir === note.dir): 타이밍 판정 그대로
+         → PERFECT 구간이면 PERFECT(네온 슬래시), GREAT/GOOD 구간이면 그 판정.
+       · 반대 방향으로 밈: MISS (콤보 끊김·라이프 감소, 방향 안내는 앱이 표시).
+       · 그냥 탭만 함(밀기 없음 / 이동 부족): PERFECT·GREAT 가 나오지 않고 GOOD 으로 낮춘다.
+     판정 이벤트에는 flick: 'ok' | 'tap' | 'wrong' 과 needDir('left'|'right') 가 붙는다.
+     한 노트는 정확히 한 번만 판정된다(state 2 로 닫힘).
    ============================================================================= */
 (function (root, factory) {
   'use strict';
@@ -558,7 +566,7 @@
   }
 
   /* 한 판정을 점수·콤보·라이프에 반영 */
-  function applyJudge(run, noteIdx, judge, weight, ev, lane, tail) {
+  function applyJudge(run, noteIdx, judge, weight, ev, lane, tail, extra) {
     var c = run.counts;
     /* 롱 노트 꼬리는 점수·콤보에만 반영하고 노트 수 집계에는 넣지 않는다
        (PERFECT+GREAT+GOOD+BAD+MISS 합계 = 노트 수) */
@@ -580,11 +588,13 @@
     run.scoreSum += weight * jw * comboFactor;
     run.judgedUnits += 1;
     if (ev) {
-      ev.push({
+      var e0 = {
         kind: 'judge', note: noteIdx, judge: judge, lane: lane,
         t: run.time, tail: !!tail,
         note2: run.notes[noteIdx]
-      });
+      };
+      if (extra) for (var ek in extra) e0[ek] = extra[ek];
+      ev.push(e0);
     }
     if (run.fail && run.life <= 0 && !run.failed) {
       run.failed = true;
@@ -642,7 +652,8 @@
      약해진다. 손가락이 살짝 빗나가도(한 칸 이내) 맞고, 정확히 누른 레인은 우선한다.
      점수 = |시간 오차| + 레인 거리 × LANE_PENALTY(ms) — 시간이 훨씬 가까운 쪽이 이긴다. */
   var LANE_PENALTY = 42;
-  function hitAt(run, laneFloat, now, opt) {
+  /* 손가락 위치 보정 후보 찾기 — 상태를 바꾸지 않고 가장 잘 맞는 노트만 고른다 */
+  function findHitAt(run, laneFloat, now, opt) {
     opt = opt || {};
     var fuzzy = opt.fuzzy == null ? 1.0 : clamp(+opt.fuzzy, 0, 3);
     var pos = clamp(+laneFloat, -0.5, LANES - 0.5);
@@ -650,11 +661,13 @@
     var lo = clamp(Math.floor(pos - fuzzy), 0, LANES - 1);
     var hi = clamp(Math.ceil(pos + fuzzy), 0, LANES - 1);
     var best = -1, bestScore = 1e9, bestDelta = 0, bestLane = base;
+    var only = (opt.onlyIdx == null) ? -1 : (opt.onlyIdx | 0);
     for (var lane = lo; lane <= hi; lane++) {
       var list = run.laneIndex[lane] || [];
       for (var k = 0; k < list.length; k++) {
         var i = list[k];
         if (run.state[i] !== 0) continue;
+        if (only >= 0 && i !== only) continue;
         var n = run.notes[i];
         /* 노트가 차지한 레인 폭 안이면 거리 0 */
         var d = 0;
@@ -669,12 +682,48 @@
         if (score < bestScore) { bestScore = score; best = i; bestDelta = delta; bestLane = clamp(Math.floor(pos), 0, LANES - 1); }
       }
     }
-    if (best < 0) return { hit: false, idx: -1, delta: 0, judge: 'none' };
-    return resolveHit(run, best, bestDelta, opt);
+    return { best: best, delta: bestDelta };
+  }
+  function hitAt(run, laneFloat, now, opt) {
+    opt = opt || {};
+    var f = findHitAt(run, laneFloat, now, opt);
+    if (f.best < 0) return { hit: false, idx: -1, delta: 0, judge: 'none' };
+    return resolveHit(run, f.best, f.delta, opt);
+  }
+  /* 판정 전에 '지금 누른 곳에 어떤 노트가 있나'만 본다 — 플릭이면 누른 순간 바로
+     판정하지 않고 손가락이 방향대로 밀릴 때까지 기다리기 위해서(hitAt 과 같은 고르기). */
+  function peekHitAt(run, laneFloat, now, opt) {
+    opt = opt || {};
+    var f = findHitAt(run, laneFloat, now, opt);
+    if (f.best < 0) return { hit: false, idx: -1, judge: 'none', delta: 0, type: '', dir: null, lane: 0, w: 2 };
+    var n = run.notes[f.best];
+    return {
+      hit: true, idx: f.best, judge: 'none', delta: f.delta, type: n.type,
+      dir: n.dir === 'left' ? 'left' : (n.dir === 'right' ? 'right' : null), lane: n.lane, w: n.w
+    };
+  }
+
+  /* 키보드 ←/→ — 지금 판정 창 안의 가장 가까운 플릭 노트 하나를 그 방향으로 민다 */
+  function hitFlick(run, now, dir) {
+    var fdir = dir === 'left' ? 'left' : 'right';
+    var notes = run.notes, best = -1, bestAbs = 1e9, bestDelta = 0;
+    for (var i = 0; i < notes.length; i++) {
+      if (run.state[i] !== 0) continue;
+      var n = notes[i];
+      if (n.type !== 'flick') continue;
+      var delta = (now - (n.t + run.sync)) * 1000;
+      var w = win('flick', 'bad');
+      if (delta < -w || delta > w) continue;
+      var a = Math.abs(delta);
+      if (a < bestAbs) { bestAbs = a; best = i; bestDelta = delta; }
+    }
+    if (best < 0) return { hit: false, idx: -1, judge: 'none', delta: 0, type: '' };
+    return resolveHit(run, best, bestDelta, { flicked: true, flickDir: fdir });
   }
 
   /* 판정 확정 — 일반 노트는 즉시 끝, 롱 노트는 머리만 처리하고 잡고 있게 한다 */
   function resolveHit(run, best, bestDelta, opt) {
+    opt = opt || {};
     var note = run.notes[best];
     var judge = judgeFor(note.type, bestDelta);
     if (note.type === 'long') {
@@ -683,16 +732,29 @@
       applyJudge(run, best, judge, note._hw, run.events, note.lane, false);
       return { hit: true, idx: best, judge: judge, delta: bestDelta, type: note.type, head: true };
     }
-    run.state[best] = 2;
+    run.state[best] = 2;               /* 한 노트는 정확히 한 번만 판정된다 */
     var j = judge;
-    /* 플릭 노트는 밀어서 치면 살짝 더 좋게(탭도 인정) */
-    var weight = 1;
-    if (note.type === 'flick' && opt.flicked && (j === 'perfect' || j === 'great')) {
-      weight = 1.06;
-      if (j === 'great' && opt.strong) j = 'perfect';
+    var fk = null, needDir = null;
+    if (note.type === 'flick') {
+      needDir = (note.dir === 'left') ? 'left' : 'right';
+      var got = opt.flicked ? (opt.flickDir === 'left' || opt.flickDir === 'right' ? opt.flickDir : null) : null;
+      if (!got) {
+        /* 그냥 탭 — 방향 이동이 없거나 모자라다. PERFECT·GREAT 불가, GOOD 이 상한 */
+        fk = 'tap';
+        if (j === 'perfect' || j === 'great') j = 'good';
+      } else if (got !== needDir) {
+        /* 반대 방향으로 밈 — MISS */
+        fk = 'wrong';
+        j = 'miss';
+      } else {
+        fk = 'ok';                     /* 정방향 — 타이밍 판정 그대로(PERFECT 구간이면 PERFECT) */
+      }
     }
-    applyJudge(run, best, j, weight, run.events, note.lane, false);
-    return { hit: true, idx: best, judge: j, delta: bestDelta, type: note.type };
+    var extra = fk ? { flick: fk, needDir: needDir } : null;
+    applyJudge(run, best, j, 1, run.events, note.lane, false, extra);
+    var out = { hit: true, idx: best, judge: j, delta: bestDelta, type: note.type };
+    if (fk) { out.flick = fk; out.needDir = needDir; }
+    return out;
   }
 
   /* ── 입력: 롱 노트를 놓았다 ────────────────────────────────────────────
@@ -740,7 +802,9 @@
         if (run.state[i] !== 0) continue;
         var nn = notes[i], tt = nn.t + run.sync;
         if (now >= tt - 0.004) {
-          var r = hit(run, nn.lane, tt, {});
+          /* 자동 연주는 플릭 노트를 화살표 방향 그대로 밀어 정상 PERFECT 를 받는다 */
+          var aopt = nn.type === 'flick' ? { flicked: true, flickDir: (nn.dir === 'left' ? 'left' : 'right') } : {};
+          var r = hit(run, nn.lane, tt, aopt);
           if (!r.hit) missNote(run, i, ev);
         }
       }
@@ -831,6 +895,8 @@
     update: update,
     hit: hit,
     hitAt: hitAt,
+    peekHitAt: peekHitAt,
+    hitFlick: hitFlick,
     releaseLong: releaseLong,
     settle: settle,
     finish: finish,
