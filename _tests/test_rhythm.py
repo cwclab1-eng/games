@@ -3340,75 +3340,93 @@ def run_flickfx(br):
       const R = RHYTHM_APP.renderer, P = RHYTHM_APP.P;
       const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = R.dpr;
       const look = P.lookAhead, now = P.time;
+      const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      const lum = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
       const out = [];
       for (const n of P.chart.notes) {
         const q = Math.max(0, (n.t - now) / look);
         if (q > 0.95) continue;
         const b = R.noteBox(n, q);
-        /* 위쪽 흰 하이라이트 띠를 뺀 가운데 띠만 — 셰브론만 잰다 */
-        const rx = Math.round((b.x + b.w * 0.06) * d), rw = Math.round(b.w * 0.88 * d);
-        const ry = Math.round((b.cy - b.h * 0.18) * d), rh = Math.round(b.h * 0.56 * d);
+        const pad = Math.max(1.3, Math.min(4, b.w * 0.07)), bw = b.w - pad * 2, bh = b.h;
+        /* 2026-12-23 — 캡슐 위 별도 화살표는 걷어내고, 캡슐 안쪽 전체의 순백 화살표를 잰다 */
+        const rx = Math.max(0, Math.round((b.x + pad) * d)), rw = Math.max(1, Math.min(cv.width - rx, Math.round(bw * d)));
+        const ry = Math.max(0, Math.round((b.cy - bh * 0.5) * d)), rh = Math.max(1, Math.min(cv.height - ry, Math.round(bh * d)));
         const im = c2.getImageData(rx, ry, rw, rh).data;
-        let white = 0, sx = 0;
+        let white = 0, sx = 0, sy = 0, wminx = 1e9, wmaxx = -1, wminy = 1e9, wmaxy = -1, whiteL = 0;
+        let bgN = 0, bgL = 0, outline = 0;
+        const colCnt = new Array(rw).fill(0);
         for (let yy = 0; yy < rh; yy++) for (let xx = 0; xx < rw; xx++) {
-          const i = (yy * rw + xx) * 4;
-          if (im[i] > 225 && im[i + 1] > 215 && im[i + 2] > 220) { white++; sx += xx; }
-        }
-        /* 2026-12-23 — 캡슐 바로 위로 떠 있는 대형 방향 화살표를 따로 잰다(캡슐과 분리된 위쪽 띠) */
-        const ax0 = Math.max(0, Math.round((b.x - b.w * 0.18) * d));
-        const ay0 = Math.max(0, Math.round((b.cy - b.h * 0.5 - b.h * 1.70) * d));
-        const ax1 = Math.max(ax0 + 1, Math.min(cv.width, Math.round((b.x + b.w * 1.18) * d)));
-        const ay1 = Math.max(ay0 + 1, Math.round((b.cy - b.h * 0.5 - b.h * 0.10) * d));
-        const aw = ax1 - ax0, ah = ay1 - ay0;
-        const aim = c2.getImageData(ax0, ay0, aw, ah).data;
-        /* 하얗게 빛는 화살표 몸통만(가느다란 레일·마젠타 글로우·캡슐 테두리는 제외) */
-        const apts = [];
-        let aminY = 1e9, amaxY = -1;
-        for (let yy = 0; yy < ah; yy++) for (let xx = 0; xx < aw; xx++) {
-          const i = (yy * aw + xx) * 4;
-          if (aim[i] > 200 && aim[i + 1] > 150 && aim[i + 2] > 190) {
-            apts.push([xx, yy]); if (yy < aminY) aminY = yy; if (yy > amaxY) amaxY = yy;
+          const i = (yy * rw + xx) * 4, r = im[i], g = im[i + 1], bl = im[i + 2];
+          if (r > 245 && g > 245 && bl > 245) {
+            white++; sx += xx; sy += yy; colCnt[xx]++; whiteL += lum(r, g, bl);
+            if (xx < wminx) wminx = xx; if (xx > wmaxx) wmaxx = xx;
+            if (yy < wminy) wminy = yy; if (yy > wmaxy) wmaxy = yy;
           }
         }
-        /* 방향 점수 — 머리(높이 큰 삼각 부분)가 어느 쪽에 있는지: 위·아래 가장자리 띠(|dy| ≥ 0.33h)의 가로 무게중심 */
-        const acy0 = (aminY + amaxY) / 2, acx0 = aw / 2, ahh = Math.max(1, amaxY - aminY + 1);
-        let aox = 0, aoc = 0;
-        for (let k = 0; k < apts.length; k++) {
-          if (Math.abs(apts[k][1] - acy0) >= ahh * 0.33) { aox += apts[k][0]; aoc++; }
+        for (let yy = 0; yy < rh; yy++) for (let xx = 0; xx < rw; xx++) {
+          const i = (yy * rw + xx) * 4, r = im[i], g = im[i + 1], bl = im[i + 2];
+          /* 딥 로즈베리 몸통(배경)만 — 네온 림·글로우와 흰 화살표는 뺀다 */
+          if (r > 70 && r < 235 && g < 100 && bl > 20 && bl < 150) { bgN++; bgL += lum(r, g, bl); }
+          /* 진한 어두운 테두리(outline) 픽셀 */
+          if (r < 70 && g < 40 && bl < 55) outline++;
         }
-        const aOuter = aoc ? Math.round((aox / aoc - acx0) / aw * 1000) / 1000 : 0;
-        const aCx = apts.length ? apts.reduce((s, p) => s + p[0], 0) / apts.length / aw : -1;
+        let pMax = 0, pMaxX = -1;
+        for (let xx = 0; xx < rw; xx++) if (colCnt[xx] > pMax) { pMax = colCnt[xx]; pMaxX = xx; }
+        /* 캡슐 위 띠 — 별도 화살표가 떠 있지 않아야 한다(밝은 픽셀 0) */
+        const ax0 = Math.max(0, Math.round((b.x - b.w * 0.18) * d));
+        const ax1 = Math.min(cv.width, Math.round((b.x + b.w * 1.18) * d));
+        const ay0 = Math.max(0, Math.round((b.cy - b.h * 0.5 - b.h * 1.70) * d));
+        const ay1 = Math.max(ay0 + 1, Math.round((b.cy - b.h * 0.5 - b.h * 0.10) * d));
+        const aim = c2.getImageData(ax0, ay0, ax1 - ax0, ay1 - ay0).data;
+        let above = 0;
+        for (let i = 0; i < aim.length; i += 4) if (aim[i] > 200 && aim[i + 1] > 150 && aim[i + 2] > 190) above++;
+        const bgAvg = bgN ? bgL / bgN : 0;
+        const wL = white ? whiteL / white : 0;
         out.push({ type: n.type, dir: n.dir, q: Math.round(q * 100) / 100,
-                   white: white / (d * d), cx: white ? Math.round(sx / white / rw * 1000) / 1000 : -1,
-                   arrowBright: apts.length / (d * d), arrowCx: Math.round(aCx * 1000) / 1000,
-                   arrowOuter: aOuter, arrowN: aoc,
-                   arrowAbove: ay1 <= Math.round((b.cy - b.h * 0.5) * d) + 1,
-                   w: Math.round(b.w), h: Math.round(b.h), bw: b.w, laneW: b.laneW, noteW: n.w });
+                   bw: Math.round(bw * 10) / 10, bh: Math.round(bh * 10) / 10,
+                   white: Math.round(white / (d * d)),
+                   cx: white ? Math.round(sx / white / rw * 1000) / 1000 : -1,
+                   cy: white ? Math.round(sy / white / rh * 1000) / 1000 : -1,
+                   wFrac: white ? Math.round((wmaxx - wminx + 1) / rw * 1000) / 1000 : 0,
+                   hFrac: white ? Math.round((wmaxy - wminy + 1) / rh * 1000) / 1000 : 0,
+                   peakX: pMaxX < 0 ? -1 : Math.round(pMaxX / rw * 1000) / 1000,
+                   contrast: Math.round((wL + 0.05) / (bgAvg + 0.05) * 10) / 10,
+                   outline: Math.round(outline / (d * d)),
+                   above: Math.round(above / (d * d)),
+                   laneW: b.laneW, noteW: n.w, boxW: b.w });
       }
       return out;
     }"""
     fl = pg.evaluate(FL)
     pg.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
     time.sleep(0.05)
-    pg.screenshot(path=os.path.join(SHOTS, 'F1-플릭노트-3중셰브론.png'))
+    pg.screenshot(path=os.path.join(SHOTS, 'F1-플릭노트-캡슐안화살표.png'))
     left = [x for x in fl if x['dir'] == 'left' and x['type'] == 'flick']
     right = [x for x in fl if x['dir'] == 'right' and x['type'] == 'flick']
-    ck('플릭 노트 — 흰빛 셰브론이 또렷하다(흰 픽셀 30개 이상)', bool(left and right) and min(left[0]['white'], right[0]['white']) >= 30,
-       fl)
-    ck('플릭 노트 — 왼쪽 화살표는 흰 부분 무게중심이 왼쪽(cx < 0.45)', bool(left) and left[0]['cx'] < 0.45, left)
-    ck('플릭 노트 — 오른쪽 화살표는 흰 부분 무게중심이 오른쪽(cx > 0.55)', bool(right) and right[0]['cx'] > 0.55, right)
-    # 2026-12-23 — 캡슐 바로 위로 떠서 따라 내려오는 대형 방향 화살표(▶▶ / ◀◀)
-    ck('플릭 — 캡슐 위 대형 방향 화살표가 밝게 떠 있다(밝은 픽셀 120px² 이상 · 캡슐과 분리)',
-       bool(left and right) and min(left[0]['arrowBright'], right[0]['arrowBright']) >= 120
-       and left[0]['arrowAbove'] and right[0]['arrowAbove'],
-       [(x['dir'], x['q'], x['arrowBright'], x['arrowAbove']) for x in fl])
-    ck('플릭 — 캡슐 위 화살표 실루엣이 왼쪽은 왼쪽(가장자리 띠 무게중심 ≤ -0.04)·오른쪽은 오른쪽(≥ +0.04)',
-       bool(left and right) and left[0]['arrowOuter'] <= -0.04 and right[0]['arrowOuter'] >= 0.04,
-       [(x['dir'], x['q'], x['arrowOuter'], x['arrowBright']) for x in fl])
+    nearL = [x for x in left if x['q'] < 0.4]
+    nearR = [x for x in right if x['q'] < 0.4]
+    ck('플릭 — 캡슐 위에 따로 띄운 화살표가 없다(캡슐 위 띠 밝은 픽셀 0)', bool(fl) and all(x['above'] == 0 for x in fl),
+       [(x['dir'], x['q'], x['above']) for x in fl])
+    ck('플릭 — 캡슐 안 순백 화살표가 크게 채워진다(가까운 노트 흰 픽셀 150px² 이상)',
+       bool(nearL and nearR) and nearL[0]['white'] >= 150 and nearR[0]['white'] >= 150,
+       [(x['dir'], x['q'], x['white']) for x in fl])
+    ck('플릭 — 캡슐 안 화살표 크기: 가로 70~80% · 세로 72~82%',
+       bool(nearL and nearR) and 0.68 <= nearL[0]['wFrac'] <= 0.84 and 0.68 <= nearR[0]['wFrac'] <= 0.84
+       and 0.68 <= nearL[0]['hFrac'] <= 0.85 and 0.68 <= nearR[0]['hFrac'] <= 0.85,
+       [(x['dir'], x['q'], x['wFrac'], x['hFrac']) for x in fl])
+    ck('플릭 — 캡슐 안 화살표 대비: 흰 화살표 vs 딥 로즈베리 몸통 4.5:1 이상 · 어두운 테두리 있음',
+       bool(fl) and min(x['contrast'] for x in fl) >= 4.5 and all(x['outline'] >= x['white'] * 0.2 for x in fl if x['white'] > 0),
+       [(x['dir'], x['q'], x['contrast'], x['outline'], x['white']) for x in fl])
+    ck('플릭 — 캡슐 안 화살표 흰 픽셀 무게중심이 좌·우 서로 반대(왼쪽 ≥ 0.53 · 오른쪽 ≤ 0.47)',
+       bool(left and right) and left[0]['cx'] >= 0.53 and right[0]['cx'] <= 0.47,
+       [(x['dir'], x['q'], x['cx']) for x in fl])
+    ck('플릭 — 캡슐 안 화살표 머리 밑변(가장 두꺼운 열)이 좌·우 반대로 치우쳐 실루엣이 갈린다(왼쪽 ≥ 0.58 · 오른쪽 ≤ 0.42)',
+       bool(left and right) and left[0]['peakX'] >= 0.58 and right[0]['peakX'] <= 0.42,
+       [(x['dir'], x['q'], x['peakX']) for x in fl])
     ck('플릭 노트 검사 시작', ok, pg.evaluate('RHYTHM_APP.api.state()'))
     ck('2칸 고정 노트 — 플릭 노트 상자 폭 = 2 × 레인 폭 (2칸 노트 그대로)',
-       bool(left) and bool(right) and abs(left[0]['bw'] - left[0]['laneW'] * 2) < 0.5
-       and abs(right[0]['bw'] - right[0]['laneW'] * 2) < 0.5
+       bool(left) and bool(right) and abs(left[0]['boxW'] - left[0]['laneW'] * 2) < 0.5
+       and abs(right[0]['boxW'] - right[0]['laneW'] * 2) < 0.5
        and left[0]['noteW'] == 2 and right[0]['noteW'] == 2, (left[:1], right[:1]))
     pg.evaluate('() => RHYTHM_APP.api.quit()')
     pg.evaluate("() => RHYTHM_APP.api.setSetting('speed', 4)")
@@ -3540,23 +3558,29 @@ def run_flickfx(br):
     pg2.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
     time.sleep(0.05)
     flp = pg2.evaluate(FL)
-    pg2.screenshot(path=os.path.join(SHOTS, 'F1b-플릭노트-엄지세로-대형화살표.png'))
+    pg2.screenshot(path=os.path.join(SHOTS, 'F1b-플릭노트-엄지세로-캡슐안화살표.png'))
     gtp = pg2.evaluate('RHYTHM_APP.renderer.geom()')
     pl = [x for x in flp if x['type'] == 'flick' and x['dir'] == 'left']
     pr = [x for x in flp if x['type'] == 'flick' and x['dir'] == 'right']
+    npl = [x for x in pl if x['q'] < 0.4]
+    npr = [x for x in pr if x['q'] < 0.4]
     ck('엄지 세로 플릭 — 판정선 폭 96~98.5% 꽉 참 · 슬림 판정 바(0.030~0.042H)',
        okp and 0.96 <= gtp['barW'] / gtp['W'] <= 0.985 and 0.030 <= gtp['barH'] / gtp['H'] <= 0.042,
        {'barW': round(gtp['barW'], 1), 'W': gtp['W'], 'barH': round(gtp['barH'], 2), 'H': gtp['H'], 'ok': okp})
-    ck('엄지 세로 플릭 — 캡슐 위 대형 화살표가 좌·우를 실루엣으로 보여 준다',
-       bool(pl and pr) and pl[0]['arrowBright'] >= 120 and pr[0]['arrowBright'] >= 120
-       and pl[0]['arrowOuter'] <= -0.04 and pr[0]['arrowOuter'] >= 0.04 and pl[0]['arrowAbove'] and pr[0]['arrowAbove'],
-       [(x['dir'], x['q'], x['arrowBright'], x['arrowOuter'], x['arrowAbove']) for x in flp])
-    ck('엄지 세로 플릭 — 캡슐 안 흰빛 이중 셰브론도 또렷(흰 픽셀 20px² 이상)',
-       bool(pl and pr) and min(pl[0]['white'], pr[0]['white']) >= 20,
-       [(x['dir'], x['q'], x['white'], x['cx']) for x in flp])
-    ck('엄지 세로 플릭 — 먼 쪽(트랙 중·상단) 플릭도 캡슐 위 화살표가 그려진다',
-       all(x['arrowBright'] > 0 for x in flp),
-       [(x['q'], x['arrowBright'], x['arrowCx']) for x in flp])
+    ck('엄지 세로 플릭 — 캡슐 위에 따로 띄운 화살표가 없다(캡슐 위 띠 밝은 픽셀 0)', bool(flp) and all(x['above'] == 0 for x in flp),
+       [(x['dir'], x['q'], x['above']) for x in flp])
+    ck('엄지 세로 플릭 — 캡슐 안 순백 화살표가 좌·우 실루엣으로 갈린다(흰 픽셀 60px² 이상 · 무게중심 왼쪽 ≥ 0.53·오른쪽 ≤ 0.47 · 머리 열 왼쪽 ≥ 0.58·오른쪽 ≤ 0.42)',
+       bool(npl and npr) and min(x['white'] for x in npl + npr) >= 60
+       and all(x['cx'] >= 0.53 and x['peakX'] >= 0.58 for x in npl)
+       and all(x['cx'] <= 0.47 and x['peakX'] <= 0.42 for x in npr),
+       [(x['dir'], x['q'], x['white'], x['cx'], x['peakX']) for x in flp])
+    ck('엄지 세로 플릭 — 캡슐 안 화살표 크기 가로 70~80% · 세로 72~82% · 대비 4.5:1 이상',
+       bool(npl and npr) and all(0.66 <= x['wFrac'] <= 0.84 and 0.66 <= x['hFrac'] <= 0.85 for x in npl + npr)
+       and min(x['contrast'] for x in flp) >= 4.5,
+       [(x['dir'], x['q'], x['wFrac'], x['hFrac'], x['contrast']) for x in flp])
+    ck('엄지 세로 플릭 — 먼 쪽(트랙 중·상단) 플릭도 캡슐 안에 화살표가 그려진다(흰 픽셀 > 0)',
+       all(x['white'] > 0 for x in flp),
+       [(x['q'], x['white'], x['contrast']) for x in flp])
     errs2b = [e for e in errs2 if 'PAGEERROR' in e]
     ck('엄지 세로 플릭 검사 중 스크립트 오류 없음', len(errs2b) == 0, errs2b[:3])
     pg2.context.close()

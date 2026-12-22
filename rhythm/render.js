@@ -6,7 +6,7 @@
    노트 종류별 모양
      · tap      파란 사각 노트
      · long     초록 띠(머리→꼬리, 곡선 가능)
-     · flick    분홍 크리스탈 노트 + 발광 셰브론 화살표(2칸 폭 3중/2중, 좌/우)
+     · flick    딥 로즈베리 캡슐 + 안쪽을 꽉 채우는 순백 화살표(짧은 기둥+큰 삼각촉, 좌/우)
      · critical 금색 노트 + 별
    ============================================================================= */
 (function (root) {
@@ -670,10 +670,12 @@
       /* ① 몸통 — 매끈한 캡슐 + 슬림 베벨(위는 맑게, 아래는 깊게) */
       var g = ctx2.createLinearGradient(bx, cyT, bx, cyB);
       if (flick) {
-        g.addColorStop(0, '#ffd3ec');
-        g.addColorStop(0.22, '#ff8cc4');
-        g.addColorStop(0.60, '#ff4b9c');
-        g.addColorStop(1, '#b8145c');
+        /* 2026-12-23 — 흰 화살표가 묻히지 않게 몸통 안쪽은 깊고 선명한 딥 마젠타/로즈베리.
+           바깥 글로우와 테두리만 밝은 네온 마젠타로 남긴다. */
+        g.addColorStop(0, '#bc1f63');
+        g.addColorStop(0.28, '#9c1552');
+        g.addColorStop(0.66, '#740d3e');
+        g.addColorStop(1, '#480724');
       } else if (crit) {
         g.addColorStop(0, '#fff6cf');
         g.addColorStop(0.24, '#ffd94f');
@@ -699,8 +701,9 @@
       rr(ctx2, bx, cyT, bw, h, rad);
       ctx2.clip();
       var gl = ctx2.createLinearGradient(bx, cyT, bx + bw * 0.60, cy);
-      gl.addColorStop(0, 'rgba(255,255,255,.40)');
-      gl.addColorStop(0.32, 'rgba(255,255,255,.10)');
+      /* 플릭은 화살표 뒤 배경 대비를 지키려 유리 광택을 약하게 */
+      gl.addColorStop(0, flick ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.40)');
+      gl.addColorStop(0.32, flick ? 'rgba(255,255,255,.04)' : 'rgba(255,255,255,.10)');
       gl.addColorStop(0.55, 'rgba(255,255,255,0)');
       ctx2.fillStyle = gl;
       ctx2.fillRect(bx, cyT, bw, h);
@@ -713,7 +716,7 @@
 
       /* ③ 슬림 유리 하이라이트 — 캡슐 상단을 따라 가늘게 흐르는 빛 한 줄 */
       ctx2.save();
-      ctx2.globalAlpha = fadeK * 0.55;
+      ctx2.globalAlpha = fadeK * (flick ? 0.30 : 0.55);
       var hl = ctx2.createLinearGradient(bx + bw * 0.12, 0, bx + bw * 0.88, 0);
       hl.addColorStop(0, 'rgba(255,255,255,0)');
       hl.addColorStop(0.5, 'rgba(255,255,255,.92)');
@@ -727,9 +730,9 @@
       ctx2.stroke();
       ctx2.restore();
 
-      /* ④ 얇은 림 — 반투명 화이트 한 겹만 */
-      ctx2.strokeStyle = 'rgba(255,255,255,.38)';
-      ctx2.lineWidth = Math.max(0.9, h * 0.038);
+      /* ④ 얇은 림 — 반투명 화이트 한 겹(플릭은 네온 마젠타 테두리) */
+      ctx2.strokeStyle = flick ? 'rgba(255,150,215,.78)' : 'rgba(255,255,255,.38)';
+      ctx2.lineWidth = Math.max(0.9, h * (flick ? 0.05 : 0.038));
       rr(ctx2, bx + 0.8, cyT + 0.8, bw - 1.6, h - 1.6, Math.max(2, rad - 0.8));
       ctx2.stroke();
 
@@ -755,85 +758,44 @@
         ctx2.moveTo(cx0, cy - dr); ctx2.lineTo(cx0 + dr, cy); ctx2.lineTo(cx0, cy + dr); ctx2.lineTo(cx0 - dr, cy);
         ctx2.closePath(); ctx2.fill();
       } else if (flick) {
-        /* 2026-12-23 — 캡슐 안쪽 기호를 굵고 단순한 이중 셰브론(▶▶ / ◀◀)으로 정리.
-           어두운 테두리 + 흰 심 + 네온 마젠타 글로우 — 작은 노트에서도 좌·우가 즉시 읽힌다. */
+        /* 2026-12-23 — 캡슐 위에 따로 띄우던 화살표는 걷어내고, 딥 로즈베리 캡슐 안쪽을
+           가로 76%·세로 78%로 꽉 채우는 순백 화살표 하나(짧은 기둥 + 큰 삼각촉 ← / →)를
+           정중앙에 그린다. 진한 어두운 테두리(outline)로 작은 원근 노트에서도 방향이 즉시 읽힌다. */
+        var aw = bw * 0.76, ah = h * 0.78;
+        var hw = aw / 2, hh = ah / 2;
+        var headW = aw * 0.80;                     /* 큰 삼각촉이 화살표 길이의 80% */
+        var xNeck = hw - headW;
+        var sHalf = ah * 0.20;                     /* 기둥 반 두께 = 높이의 40% (굵은 단일 화살표) */
         ctx2.save();
-        rr(ctx2, bx, cy - h / 2, bw, h, rad);
+        rr(ctx2, bx, cyT, bw, h, rad);
         ctx2.clip();
-        /* 진행 방향 꼬리 빛살 — 몸통 안쪽을 가로지르는 속도선 */
-        var tg = ctx2.createLinearGradient(cx0 - dir * bw * 0.5, 0, cx0 + dir * bw * 0.16, 0);
-        tg.addColorStop(0, 'rgba(255,255,255,0)');
-        tg.addColorStop(0.5, 'rgba(255,225,244,.26)');
-        tg.addColorStop(1, 'rgba(255,255,255,.10)');
-        ctx2.fillStyle = tg;
-        ctx2.fillRect(bx, cy - h / 2, bw, h);
-        ctx2.globalCompositeOperation = 'lighter';
-        ctx2.strokeStyle = 'rgba(255,238,250,.42)';
-        ctx2.lineWidth = Math.max(1, h * 0.06);
-        ctx2.lineCap = 'round';
-        for (var tl = -1; tl <= 1; tl += 2) {
-          ctx2.beginPath();
-          ctx2.moveTo(cx0 - dir * bw * 0.44, cy + tl * h * 0.24);
-          ctx2.lineTo(cx0 - dir * bw * 0.31, cy + tl * h * 0.24);
-          ctx2.stroke();
-        }
-        ctx2.restore();
-        /* 굵은 이중 셰브론 — 뒤(꼬리)는 작고 옅게, 앞(lead)은 크고 하얗게 */
-        var cdx = Math.max(3.2, Math.min(bw * 0.20, h * 0.82));   /* 셰브론 팔 가로 폭 */
-        var cdy = Math.max(2.6, Math.min(h * 0.34, bw * 0.25));   /* 팔 세로 반 높이 */
-        var cSpec = [[-0.13, 0.84, 0.50], [0.13, 1.0, 1]];        /* [중심 오프셋(×bw), 크기, 알파] */
-        ctx2.lineCap = 'round';
-        ctx2.lineJoin = 'round';
-        for (var ci = 0; ci < cSpec.length; ci++) {
-          var cox = cx0 + dir * cSpec[ci][0] * bw;
-          var csc = cSpec[ci][1], cal = cSpec[ci][2];
-          var tipX = cox + dir * cdx * 0.5 * csc;
-          var backX = cox - dir * cdx * 0.5 * csc;
-          var ay = cdy * csc;
-          /* ⓐ 어두운 테두리 — 밝은 몸통 위에서도 화살표 윤곽이 또렷하게 */
-          ctx2.globalAlpha = fadeK * cal;
-          ctx2.shadowBlur = 0;
-          ctx2.shadowColor = 'transparent';
-          ctx2.strokeStyle = 'rgba(60,0,30,.94)';
-          ctx2.lineWidth = Math.max(1.9, h * 0.38);
-          ctx2.beginPath();
-          ctx2.moveTo(backX, cy - ay);
-          ctx2.lineTo(tipX, cy);
-          ctx2.lineTo(backX, cy + ay);
-          ctx2.stroke();
-          /* ⓑ 네온 마젠타 발광 */
-          ctx2.shadowColor = 'rgba(255,120,200,.95)';
-          ctx2.shadowBlur = Math.max(3, h * 0.26);
-          ctx2.strokeStyle = '#ffc4e6';
-          ctx2.lineWidth = Math.max(1.25, h * 0.22);
-          ctx2.beginPath();
-          ctx2.moveTo(backX, cy - ay);
-          ctx2.lineTo(tipX, cy);
-          ctx2.lineTo(backX, cy + ay);
-          ctx2.stroke();
-          /* ⓒ 하얀 심 — 고대비 */
-          ctx2.shadowBlur = 0;
-          ctx2.shadowColor = 'transparent';
-          ctx2.strokeStyle = '#ffffff';
-          ctx2.lineWidth = Math.max(1.0, h * 0.13);
-          ctx2.beginPath();
-          ctx2.moveTo(backX, cy - ay);
-          ctx2.lineTo(tipX, cy);
-          ctx2.lineTo(backX, cy + ay);
-          ctx2.stroke();
-        }
-        /* 화살표 끝의 작은 별빛 */
-        ctx2.globalAlpha = fadeK * 0.95;
-        ctx2.globalCompositeOperation = 'lighter';
-        var spx = cx0 + dir * bw * 0.31;
-        var spr = ctx2.createRadialGradient(spx, cy, 0, spx, cy, Math.max(3, h * 0.24));
-        spr.addColorStop(0, 'rgba(255,255,255,.95)');
-        spr.addColorStop(0.4, 'rgba(255,190,230,.5)');
-        spr.addColorStop(1, 'rgba(255,120,200,0)');
-        ctx2.fillStyle = spr;
+        ctx2.translate(cx0, cy);
+        ctx2.scale(dir, 1);                        /* dir=-1 이면 좌우 반전 = ← */
         ctx2.beginPath();
-        ctx2.arc(spx, cy, Math.max(3, h * 0.24), 0, 6.2832);
+        ctx2.moveTo(-hw, -sHalf);
+        ctx2.lineTo(xNeck, -sHalf);
+        ctx2.lineTo(xNeck, -hh);
+        ctx2.lineTo(hw, 0);
+        ctx2.lineTo(xNeck, hh);
+        ctx2.lineTo(xNeck, sHalf);
+        ctx2.lineTo(-hw, sHalf);
+        ctx2.closePath();
+        ctx2.lineJoin = 'round';
+        ctx2.lineCap = 'round';
+        /* ⓐ 진한 어두운 테두리 — 굵게 먼저 그려 바깥쪽 절반이 윤곽으로 남는다 */
+        ctx2.shadowColor = 'rgba(24,0,14,.65)';
+        ctx2.shadowBlur = Math.max(1.5, h * 0.12);
+        ctx2.shadowOffsetY = Math.max(0.6, h * 0.05);
+        ctx2.strokeStyle = '#2b0014';
+        ctx2.lineWidth = Math.max(1.1, ah * 0.22);
+        ctx2.stroke();
+        /* ⓑ 순백 심 — 배경·어두운 테두리와 고대비 */
+        ctx2.shadowColor = 'transparent';
+        ctx2.shadowBlur = 0;
+        ctx2.shadowOffsetY = 0;
+        ctx2.fillStyle = '#ffffff';
         ctx2.fill();
+        ctx2.restore();
       } else {
         /* 일반 — 가운데 작은 슬림 광택 점 */
         ctx2.fillStyle = 'rgba(255,255,255,.32)';
@@ -841,63 +803,6 @@
         ctx2.ellipse(cx0, cy, Math.max(2, bw * 0.11), Math.max(1.2, h * 0.13), 0, 0, 6.2832);
         ctx2.fill();
       }
-      /* 2026-12-23 — 플릭은 캡슐 바로 위로 대형 방향 화살표가 떠서 따라 내려온다 */
-      if (flick) drawFlickArrow(cx0, cyT, bw, h, dir, fadeK);
-      ctx2.restore();
-    }
-
-    /* 2026-12-23 — 플릭 캡슐 바로 위로 떠서 따라 내려오는 대형 방향 화살표(▶▶ / ◀◀).
-       프로세카 스타일의 굵은 이중 화살표: 어두운 테두리 + 흰→마젠타 몸통 + 네온 글로우.
-       원근으로 작아진 트랙 상단·중단에서도 최소 크기(폭 17px)를 지켜 실루엣만으로 좌/우가 즉시 읽힌다.
-       관전 화면도 같은 drawNote 경로라 그대로 함께 적용된다. */
-    function drawFlickArrow(capCx, capTop, bw, bh, dir, fadeK) {
-      var ctx2 = ctx;
-      var aw = Math.max(24, bw * 0.92);                        /* 화살표 폭 — 최소 24px */
-      var ah = Math.max(15, Math.min(bh * 1.18, aw * 0.62));   /* 화살표 높이 */
-      var gap = Math.max(2.5, bh * 0.16);
-      var bob = Math.sin(performance.now() / 1000 * 7) * ah * 0.045;   /* 살짝 숨쉬는 부양감 */
-      var acy = capTop - gap - ah * 0.52 + bob;
-      ctx2.save();
-      ctx2.translate(capCx, acy);
-      ctx2.scale(dir, 1);                                     /* dir=-1 이면 좌우 반전 = ◀ */
-      ctx2.lineJoin = 'round';
-      ctx2.lineCap = 'round';
-      /* 꼬리(직사각 기둥) + 큰 삼각 머리 — 한 덩어리 화살표 다각형 (단독 화살표) */
-      (function () {
-        var hw = aw * 0.5, hh = ah * 0.5;
-        var sh = hh * 0.36;
-        var xBack = -hw, xNeck = hw * 0.20, xTip = hw;
-        ctx2.globalAlpha = fadeK;
-        ctx2.beginPath();
-        ctx2.moveTo(xBack, -sh);
-        ctx2.lineTo(xNeck, -sh);
-        ctx2.lineTo(xNeck, -hh);
-        ctx2.lineTo(xTip, 0);
-        ctx2.lineTo(xNeck, hh);
-        ctx2.lineTo(xNeck, sh);
-        ctx2.lineTo(xBack, sh);
-        ctx2.closePath();
-        /* ⓐ 어두운 테두리 — 밝은 트랙 위에서도 실루엣이 도드라진다 */
-        ctx2.shadowBlur = 0;
-        ctx2.shadowColor = 'transparent';
-        ctx2.strokeStyle = 'rgba(38,0,22,.95)';
-        ctx2.lineWidth = Math.max(2.4, ah * 0.22);
-        ctx2.stroke();
-        /* ⓑ 네온 마젠타 글로우 + 흰→마젠타 몸통 */
-        ctx2.shadowColor = 'rgba(255,90,190,.95)';
-        ctx2.shadowBlur = Math.max(6, ah * 0.55);
-        var fg = ctx2.createLinearGradient(0, -hh, 0, hh);
-        fg.addColorStop(0, '#ffffff');
-        fg.addColorStop(0.55, '#ffe4f4');
-        fg.addColorStop(1, '#ff6cbc');
-        ctx2.fillStyle = fg;
-        ctx2.fill();
-        ctx2.shadowBlur = 0;
-        /* ⓒ 얇은 흰 윤곽 */
-        ctx2.strokeStyle = 'rgba(255,255,255,.94)';
-        ctx2.lineWidth = Math.max(1.1, ah * 0.07);
-        ctx2.stroke();
-      })();
       ctx2.restore();
     }
 
