@@ -2695,12 +2695,37 @@ def run_thumb(br):
     d = pg.evaluate(MEAS)
     g = d['play']['geom']
     ck('세로모드 플레이 시작', ok and d['play']['cv']['w'] > 0)
+    # 2026-12-23 — 왼쪽 아래 관전 알약과 하단 안내 문구가 겹치지 않게 안내를 알약 위로 올렸다
+    ovl = pg.evaluate("""() => {
+      const p = document.getElementById('watchPill'); p.classList.remove('hidden');
+      p.textContent = '📡 관전 코드 TGZ3 · 👀 0명';
+      const a = p.getBoundingClientRect(), b = document.getElementById('playHint').getBoundingClientRect();
+      const over = !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+      const r = { over: over, pill: [Math.round(a.left), Math.round(a.top), Math.round(a.right), Math.round(a.bottom)],
+                  hint: [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)] };
+      p.classList.add('hidden'); p.textContent = ''; return r;
+    }""")
+    ck('엄지 세로 — 왼쪽 아래 관전 알약과 하단 안내 문구가 겹치지 않는다', ovl['over'] is False and ovl['hint'][1] < ovl['pill'][1], ovl)
     ck('플레이 캔버스가 세로 화면(393×851)',
        abs(d['play']['cv']['w'] - 393) <= 1 and abs(d['play']['cv']['h'] - 851) <= 1, d['play']['cv'])
     ck('세로 판정선이 화면 위 76~84%%(엄지가 닿는 높이)', 0.76 <= g['hitRatio'] <= 0.84, g)
     ck('판정선 아래 엄지 터치 패드 120px 이상', g['yB'] - g['yN'] >= 120, {'pad': round(g['yB'] - g['yN'], 1), 'yN': g['yN']})
     ck('세로 — 트랙 바닥 폭이 화면의 92~100%%',
        0.92 <= (g['halfB'] * 2) / g['W'] <= 1.0, round(g['halfB'] * 2 / g['W'], 3))
+    # 2026-12-23 — 엄지 세로 판정선(게임존) 폭을 화면 좌우 끝까지(97%)·판정 바 슬림(0.036H)
+    ck('엄지 세로 — 판정선 트랙 폭이 화면의 96~98.5%(양옆 1~2% 여백만, 꽉 참)',
+       0.96 <= g['barW'] / g['W'] <= 0.985,
+       {'barW': round(g['barW'], 1), 'W': g['W'], 'pct': round(g['barW'] / g['W'], 3)})
+    ck('엄지 세로 — 판정선 폭 = 12레인 폭 합 = 노트 2칸의 6배(새 폭에 레인·노트 일치)',
+       abs(g['laneW'] - g['barW'] / 12) < 0.01 and abs(2 * g['laneW'] - g['barW'] / 6) < 0.02,
+       {'laneW': round(g['laneW'], 2), 'barW': round(g['barW'], 1)})
+    old_ph = min(84.0, max(30.0, g['H'] * 0.078))
+    ck('엄지 세로 — 판정 바 높이 슬림(기존 0.078H → 0.036H, 40~55%)',
+       0.030 <= g['barH'] / g['H'] <= 0.042 and 0.40 <= g['barH'] / old_ph <= 0.55,
+       {'barH': round(g['barH'], 2), 'old': round(old_ph, 2), 'ratio': round(g['barH'] / old_ph, 3), 'H': g['H']})
+    ck('엄지 세로 — 판정 바 가운데 = 판정선(yN) (판정 싱크 그대로)',
+       abs((g['barTop'] + g['barBottom']) / 2 - g['yN']) < 0.6,
+       {'mid': round((g['barTop'] + g['barBottom']) / 2, 2), 'yN': round(g['yN'], 2)})
     rows = pg.evaluate(r"""() => {
       var R = RHYTHM_APP.renderer, g = R.geom(), out = {};
       [g.yN, (g.yN + g.yB) / 2, g.yB - 6].forEach(function (y) {
@@ -2940,6 +2965,10 @@ def run_touchline(br):
     g = m['g']
     ck('판정 바 두께 — 화면 높이의 7% 이상(얇은 선 아님)',
        g['barH'] >= g['H'] * 0.07, {'barH': round(g['barH'], 1), 'H': g['H']})
+    # 2026-12-23 정정 — "가로는 지금이 적당했음": 가로 판정 바 높이는 6d8a586 그대로(0.092H)
+    ck('가로 판정 바 높이 — 이전(0.092H, 30~72px) 그대로 유지',
+       abs(g['barH'] - min(72.0, max(30.0, g['H'] * 0.092))) < 0.02 and abs(g['barH'] - 37.904) < 0.05,
+       {'barH': round(g['barH'], 3), 'expect': round(min(72.0, max(30.0, g['H'] * 0.092)), 3), 'H': g['H']})
     ck('판정 바 가운데 = 판정선(위 82%) — 판정 시각 그대로',
        abs((g['barTop'] + g['barBottom']) / 2 - g['yN']) < 0.6 and 0.80 <= g['hitRatio'] <= 0.84,
        {'mid': round((g['barTop'] + g['barBottom']) / 2, 2), 'yN': round(g['yN'], 2), 'ratio': g['hitRatio']})
@@ -3067,12 +3096,22 @@ def run_touchline(br):
       const im = c2.getImageData(Math.round((b.x + 5.5 * b.laneW) * d), Math.round(b.cy * d), 1, 1).data;
       const lum = (x, y) => { const q = c2.getImageData(Math.round(x * d), Math.round(y * d), 1, 1).data;
         return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; };
-      return { barH: g.barH, H: g.H, ratio: g.hitRatio, pad: g.yB - (g.yN + g.barH / 2),
+      return { barH: g.barH, H: g.H, W: g.W, ratio: g.hitRatio, pad: g.yB - (g.yN + g.barH / 2),
+        barW: g.barW, barTop: g.barTop, barBottom: g.barBottom, yN: g.yN,
         c: { r: im[0], g: im[1], b: im[2] },
         top: lum(b.x + b.w * 0.5, b.y + 1), bot: lum(b.x + b.w * 0.5, b.y + b.h - 1) };
     }""")
-    ck('엄지 세로모드 — 판정 바가 화면 높이의 6% 이상', gm['barH'] >= gm['H'] * 0.06,
-       {'barH': round(gm['barH'], 1), 'H': gm['H']})
+    old_barH = min(84.0, max(30.0, gm['H'] * 0.078))      # 6d8a586 엄지 세로 두께(0.078H)
+    ck('엄지 세로모드 — 판정 바 슬림화(기존 0.078H의 40~55%, 0.036H)',
+       0.40 <= gm['barH'] / old_barH <= 0.55
+       and abs(gm['barH'] - min(40.0, max(16.0, gm['H'] * 0.036))) < 0.05,
+       {'barH': round(gm['barH'], 2), 'old': round(old_barH, 2), 'ratio': round(gm['barH'] / old_barH, 3), 'H': gm['H']})
+    ck('엄지 세로모드 — 판정 바 폭이 화면의 96~98.5%(좌우 끝까지 꽉 참)',
+       0.96 <= gm['barW'] / gm['W'] <= 0.985,
+       {'barW': round(gm['barW'], 1), 'W': gm['W'], 'pct': round(gm['barW'] / gm['W'], 3)})
+    ck('엄지 세로모드 — 판정 바 가운데 = 판정선(yN) 좌표 일치(판정 시각 그대로)',
+       abs((gm['barTop'] + gm['barBottom']) / 2 - gm['yN']) < 0.6,
+       {'mid': round((gm['barTop'] + gm['barBottom']) / 2, 2), 'yN': round(gm['yN'], 2)})
     ck('엄지 세로모드 — 판정선 80%·아래 터치 패드 남음',
        0.78 <= gm['ratio'] <= 0.82 and gm['pad'] >= 110, {'ratio': gm['ratio'], 'pad': round(gm['pad'], 1)})
     ck('엄지 세로모드 — 판정 바도 어두운 바탕 + 빛나는 테두리',
@@ -3315,8 +3354,35 @@ def run_flickfx(br):
           const i = (yy * rw + xx) * 4;
           if (im[i] > 225 && im[i + 1] > 215 && im[i + 2] > 220) { white++; sx += xx; }
         }
+        /* 2026-12-23 — 캡슐 바로 위로 떠 있는 대형 방향 화살표를 따로 잰다(캡슐과 분리된 위쪽 띠) */
+        const ax0 = Math.max(0, Math.round((b.x - b.w * 0.18) * d));
+        const ay0 = Math.max(0, Math.round((b.cy - b.h * 0.5 - b.h * 1.70) * d));
+        const ax1 = Math.max(ax0 + 1, Math.min(cv.width, Math.round((b.x + b.w * 1.18) * d)));
+        const ay1 = Math.max(ay0 + 1, Math.round((b.cy - b.h * 0.5 - b.h * 0.10) * d));
+        const aw = ax1 - ax0, ah = ay1 - ay0;
+        const aim = c2.getImageData(ax0, ay0, aw, ah).data;
+        /* 하얗게 빛는 화살표 몸통만(가느다란 레일·마젠타 글로우·캡슐 테두리는 제외) */
+        const apts = [];
+        let aminY = 1e9, amaxY = -1;
+        for (let yy = 0; yy < ah; yy++) for (let xx = 0; xx < aw; xx++) {
+          const i = (yy * aw + xx) * 4;
+          if (aim[i] > 200 && aim[i + 1] > 150 && aim[i + 2] > 190) {
+            apts.push([xx, yy]); if (yy < aminY) aminY = yy; if (yy > amaxY) amaxY = yy;
+          }
+        }
+        /* 방향 점수 — 머리(높이 큰 삼각 부분)가 어느 쪽에 있는지: 위·아래 가장자리 띠(|dy| ≥ 0.33h)의 가로 무게중심 */
+        const acy0 = (aminY + amaxY) / 2, acx0 = aw / 2, ahh = Math.max(1, amaxY - aminY + 1);
+        let aox = 0, aoc = 0;
+        for (let k = 0; k < apts.length; k++) {
+          if (Math.abs(apts[k][1] - acy0) >= ahh * 0.33) { aox += apts[k][0]; aoc++; }
+        }
+        const aOuter = aoc ? Math.round((aox / aoc - acx0) / aw * 1000) / 1000 : 0;
+        const aCx = apts.length ? apts.reduce((s, p) => s + p[0], 0) / apts.length / aw : -1;
         out.push({ type: n.type, dir: n.dir, q: Math.round(q * 100) / 100,
                    white: white / (d * d), cx: white ? Math.round(sx / white / rw * 1000) / 1000 : -1,
+                   arrowBright: apts.length / (d * d), arrowCx: Math.round(aCx * 1000) / 1000,
+                   arrowOuter: aOuter, arrowN: aoc,
+                   arrowAbove: ay1 <= Math.round((b.cy - b.h * 0.5) * d) + 1,
                    w: Math.round(b.w), h: Math.round(b.h), bw: b.w, laneW: b.laneW, noteW: n.w });
       }
       return out;
@@ -3331,6 +3397,14 @@ def run_flickfx(br):
        fl)
     ck('플릭 노트 — 왼쪽 화살표는 흰 부분 무게중심이 왼쪽(cx < 0.45)', bool(left) and left[0]['cx'] < 0.45, left)
     ck('플릭 노트 — 오른쪽 화살표는 흰 부분 무게중심이 오른쪽(cx > 0.55)', bool(right) and right[0]['cx'] > 0.55, right)
+    # 2026-12-23 — 캡슐 바로 위로 떠서 따라 내려오는 대형 방향 화살표(▶▶ / ◀◀)
+    ck('플릭 — 캡슐 위 대형 방향 화살표가 밝게 떠 있다(밝은 픽셀 120px² 이상 · 캡슐과 분리)',
+       bool(left and right) and min(left[0]['arrowBright'], right[0]['arrowBright']) >= 120
+       and left[0]['arrowAbove'] and right[0]['arrowAbove'],
+       [(x['dir'], x['q'], x['arrowBright'], x['arrowAbove']) for x in fl])
+    ck('플릭 — 캡슐 위 화살표 실루엣이 왼쪽은 왼쪽(가장자리 띠 무게중심 ≤ -0.04)·오른쪽은 오른쪽(≥ +0.04)',
+       bool(left and right) and left[0]['arrowOuter'] <= -0.04 and right[0]['arrowOuter'] >= 0.04,
+       [(x['dir'], x['q'], x['arrowOuter'], x['arrowBright']) for x in fl])
     ck('플릭 노트 검사 시작', ok, pg.evaluate('RHYTHM_APP.api.state()'))
     ck('2칸 고정 노트 — 플릭 노트 상자 폭 = 2 × 레인 폭 (2칸 노트 그대로)',
        bool(left) and bool(right) and abs(left[0]['bw'] - left[0]['laneW'] * 2) < 0.5
@@ -3445,6 +3519,47 @@ def run_flickfx(br):
     errs_fx = [e for e in errs if 'PAGEERROR' in e]
     ck('플릭·이펙트 검사 중 스크립트 오류 없음', len(errs_fx) == 0, errs_fx[:3])
     pg.context.close()
+
+    # ── 6) 엄지 세로모드 — 꽉 찬 판정선·슬림 바·캡슐 위 대형 플릭 화살표 (2026-12-23) ──
+    pg2, errs2 = new_page(br, 393, 851, mobile=True)
+    pg2.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.1)
+    pg2.evaluate("() => RHYTHM_APP.api.setMode('thumb')")
+    time.sleep(0.5)
+    pg2.evaluate("() => RHYTHM_APP.api.setSetting('speed', 1.2)")
+    pg2.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
+      autoplay: false,
+      chart: { notes: [{ t: 3.0, lane: 1, w: 2, type: 'flick', dir: 'left' },
+                       { t: 3.8, lane: 6, w: 2, type: 'flick', dir: 'right' },
+                       { t: 4.6, lane: 8, w: 2, type: 'flick', dir: 'left' }],
+               bpm: 120, phase: 0, duration: 12, level: 5 }
+    })""")
+    okp = wait_for(lambda: pg2.evaluate('RHYTHM_APP.api.state()')['time'] > 2.9, 20, 0.02)
+    pg2.evaluate('() => RHYTHM_APP.api.pause()')
+    time.sleep(0.15)
+    pg2.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
+    time.sleep(0.05)
+    flp = pg2.evaluate(FL)
+    pg2.screenshot(path=os.path.join(SHOTS, 'F1b-플릭노트-엄지세로-대형화살표.png'))
+    gtp = pg2.evaluate('RHYTHM_APP.renderer.geom()')
+    pl = [x for x in flp if x['type'] == 'flick' and x['dir'] == 'left']
+    pr = [x for x in flp if x['type'] == 'flick' and x['dir'] == 'right']
+    ck('엄지 세로 플릭 — 판정선 폭 96~98.5% 꽉 참 · 슬림 판정 바(0.030~0.042H)',
+       okp and 0.96 <= gtp['barW'] / gtp['W'] <= 0.985 and 0.030 <= gtp['barH'] / gtp['H'] <= 0.042,
+       {'barW': round(gtp['barW'], 1), 'W': gtp['W'], 'barH': round(gtp['barH'], 2), 'H': gtp['H'], 'ok': okp})
+    ck('엄지 세로 플릭 — 캡슐 위 대형 화살표가 좌·우를 실루엣으로 보여 준다',
+       bool(pl and pr) and pl[0]['arrowBright'] >= 120 and pr[0]['arrowBright'] >= 120
+       and pl[0]['arrowOuter'] <= -0.04 and pr[0]['arrowOuter'] >= 0.04 and pl[0]['arrowAbove'] and pr[0]['arrowAbove'],
+       [(x['dir'], x['q'], x['arrowBright'], x['arrowOuter'], x['arrowAbove']) for x in flp])
+    ck('엄지 세로 플릭 — 캡슐 안 흰빛 이중 셰브론도 또렷(흰 픽셀 20px² 이상)',
+       bool(pl and pr) and min(pl[0]['white'], pr[0]['white']) >= 20,
+       [(x['dir'], x['q'], x['white'], x['cx']) for x in flp])
+    ck('엄지 세로 플릭 — 먼 쪽(트랙 중·상단) 플릭도 캡슐 위 화살표가 그려진다',
+       all(x['arrowBright'] > 0 for x in flp),
+       [(x['q'], x['arrowBright'], x['arrowCx']) for x in flp])
+    errs2b = [e for e in errs2 if 'PAGEERROR' in e]
+    ck('엄지 세로 플릭 검사 중 스크립트 오류 없음', len(errs2b) == 0, errs2b[:3])
+    pg2.context.close()
 
 
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어

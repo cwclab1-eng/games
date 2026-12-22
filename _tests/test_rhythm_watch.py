@@ -512,6 +512,46 @@ def main():
            (okx, xw['w'].get('visNotes'), xlongs))
         pj.screenshot(path=SHOT + '/66-관전-지터시계.png')
         pj.screenshot(path=SHOT + '/X7-관전-X자쌍롱노트.png')
+        # ── 9c. 관전 중계 — 플릭 노트도 공용 drawNote 경로로 캡슐 위 대형 방향 화살표를 그린다 (2026-12-23) ──
+        pj.evaluate("""() => {
+          const nt = [[3.3, 1, 2, 2, 0], [3.45, 6, 2, 2, 1], [4.25, 9, 2, 2, 0]];
+          RHYTHM_APP.api.watchInject({ t: 'nt', i: 0, n: nt.length, chunk: nt });
+          RHYTHM_APP.api.watchInject({ t: 'f', tm: 3.0, sc: 0, cb: 0, lf: 100, pz: 1, ev: [], wc: 1 });
+        }""")
+        okf = wait_js(pj, "() => RHYTHM_APP.api.watch().paused === true && RHYTHM_APP.api.watch().notes === 3", 4000)
+        pj.wait_for_timeout(350)
+        fa = pj.evaluate("""() => {
+          const R = RHYTHM_APP.renderer, cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = R.dpr;
+          const w = RHYTHM_APP.api.watch(), look = 3.0 / (0.5 + 0.42 * 4.0), out = [];
+          for (const n of RHYTHM_APP.api.watchNoteList()) {
+            if (n.type !== 'flick') continue;
+            const q = Math.max(0, (n.t - w.localTm) / look);
+            const b = R.noteBox(n, q);
+            const x0 = Math.max(0, Math.round((b.x - b.w * 0.18) * d)), x1 = Math.min(cv.width, Math.round((b.x + b.w * 1.18) * d));
+            const y0 = Math.max(0, Math.round((b.cy - b.h * 0.5 - b.h * 1.70) * d)), y1 = Math.max(y0 + 1, Math.round((b.cy - b.h * 0.5 - b.h * 0.10) * d));
+            const rw = x1 - x0, rh = y1 - y0; if (rw <= 0 || rh <= 0) continue;
+            const im = c2.getImageData(x0, y0, rw, rh).data;
+            const pts = []; let mnY = 1e9, mxY = -1;
+            for (let yy = 0; yy < rh; yy++) for (let xx = 0; xx < rw; xx++) {
+              const i = (yy * rw + xx) * 4;
+              if (im[i] > 200 && im[i + 1] > 150 && im[i + 2] > 190) {
+                pts.push([xx, yy]); if (yy < mnY) mnY = yy; if (yy > mxY) mxY = yy;
+              }
+            }
+            const cy0 = (mnY + mxY) / 2, cx0 = rw / 2, hh = Math.max(1, mxY - mnY + 1);
+            let ox = 0, oc = 0;
+            for (const [px, py] of pts) { if (Math.abs(py - cy0) >= hh * 0.33) { ox += px; oc++; } }
+            out.push({ dir: n.dir, lane: n.lane, q: Math.round(q * 100) / 100, bright: pts.length / (d * d),
+                       outer: oc ? Math.round((ox / oc - cx0) / rw * 1000) / 1000 : 0, n: oc });
+          }
+          return out;
+        }""")
+        fll = [x for x in fa if x['dir'] == 'left']
+        frr = [x for x in fa if x['dir'] == 'right']
+        ck('관전 중계 — 플릭이 공용 drawNote 경로로 캡슐 위 대형 화살표를 그린다(좌·우 실루엣 구분)',
+           okf and len(fll) >= 1 and len(frr) >= 1 and fll[0]['bright'] >= 100 and frr[0]['bright'] >= 100
+           and fll[0]['outer'] <= -0.04 and frr[0]['outer'] >= 0.04, (okf, fa))
+        pj.screenshot(path=SHOT + '/X8-관전-플릭-대형화살표.png')
         pj.close(); ctxJ.close()
 
         # 음원이 있을 때 — 드리프트 소프트 보정(playbackRate 0.96~1.04) · 0.60초 이상만 currentTime 점프

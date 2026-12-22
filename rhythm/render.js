@@ -98,36 +98,45 @@
     /* 화면 배치
        · 가로모드(W > H) — 판정선은 화면 위에서 82%(아래에서 18%). 트랙 바닥 폭 = 화면 폭의 94%.
        · 엄지 세로모드(W < H) — 판정선을 80%로 조금 올리고 아래 터치 패드를 넉넉히(H의 19% 이상).
-         엄지가 닿는 아래쪽에 레일을 화면 바닥까지 이어 쓰고, 트랙은 폭을 거의 다 쓴다(96%).
+         2026-12-23 정석호 님 요청 — 판정선(게임존) 폭을 화면 좌우 끝까지 꽉 차게(97%, 양옆 1.5% 여백).
+         판정선 아래 터치 패드는 그 폭에서 화면 끝(99.5%)까지 살짝 벌어지며 이어진다.
+         판정 바 두께도 엄지 세로만 슬림하게(기존 0.078H → 0.036H, 약 46%). 가로는 그대로(0.092H).
        노트·판정선 좌표는 어느 모드에서도 't == now 이면 노트 중심 = 판정선' 으로 같다. */
     var HIT_Y = 0.82;
     var BOTTOM_FILL = 0.94;
+    var PORTRAIT_FILL = 0.97;        /* 엄지 세로 판정선 폭 = 화면의 97% */
+    var PORTRAIT_PAD_FILL = 0.995;   /* 그 아래 터치 패드 끝 = 화면의 99.5% */
     function layout() {
       var W = R.W, H = R.H;
       var wide = W > H * 1.15;
       var portrait = !wide && H > W * 1.05;
-      var topPad, padMin, yF, fill;
+      var topPad, padMin, yF;
       if (portrait) {
         topPad = Math.max(46, H * 0.07);
         padMin = Math.max(132, H * 0.19);
         yF = Math.max(topPad + 30, H * 0.23);
-        fill = 0.96;
       } else {
         topPad = wide ? 38 : Math.max(64, H * 0.115);
         padMin = wide ? Math.max(44, H * 0.105) : Math.max(96, H * 0.155);
         yF = wide ? Math.max(topPad + 54, H * 0.235)
                   : Math.max(topPad + 36, H * 0.325);
-        fill = BOTTOM_FILL;
       }
       var yN = Math.min(H - padMin, H * (portrait ? 0.80 : HIT_Y));   /* 판정선(판정 바 가운데) */
       var yB = H;                                       /* 레일·터치 영역 끝 */
-      /* 판정 바 두께 — 얇은 선이 아니라 손가락이 닿는 굵은 네온 띠.
-         가운데(yN)가 판정 기준이라 두께가 판정 시각을 바꾸지 않는다. */
-      var barH = clamp(H * (portrait ? 0.078 : 0.092), 30, portrait ? 84 : 72);
-      /* 바닥 폭을 화면의 94~96%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
-      var sf = 1 + (yB - yN) * (1 - 1 / D) / Math.max(1, yN - yF);
-      var wN = Math.min(W * fill / 2 / sf, W * (portrait ? 0.46 : 0.42));
-      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, barH: barH,
+      /* 판정 바 두께 — 가운데(yN)가 판정 기준이라 두께가 판정 시각을 바꾸지 않는다.
+         엄지 세로는 슬림하게(약 46%), 가로는 '지금이 적당했다'는 2026-12-23 정정대로 그대로 둔다. */
+      var barH = portrait ? clamp(H * 0.036, 16, 40) : clamp(H * 0.092, 30, 72);
+      var wN, halfPad;
+      if (portrait) {
+        wN = W * PORTRAIT_FILL / 2;                     /* 판정선 반 폭 = 48.5% W */
+        halfPad = W * PORTRAIT_PAD_FILL / 2;            /* 패드 끝 반 폭 = 49.75% W */
+      } else {
+        /* 바닥 폭을 화면의 94%로 잡고, 소실점 원근으로 판정선 폭을 역산 */
+        var sf = 1 + (yB - yN) * (1 - 1 / D) / Math.max(1, yN - yF);
+        wN = Math.min(W * BOTTOM_FILL / 2 / sf, W * 0.42);
+        halfPad = wN * sf;
+      }
+      return { W: W, H: H, cx: W / 2, yN: yN, yB: yB, yF: yF, wN: wN, halfPad: halfPad, barH: barH,
                topPad: topPad, wide: wide, portrait: portrait };
     }
 
@@ -150,7 +159,11 @@
     }
 
     function sAt(L, y) {
-      return 1 - (L.yN - y) * (1 - 1 / D) / Math.max(1, L.yN - L.yF);
+      if (y <= L.yN) return 1 - (L.yN - y) * (1 - 1 / D) / Math.max(1, L.yN - L.yF);
+      /* 판정선 아래 터치 패드 — 판정선 폭(yN)에서 패드 끝 폭(yB)으로 곧게 이어진다.
+         가로모드는 halfPad = wN * sf 라 예전 원근 연장과 같은 값(모양 그대로)이다. */
+      var t = clamp((y - L.yN) / Math.max(1, L.yB - L.yN), 0, 1);
+      return lerp(1, L.halfPad / Math.max(1e-6, L.wN), t);
     }
     function halfAt(L, y) { return L.wN * Math.max(0.02, sAt(L, y)); }
     function laneEdges(L, lane, y) {
@@ -320,8 +333,10 @@
       ctx2.beginPath();
       ctx2.moveTo(cx - farHalf, L.yF);
       ctx2.lineTo(cx + farHalf, L.yF);
+      ctx2.lineTo(cx + nearHalf, L.yN);       /* 판정선에서 꺾여 — 아래는 패드 폭으로 이어진다 */
       ctx2.lineTo(cx + padHalf, L.yB);
       ctx2.lineTo(cx - padHalf, L.yB);
+      ctx2.lineTo(cx - nearHalf, L.yN);
       ctx2.closePath(); ctx2.fill();
 
       /* 중앙 세로 빛(무대 반사) */
@@ -333,8 +348,10 @@
       ctx2.beginPath();
       ctx2.moveTo(cx - farHalf * 0.55, L.yF);
       ctx2.lineTo(cx + farHalf * 0.55, L.yF);
+      ctx2.lineTo(cx + nearHalf * 0.55, L.yN);
       ctx2.lineTo(cx + padHalf * 0.62, L.yB);
       ctx2.lineTo(cx - padHalf * 0.62, L.yB);
+      ctx2.lineTo(cx - nearHalf * 0.55, L.yN);
       ctx2.closePath(); ctx2.fill();
 
       /* 터치 패드(판정선 아래) — 손가락이 닿는 자리 */
@@ -738,14 +755,12 @@
         ctx2.moveTo(cx0, cy - dr); ctx2.lineTo(cx0 + dr, cy); ctx2.lineTo(cx0, cy + dr); ctx2.lineTo(cx0 - dr, cy);
         ctx2.closePath(); ctx2.fill();
       } else if (flick) {
-        /* 2칸 폭에 맞춘 발광 셰브론 — 넓으면 3중, 좁은 엄지 세로에서는 2중 */
-        var chev = bw >= 34 ? 3 : 2;
-        var s2 = Math.max(2.0, Math.min(h * 0.56, bw / (chev === 3 ? 4.4 : 3.4)));
-        var cGap = chev === 3 ? 1.02 : 1.24;
-        /* 방향 꼬리 잔상 — 몸통 안쪽을 가로지르는 속도선 */
+        /* 2026-12-23 — 캡슐 안쪽 기호를 굵고 단순한 이중 셰브론(▶▶ / ◀◀)으로 정리.
+           어두운 테두리 + 흰 심 + 네온 마젠타 글로우 — 작은 노트에서도 좌·우가 즉시 읽힌다. */
         ctx2.save();
         rr(ctx2, bx, cy - h / 2, bw, h, rad);
         ctx2.clip();
+        /* 진행 방향 꼬리 빛살 — 몸통 안쪽을 가로지르는 속도선 */
         var tg = ctx2.createLinearGradient(cx0 - dir * bw * 0.5, 0, cx0 + dir * bw * 0.16, 0);
         tg.addColorStop(0, 'rgba(255,255,255,0)');
         tg.addColorStop(0.5, 'rgba(255,225,244,.26)');
@@ -758,66 +773,66 @@
         ctx2.lineCap = 'round';
         for (var tl = -1; tl <= 1; tl += 2) {
           ctx2.beginPath();
-          ctx2.moveTo(cx0 - dir * bw * 0.42, cy + tl * h * 0.23);
-          ctx2.lineTo(cx0 - dir * bw * 0.12, cy + tl * h * 0.23);
+          ctx2.moveTo(cx0 - dir * bw * 0.44, cy + tl * h * 0.24);
+          ctx2.lineTo(cx0 - dir * bw * 0.31, cy + tl * h * 0.24);
           ctx2.stroke();
         }
         ctx2.restore();
-        /* 입체 셰브론 — 뒤(꼬리)는 옅게, 앞(lead)은 하얗게 빛난다 */
-        var scl = chev === 3 ? [0.72, 0.88, 1.05] : [0.86, 1.05];
-        var alp = chev === 3 ? [0.52, 0.84, 1] : [0.72, 1];
+        /* 굵은 이중 셰브론 — 뒤(꼬리)는 작고 옅게, 앞(lead)은 크고 하얗게 */
+        var cdx = Math.max(3.2, Math.min(bw * 0.20, h * 0.82));   /* 셰브론 팔 가로 폭 */
+        var cdy = Math.max(2.6, Math.min(h * 0.34, bw * 0.25));   /* 팔 세로 반 높이 */
+        var cSpec = [[-0.13, 0.84, 0.50], [0.13, 1.0, 1]];        /* [중심 오프셋(×bw), 크기, 알파] */
         ctx2.lineCap = 'round';
         ctx2.lineJoin = 'round';
-        for (var ci = 0; ci < chev; ci++) {
-          var sc = s2 * scl[ci];
-          var bx2 = cx0 + ((ci - (chev - 1) / 2) * cGap) * s2 * dir;
-          var tipX = bx2 + dir * sc * 0.60;
-          var backX = bx2 - dir * sc * 0.42;
-          var cyF = sc * 0.70;
-          /* ⓐ 어두운 바탕선 — 밝은 몸통 위에서도 화살표 윤곽이 또렷하게 */
-          ctx2.globalAlpha = fadeK * alp[ci];
+        for (var ci = 0; ci < cSpec.length; ci++) {
+          var cox = cx0 + dir * cSpec[ci][0] * bw;
+          var csc = cSpec[ci][1], cal = cSpec[ci][2];
+          var tipX = cox + dir * cdx * 0.5 * csc;
+          var backX = cox - dir * cdx * 0.5 * csc;
+          var ay = cdy * csc;
+          /* ⓐ 어두운 테두리 — 밝은 몸통 위에서도 화살표 윤곽이 또렷하게 */
+          ctx2.globalAlpha = fadeK * cal;
           ctx2.shadowBlur = 0;
           ctx2.shadowColor = 'transparent';
-          ctx2.strokeStyle = 'rgba(86,4,44,.92)';
-          ctx2.lineWidth = Math.max(1.4, sc * 0.54);
+          ctx2.strokeStyle = 'rgba(60,0,30,.94)';
+          ctx2.lineWidth = Math.max(1.9, h * 0.38);
           ctx2.beginPath();
-          ctx2.moveTo(backX, cy - cyF);
+          ctx2.moveTo(backX, cy - ay);
           ctx2.lineTo(tipX, cy);
-          ctx2.lineTo(backX, cy + cyF);
+          ctx2.lineTo(backX, cy + ay);
           ctx2.stroke();
           /* ⓑ 네온 마젠타 발광 */
           ctx2.shadowColor = 'rgba(255,120,200,.95)';
-          ctx2.shadowBlur = Math.max(3, h * 0.30);
-          ctx2.strokeStyle = ci === chev - 1 ? '#ffd0ea' : '#ff8fce';
-          ctx2.lineWidth = Math.max(1.0, sc * 0.34);
+          ctx2.shadowBlur = Math.max(3, h * 0.26);
+          ctx2.strokeStyle = '#ffc4e6';
+          ctx2.lineWidth = Math.max(1.25, h * 0.22);
           ctx2.beginPath();
-          ctx2.moveTo(backX, cy - cyF);
+          ctx2.moveTo(backX, cy - ay);
           ctx2.lineTo(tipX, cy);
-          ctx2.lineTo(backX, cy + cyF);
+          ctx2.lineTo(backX, cy + ay);
           ctx2.stroke();
           /* ⓒ 하얀 심 — 고대비 */
           ctx2.shadowBlur = 0;
           ctx2.shadowColor = 'transparent';
-          ctx2.globalAlpha = fadeK * alp[ci] * (ci === 0 && chev === 3 ? 0.78 : 1);
           ctx2.strokeStyle = '#ffffff';
-          ctx2.lineWidth = Math.max(0.9, sc * 0.22);
+          ctx2.lineWidth = Math.max(1.0, h * 0.13);
           ctx2.beginPath();
-          ctx2.moveTo(backX, cy - cyF);
+          ctx2.moveTo(backX, cy - ay);
           ctx2.lineTo(tipX, cy);
-          ctx2.lineTo(backX, cy + cyF);
+          ctx2.lineTo(backX, cy + ay);
           ctx2.stroke();
         }
-        /* 화살표 끝의 별빛 한 점(시안) */
+        /* 화살표 끝의 작은 별빛 */
         ctx2.globalAlpha = fadeK * 0.95;
         ctx2.globalCompositeOperation = 'lighter';
-        var spx = cx0 + dir * s2 * (chev === 3 ? 1.66 : 1.24);
-        var spr = ctx2.createRadialGradient(spx, cy, 0, spx, cy, s2 * 0.62);
+        var spx = cx0 + dir * bw * 0.31;
+        var spr = ctx2.createRadialGradient(spx, cy, 0, spx, cy, Math.max(3, h * 0.24));
         spr.addColorStop(0, 'rgba(255,255,255,.95)');
-        spr.addColorStop(0.35, 'rgba(160,240,255,.55)');
-        spr.addColorStop(1, 'rgba(120,220,255,0)');
+        spr.addColorStop(0.4, 'rgba(255,190,230,.5)');
+        spr.addColorStop(1, 'rgba(255,120,200,0)');
         ctx2.fillStyle = spr;
         ctx2.beginPath();
-        ctx2.arc(spx, cy, s2 * 0.62, 0, 6.2832);
+        ctx2.arc(spx, cy, Math.max(3, h * 0.24), 0, 6.2832);
         ctx2.fill();
       } else {
         /* 일반 — 가운데 작은 슬림 광택 점 */
@@ -826,6 +841,63 @@
         ctx2.ellipse(cx0, cy, Math.max(2, bw * 0.11), Math.max(1.2, h * 0.13), 0, 0, 6.2832);
         ctx2.fill();
       }
+      /* 2026-12-23 — 플릭은 캡슐 바로 위로 대형 방향 화살표가 떠서 따라 내려온다 */
+      if (flick) drawFlickArrow(cx0, cyT, bw, h, dir, fadeK);
+      ctx2.restore();
+    }
+
+    /* 2026-12-23 — 플릭 캡슐 바로 위로 떠서 따라 내려오는 대형 방향 화살표(▶▶ / ◀◀).
+       프로세카 스타일의 굵은 이중 화살표: 어두운 테두리 + 흰→마젠타 몸통 + 네온 글로우.
+       원근으로 작아진 트랙 상단·중단에서도 최소 크기(폭 17px)를 지켜 실루엣만으로 좌/우가 즉시 읽힌다.
+       관전 화면도 같은 drawNote 경로라 그대로 함께 적용된다. */
+    function drawFlickArrow(capCx, capTop, bw, bh, dir, fadeK) {
+      var ctx2 = ctx;
+      var aw = Math.max(24, bw * 0.92);                        /* 화살표 폭 — 최소 24px */
+      var ah = Math.max(15, Math.min(bh * 1.18, aw * 0.62));   /* 화살표 높이 */
+      var gap = Math.max(2.5, bh * 0.16);
+      var bob = Math.sin(performance.now() / 1000 * 7) * ah * 0.045;   /* 살짝 숨쉬는 부양감 */
+      var acy = capTop - gap - ah * 0.52 + bob;
+      ctx2.save();
+      ctx2.translate(capCx, acy);
+      ctx2.scale(dir, 1);                                     /* dir=-1 이면 좌우 반전 = ◀ */
+      ctx2.lineJoin = 'round';
+      ctx2.lineCap = 'round';
+      /* 꼬리(직사각 기둥) + 큰 삼각 머리 — 한 덩어리 화살표 다각형 (단독 화살표) */
+      (function () {
+        var hw = aw * 0.5, hh = ah * 0.5;
+        var sh = hh * 0.36;
+        var xBack = -hw, xNeck = hw * 0.20, xTip = hw;
+        ctx2.globalAlpha = fadeK;
+        ctx2.beginPath();
+        ctx2.moveTo(xBack, -sh);
+        ctx2.lineTo(xNeck, -sh);
+        ctx2.lineTo(xNeck, -hh);
+        ctx2.lineTo(xTip, 0);
+        ctx2.lineTo(xNeck, hh);
+        ctx2.lineTo(xNeck, sh);
+        ctx2.lineTo(xBack, sh);
+        ctx2.closePath();
+        /* ⓐ 어두운 테두리 — 밝은 트랙 위에서도 실루엣이 도드라진다 */
+        ctx2.shadowBlur = 0;
+        ctx2.shadowColor = 'transparent';
+        ctx2.strokeStyle = 'rgba(38,0,22,.95)';
+        ctx2.lineWidth = Math.max(2.4, ah * 0.22);
+        ctx2.stroke();
+        /* ⓑ 네온 마젠타 글로우 + 흰→마젠타 몸통 */
+        ctx2.shadowColor = 'rgba(255,90,190,.95)';
+        ctx2.shadowBlur = Math.max(6, ah * 0.55);
+        var fg = ctx2.createLinearGradient(0, -hh, 0, hh);
+        fg.addColorStop(0, '#ffffff');
+        fg.addColorStop(0.55, '#ffe4f4');
+        fg.addColorStop(1, '#ff6cbc');
+        ctx2.fillStyle = fg;
+        ctx2.fill();
+        ctx2.shadowBlur = 0;
+        /* ⓒ 얇은 흰 윤곽 */
+        ctx2.strokeStyle = 'rgba(255,255,255,.94)';
+        ctx2.lineWidth = Math.max(1.1, ah * 0.07);
+        ctx2.stroke();
+      })();
       ctx2.restore();
     }
 
