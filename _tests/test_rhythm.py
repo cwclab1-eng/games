@@ -3187,6 +3187,176 @@ def run_climax(br):
     ck('클라이맥스·타격음 검사 중 스크립트 오류 없음', len(errs_play) == 0, errs_play[:3])
 
 
+
+def run_flickfx(br):
+    """플릭 노트 디자인 + 터치 액션 이펙트 (2026-12-22).
+    · 플릭 노트 — 흰빛 3중 셰브론이 방향(좌/우)을 한눈에 보이게 빛난다(픽셀의 흰 부분 무게중심)
+    · 터치 순간 — 레인 라이트 빔·수평 플래시·충격파 링·크리스탈 파편 (밝은 픽셀 급증)
+    · 플릭 터치 — 입력 방향으로 길게 뻗는 네온 슬래시(검기) — 진행 방향 쪽 픽셀이 더 밝다
+    · 크리티컬 — 골드·화이트 십자 플레어가 일반 PERFECT 보다 화려하다
+    · 롱 노트 홀드 — 판정선 접촉점에 초록 에너지 오라·불꽃이 피어오른다
+    · 효과 수 상한(120) — 연타가 몰려도 부담이 커지지 않는다 · 스크립트 오류 0
+    """
+    print('\n[화면] 플릭 노트 디자인 · 터치 액션 이펙트 검사', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.3)
+
+    # ── 1) 플릭 노트 — 흰 셰브론 + 방향 ──
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
+      autoplay: false,
+      chart: { notes: [{ t: 3.0, lane: 2, w: 2, type: 'flick', dir: 'left' },
+                       { t: 3.4, lane: 8, w: 2, type: 'flick', dir: 'right' }],
+               bpm: 120, phase: 0, duration: 12, level: 5 }
+    })""")
+    ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 2.9, 20, 0.02)
+    pg.evaluate('() => RHYTHM_APP.api.pause()')
+    time.sleep(0.15)
+    FL = r"""() => {
+      const R = RHYTHM_APP.renderer, P = RHYTHM_APP.P;
+      const cv = document.getElementById('playCv'), c2 = cv.getContext('2d'), d = R.dpr;
+      const look = P.lookAhead, now = P.time;
+      const out = [];
+      for (const n of P.chart.notes) {
+        const q = Math.max(0, (n.t - now) / look);
+        if (q > 0.95) continue;
+        const b = R.noteBox(n, q);
+        /* 위쪽 흰 하이라이트 띠를 뺀 가운데 띠만 — 셰브론만 잰다 */
+        const rx = Math.round((b.x + b.w * 0.06) * d), rw = Math.round(b.w * 0.88 * d);
+        const ry = Math.round((b.cy - b.h * 0.18) * d), rh = Math.round(b.h * 0.56 * d);
+        const im = c2.getImageData(rx, ry, rw, rh).data;
+        let white = 0, sx = 0;
+        for (let yy = 0; yy < rh; yy++) for (let xx = 0; xx < rw; xx++) {
+          const i = (yy * rw + xx) * 4;
+          if (im[i] > 225 && im[i + 1] > 215 && im[i + 2] > 220) { white++; sx += xx; }
+        }
+        out.push({ type: n.type, dir: n.dir, q: Math.round(q * 100) / 100,
+                   white: white / (d * d), cx: white ? Math.round(sx / white / rw * 1000) / 1000 : -1,
+                   w: Math.round(b.w), h: Math.round(b.h) });
+      }
+      return out;
+    }"""
+    fl = pg.evaluate(FL)
+    pg.evaluate("() => { const el = document.getElementById('pause'); if (el) el.classList.add('hidden'); }")
+    time.sleep(0.05)
+    pg.screenshot(path=os.path.join(SHOTS, 'F1-플릭노트-3중셰브론.png'))
+    left = [x for x in fl if x['dir'] == 'left' and x['type'] == 'flick']
+    right = [x for x in fl if x['dir'] == 'right' and x['type'] == 'flick']
+    ck('플릭 노트 — 흰빛 셰브론이 또렷하다(흰 픽셀 30개 이상)', bool(left and right) and min(left[0]['white'], right[0]['white']) >= 30,
+       fl)
+    ck('플릭 노트 — 왼쪽 화살표는 흰 부분 무게중심이 왼쪽(cx < 0.45)', bool(left) and left[0]['cx'] < 0.45, left)
+    ck('플릭 노트 — 오른쪽 화살표는 흰 부분 무게중심이 오른쪽(cx > 0.55)', bool(right) and right[0]['cx'] > 0.55, right)
+    ck('플릭 노트 검사 시작', ok, pg.evaluate('RHYTHM_APP.api.state()'))
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+
+    # ── 2) 터치 이펙트 — 빔·플래시·링·파편 + 방향성 슬래시 ──
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
+      autoplay: false,
+      chart: { notes: [{ t: 12.0, lane: 6, w: 2, type: 'tap' }], bpm: 120, phase: 0, duration: 20, level: 5 }
+    })""")
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 1.2, 20, 0.1)
+    SIDE = r"""(side) => {
+      const R = RHYTHM_APP.renderer, b = R.bar(), cv = document.getElementById('playCv');
+      const c2 = cv.getContext('2d'), d = R.dpr;
+      /* lane 5(0부터) 2칸의 가운데에서 오른쪽(또는 왼쪽) 레인 2칸 폭 · 판정선 위아래 */
+      const xc = b.x + 6 * b.laneW;
+      const x0 = Math.round((side > 0 ? xc + b.laneW * 0.25 : xc - b.laneW * 2.25) * d);
+      const y0 = Math.round((b.cy - b.h * 1.6) * d);
+      const w = Math.round(b.laneW * 2 * d), h = Math.round(b.h * 3.2 * d);
+      const im = c2.getImageData(Math.max(0, x0), Math.max(0, y0), w, h).data;
+      let n = 0;
+      for (let i = 0; i < im.length; i += 4) if (im[i] + im[i + 1] + im[i + 2] > 600) n++;
+      return n / (d * d);
+    }"""
+    NEAR = r"""() => {
+      const R = RHYTHM_APP.renderer, b = R.bar(), cv = document.getElementById('playCv');
+      const c2 = cv.getContext('2d'), d = R.dpr;
+      const x0 = Math.round((b.x + 5 * b.laneW) * d), y0 = Math.round((b.cy - b.h * 2.4) * d);
+      const w = Math.round(b.laneW * 2 * d), h = Math.round(b.h * 4.8 * d);
+      const im = c2.getImageData(x0, y0, w, h).data;
+      let n = 0;
+      for (let i = 0; i < im.length; i += 4) if (im[i] + im[i + 1] + im[i + 2] > 600) n++;
+      return n / (d * d);
+    }"""
+    base_near = pg.evaluate(NEAR)
+    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 2, 'perfect', {type:'flick', dir:'right'})")
+    time.sleep(0.06)
+    r_near = pg.evaluate(NEAR); r_right = pg.evaluate(SIDE, 1); r_left0 = pg.evaluate(SIDE, -1)
+    pg.screenshot(path=os.path.join(SHOTS, 'F2-플릭-오른쪽-슬래시.png'))
+    ck('터치 순간 — 레인 위로 빔·플래시·링이 크게 터진다(밝은 픽셀 급증)',
+       r_near > base_near + 600, {'before': base_near, 'after': r_near})
+    ck('플릭 터치 — 오른쪽 화살표는 오른쪽으로 길게 뻗는 슬래시(오른쪽이 왼쪽보다 밝다)',
+       r_right > r_left0 + 250, {'right': r_right, 'left': r_left0})
+    time.sleep(0.75)
+    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 2, 'perfect', {type:'flick', dir:'left'})")
+    time.sleep(0.06)
+    l_left = pg.evaluate(SIDE, -1); l_right = pg.evaluate(SIDE, 1)
+    pg.screenshot(path=os.path.join(SHOTS, 'F3-플릭-왼쪽-슬래시.png'))
+    ck('플릭 터치 — 왼쪽 화살표는 왼쪽으로 길게 뻗는 슬래시(왼쪽이 오른쪽보다 밝다)',
+       l_left > l_right + 250, {'left': l_left, 'right': l_right})
+    time.sleep(0.75)
+
+    # ── 3) 크리티컬 십자 플레어 vs 일반 PERFECT ──
+    FULL = r"""() => {
+      const R = RHYTHM_APP.renderer, b = R.bar(), cv = document.getElementById('playCv');
+      const c2 = cv.getContext('2d'), d = R.dpr;
+      const x0 = Math.round((b.x + 4 * b.laneW) * d), y0 = Math.round((b.cy - b.h * 4) * d);
+      const w = Math.round(b.laneW * 4 * d), h = Math.round(b.h * 8 * d);
+      const im = c2.getImageData(x0, y0, w, h).data;
+      let n = 0;
+      for (let i = 0; i < im.length; i += 4) if (im[i] + im[i + 1] + im[i + 2] > 600) n++;
+      return n / (d * d);
+    }"""
+    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 1, 'perfect', {type:'tap'})")
+    time.sleep(0.07)
+    tap_b = pg.evaluate(FULL)
+    time.sleep(0.75)
+    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 1, 'perfect', {type:'critical'})")
+    time.sleep(0.07)
+    crit_b = pg.evaluate(FULL)
+    pg.screenshot(path=os.path.join(SHOTS, 'F4-크리티컬-십자-플레어.png'))
+    ck('크리티컬 — 일반 PERFECT 보다 십자 플레어가 더 화려하다(밝은 픽셀 1.15배 이상)',
+       crit_b > tap_b * 1.15, {'tap': tap_b, 'critical': crit_b})
+    time.sleep(0.75)
+
+    # ── 4) 효과 수 상한 ──
+    cap = pg.evaluate("""() => {
+      const R = RHYTHM_APP.renderer;
+      for (let i = 0; i < 200; i++) R.addHit(i % 12, 1, 'perfect', {type: 'flick', dir: i % 2 ? 'left' : 'right'});
+      const n = R.effects.length; R.clearFx(); return n;
+    }""")
+    ck('효과 상한 — 연타를 몰아도 120개를 넘지 않는다', 0 < cap <= 120, cap)
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+
+    # ── 5) 롱 노트 홀드 — 접촉점 에너지 오라·불꽃 ──
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep2', 'SONG', {
+      autoplay: true,
+      chart: { notes: [{ t: 1.6, lane: 4, w: 2, type: 'long', to: 3.4 }], bpm: 120, phase: 0, duration: 10, level: 5 }
+    })""")
+    held = wait_for(lambda: pg.evaluate("""() => {
+      const P = RHYTHM_APP.P; return !!P && P.time > 2.2 && P.run.state[0] === 1;
+    }"""), 20, 0.03)
+    HOLD = r"""() => {
+      const R = RHYTHM_APP.renderer, b = R.bar(), cv = document.getElementById('playCv');
+      const c2 = cv.getContext('2d'), d = R.dpr;
+      const x0 = Math.round((b.x + 4 * b.laneW) * d), y0 = Math.round((b.cy - b.h * 2.4) * d);
+      const w = Math.round(b.laneW * 2 * d), h = Math.round(b.h * 1.5 * d);
+      const im = c2.getImageData(x0, y0, w, h).data;
+      let green = 0;
+      for (let i = 0; i < im.length; i += 4) if (im[i + 1] > 170 && im[i + 1] > im[i] + 25) green++;
+      return green / (d * d);
+    }"""
+    hold_g = pg.evaluate(HOLD) if held else 0
+    pg.screenshot(path=os.path.join(SHOTS, 'F5-롱홀드-에너지-오라.png'))
+    ck('롱 노트 홀드 — 판정선 접촉점에 에너지 오라·불꽃이 피어오른다(초록 밝은 픽셀)',
+       held and hold_g >= 60, {'held': held, 'green': hold_g})
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+
+    errs_fx = [e for e in errs if 'PAGEERROR' in e]
+    ck('플릭·이펙트 검사 중 스크립트 오류 없음', len(errs_fx) == 0, errs_fx[:3])
+    pg.context.close()
+
+
 # 나눠 돌리기 — 실행 환경이 한 번에 오래 도는 프로세스를 끊는 경우가 있어
 # RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
@@ -3202,6 +3372,7 @@ PARTS = {
     '7': [('thumb', '엄지 세로모드 검사')],
     '8': [('touchline', '판정 바·스킬 검사')],
     '9': [('climax', '클라이맥스 동시치기·단일 타격음 검사')],
+    '10': [('flickfx', '플릭 노트 디자인·터치 이펙트 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -3212,6 +3383,7 @@ FN = {
     'thumb': run_thumb,
     'touchline': run_touchline,
     'climax': run_climax,
+    'flickfx': run_flickfx,
 }
 
 
@@ -3234,7 +3406,8 @@ def main():
                                               ('nick', '닉네임 검사'),
                                               ('touchline', '판정 바·스킬 검사'),
                                               ('climax', '클라이맥스 동시치기·단일 타격음 검사'),
-                                              ('thumb', '엄지 세로모드 검사')]
+                                              ('thumb', '엄지 세로모드 검사'),
+                                              ('flickfx', '플릭 노트 디자인·터치 이펙트 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])

@@ -1184,7 +1184,7 @@
         P.damage = Math.min(1, P.damage + 0.55);
         sfx('miss', n ? n.type : '');
       } else {
-        App.renderer.addHit(ev.lane, w, ev.judge);
+        App.renderer.addHit(ev.lane, w, ev.judge, { type: n ? n.type : 'tap', dir: n ? n.dir : null, tail: !!ev.tail });
         sfx(ev.judge, n ? n.type : '');
       }
       showJudge(ev.judge, !!ev.tail);
@@ -3450,7 +3450,22 @@
     if (nowMs < e.at) return;
     WATCH.evQ.shift();
     var R = App.renderer;
-    if (R) { if (e.j === 'miss') R.addMiss(e.lane, e.w); else R.addHit(e.lane, e.w, e.j); }
+    /* 관전 중계에는 노트 종류가 없어 타임라인에서 가장 가까운 노트를 찾아 연출을 맞춘다 */
+    var wo = null;
+    var wl = WATCH.notes || WATCH.chartNotes;
+    if (wl && wl.length && e.j !== 'miss') {
+      var wtm = WATCH.localTm || 0, wbest = 1e9, wn = null;
+      for (var wk = 0; wk < wl.length; wk++) {
+        var cand = wl[wk];
+        if (!cand) continue;
+        var cl = cand.lane || 0, cw = cand.w || 1;
+        if (cl > e.lane + (e.w || 1) - 1 || cl + cw - 1 < e.lane) continue;
+        var cd = Math.abs((cand.t || 0) - wtm);
+        if (cd < wbest && cd < 0.4) { wbest = cd; wn = cand; }
+      }
+      if (wn) wo = { type: wn.type || 'tap', dir: wn.dir, tail: !!e.tail };
+    }
+    if (R) { if (e.j === 'miss') R.addMiss(e.lane, e.w); else R.addHit(e.lane, e.w, e.j, wo); }
     showJudge(e.j, e.tail);
     WATCH.lastLane = e.lane; WATCH.lastW = Math.max(1, e.w); WATCH.lastLaneAt = nowMs;
   }

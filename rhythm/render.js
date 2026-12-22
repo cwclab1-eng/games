@@ -6,7 +6,7 @@
    노트 종류별 모양
      · tap      파란 사각 노트
      · long     초록 띠(머리→꼬리, 곡선 가능)
-     · flick    분홍 노트 + 화살표
+     · flick    분홍 크리스탈 노트 + 3중 발광 셰브론 화살표(좌/우)
      · critical 금색 노트 + 별
    ============================================================================= */
 (function (root) {
@@ -620,57 +620,167 @@
       var ctx2 = ctx;
       var box = noteBox(L, n, q);
       var pr = { y: box.y }, laneW = box.laneW, h = box.h, w = box.w, x = box.x;
-      var col = noteShape(n.type);
-      var fade = opt && opt.fade != null ? opt.fade : 1;
-      if (fade <= 0.01) return;
+      var type = n.type || 'tap';
+      var col = noteShape(type);
+      var fadeK = opt && opt.fade != null ? opt.fade : 1;
+      if (fadeK <= 0.01) return;
+      var rad = h * 0.42;
+      var flick = type === 'flick';
+      var dir = n.dir === 'left' ? -1 : 1;
       ctx2.save();
-      ctx2.globalAlpha = fade;
+      ctx2.globalAlpha = fadeK;
 
-      /* 몸통 */
+      /* ⓪ 플릭 — 노트 뒤로 번지는 마젠타 오라(꼬리는 화살표 반대쪽으로 흐른다) */
+      if (flick) {
+        ctx2.save();
+        ctx2.globalCompositeOperation = 'lighter';
+        var ax0 = x + w / 2 - dir * w * 0.08;
+        var au = ctx2.createRadialGradient(ax0, pr.y, h * 0.1, ax0, pr.y, Math.max(w * 0.64, h * 1.7));
+        au.addColorStop(0, 'rgba(255,120,196,.46)');
+        au.addColorStop(0.5, 'rgba(255,70,162,.18)');
+        au.addColorStop(1, 'rgba(255,50,150,0)');
+        ctx2.fillStyle = au;
+        ctx2.beginPath();
+        ctx2.ellipse(ax0, pr.y, Math.max(w * 0.62, h * 1.5), h * 1.5, 0, 0, 6.2832);
+        ctx2.fill();
+        ctx2.restore();
+      }
+
+      /* ① 몸통 — 크리스탈 비벨(위는 밝게, 아래는 깊은 색) */
       var g = ctx2.createLinearGradient(x, pr.y - h / 2, x, pr.y + h / 2);
-      g.addColorStop(0, col[0]);
-      g.addColorStop(0.55, col[1]);
-      g.addColorStop(1, col[0]);
-      ctx2.shadowColor = rgba(col[0], 0.85);
-      ctx2.shadowBlur = n.type === 'critical' ? 26 : 16;
+      if (flick) {
+        g.addColorStop(0, '#ffe0f1');
+        g.addColorStop(0.16, '#ff92c8');
+        g.addColorStop(0.50, '#ff3f95');
+        g.addColorStop(0.84, '#d2156f');
+        g.addColorStop(1, '#8b0a4b');
+      } else {
+        g.addColorStop(0, col[1]);
+        g.addColorStop(0.30, col[0]);
+        g.addColorStop(0.74, col[0]);
+        g.addColorStop(1, col[2]);
+      }
+      ctx2.shadowColor = rgba(flick ? '#ff4f9e' : col[0], 0.9);
+      ctx2.shadowBlur = type === 'critical' ? 26 : (flick ? 20 : 16);
       ctx2.fillStyle = g;
-      rr(ctx2, x + 1, pr.y - h / 2, w - 2, h, h * 0.42);
+      rr(ctx2, x + 1, pr.y - h / 2, w - 2, h, rad);
       ctx2.fill();
       ctx2.shadowBlur = 0;
-      /* 윗면 하이라이트 */
-      ctx2.globalAlpha = fade * 0.55;
-      ctx2.fillStyle = 'rgba(255,255,255,.75)';
-      rr(ctx2, x + w * 0.10, pr.y - h / 2 + 1.5, w * 0.8, Math.max(1.4, h * 0.16), h * 0.1);
-      ctx2.fill();
-      ctx2.globalAlpha = fade;
 
-      /* 종류 표시 */
-      if (n.type === 'critical') {
+      /* ② 클립 안쪽 — 대각선 유리 광택 + 아래쪽 어두운 림 */
+      ctx2.save();
+      rr(ctx2, x + 1, pr.y - h / 2, w - 2, h, rad);
+      ctx2.clip();
+      var gl = ctx2.createLinearGradient(x, pr.y - h / 2, x + w * 0.55, pr.y + h / 2);
+      gl.addColorStop(0, flick ? 'rgba(255,255,255,.62)' : 'rgba(255,255,255,.46)');
+      gl.addColorStop(0.34, 'rgba(255,255,255,.12)');
+      gl.addColorStop(0.55, 'rgba(255,255,255,0)');
+      ctx2.fillStyle = gl;
+      ctx2.fillRect(x, pr.y - h / 2, w, h);
+      var dg = ctx2.createLinearGradient(0, pr.y + h * 0.10, 0, pr.y + h / 2);
+      dg.addColorStop(0, 'rgba(8,0,26,0)');
+      dg.addColorStop(1, 'rgba(8,0,26,.46)');
+      ctx2.fillStyle = dg;
+      ctx2.fillRect(x, pr.y - h / 2, w, h);
+      ctx2.restore();
+
+      /* ③ 윗면 하이라이트 + 얇은 크리스탈 테두리 */
+      ctx2.globalAlpha = fadeK * (flick ? 0.85 : 0.6);
+      ctx2.fillStyle = '#ffffff';
+      rr(ctx2, x + w * 0.09, pr.y - h / 2 + Math.max(1.2, h * 0.07), w * 0.82,
+         Math.max(1.4, h * 0.15), h * 0.08);
+      ctx2.fill();
+      ctx2.globalAlpha = fadeK;
+      ctx2.strokeStyle = flick ? 'rgba(255,235,248,.62)' : 'rgba(255,255,255,.34)';
+      ctx2.lineWidth = Math.max(1, h * 0.045);
+      rr(ctx2, x + 1.4, pr.y - h / 2 + 1.4, w - 2.8, h - 2.8, Math.max(2, rad - 1));
+      ctx2.stroke();
+
+      /* ④ 종류 표시 */
+      if (type === 'critical') {
         ctx2.fillStyle = '#5a3a00';
         ctx2.font = 'bold ' + Math.round(h * 0.9) + 'px system-ui,sans-serif';
         ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-        ctx2.globalAlpha = fade * 0.85;
+        ctx2.globalAlpha = fadeK * 0.9;
         ctx2.fillText('★', x + w / 2, pr.y + 0.5);
-      } else if (n.type === 'flick') {
-        ctx2.globalAlpha = fade * 0.9;
-        ctx2.strokeStyle = '#4a0624';
-        ctx2.fillStyle = '#4a0624';
-        var ax = x + w / 2, ay = pr.y;
-        var dir = n.dir === 'left' ? -1 : 1;
-        var s2 = Math.max(4, h * 0.30);
+      } else if (flick) {
+        var cx0 = x + w / 2, cy0 = pr.y;
+        var s2 = Math.max(3.2, Math.min(h * 0.44, w * 0.14));
+        /* 방향 꼬리 잔상 — 몸통 안쪽을 가로지르는 속도선 */
+        ctx2.save();
+        rr(ctx2, x + 1, pr.y - h / 2, w - 2, h, rad);
+        ctx2.clip();
+        var tg = ctx2.createLinearGradient(cx0 - dir * w * 0.5, 0, cx0 + dir * w * 0.16, 0);
+        tg.addColorStop(0, 'rgba(255,255,255,0)');
+        tg.addColorStop(0.5, 'rgba(255,225,244,.26)');
+        tg.addColorStop(1, 'rgba(255,255,255,.10)');
+        ctx2.fillStyle = tg;
+        ctx2.fillRect(x, pr.y - h / 2, w, h);
+        ctx2.globalCompositeOperation = 'lighter';
+        ctx2.strokeStyle = 'rgba(255,238,250,.42)';
+        ctx2.lineWidth = Math.max(1, h * 0.06);
+        ctx2.lineCap = 'round';
+        for (var tl = -1; tl <= 1; tl += 2) {
+          ctx2.beginPath();
+          ctx2.moveTo(cx0 - dir * w * 0.40, cy0 + tl * h * 0.23);
+          ctx2.lineTo(cx0 - dir * w * 0.10, cy0 + tl * h * 0.23);
+          ctx2.stroke();
+        }
+        ctx2.restore();
+        /* 3중 입체 셰브론 — 뒤(꼬리)는 옅게, 앞(lead)은 하얗게 빛난다 */
+        var offs = [-1.72, -0.58, 0.58], scl = [0.68, 0.86, 1.06], alp = [0.55, 0.86, 1];
+        ctx2.lineCap = 'round';
+        ctx2.lineJoin = 'round';
+        for (var ci = 0; ci < 3; ci++) {
+          var sc = s2 * scl[ci];
+          var bx = cx0 + offs[ci] * s2 * dir;
+          var tipX = bx + dir * sc * 0.62;
+          var backX = bx - dir * sc * 0.40;
+          /* ⓐ 어두운 바탕선 — 밝은 몸통 위에서도 화살표 윤곽이 또렷하게 */
+          ctx2.globalAlpha = fadeK * alp[ci];
+          ctx2.shadowBlur = 0;
+          ctx2.shadowColor = 'transparent';
+          ctx2.strokeStyle = 'rgba(86,4,44,.92)';
+          ctx2.lineWidth = Math.max(2.6, sc * 0.92);
+          ctx2.beginPath();
+          ctx2.moveTo(backX, cy0 - sc * 0.62);
+          ctx2.lineTo(tipX, cy0);
+          ctx2.lineTo(backX, cy0 + sc * 0.62);
+          ctx2.stroke();
+          /* ⓑ 네온 마젠타 발광 */
+          ctx2.shadowColor = 'rgba(255,120,200,.95)';
+          ctx2.shadowBlur = Math.max(4, h * 0.34);
+          ctx2.strokeStyle = ci === 2 ? '#ffd0ea' : '#ff8fce';
+          ctx2.lineWidth = Math.max(1.8, sc * 0.56);
+          ctx2.beginPath();
+          ctx2.moveTo(backX, cy0 - sc * 0.62);
+          ctx2.lineTo(tipX, cy0);
+          ctx2.lineTo(backX, cy0 + sc * 0.62);
+          ctx2.stroke();
+          /* ⓒ 하얀 심 — 고대비 */
+          ctx2.shadowBlur = 0;
+          ctx2.shadowColor = 'transparent';
+          ctx2.globalAlpha = fadeK * alp[ci] * (ci === 0 ? 0.78 : 1);
+          ctx2.strokeStyle = '#ffffff';
+          ctx2.lineWidth = Math.max(1, sc * 0.24);
+          ctx2.beginPath();
+          ctx2.moveTo(backX, cy0 - sc * 0.62);
+          ctx2.lineTo(tipX, cy0);
+          ctx2.lineTo(backX, cy0 + sc * 0.62);
+          ctx2.stroke();
+        }
+        /* 화살표 끝의 별빛 한 점(시안) */
+        ctx2.globalAlpha = fadeK * 0.95;
+        ctx2.globalCompositeOperation = 'lighter';
+        var spx = cx0 + dir * s2 * 1.15;
+        var spr = ctx2.createRadialGradient(spx, cy0, 0, spx, cy0, s2 * 0.85);
+        spr.addColorStop(0, 'rgba(255,255,255,.95)');
+        spr.addColorStop(0.35, 'rgba(160,240,255,.55)');
+        spr.addColorStop(1, 'rgba(120,220,255,0)');
+        ctx2.fillStyle = spr;
         ctx2.beginPath();
-        ctx2.moveTo(ax + dir * s2, ay);
-        ctx2.lineTo(ax - dir * s2 * 0.55, ay - s2 * 0.65);
-        ctx2.lineTo(ax - dir * s2 * 0.20, ay);
-        ctx2.lineTo(ax - dir * s2 * 0.55, ay + s2 * 0.65);
-        ctx2.closePath(); ctx2.fill();
-        /* 잔상 화살표 */
-        ctx2.globalAlpha = fade * 0.35;
-        ctx2.beginPath();
-        ctx2.moveTo(ax + dir * s2 * 1.9, ay);
-        ctx2.lineTo(ax + dir * s2 * 0.9, ay - s2 * 0.5);
-        ctx2.lineTo(ax + dir * s2 * 0.9, ay + s2 * 0.5);
-        ctx2.closePath(); ctx2.fill();
+        ctx2.arc(spx, cy0, s2 * 0.85, 0, 6.2832);
+        ctx2.fill();
       }
       ctx2.restore();
     }
@@ -712,6 +822,21 @@
       ctx2.strokeStyle = 'rgba(170,255,225,.85)';
       ctx2.lineWidth = 1.6;
       ctx2.stroke();
+      /* 속심 하이라이트 — 띠 가운데를 밝게 흐르는 에너지 코어 */
+      ctx2.save();
+      ctx2.globalCompositeOperation = 'lighter';
+      var coreG = ctx2.createLinearGradient(0, L.yF, 0, L.yN);
+      coreG.addColorStop(0, 'rgba(190,255,235,.08)');
+      coreG.addColorStop(1, 'rgba(225,255,245,.46)');
+      ctx2.strokeStyle = coreG;
+      ctx2.lineWidth = 2.4;
+      ctx2.beginPath();
+      for (i = 0; i <= steps; i++) {
+        var mx = (left[i][0] + right[i][0]) / 2, my = left[i][1];
+        if (i === 0) ctx2.moveTo(mx, my); else ctx2.lineTo(mx, my);
+      }
+      ctx2.stroke();
+      ctx2.restore();
       /* 머리·꼬리 캡 */
       var headQ = Math.max(q0, 0);
       if (q0 >= -0.05) drawNote(L, { type: 'tap', lane: n.lane, w: n.w }, Math.max(q0, 0), {});
@@ -721,12 +846,19 @@
     /* ── 효과 ── */
     R.effects = [];
     R.laneHit = {};                 /* 레인별 마지막 타격 시각 — 판정 바 칸 번짐 */
-    R.addHit = function (lane, w, judge, xLane) {
+    function prand(s) {
+      var v = Math.sin(s * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    }
+    /* 판정 연출 — opts(type, dir, tail)는 2026-12-22 추가(없어도 그대로 동작) */
+    R.addHit = function (lane, w, judge, opts) {
       var now = performance.now() / 1000;
       var ww = Math.max(1, Math.round(w || 1));
       var lane0 = Math.max(0, Math.round(lane == null ? 0 : lane));
+      opts = opts || {};
       R.effects.push({
         kind: 'hit', lane: lane0, w: ww, judge: judge,
+        ntype: opts.type || 'tap', dir: opts.dir === 'left' ? -1 : 1, tail: !!opts.tail,
         t0: now, seed: Math.random() * 6.2832
       });
       for (var i = 0; i < ww && lane0 + i < LANES; i++) R.laneHit[lane0 + i] = now;
@@ -740,6 +872,11 @@
     };
     R.clearFx = function () { R.effects.length = 0; R.laneHit = {}; };
 
+    /* 판정 순간의 액션 연출 — 판정 바 터치 때마다 아래가 한 번에 터진다.
+       ① 레인 라이트 빔(위로 솟는 네온 기둥) ② 수평 플래시 ③ 충격파 링
+       ④ 중심 코어 ⑤ 방사 광선 ⑥ 크리스탈 파편 ⑦ 크리티컬/PERFECT 십자 플레어
+       ⑧ 플릭 전용 방향성 네온 슬래시(검기) + 잔상 셰브론 파동
+       파티클 수·수명을 고정 상한으로 묶어 60fps 를 지킨다(효과 120개 상한, 최장 0.56초). */
     function drawFx(L) {
       var ctx2 = ctx, now = performance.now() / 1000;
       var b = barGeom(L), laneW = b.w / LANES;
@@ -749,7 +886,11 @@
       for (var i = 0; i < R.effects.length; i++) {
         var e = R.effects[i];
         var isMiss = e.kind === 'miss';
-        var life = isMiss ? 0.34 : 0.48;
+        var flick = !isMiss && e.ntype === 'flick' && !e.tail;
+        var crit = !isMiss && e.ntype === 'critical';
+        var perfect = !isMiss && e.judge === 'perfect';
+        var isFl = flick && e.judge !== 'bad';
+        var life = isMiss ? 0.34 : (isFl ? 0.56 : ((crit || perfect) ? 0.54 : 0.48));
         var age = now - e.t0;
         if (age > life) continue;
         keep.push(e);
@@ -757,78 +898,97 @@
         var eW = laneW * (e.w || 1);
         var x0 = L.cx + (e.lane - LANES / 2) * laneW;
         var xc = x0 + eW / 2;
-        var perfect = e.judge === 'perfect';
-        var base = isMiss ? '#ff5a5a' : perfect ? '#ffd76a' : e.judge === 'great' ? '#7ce7ff' : '#9ff0c8';
+        var base = isMiss ? '#ff5a5a' : flick ? '#ff6fbe' : crit ? '#ffd247' : perfect ? '#ffd76a' : e.judge === 'great' ? '#7ce7ff' : '#9ff0c8';
         var col = (skillCol && !isMiss) ? mixHex(base, skillCol, 0.42) : base;
-        var power = (perfect ? 1.4 : 1) + (sk ? 0.5 : 0) + (R.fever ? 0.08 : 0);
+        var power = (perfect ? 1.35 : 1) + (sk ? 0.45 : 0) + (R.fever ? 0.08 : 0) + (crit ? 0.30 : 0);
         ctx2.save();
         ctx2.globalCompositeOperation = 'lighter';
 
-        /* ① 판정 바 위로 솟는 빛 — 타원으로 부드럽게 */
+        /* ① 레인 라이트 빔 — 판정 바에서 위로 솟는 네온 기둥 */
         if (!isMiss) {
-          var bh = Math.min(L.H * 0.20, b.h * 2.6 + laneW * 0.8) * power * (0.35 + inv * 0.85);
-          ctx2.save();
-          ctx2.translate(xc, b.y + b.h * 0.35);
-          ctx2.scale(1, bh / Math.max(8, eW * 0.62));
-          var bg2 = ctx2.createRadialGradient(0, 0, 0, 0, 0, Math.max(8, eW * 0.62));
-          bg2.addColorStop(0, fade(col, 0.55 * Math.pow(inv, 1.1)));
-          bg2.addColorStop(0.5, fade(col, 0.18 * inv));
+          var beamH = Math.min(L.H * 0.30, Math.max(48, L.yN - L.yF) * 0.62) * Math.min(1.6, power) * (0.42 + 0.68 * inv);
+          var beamTop = b.y - beamH;
+          /* 기둥은 클립 대신 사다리꼴 한 붓으로 그린다(빠르고 레인 밖으로 안 번진다) */
+          var le0 = laneEdges(L, e.lane, b.y + b.h * 0.5), le1 = laneEdges(L, Math.min(LANES - 1, e.lane + e.w - 1), b.y + b.h * 0.5);
+          var lt0 = laneEdges(L, e.lane, beamTop), lt1 = laneEdges(L, Math.min(LANES - 1, e.lane + e.w - 1), beamTop);
+          var midIn = eW * 0.12 * inv;
+          var bg2 = ctx2.createLinearGradient(0, L.yN + b.h * 0.5, 0, beamTop);
+          bg2.addColorStop(0, fade(col, 0.62 * inv + 0.08));
+          bg2.addColorStop(0.28, fade(col, 0.34 * inv));
+          bg2.addColorStop(0.68, fade(col, 0.12 * inv));
           bg2.addColorStop(1, fade(col, 0));
           ctx2.fillStyle = bg2;
-          ctx2.fillRect(-eW * 1.2, -eW * 1.6, eW * 2.4, eW * 3.2);
-          ctx2.restore();
+          ctx2.beginPath();
+          ctx2.moveTo(le0.l, b.y + b.h * 0.5);
+          ctx2.lineTo(le1.r, b.y + b.h * 0.5);
+          ctx2.lineTo(lt1.r, beamTop);
+          ctx2.lineTo(lt0.l, beamTop);
+          ctx2.closePath();
+          ctx2.fill();
+          /* 하얀 심줄 */
+          var bCore = ctx2.createLinearGradient(0, L.yN, 0, beamTop);
+          bCore.addColorStop(0, 'rgba(255,255,255,' + (0.78 * Math.pow(inv, 1.2)).toFixed(3) + ')');
+          bCore.addColorStop(0.5, 'rgba(255,255,255,' + (0.26 * inv).toFixed(3) + ')');
+          bCore.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx2.fillStyle = bCore;
+          var cw2 = Math.max(1.6, eW * (0.10 + 0.08 * inv));
+          ctx2.beginPath();
+          ctx2.moveTo(xc - cw2 / 2, L.yN + b.h * 0.5);
+          ctx2.lineTo(xc + cw2 / 2, L.yN + b.h * 0.5);
+          ctx2.lineTo(xc + cw2 / 2 + midIn, beamTop);
+          ctx2.lineTo(xc - cw2 / 2 - midIn, beamTop);
+          ctx2.closePath();
+          ctx2.fill();
         }
 
-        /* ② 터지는 고리 */
-        var grow = p * (eW * 0.55 + 18) * (perfect ? 1.15 : 1);
-        ctx2.globalAlpha = Math.pow(inv, 1.6) * 0.95;
-        ctx2.strokeStyle = fade(col, 0.95);
-        ctx2.lineWidth = Math.max(1.3, 3.4 * inv);
-        ctx2.beginPath();
-        ctx2.ellipse(xc, L.yN, eW * 0.42 + grow, b.h * 0.52 + grow * 0.44, 0, 0, 6.2832);
-        ctx2.stroke();
-
-        /* ③ 광선 불꽃 — 바에서 부채살처럼 짧게 터진다 */
+        /* ② 판정선 수평 플래시 — 바 위를 가로지르는 빛줄기(눈 깜빡 순간) */
         if (!isMiss) {
-          var core = ctx2.createRadialGradient(xc, L.yN, 0, xc, L.yN, eW * 0.44 * power);
-          core.addColorStop(0, 'rgba(255,255,255,' + (0.85 * Math.pow(inv, 1.4)).toFixed(3) + ')');
-          core.addColorStop(0.42, fade(col, 0.55 * Math.pow(inv, 1.6)));
+          var fl = Math.max(0, 1 - p / 0.42);
+          if (fl > 0.01) {
+            var spread = eW * (1.1 + p * 2.3) + laneW * 0.4;
+            var hg = ctx2.createLinearGradient(xc - spread, 0, xc + spread, 0);
+            hg.addColorStop(0, fade(col, 0));
+            hg.addColorStop(0.36, fade(col, 0.55 * fl));
+            hg.addColorStop(0.5, 'rgba(255,255,255,' + (0.92 * fl).toFixed(3) + ')');
+            hg.addColorStop(0.64, fade(col, 0.55 * fl));
+            hg.addColorStop(1, fade(col, 0));
+            var fh = Math.max(2.2, b.h * (0.10 + 0.06 * inv));
+            ctx2.fillStyle = hg;
+            ctx2.fillRect(xc - spread, L.yN - fh / 2, spread * 2, fh);
+            ctx2.globalAlpha = 0.65 * fl;
+            ctx2.fillRect(xc - spread * 0.72, b.y - fh * 0.3, spread * 1.44, Math.max(1.2, fh * 0.42));
+            ctx2.globalAlpha = 1;
+          }
+        }
+
+        /* ③ 확산 충격파 링 — 바깥 색 고리 + 안쪽 하얀 고리 */
+        var grow = p * (eW * 0.62 + 20) * (perfect ? 1.18 : 1);
+        var ringN = (crit || perfect) && !isMiss ? 2 : 1;
+        for (var rg = 0; rg < ringN; rg++) {
+          var rp = clamp(p * (rg ? 0.86 : 1), 0, 1), ri = 1 - rp;
+          ctx2.globalAlpha = Math.pow(ri, 1.5) * (rg ? 0.7 : 0.95);
+          ctx2.strokeStyle = rg ? 'rgba(255,255,255,.95)' : fade(col, 0.95);
+          ctx2.lineWidth = Math.max(1.2, (rg ? 2.0 : 3.4) * ri);
+          var rr0 = eW * (0.42 + rg * 0.10) + rp * (eW * 0.62 + 20);
+          ctx2.beginPath();
+          ctx2.ellipse(xc, L.yN, rr0, b.h * 0.52 + rp * (eW * 0.62 + 20) * 0.44, 0, 0, 6.2832);
+          ctx2.stroke();
+        }
+        ctx2.globalAlpha = 1;
+
+        /* ④ 중심 코어 빛 */
+        if (!isMiss) {
+          var coreR = eW * 0.46 * Math.min(1.6, power);
+          var core = ctx2.createRadialGradient(xc, L.yN, 0, xc, L.yN, coreR);
+          core.addColorStop(0, 'rgba(255,255,255,' + (0.88 * Math.pow(inv, 1.3)).toFixed(3) + ')');
+          core.addColorStop(0.42, fade(col, 0.58 * Math.pow(inv, 1.5)));
           core.addColorStop(1, fade(col, 0));
           ctx2.fillStyle = core;
-          ctx2.fillRect(xc - eW, L.yN - eW, eW * 2, eW * 2);
+          ctx2.fillRect(xc - coreR, L.yN - coreR, coreR * 2, coreR * 2);
         }
-        var rays = isMiss ? 4 : (perfect ? 12 : 9);
-        ctx2.save();
-        ctx2.translate(xc, L.yN);
-        for (var k = 0; k < rays; k++) {
-          var ang = -Math.PI / 2 + ((k / Math.max(1, rays - 1)) - 0.5) * 2.5 + Math.sin(e.seed + k) * 0.14;
-          var len = (b.h * 0.85 + laneW * 0.2) * power * (0.25 + p * 0.7);
-          var c0 = Math.cos(ang), s0 = Math.sin(ang);
-          var sx2 = c0 * eW * 0.34, sy2 = s0 * b.h * 0.5;
-          var ex2 = sx2 + c0 * len, ey2 = sy2 + s0 * len;
-          ctx2.globalAlpha = Math.pow(inv, 1.3);
-          ctx2.strokeStyle = fade(col, isMiss ? 0.3 : 0.35);
-          ctx2.lineWidth = Math.max(2, 6 * inv);
-          ctx2.beginPath(); ctx2.moveTo(sx2, sy2); ctx2.lineTo(ex2, ey2); ctx2.stroke();
-          ctx2.strokeStyle = (k % 2 === 0) ? 'rgba(255,255,255,.95)' : fade(col, 0.95);
-          ctx2.lineWidth = Math.max(1, 1.8 * inv);
-          ctx2.beginPath(); ctx2.moveTo(sx2, sy2); ctx2.lineTo(ex2, ey2); ctx2.stroke();
-        }
-        ctx2.restore();
 
-        /* ④ 튀는 불티 */
-        if (!isMiss) {
-          for (var d = 0; d < 7; d++) {
-            var da = e.seed * 1.7 + d * 0.9;
-            var dr = (0.35 + p * 2.4) * (b.h * 0.95 + laneW * 0.3);
-            ctx2.globalAlpha = Math.pow(inv, 2.2) * 0.9;
-            ctx2.fillStyle = (d % 3 === 0) ? 'rgba(255,255,255,.95)' : fade(col, 0.95);
-            ctx2.beginPath();
-            ctx2.arc(xc + Math.cos(da) * dr, L.yN + Math.sin(da) * dr * 0.55,
-              Math.max(0.8, 2.8 * inv), 0, 6.2832);
-            ctx2.fill();
-          }
-        } else {
+        /* ⑤ 방사 광선 불꽃 — 플릭은 슬래시 쪽으로, 일반은 부채꼴로 */
+        if (isMiss) {
           ctx2.globalAlpha = Math.pow(inv, 1.5) * 0.5;
           ctx2.strokeStyle = fade('#ff5a5a', 0.9);
           ctx2.lineWidth = 2;
@@ -837,10 +997,234 @@
           ctx2.moveTo(xc - ms, L.yN - ms * 0.5); ctx2.lineTo(xc + ms, L.yN + ms * 0.5);
           ctx2.moveTo(xc + ms, L.yN - ms * 0.5); ctx2.lineTo(xc - ms, L.yN + ms * 0.5);
           ctx2.stroke();
+        } else {
+          var rays = crit ? 12 : (perfect ? 9 : 7);
+          ctx2.save();
+          ctx2.translate(xc, L.yN);
+          for (var k = 0; k < rays; k++) {
+            var ang = (flick ? (e.dir > 0 ? 0 : Math.PI) : -Math.PI / 2)
+              + ((k / Math.max(1, rays - 1)) - 0.5) * (flick ? 1.5 : 2.5) + Math.sin(e.seed + k) * 0.14;
+            var len = (b.h * 0.9 + laneW * 0.22) * Math.min(1.6, power) * (0.25 + p * 0.7) * (flick ? 1.6 : 1);
+            var c0 = Math.cos(ang), s0 = Math.sin(ang);
+            var sx2 = c0 * eW * 0.34, sy2 = s0 * b.h * 0.5;
+            var ex2 = sx2 + c0 * len, ey2 = sy2 + s0 * len;
+            ctx2.globalAlpha = Math.pow(inv, 1.3);
+            ctx2.strokeStyle = fade(col, 0.35);
+            ctx2.lineWidth = Math.max(2, 6 * inv);
+            ctx2.beginPath(); ctx2.moveTo(sx2, sy2); ctx2.lineTo(ex2, ey2); ctx2.stroke();
+            ctx2.strokeStyle = (k % 2 === 0) ? 'rgba(255,255,255,.95)' : fade(col, 0.95);
+            ctx2.lineWidth = Math.max(1, 1.8 * inv);
+            ctx2.beginPath(); ctx2.moveTo(sx2, sy2); ctx2.lineTo(ex2, ey2); ctx2.stroke();
+          }
+          ctx2.restore();
+        }
+
+        /* ⑥ 크리스탈 파편 — 다이아몬드 조각이 튀어 오른다(위쪽 부채꼴 / 플릭은 진행 방향) */
+        if (!isMiss) {
+          var shN = flick ? (perfect ? 11 : 9) : (crit ? 14 : perfect ? 9 : 7);
+          var fanBase = flick ? (e.dir > 0 ? 0 : Math.PI) : -Math.PI / 2;
+          var fanHalf = flick ? 0.62 : 1.25;
+          for (var d = 0; d < shN; d++) {
+            var q1 = prand(e.seed + d * 1.713), q2 = prand(e.seed + d * 3.171 + 0.7);
+            var da2 = fanBase + (q1 - 0.5) * 2 * fanHalf;
+            var dr = (0.4 + q2 * 1.15) * (b.h * 1.15 + laneW * (flick ? 1.05 : 0.42)) * Math.min(1.5, power);
+            var dist = dr * (p * 1.15 + p * p * 0.75);
+            var px = xc + Math.cos(da2) * dist;
+            var py = L.yN + Math.sin(da2) * dist * 0.82 + p * p * L.H * 0.045;
+            var sz = Math.max(1.0, (2.6 + q2 * 3.2) * inv);
+            var rot = da2 + p * (q1 > 0.5 ? 4.2 : -4.2);
+            ctx2.save();
+            ctx2.translate(px, py);
+            ctx2.rotate(rot);
+            ctx2.globalAlpha = Math.pow(inv, 1.7);
+            ctx2.fillStyle = (d % 3 === 0) ? 'rgba(255,255,255,.96)' : fade(col, 0.95);
+            ctx2.beginPath();
+            ctx2.moveTo(0, -sz * 1.35); ctx2.lineTo(sz * 0.55, 0);
+            ctx2.lineTo(0, sz * 1.1); ctx2.lineTo(-sz * 0.55, 0);
+            ctx2.closePath(); ctx2.fill();
+            ctx2.restore();
+          }
+        }
+
+        /* ⑦ 크리티컬·PERFECT — 골드·화이트 십자 플레어 */
+        if (!isMiss && (crit || perfect)) {
+          var fk = Math.max(0, 1 - p / 0.62) * (crit ? 1 : 0.62);
+          if (fk > 0.01) {
+            var fhH = eW * (0.9 + p * 1.5) + laneW * 0.7;
+            var fhV = (b.h * 2.1 + laneW * 0.5) * (0.75 + p * 0.7);
+            ctx2.save();
+            ctx2.translate(xc, L.yN);
+            /* 가로 빛살 */
+            var gh = ctx2.createLinearGradient(-fhH, 0, fhH, 0);
+            gh.addColorStop(0, fade(col, 0));
+            gh.addColorStop(0.5, 'rgba(255,255,255,' + (0.95 * fk).toFixed(3) + ')');
+            gh.addColorStop(1, fade(col, 0));
+            ctx2.fillStyle = gh;
+            ctx2.fillRect(-fhH, -Math.max(1.2, 2.8 * inv), fhH * 2, Math.max(2.4, 5.6 * inv));
+            /* 세로 빛살 */
+            var gv = ctx2.createLinearGradient(0, -fhV, 0, fhV);
+            gv.addColorStop(0, fade(col, 0));
+            gv.addColorStop(0.5, 'rgba(255,255,255,' + (0.9 * fk).toFixed(3) + ')');
+            gv.addColorStop(1, fade(col, 0));
+            ctx2.fillStyle = gv;
+            ctx2.fillRect(-Math.max(1.2, 2.4 * inv), -fhV, Math.max(2.4, 4.8 * inv), fhV * 2);
+            /* 45° 대각 빛살과 별빛 — 크리티컬에만(보통 PERFECT 는 십자만) */
+            if (crit) {
+              for (var dg2 = 0; dg2 < 2; dg2++) {
+                var dlen = fhH * 0.52;
+                ctx2.save();
+                ctx2.rotate(dg2 ? Math.PI / 4 : -Math.PI / 4);
+                var gd = ctx2.createLinearGradient(-dlen, 0, dlen, 0);
+                gd.addColorStop(0, fade(col, 0));
+                gd.addColorStop(0.5, 'rgba(255,246,210,' + (0.7 * fk).toFixed(3) + ')');
+                gd.addColorStop(1, fade(col, 0));
+                ctx2.fillStyle = gd;
+                ctx2.fillRect(-dlen, -Math.max(1, 1.6 * inv), dlen * 2, Math.max(2, 3.2 * inv));
+                ctx2.restore();
+              }
+              var ss2 = 2.0 * (1 - p * 0.4);
+              ctx2.globalAlpha = Math.min(1, fk * 1.4);
+              ctx2.fillStyle = '#ffffff';
+              ctx2.beginPath();
+              ctx2.moveTo(0, -ss2 * 16); ctx2.lineTo(ss2 * 3.2, 0); ctx2.lineTo(0, ss2 * 16); ctx2.lineTo(-ss2 * 3.2, 0);
+              ctx2.closePath(); ctx2.fill();
+            }
+            ctx2.restore();
+          }
+        }
+
+        /* ⑧ 플릭 전용 — 방향성 네온 슬래시(검기) + 잔상 셰브론 파동 */
+        if (isFl) {
+          var dir = e.dir || 1;
+          var sProg = clamp(p * 2.2, 0, 1);
+          var slashLen = (laneW * 1.9 + eW * 0.9) * (0.55 + 0.55 * sProg) * (perfect ? 1.15 : 1);
+          var backX = xc - dir * eW * 0.34;
+          var tipX = xc + dir * slashLen;
+          var hh = b.h * (0.95 + 0.55 * inv) * (perfect ? 1.12 : 1);
+          var midX = xc + dir * slashLen * 0.46;
+          var sg = ctx2.createLinearGradient(backX, 0, tipX, 0);
+          sg.addColorStop(0, 'rgba(255,255,255,0)');
+          sg.addColorStop(0.30, fade(col, 0.40 * inv));
+          sg.addColorStop(0.72, fade('#ffb5de', 0.80 * inv));
+          sg.addColorStop(0.92, 'rgba(255,246,252,' + (0.95 * Math.pow(inv, 0.8)).toFixed(3) + ')');
+          sg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx2.save();
+          /* 바깥 번짐 — 큰 반투명 겹(그림자 블러 대신 가벼운 이중 겹) */
+          ctx2.fillStyle = fade('#ff4f9e', 0.30 * inv);
+          ctx2.beginPath();
+          ctx2.moveTo(backX, L.yN - hh * 0.45);
+          ctx2.quadraticCurveTo(midX, L.yN - hh * 1.55, tipX + dir * laneW * 0.25, L.yN);
+          ctx2.quadraticCurveTo(midX, L.yN + hh * 1.55, backX, L.yN + hh * 0.45);
+          ctx2.quadraticCurveTo(xc + dir * slashLen * 0.16, L.yN, backX, L.yN - hh * 0.45);
+          ctx2.closePath();
+          ctx2.fill();
+          /* 본체 — 흰빛으로 치솟는 검기 */
+          ctx2.fillStyle = sg;
+          ctx2.beginPath();
+          ctx2.moveTo(backX, L.yN - hh * 0.24);
+          ctx2.quadraticCurveTo(midX, L.yN - hh, tipX, L.yN);
+          ctx2.quadraticCurveTo(midX, L.yN + hh, backX, L.yN + hh * 0.24);
+          ctx2.quadraticCurveTo(xc + dir * slashLen * 0.16, L.yN, backX, L.yN - hh * 0.24);
+          ctx2.closePath();
+          ctx2.fill();
+          /* 검기 심선 — 하얗게 */
+          ctx2.strokeStyle = 'rgba(255,255,255,' + (0.95 * Math.pow(inv, 0.9)).toFixed(3) + ')';
+          ctx2.lineWidth = Math.max(1.3, b.h * 0.11 * inv);
+          ctx2.lineCap = 'round';
+          ctx2.beginPath();
+          ctx2.moveTo(backX + dir * 4, L.yN);
+          ctx2.lineTo(tipX, L.yN);
+          ctx2.stroke();
+          ctx2.restore();
+
+          /* 잔상 셰브론 파동 — 방향을 따라 밀려 나가는 화살표 3겹 */
+          ctx2.save();
+          ctx2.lineCap = 'round';
+          ctx2.lineJoin = 'round';
+          for (var gc = 0; gc < 3; gc++) {
+            var gp = (p * 1.25 + gc * 0.30) % 1;
+            var gx = xc + dir * (eW * 0.30 + gp * laneW * 2.3);
+            var gs = b.h * (0.66 - gp * 0.30) * (perfect ? 1.1 : 1);
+            var ga = Math.pow(1 - gp, 1.6) * inv * 0.95;
+            /* 넓고 옅은 마젠타 겹 → 가는 흰 겹(글로우를 그림자 없이) */
+            ctx2.globalAlpha = ga * 0.55;
+            ctx2.strokeStyle = fade('#ff4f9e', 0.9);
+            ctx2.lineWidth = Math.max(2.4, gs * 0.92);
+            ctx2.beginPath();
+            ctx2.moveTo(gx - dir * gs * 0.46, L.yN - gs * 0.66);
+            ctx2.lineTo(gx + dir * gs * 0.46, L.yN);
+            ctx2.lineTo(gx - dir * gs * 0.46, L.yN + gs * 0.66);
+            ctx2.stroke();
+            ctx2.globalAlpha = ga;
+            ctx2.strokeStyle = (gc % 2 === 0) ? 'rgba(255,255,255,.96)' : fade('#ff9cd8', 0.96);
+            ctx2.lineWidth = Math.max(1.6, gs * 0.40);
+            ctx2.beginPath();
+            ctx2.moveTo(gx - dir * gs * 0.46, L.yN - gs * 0.66);
+            ctx2.lineTo(gx + dir * gs * 0.46, L.yN);
+            ctx2.lineTo(gx - dir * gs * 0.46, L.yN + gs * 0.66);
+            ctx2.stroke();
+          }
+          ctx2.restore();
         }
         ctx2.restore();
       }
       R.effects = keep;
+    }
+
+    /* ── 롱 노트 홀드 — 판정선 접촉점의 에너지 오라 + 위로 튀는 작은 불꽃 ──
+       state[i] === 1(잡고 있는 중)인 롱 노트만 그린다. 파티클을 쌓지 않고
+       시각(now)으로 위치를 계산해 메모리·부담이 0에 가깝다. */
+    function drawHoldFx(L, holds, now, sk) {
+      if (!holds || !holds.length) return;
+      var ctx2 = ctx, b = barGeom(L), laneW = b.w / LANES;
+      var skc = sk ? sk.s.color : null;
+      var col = skc ? mixHex('#25e59a', skc, 0.40) : '#39f0a6';
+      ctx2.save();
+      ctx2.globalCompositeOperation = 'lighter';
+      for (var i = 0; i < holds.length; i++) {
+        var n = holds[i];
+        var eW = laneW * (n.w || 1);
+        var xc = L.cx + ((n.lane + (n.w || 1) / 2) - LANES / 2) * laneW;
+        var pulse = 0.5 + 0.5 * Math.sin(now * 14 + i * 1.7);
+        /* 접촉점에서 위로 피어오르는 에너지 오라 */
+        var auraH = Math.min(L.H * 0.17, Math.max(40, L.yN - L.yF) * 0.26) * (0.82 + 0.22 * pulse);
+        var ag = ctx2.createLinearGradient(0, L.yN, 0, L.yN - auraH);
+        ag.addColorStop(0, fade(col, 0.52 + 0.16 * pulse));
+        ag.addColorStop(0.42, fade(col, 0.22));
+        ag.addColorStop(1, fade(col, 0));
+        ctx2.fillStyle = ag;
+        ctx2.fillRect(xc - eW * 0.42, L.yN - auraH, eW * 0.84, auraH);
+        /* 접촉점 코어 */
+        var cr = eW * 0.62;
+        var rg = ctx2.createRadialGradient(xc, L.yN, 0, xc, L.yN, cr);
+        rg.addColorStop(0, 'rgba(255,255,255,' + (0.52 + 0.24 * pulse).toFixed(3) + ')');
+        rg.addColorStop(0.45, fade(col, 0.40));
+        rg.addColorStop(1, fade(col, 0));
+        ctx2.fillStyle = rg;
+        ctx2.fillRect(xc - cr, L.yN - cr, cr * 2, cr * 2);
+        /* 맥동하는 접촉 링 */
+        ctx2.strokeStyle = fade(col, 0.32 + 0.30 * pulse);
+        ctx2.lineWidth = Math.max(1.2, b.h * 0.05);
+        ctx2.beginPath();
+        ctx2.ellipse(xc, L.yN, eW * (0.46 + 0.04 * pulse), b.h * (0.52 + 0.04 * pulse), 0, 0, 6.2832);
+        ctx2.stroke();
+        /* 위로 튀는 불꽃 5점 — now 로 위치를 계산(쌓지 않는다) */
+        for (var k = 0; k < 5; k++) {
+          var ph = (now * (1.65 + k * 0.21) + k * 0.37 + (n.lane || 0) * 0.13) % 1;
+          var sx = xc + (prand((n.lane || 0) * 7 + k * 3.3) - 0.5) * eW * 0.78;
+          var sy = L.yN - ph * auraH * 1.45;
+          var sa = Math.pow(1 - ph, 1.8) * 0.92;
+          ctx2.globalAlpha = sa;
+          ctx2.fillStyle = (k % 2) ? '#ffffff' : col;
+          var ss = 1.5 + 2.1 * (1 - ph);
+          ctx2.beginPath();
+          ctx2.moveTo(sx, sy - ss * 1.2); ctx2.lineTo(sx + ss * 0.5, sy);
+          ctx2.lineTo(sx, sy + ss); ctx2.lineTo(sx - ss * 0.5, sy);
+          ctx2.closePath(); ctx2.fill();
+        }
+        ctx2.globalAlpha = 1;
+      }
+      ctx2.restore();
     }
 
     /* ── 스킬 연출 ─────────────────────────────────────────────────────────
@@ -1197,6 +1581,18 @@
         drawNote(L, n, Math.max(q, 0), { fade: nfade });
       }
       drawFx(L);
+      /* 롱 노트를 잡고 있는 동안 — 접촉점 에너지 오라·불꽃 */
+      var holds = [];
+      if (state) {
+        for (i = 0; i < notes.length; i++) {
+          n = notes[i];
+          if (!n || n.type !== 'long' || state[i] !== 1) continue;
+          var ht0 = n.t + sync, ht1 = (n.to != null ? n.to : n.t) + sync;
+          if (now < ht0 - 0.05 || now > ht1 + 0.25) continue;
+          holds.push(n);
+        }
+      }
+      if (holds.length) drawHoldFx(L, holds, wall, sk);
       /* 레인 눌림 표시 */
       if (o.pressed && o.pressed.length) {
         ctx2Lanes(o.pressed, sk);
