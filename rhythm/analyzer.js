@@ -1159,7 +1159,8 @@
       notesInPhrase++;
 
       var accent = on.s / Math.max(1e-6, maxS);
-      var w = accent > 0.86 ? 3 : 2;
+      /* 1칸 고정 너비 — 강세와 무관하게 모든 노트가 1칸(2026-12-22 정확한 타격) */
+      var w = 1;
       var barStart = Math.abs(beatPos - Math.round(beatPos / 4) * 4) < 0.09;
       var nextT = (i + 1 < picked.length) ? picked[i + 1].t : t + 2;
       var gapNext = nextT - t;
@@ -1172,7 +1173,6 @@
         + (barStart && accent > 0.66 ? cfg.crit * 1.6 : 0);
       if (isCrit) {
         type = 'critical';
-        w = accent > 0.9 ? 4 : 3;
       } else if (sus >= 0.40 && t > 2.5 && rnd() < cfg.long) {
         type = 'long';                                        /* 길게 끄는 보컬 → 롱 노트 */
       } else if (breath && rnd() < cfg.flickEnd) {

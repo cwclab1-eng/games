@@ -9,13 +9,15 @@
      {
        id, title, artist, bpm, offset(초), duration(초), difficulty,
        notes: [
-         { t:3.20, lane:4, w:2, type:'tap' },
-         { t:5.00, lane:3, w:2, type:'long', to:6.20, curve:0 },   // curve: 끝에서 옆으로
-         { t:7.00, lane:8, w:2, type:'flick', dir:'left' },
-         { t:9.00, lane:0, w:3, type:'critical' }
+         { t:3.20, lane:4, w:1, type:'tap' },
+         { t:5.00, lane:3, w:1, type:'long', to:6.20, curve:0 },   // curve: 끝에서 옆으로
+         { t:7.00, lane:8, w:1, type:'flick', dir:'left' },
+         { t:9.00, lane:0, w:1, type:'critical' }
        ]
      }
-     · lane 0~11 (12레인), w 2~4칸 (노트 폭), t·to 는 곡 시작 기준 초.
+     · lane 0~11 (12레인), w 는 **1칸 고정**(2026-12-22). 예전 2~4칸 노트를 불러오면
+       제 중심 레인을 유지하도록 lane 을 옮겨 1칸으로 줄인다(fixedLane).
+     · t·to 는 곡 시작 기준 초.
      · 노트 종류: tap(일반) / long(롱·슬라이드) / flick(플릭) / critical(크리티컬).
 
    ── 판정 ────────────────────────────────────────────────────────────────────
@@ -32,7 +34,8 @@
   'use strict';
 
   var LANES = 12;
-  var MIN_W = 2, MAX_W = 4;
+  var MIN_W = 1, MAX_W = 1;        /* 1칸 고정 너비 — 정확한 타격(2026-12-22) */
+  var RAW_W_MAX = 4;               /* 예전 채보의 최대 폭(2~4칸) — 1칸으로 옮길 때만 읽는다 */
   var TYPES = { tap: 1, long: 1, flick: 1, critical: 1 };
   var ORDER = ['tap', 'long', 'flick', 'critical'];
 
@@ -63,6 +66,18 @@
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function num(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
   function win(type, kind) { return (WIN[type] || WIN.tap)[kind]; }
+
+  /* ── 1칸 고정 너비 — 예전 넓은 노트(2~4칸)를 1칸으로 줄일 때의 자리 ───────
+     lane 은 [lane, lane+w) 의 왼쪽 끝이고 노트 중심은 lane + w/2 다.
+     1칸 노트의 중심은 lane' + 0.5 이므로 lane' = lane + (w-1)/2 를 반올림한다.
+     (w=1 이면 그대로 — 이미 1칸인 채보는 돌려도 자리가 바뀌지 않는다.) */
+  function fixedLane(lane, w) {
+    return clamp(Math.round(lane + (w - 1) / 2), 0, LANES - 1);
+  }
+  /* 원본 폭 — 없는 값은 1칸(새 형식), 2~4칸 밖은 잘라 쓴다 */
+  function rawWidth(v) {
+    return clamp(Math.round(num(v, 1)), 1, RAW_W_MAX);
+  }
 
   /* ── 노트가 차지하는 자리 ─────────────────────────────────────────────────
      레인: [lane, lane+w). 롱 노트는 끝 레인(endLane)까지 곡선으로 미끄러지므로
@@ -169,16 +184,27 @@
     for (var i = 0; i < (notes || []).length; i++) {
       var raw = notes[i];
       if (!raw || typeof raw !== 'object') continue;
-      var o = { t: raw.t, lane: clamp(Math.round(num(raw.lane, 0)), 0, LANES - 1), w: clamp(Math.round(num(raw.w, MIN_W)), MIN_W, MAX_W), type: TYPES[raw.type] ? raw.type : 'tap' };
+      /* 1칸 고정 너비 — 원래 폭(w칸)의 중심을 유지하도록 레인을 옮겨 1칸으로 줄인다 */
+      var rawW = rawWidth(raw.w);
+      var rawLane = clamp(Math.round(num(raw.lane, 0)), 0, LANES - rawW);
+      var o = { t: raw.t, lane: fixedLane(rawLane, rawW), w: 1, type: TYPES[raw.type] ? raw.type : 'tap' };
       if (!isFinite(o.t)) continue;
-      if (o.lane + o.w > LANES) o.lane = LANES - o.w;
       if (raw.to != null) o.to = raw.to;
-      if (raw.curve != null) o.curve = raw.curve;
-      if (raw.endLane != null) o.endLane = raw.endLane;
+      if (o.type === 'long') {
+        /* 롱 노트 끝 레인도 같은 규칙으로 1칸 폭 자리로 옮긴다 */
+        var rawEnd = raw.endLane != null ? Math.round(num(raw.endLane, rawLane))
+          : rawLane + Math.round(num(raw.curve, 0));
+        rawEnd = clamp(rawEnd, 0, LANES - rawW);
+        o.endLane = fixedLane(rawEnd, rawW);
+        o.curve = o.endLane - o.lane;
+      }
       if (raw.dir != null) o.dir = raw.dir;
       /* 클라이맥스 동시치기 쌍 표시 */
       if (raw.pair != null && (typeof raw.pair === 'number' || typeof raw.pair === 'string')) o.pair = raw.pair;
-      if (o.type === 'long' && !(num(o.to, o.t) > o.t + 0.06)) o.type = 'tap';
+      if (o.type === 'long' && !(num(o.to, o.t) > o.t + 0.06)) {
+        o.type = 'tap';
+        delete o.curve; delete o.endLane;
+      }
       o._i = i;
       src.push(o);
     }
@@ -354,8 +380,11 @@
       var t = num(n.t, NaN);
       if (!isFinite(t) || t < 0) continue;
       var type = TYPES[n.type] ? n.type : 'tap';
-      var w = clamp(Math.round(num(n.w, MIN_W)), MIN_W, MAX_W);
-      var lane = clamp(Math.round(num(n.lane, 0)), 0, LANES - w);
+      /* 1칸 고정 너비 — 원래 폭(w칸)의 중심 레인을 유지하며 1칸으로 줄인다 */
+      var rawW = rawWidth(n.w);
+      var rawLane = clamp(Math.round(num(n.lane, 0)), 0, LANES - rawW);
+      var w = 1;
+      var lane = fixedLane(rawLane, rawW);
       var o = { t: t, lane: lane, w: w, type: type };
       if (type === 'long') {
         var to = num(n.to, t + 0.5);
@@ -366,10 +395,12 @@
           if (to <= t + 0.06) { o.type = 'tap'; to = 0; }
           else {
             o.to = to;
-            var curve = clamp(num(n.curve, 0), -3, 3);
-            o.curve = Math.round(curve * 100) / 100;
-            var endLane = clamp(o.lane + Math.round(o.curve), 0, LANES - w);
-            o.curve = endLane - o.lane;
+            var rawCurve = n.curve != null ? Math.round(num(n.curve, 0))
+              : (n.endLane != null ? Math.round(num(n.endLane, rawLane)) - rawLane : 0);
+            rawCurve = clamp(rawCurve, -3, 3);
+            var rawEnd = clamp(rawLane + rawCurve, 0, LANES - rawW);
+            var endLane = fixedLane(rawEnd, rawW);
+            o.curve = endLane - lane;
             o.endLane = endLane;
           }
         }
@@ -419,7 +450,7 @@
         if (n.t < lastT - 1e-6) errors.push(i + ': 시간 순서가 뒤집힘');
         lastT = Math.max(lastT, n.t);
         if (!(n.lane >= 0 && n.lane <= LANES - 1)) errors.push(i + ': 레인 범위 밖 ' + n.lane);
-        if (!(n.w >= MIN_W && n.w <= MAX_W)) errors.push(i + ': 폭 범위 밖 ' + n.w);
+        if (!(n.w >= MIN_W && n.w <= MAX_W)) errors.push(i + ': 1칸 고정 너비가 아님 ' + n.w);
         if (n.lane + n.w > LANES) errors.push(i + ': 레인+폭이 12를 넘음');
         if (n.type === 'long') {
           if (!(n.to > n.t)) errors.push(i + ': 롱 노트 끝이 시작보다 앞');
@@ -607,7 +638,8 @@
 
   /* 손가락 위치 보정 — 터치한 곳(레인 좌표는 소수)에서 좌우 ±fuzzy 레인 안의
      '지금 판정 창에 들어온' 미처리 노트 중 가장 자연스러운 하나를 집는다.
-     손가락이 살짝 빗나가도(한 칸 이내) 맞고, 정확히 누른 레인은 우선한다.
+     노트는 1칸 고정 폭이라 [lane, lane+1) 안이면 거리 0 — 그 밖은 레인 거리만큼
+     약해진다. 손가락이 살짝 빗나가도(한 칸 이내) 맞고, 정확히 누른 레인은 우선한다.
      점수 = |시간 오차| + 레인 거리 × LANE_PENALTY(ms) — 시간이 훨씬 가까운 쪽이 이긴다. */
   var LANE_PENALTY = 42;
   function hitAt(run, laneFloat, now, opt) {
@@ -778,10 +810,10 @@
 
   return {
     version: 1,
-    LANES: LANES, MIN_W: MIN_W, MAX_W: MAX_W,
+    LANES: LANES, MIN_W: MIN_W, MAX_W: MAX_W, RAW_W_MAX: RAW_W_MAX,
     TYPES: TYPES, TYPE_ORDER: ORDER, WIN: WIN, JW: JW,
     OVERLAP: OVERLAP, SEQ_MIN: SEQ_MIN,
-    clamp: clamp,
+    clamp: clamp, fixedLane: fixedLane, rawWidth: rawWidth,
     noteLaneSpan: laneSpan,
     noteTimeSpan: timeSpan,
     collide: collide,

@@ -4,7 +4,7 @@
    타임라인(박자·마디 격자 + 오디오 파형) 위에서 노트를 직접 고친다.
      · 빈 곳 누르기 = 노트 추가, 노트 누르기 = 선택
      · 끌기 = 시각·레인 이동 / 롱 노트 오른쪽 끝 끌기 = 길이 조절
-     · 종류(일반·롱·플릭·크리티컬)·폭(2~4칸) 바꾸기, 삭제, 되돌리기
+     · 종류(일반·롱·플릭·크리티컬) 바꾸기 — 노트 폭은 1칸 고정(2026-12-22), 삭제, 되돌리기
      · BPM·오프셋 수정, 격자(1/1~1/16), 확대·축소
      · 재생(파형과 함께) / 테스트 플레이(게임 화면에서 바로) / 저장 / JSON
    ============================================================================= */
@@ -22,7 +22,7 @@
 
   var Ed = {
     song: null, diff: 'NORMAL', chart: null, notes: [], sel: -1,
-    tool: 'tap', width: 2, snap: 2,
+    tool: 'tap', width: 1, snap: 2,
     viewT: 0, pxPerSec: 110, rowH: 22,
     dur: 0, bpm: 120, phase: 0, offset: 0,
     audio: null, playing: false, playhead: 0, raf: 0,
@@ -258,6 +258,8 @@
       if (n.pair != null) o.pair = n.pair;
       return o;
     });
+    /* 예전 넓은 노트(w 2~4칸)는 중심을 유지해 1칸 고정 폭으로 옮긴다 */
+    c.notes = Array.prototype.slice.call(E.sanitizeNotes(c.notes));
     Ed.chart = c;
     Ed.notes = c.notes;
     Ed.sel = -1; Ed.undoStack = []; Ed.dirty = false;
@@ -273,9 +275,6 @@
     $('edOffset').value = Math.round(Ed.offset);
     document.querySelectorAll('.ed-line .tbtn[data-type]').forEach(function (b) {
       b.classList.toggle('on', b.getAttribute('data-type') === Ed.tool);
-    });
-    document.querySelectorAll('.ed-line .tbtn[data-w]').forEach(function (b) {
-      b.classList.toggle('on', +b.getAttribute('data-w') === Ed.width);
     });
     ['scr-home', 'scr-songs', 'scr-play', 'scr-result', 'scr-admin', 'scr-editor'].forEach(function (s) {
       $(s).classList.toggle('hidden', s !== 'scr-editor');
@@ -393,7 +392,7 @@
   }
 
   function addNote(t, lane) {
-    var w = Ed.width;
+    var w = 1;                       /* 1칸 고정 너비 */
     var n = { t: Math.round(t * 1000) / 1000, lane: clamp(lane, 0, LANES - w), w: w, type: Ed.tool };
     if (n.type === 'long') {
       var beat = beatLen();
@@ -453,21 +452,8 @@
     }
   }
 
-  function setWidth(w) {
-    Ed.width = w;
-    document.querySelectorAll('.ed-line .tbtn[data-w]').forEach(function (b) {
-      b.classList.toggle('on', +b.getAttribute('data-w') === w);
-    });
-    if (Ed.sel >= 0) {
-      snapshot();
-      var n = Ed.notes[Ed.sel];
-      n.w = w;
-      n.lane = clamp(n.lane, 0, LANES - w);
-      n.endLane = clamp(n.lane + Math.round(n.curve || 0), 0, LANES - w);
-      n.curve = n.endLane - n.lane;
-      changed();
-    }
-  }
+  /* 폭 조절은 없어졌다 — 모든 노트가 1칸 고정(2026-12-22) */
+  function setWidth() { Ed.width = 1; }
 
   /* ── 입력 ───────────────────────────────────────────────────────────── */
   function pointerPos(e) {
@@ -502,10 +488,9 @@
       var n = Ed.notes[hit];
       var r0 = noteRect(n);
       var nearEnd = n.type === 'long' && xOf(n.to) - p.x < 14;
-      var nearBottom = p.y > r0.y + r0.h - 9;
       Ed.drag = {
-        mode: nearEnd ? 'end' : (nearBottom ? 'width' : 'move'), i: hit,
-        x0: p.x, y0: p.y, t0: n.t, lane0: n.lane, to0: n.to || 0, w0: n.w,
+        mode: nearEnd ? 'end' : 'move', i: hit,
+        x0: p.x, y0: p.y, t0: n.t, lane0: n.lane, to0: n.to || 0, w0: 1,
         snap: Ed.undoStack.length
       };
       snapshot();
@@ -538,14 +523,6 @@
     } else if (Ed.drag.mode === 'end') {
       var te = snapTime(Math.max(n.t + 0.1, tOf(p.x)));
       n.to = Math.round(te * 1000) / 1000;
-    } else if (Ed.drag.mode === 'width') {
-      var dw = Math.round((p.y - Ed.drag.y0) / rowH());
-      n.w = clamp((Ed.drag.w0 || 2) + dw, 2, 4);
-      n.lane = clamp(n.lane, 0, LANES - n.w);
-      if (n.type === 'long') {
-        n.endLane = clamp(n.lane + Math.round(n.curve || 0), 0, LANES - n.w);
-        n.curve = n.endLane - n.lane;
-      }
     }
     Ed.dirty = true;
     draw();
@@ -637,6 +614,8 @@
           if (n.pair != null) o.pair = n.pair;
           return o;
         });
+        /* 예전 넓은 노트도 1칸 고정 폭으로 옮겨 받는다 */
+        Ed.notes = Array.prototype.slice.call(E.sanitizeNotes(Ed.notes));
         if (c.bpm) { Ed.bpm = c.bpm; $('edBpm').value = c.bpm; }
         if (c.duration) Ed.dur = c.duration;
         if (c.phase != null) Ed.phase = c.phase;
@@ -704,9 +683,6 @@
 
     document.querySelectorAll('.ed-line .tbtn[data-type]').forEach(function (b) {
       b.addEventListener('click', function () { setType(b.getAttribute('data-type')); });
-    });
-    document.querySelectorAll('.ed-line .tbtn[data-w]').forEach(function (b) {
-      b.addEventListener('click', function () { setWidth(+b.getAttribute('data-w')); });
     });
     $('edSnap').addEventListener('change', function () { Ed.snap = +this.value; draw(); });
     $('edBpm').addEventListener('change', function () {
@@ -777,7 +753,7 @@
   };
   Ed.addNoteAt = function (t, lane, type, w) {
     if (type) Ed.tool = type;
-    if (w) Ed.width = w;
+    Ed.width = 1;                 /* 1칸 고정 너비 — 넣어 준 w 는 무시한다 */
     return addNote(t, lane);
   };
   Ed.deleteSel = deleteSel;

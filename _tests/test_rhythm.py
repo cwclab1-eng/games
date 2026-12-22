@@ -225,7 +225,7 @@ UNIT_JS = r"""
   out.lifeLow = run.life;
 
   /* 4) 롱 노트 */
-  var lc = { id: 'l', title: 'l', bpm: 120, duration: 8, notes: [{ t: 1, lane: 3, w: 2, type: 'long', to: 3 }] };
+  var lc = { id: 'l', title: 'l', bpm: 120, duration: 8, notes: [{ t: 1, lane: 3, w: 1, type: 'long', to: 3 }] };
   run = E.createRun(lc, {});
   E.hit(run, 3, 1, {});
   E.update(run, 3.01);
@@ -255,22 +255,51 @@ UNIT_JS = r"""
     return n.lane >= 0 && n.lane + n.w <= 12 && n.t >= 0 && E.TYPES[n.type];
   }), valid: E.validateChart(nb).ok };
 
+  /* 5b) 1칸 고정 너비 (2026-12-22) — 모든 노트 w = 1, 넓은 노트는 중심 유지하며 옮긴다 */
+  function norm1(notes) { return E.normalizeChart({ bpm: 120, duration: 20, notes: notes }).notes; }
+  var wFixed = {
+    min: E.MIN_W, max: E.MAX_W, rawMax: E.RAW_W_MAX,
+    w2: norm1([{ t: 1, lane: 4, w: 2, type: 'tap' }])[0],
+    w3: norm1([{ t: 1, lane: 4, w: 3, type: 'critical' }])[0],
+    w4: norm1([{ t: 1, lane: 4, w: 4, type: 'critical' }])[0],
+    edge: norm1([{ t: 1, lane: 11, w: 4, type: 'tap' }])[0],
+    longw: norm1([{ t: 1, lane: 4, w: 2, type: 'long', to: 2, curve: 2, endLane: 6 }])[0],
+    san: Array.prototype.slice.call(E.sanitizeNotes([
+      { t: 1, lane: 4, w: 2, type: 'tap' }, { t: 2, lane: 4, w: 3, type: 'tap' }
+    ])),
+    fixedLane: [E.fixedLane(4, 2), E.fixedLane(4, 3), E.fixedLane(4, 4), E.fixedLane(8, 4)],
+    chartW: window.RHYTHM_CHARTS.songs.every(function (s) {
+      return s.charts.SONG.notes.every(function (n) {
+        return n.w === 1 && Number.isInteger(n.lane) && n.lane >= 0 && n.lane <= 11 &&
+          (n.type !== 'long' || (n.endLane === n.lane + Math.round(n.curve || 0) && n.endLane >= 0 && n.endLane <= 11));
+      });
+    }),
+    norm64: (function () {
+      var c = E.normalizeChart({ bpm: 120, duration: 20, notes: [
+        { t: 1, lane: 4, w: 2, type: 'tap' }, { t: 2, lane: 4, w: 2, type: 'tap' }] });
+      var again = E.sanitizeNotes(c.notes);
+      return c.notes.every(function (n) { return n.w === 1; }) &&
+        JSON.stringify(Array.prototype.slice.call(again)) === JSON.stringify(Array.prototype.slice.call(c.notes));
+    })()
+  };
+  out.wFixed = wFixed;
+
   /* 6) 손가락 위치 보정 — hitAt(좌우 ±1레인) */
   function fuzzyChart() {
     return { bpm: 120, duration: 10, notes: [
-      { t: 2.0, lane: 5, w: 2, type: 'tap', _n: 'a' } ] };
+      { t: 2.0, lane: 5, w: 1, type: 'tap', _n: 'a' } ] };
   }
   run = E.createRun(fuzzyChart(), {});
-  /* 정확히 5레인(폭 5~7) → 맞음 */
+  /* 정확히 5레인(1칸 고정 폭 5~6) → 맞음 */
   var r0 = E.hitAt(run, 5.2, 2.0, { fuzzy: 1.0 });
   out.fzExact = [r0.hit, r0.judge];
-  /* 반 칸 빗나간 7.5 → 노트 폭(5~7)에서 0.5레인 → 보정해서 맞음 */
+  /* 반 칸 빗나간 6.5 → 노트 폭(5~6)에서 0.5레인 → 보정해서 맞음 */
   var run2 = E.createRun(fuzzyChart(), {});
-  var r1 = E.hitAt(run2, 7.5, 2.0, { fuzzy: 1.0 });
+  var r1 = E.hitAt(run2, 6.5, 2.0, { fuzzy: 1.0 });
   out.fzNear = [r1.hit, r1.judge];
   /* 2.5레인 빗나감 → 안 맞음 */
   var run3 = E.createRun(fuzzyChart(), {});
-  var r2 = E.hitAt(run3, 9.5, 2.0, { fuzzy: 1.0 });
+  var r2 = E.hitAt(run3, 8.5, 2.0, { fuzzy: 1.0 });
   out.fzFar = [r2.hit];
   /* 시간이 판정창 밖(300ms) → 보정해도 안 맞음 */
   var run4 = E.createRun(fuzzyChart(), {});
@@ -281,7 +310,7 @@ UNIT_JS = r"""
   out.fzKeyboard = [E.hit(run5, 7, 2.0, {}).hit, E.hit(run5, 5, 2.0, {}).hit];
   /* 가까운 시간의 이웃 레인 노트를 먼 레인 노트보다 우선 */
   var two = { bpm: 120, duration: 10, notes: [
-    { t: 2.00, lane: 0, w: 2, type: 'tap' }, { t: 2.06, lane: 3, w: 2, type: 'tap' }] };
+    { t: 2.00, lane: 1, w: 1, type: 'tap' }, { t: 2.06, lane: 3, w: 1, type: 'tap' }] };
   run = E.createRun(two, {});
   var r4 = E.hitAt(run, 2.5, 2.04, { fuzzy: 1.0 });   /* 두 노트 사이(거리 같음) — 시간이 가까운 2.06 노트 */
   out.fzNearest = [r4.hit, r4.idx, r4.judge];
@@ -544,25 +573,27 @@ UNIT_JS = r"""
     }
     return pcm;
   }
-  var genOver = [], genCounts = {}, genSeq = [];
+  var genOver = [], genCounts = {}, genSeq = [], genW1 = true;
   [96, 128, 160].forEach(function (bpm) {
     var Ax = A.analyze(synthBeat(bpm, 40), 22050, {});
     var c = A.generate(Ax, 'SONG', { seed: 11 });
     genCounts[bpm] = { bpm: Ax.bpm, notes: c.notes.length };
+    if (!c.notes.every(function (n) { return n.w === 1 && n.lane >= 0 && n.lane <= 11; })) genW1 = false;
     var o = E.findOverlaps(c.notes);
     if (o.length) genOver.push(bpm + ' ' + o.length + '건');
     var sq = seqBad(c.notes);
     if (sq.length) genSeq.push(bpm + ' ' + sq.slice(0, 2).join(' / '));
   });
+  out.genW1 = genW1;
   out.genOverlaps = genOver;
   out.genSeq = genSeq;
   out.genCounts = genCounts;
 
   /* 14) 곡선 롱 노트 경로 */
   var curveProbe = { bpm: 120, duration: 20, notes: [
-    { t: 4.80, lane: 2, w: 2, type: 'tap' },
-    { t: 5.00, lane: 6, w: 2, type: 'tap' },
-    { t: 5.20, lane: 4, w: 2, type: 'long', to: 6.2, curve: 2, endLane: 6 }
+    { t: 4.80, lane: 2, w: 1, type: 'tap' },
+    { t: 5.00, lane: 6, w: 1, type: 'tap' },
+    { t: 5.20, lane: 4, w: 1, type: 'long', to: 6.2, curve: 2, endLane: 6 }
   ] };
   var cp = E.normalizeChart(curveProbe);
   var cpLong = cp.notes.filter(function (n) { return n.type === 'long'; })[0];
@@ -673,7 +704,7 @@ UNIT_JS = r"""
   R.resize();
   var g = R.geom();
   var p0 = R.project(0);
-  var probe = { lane: 5, w: 2, type: 'tap', t: 0 };
+  var probe = { lane: 5, w: 1, type: 'tap', t: 0 };
   var box = R.noteBox(probe, 0);
   out.judge = {
     yN: Math.round(g.yN * 100) / 100,
@@ -682,7 +713,13 @@ UNIT_JS = r"""
     noteCy: Math.round(box.cy * 100) / 100,
     diff: Math.round(Math.abs(p0.y - g.yN) * 1000) / 1000,
     noteDiff: Math.round(Math.abs(box.cy - g.yN) * 1000) / 1000,
-    ratio: Math.round(g.hitRatio * 1000) / 1000
+    ratio: Math.round(g.hitRatio * 1000) / 1000,
+    boxW: Math.round(box.w * 1000) / 1000,
+    laneW: Math.round(g.laneW * 1000) / 1000,
+    boxCx: Math.round((box.x + box.w / 2) * 100) / 100,
+    laneX: Math.round(R.laneX(5, g.yN) * 100) / 100,
+    boxLeft: Math.round(box.x * 100) / 100,
+    laneLeft: Math.round((R.laneX(5, g.yN) - g.laneW / 2) * 100) / 100
   };
   document.getElementById('scr-play').classList.add('hidden');
 
@@ -799,9 +836,9 @@ SETTLE_JS = r"""
   const E = window.RHYTHM_ENGINE;
   const out = {};
   const chart = () => ({ bpm: 120, duration: 10, notes: [
-    { t: 1, lane: 1, w: 2, type: 'tap' },
-    { t: 2, lane: 3, w: 2, type: 'long', to: 3 },
-    { t: 4, lane: 5, w: 2, type: 'tap' } ] });
+    { t: 1, lane: 1, w: 1, type: 'tap' },
+    { t: 2, lane: 3, w: 1, type: 'long', to: 3 },
+    { t: 4, lane: 5, w: 1, type: 'tap' } ] });
 
   let run = E.createRun(chart(), {});
   E.hit(run, 1, 1.0, {});
@@ -889,6 +926,21 @@ def run_unit(pg):
     ck('롱 노트 일찍 놓기 → 정확도 하락·풀콤보 아님', u['longEarly'][1] is False and u['longEarly'][0] < 1, u['longEarly'])
     ck('이상한 채보 정리 — 레인·폭·시간 보정, 검증 통과', u['norm']['ok'] and u['norm']['valid'] and u['norm']['bpm'] <= 320, u['norm'])
 
+    wf = u['wFixed']
+    ck('1칸 고정 너비 — MIN_W = MAX_W = 1', wf['min'] == 1 and wf['max'] == 1, (wf['min'], wf['max']))
+    ck('넓은 노트 2칸 → 1칸 · 중심 레인 유지(lane 4 → 5)', wf['w2']['w'] == 1 and wf['w2']['lane'] == 5, wf['w2'])
+    ck('넓은 노트 3칸 → 1칸 · 중심 레인 유지(lane 4 → 5)', wf['w3']['w'] == 1 and wf['w3']['lane'] == 5, wf['w3'])
+    ck('넓은 노트 4칸 → 1칸 · 중심 레인 유지(lane 4 → 6)', wf['w4']['w'] == 1 and wf['w4']['lane'] == 6, wf['w4'])
+    ck('끝자리 4칸 노트(lane 11) → 안쪽으로 맞춘 뒤 1칸 lane 10', wf['edge']['w'] == 1 and wf['edge']['lane'] == 10, wf['edge'])
+    ck('넓은 롱 노트+곡선 → 1칸 · 시작 5 끝 7 curve 2', wf['longw']['w'] == 1 and wf['longw']['lane'] == 5
+       and wf['longw']['endLane'] == 7 and wf['longw']['curve'] == 2, wf['longw'])
+    ck('fixedLane 규칙 — 2칸 5 · 3칸 5 · 4칸 6 · 끝자리 10', wf['fixedLane'] == [5, 5, 6, 10], wf['fixedLane'])
+    ck('sanitizeNotes — 넓은 노트도 w=1 로 중심 유지', len(wf['san']) == 2 and wf['san'][0]['w'] == 1
+       and wf['san'][0]['lane'] == 5 and wf['san'][1]['lane'] == 5, wf['san'])
+    ck('채보 정리 후 다시 정리해도 똑같다(w=1 고정)', wf['norm64'] is True, wf['norm64'])
+    ck('자동 생성기 출력(합성 96·128·160 BPM) — 모든 노트 w = 1 · 레인 0~11', u['genW1'] is True, u['genW1'])
+    ck('수록 13곡 charts.js — 모든 노트 w = 1 · 롱 끝 레인 정합', wf['chartW'] is True, wf['chartW'])
+
     ck('손가락 보정 — 정확한 레인 판정', u['fzExact'][0] is True, u['fzExact'])
     ck('손가락 보정 — 반 칸 빗나가도(±1레인) 판정', u['fzNear'][0] is True, u['fzNear'])
     ck('손가락 보정 — 2.5레인 빗나가면 안 맞음', u['fzFar'][0] is False, u['fzFar'])
@@ -945,6 +997,9 @@ def run_unit(pg):
     jg = u['judge']
     ck('판정선 좌표 — t=now 일 때 노트 중심이 판정선과 정확히 일치',
        jg['diff'] <= 0.01 and jg['noteDiff'] <= 0.01 and jg['noteY'] == jg['noteCy'], jg)
+    ck('1칸 고정 너비 — 노트 상자 폭 = 레인 폭(1칸) · 레인 칸 안에 정확히 놓임',
+       abs(jg['boxW'] - jg['laneW']) < 0.01 and abs(jg['boxLeft'] - jg['laneLeft']) < 0.01
+       and abs(jg['boxCx'] - jg['laneX']) < 0.01, jg)
     cl = u['clock']
     ck('오디오 시계 — 40ms 계단을 부드럽게 보간(단조·25ms 이내·점프 없음)',
        cl['mono'] is True and cl['near25'] >= 0.9 and cl['maxJumpMs'] <= 25, cl)
@@ -3205,8 +3260,8 @@ def run_flickfx(br):
     # ── 1) 플릭 노트 — 흰 셰브론 + 방향 ──
     pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
       autoplay: false,
-      chart: { notes: [{ t: 3.0, lane: 2, w: 2, type: 'flick', dir: 'left' },
-                       { t: 3.4, lane: 8, w: 2, type: 'flick', dir: 'right' }],
+      chart: { notes: [{ t: 3.0, lane: 2, w: 1, type: 'flick', dir: 'left', pair: 1 },
+                       { t: 3.0, lane: 8, w: 1, type: 'flick', dir: 'right', pair: 1 }],
                bpm: 120, phase: 0, duration: 12, level: 5 }
     })""")
     ok = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 2.9, 20, 0.02)
@@ -3252,7 +3307,7 @@ def run_flickfx(br):
     # ── 2) 터치 이펙트 — 빔·플래시·링·파편 + 방향성 슬래시 ──
     pg.evaluate("""() => RHYTHM_APP.api.start('ep1', 'SONG', {
       autoplay: false,
-      chart: { notes: [{ t: 12.0, lane: 6, w: 2, type: 'tap' }], bpm: 120, phase: 0, duration: 20, level: 5 }
+      chart: { notes: [{ t: 12.0, lane: 6, w: 1, type: 'tap' }], bpm: 120, phase: 0, duration: 20, level: 5 }
     })""")
     wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()')['time'] > 1.2, 20, 0.1)
     SIDE = r"""(side) => {
@@ -3279,7 +3334,7 @@ def run_flickfx(br):
       return n / (d * d);
     }"""
     base_near = pg.evaluate(NEAR)
-    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 2, 'perfect', {type:'flick', dir:'right'})")
+    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 1, 'perfect', {type:'flick', dir:'right'})")
     time.sleep(0.06)
     r_near = pg.evaluate(NEAR); r_right = pg.evaluate(SIDE, 1); r_left0 = pg.evaluate(SIDE, -1)
     pg.screenshot(path=os.path.join(SHOTS, 'F2-플릭-오른쪽-슬래시.png'))
@@ -3288,7 +3343,7 @@ def run_flickfx(br):
     ck('플릭 터치 — 오른쪽 화살표는 오른쪽으로 길게 뻗는 슬래시(오른쪽이 왼쪽보다 밝다)',
        r_right > r_left0 + 250, {'right': r_right, 'left': r_left0})
     time.sleep(0.75)
-    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 2, 'perfect', {type:'flick', dir:'left'})")
+    pg.evaluate("() => RHYTHM_APP.renderer.addHit(5, 1, 'perfect', {type:'flick', dir:'left'})")
     time.sleep(0.06)
     l_left = pg.evaluate(SIDE, -1); l_right = pg.evaluate(SIDE, 1)
     pg.screenshot(path=os.path.join(SHOTS, 'F3-플릭-왼쪽-슬래시.png'))
@@ -3331,7 +3386,7 @@ def run_flickfx(br):
     # ── 5) 롱 노트 홀드 — 접촉점 에너지 오라·불꽃 ──
     pg.evaluate("""() => RHYTHM_APP.api.start('ep2', 'SONG', {
       autoplay: true,
-      chart: { notes: [{ t: 1.6, lane: 4, w: 2, type: 'long', to: 3.4 }], bpm: 120, phase: 0, duration: 10, level: 5 }
+      chart: { notes: [{ t: 1.6, lane: 5, w: 1, type: 'long', to: 3.4 }], bpm: 120, phase: 0, duration: 10, level: 5 }
     })""")
     held = wait_for(lambda: pg.evaluate("""() => {
       const P = RHYTHM_APP.P; return !!P && P.time > 2.2 && P.run.state[0] === 1;
@@ -3339,7 +3394,7 @@ def run_flickfx(br):
     HOLD = r"""() => {
       const R = RHYTHM_APP.renderer, b = R.bar(), cv = document.getElementById('playCv');
       const c2 = cv.getContext('2d'), d = R.dpr;
-      const x0 = Math.round((b.x + 4 * b.laneW) * d), y0 = Math.round((b.cy - b.h * 2.4) * d);
+      const x0 = Math.round((b.x + 4.5 * b.laneW) * d), y0 = Math.round((b.cy - b.h * 2.4) * d);
       const w = Math.round(b.laneW * 2 * d), h = Math.round(b.h * 1.5 * d);
       const im = c2.getImageData(x0, y0, w, h).data;
       let green = 0;
