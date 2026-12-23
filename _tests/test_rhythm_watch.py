@@ -257,6 +257,8 @@ def main():
         ck('관전 [나가기] 버튼', pw.locator('#btnWatchExit').is_visible() and '나가기' in pw.inner_text('#btnWatchExit'))
         ck('관전 — 읽기 전용(body.watch · 일시정지 버튼 감춤)', pw.evaluate("() => document.body.classList.contains('watch')") and not pw.locator('#btnPause').is_visible())
         ck('관전 — HUD 제목·LV', '네온 밤거리' in pw.inner_text('#hudTitle') and 'LV 25' in pw.inner_text('#hudDiff'), (pw.inner_text('#hudTitle'), pw.inner_text('#hudDiff')))
+        ck('관전 — 메타에 채보 모드(md=vocal) · HUD "🎤 보컬"', (w['meta'] or {}).get('md') == 'vocal'
+           and '🎤' in pw.inner_text('#hudDiff') and '보컬' in pw.inner_text('#hudDiff'), (w['meta'] and w['meta'].get('md'), pw.inner_text('#hudDiff')))
         # 자동재생 차단 → 🔊 소리 켜기 버튼
         ck('자동재생 차단 → 🔊 소리 켜기 버튼 표시', w['sound'] or (w['audio'] and not w['audioPaused']), (w['sound'], w['audioBlocked'], w['audioPaused']))
         if w['sound']:

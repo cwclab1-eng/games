@@ -178,6 +178,29 @@
     var khi = Math.min(n / 2 - 1, Math.round(KICK_HI * n / sr));
     var kPrev = 0;
     var kickFlux = new Float32Array(frames);
+    /* ── 2026-12-23 채보 모드 3종 — 건반(피아노)·큰북(드럼) 분석용 ───────────
+       melFlux/melEnergy  멜로디·화성(140~4,500Hz) 플럭스·에너지 — 건반 온셋·롱노트
+       snareFlux/snareEnergy 스네어·타악(1,200~8,000Hz) 플럭스·에너지 — 큰북 스네어
+       chroma  프레임별 12음계(피치 클래스) 에너지 — 건반 레인(음높이) 결정 */
+    var melFlux = new Float32Array(frames);
+    var melEnergy = new Float32Array(frames);
+    var snareFlux = new Float32Array(frames);
+    var snareEnergy = new Float32Array(frames);
+    var chroma = new Float32Array(frames * 12);
+    var mlo = Math.max(2, Math.round(140 * n / sr)), mhi = Math.min(n / 2 - 1, Math.round(4500 * n / sr));
+    var slo = Math.max(2, Math.round(1200 * n / sr)), shi = Math.min(n / 2 - 1, Math.round(8000 * n / sr));
+    var clo = Math.max(2, Math.round(65 * n / sr)), chi = Math.min(n / 2 - 1, Math.round(2200 * n / sr));
+    var binPc = new Int8Array(n / 2);
+    for (var bk = 2; bk < n / 2; bk++) {
+      var bf = bk * sr / n;
+      if (bf < 55) { binPc[bk] = -1; continue; }
+      var bm = 69 + 12 * Math.log(bf / 440) / Math.LN2;
+      binPc[bk] = ((Math.round(bm) % 12) + 12) % 12;
+    }
+    /* 멜로디 음높이 추정 — 150~1,600Hz 에서 가장 센 빈의 MIDI 음번호(건반 채보의 계단 흐름) */
+    var dlo = Math.max(2, Math.round(150 * n / sr)), dhi = Math.min(n / 2 - 1, Math.round(1600 * n / sr));
+    var domMidi = new Float32Array(frames);
+    var mPrev = 0, sPrev = 0;
     var frame = 0;
     var step = 220;
 
@@ -237,6 +260,25 @@
         kPrev = kLg;
         kickFlux[frame] = kd > 0 ? kd : 0;
         bassEnergy[frame] = kLg;
+        /* 건반·큰북용 — 멜로디/화성 플럭스·에너지, 스네어 대역 플럭스·에너지, 12음계 크로마 */
+        var msum = 0, ssum2 = 0;
+        for (k2 = mlo; k2 < mhi; k2++) msum += midMag[k2];
+        for (k2 = slo; k2 < shi; k2++) ssum2 += midMag[k2];
+        var dbest = 0, dbin = dlo;
+        for (k2 = dlo; k2 < dhi; k2++) if (midMag[k2] > dbest) { dbest = midMag[k2]; dbin = k2; }
+        domMidi[frame] = 69 + 12 * Math.log((dbin * sr / n) / 440) / Math.LN2;
+        var mLg = Math.log(1 + msum * 8), sLg = Math.log(1 + ssum2 * 8);
+        var md = mLg - mPrev, sd = sLg - sPrev;
+        mPrev = mLg; sPrev = sLg;
+        melFlux[frame] = md > 0 ? md : 0;
+        snareFlux[frame] = sd > 0 ? sd : 0;
+        melEnergy[frame] = Math.log(1 + msum * 6);
+        snareEnergy[frame] = Math.log(1 + ssum2 * 6);
+        var co = frame * 12;
+        for (k2 = clo; k2 < chi; k2++) {
+          var pcB = binPc[k2];
+          if (pcB >= 0) chroma[co + pcB] += Math.sqrt(midMag[k2]);
+        }
         env[frame] = fv + 0.20 * fluxW;   /* 보컬 대역 플럭스가 중심, 나머지는 살짝만 */
         rhythm[frame] = fluxAll;
         vocFlux[frame] = fv;
@@ -257,6 +299,8 @@
       env: env, rhythm: rhythm, vocFlux: vocFlux, lowFlux: lowFlux, kickFlux: kickFlux,
       vocEnergy: vocEnergy, vocShare: vocShare, cenShare: cenShare, sideShare: sideShare,
       totEnergy: totEnergy, bassEnergy: bassEnergy, hiRatio: hiRatio, centroid: centroid,
+      melFlux: melFlux, melEnergy: melEnergy, snareFlux: snareFlux, snareEnergy: snareEnergy, chroma: chroma,
+      domMidi: domMidi,
       frames: frames, hop: hop, sr: sr, stereo: hasSide,
       runChunk: runChunk, total: frames
     };
@@ -738,6 +782,46 @@
     var loudN = loudLog.length ? smooth3(pctNorm(smooth3(loudLog))) : new Float32Array(0);
     var cenShares = [];
     for (i = 0; i < sp.cenShare.length; i += 3) cenShares.push(sp.cenShare[i]);
+
+    /* ── 2026-12-23 건반·큰북 채보용 온셋·피치 ───────────────────────────
+       pianoOnsets — 멜로디·화성(140~4,500Hz) 플럭스 피크. 어택 시작은 같은 대역
+                     에너지(melEnergy)로 잡고, 온셋마다 우세 피치 클래스(pc 0=C…11=B)를
+                     chroma 최댓값으로 붙인다.
+       kickOnsets  — 저역 킥(40~200Hz) 피크, snareOnsets — 스네어·타악(1.2~8kHz) 피크 */
+    var pianoView = {
+      env: zNorm(sp.melFlux), vocEnergy: sp.melEnergy, hiRatio: sp.hiRatio, centroid: sp.centroid,
+      hop: sp.hop, sr: sp.sr, frames: sp.frames
+    };
+    var pianoOnsets = pickOnsets(pianoView, null);
+    var pianoSusEnv = pctNorm(smooth3(sp.melEnergy));
+    attachSustain(pianoOnsets, pianoSusEnv, sp.hop / sr);
+    for (i = 0; i < pianoOnsets.length; i++) {
+      var pOn = pianoOnsets[i];
+      var fPk = clamp(pOn.i == null ? Math.round(pOn.t / (sp.hop / sr)) : pOn.i, 0, sp.frames - 1);
+      var acc12 = new Float32Array(12), fa, pc2;
+      for (fa = Math.max(0, fPk - 1); fa <= Math.min(sp.frames - 1, fPk + 1); fa++) {
+        for (pc2 = 0; pc2 < 12; pc2++) acc12[pc2] += sp.chroma[fa * 12 + pc2];
+      }
+      var bestPc = 0;
+      for (pc2 = 1; pc2 < 12; pc2++) if (acc12[pc2] > acc12[bestPc]) bestPc = pc2;
+      var totC = 0;
+      for (pc2 = 0; pc2 < 12; pc2++) totC += acc12[pc2];
+      pOn.pc = bestPc;
+      pOn.pitchClarity = totC > 1e-9 ? acc12[bestPc] / totC : 0;
+      if (sp.domMidi) {
+        var dm = 0, dn = 0;
+        for (fa = Math.max(0, fPk - 1); fa <= Math.min(sp.frames - 1, fPk + 1); fa++) { dm += sp.domMidi[fa]; dn++; }
+        pOn.midi = dn ? Math.round((dm / dn) * 10) / 10 : 60;
+      }
+    }
+    var kickOnsets = pickOnsets({
+      env: zNorm(sp.kickFlux), vocEnergy: sp.bassEnergy, hiRatio: sp.hiRatio, centroid: sp.centroid,
+      hop: sp.hop, sr: sp.sr, frames: sp.frames
+    }, null);
+    var snareOnsets = pickOnsets({
+      env: zNorm(sp.snareFlux), vocEnergy: sp.snareEnergy, hiRatio: sp.hiRatio, centroid: sp.centroid,
+      hop: sp.hop, sr: sp.sr, frames: sp.frames
+    }, null);
     return {
       duration: duration,
       bpm: tempo.bpm,
@@ -764,7 +848,11 @@
       centerShare: Math.round(median(cenShares) * 1000) / 1000,
       spans: spans,           /* 가수가 실제로 부르는 구간 [t0,t1] — 낮은 난이도 게이트 */
       vocalAct: vocN,         /* 프레임별 보컬 활동도(0~1) */
-      loudEnv: loudN          /* 프레임별 소리 크기(0~1) — 클라이맥스 판단 */
+      loudEnv: loudN,         /* 프레임별 소리 크기(0~1) — 클라이맥스 판단 */
+      /* ── 2026-12-23 건반·큰북 채보 ── */
+      pianoOnsets: pianoOnsets, /* 멜로디·화성 온셋 {t,s,pc,pitchClarity,sus,...} */
+      kickOnsets: kickOnsets,   /* 저역 킥 온셋 */
+      snareOnsets: snareOnsets  /* 스네어·타악 온셋 */
     };
   }
 
@@ -1121,6 +1209,425 @@
     res.xPairs = 1;
     res.xT = round3(best.t);
     return res;
+  }
+
+  /* ══════════════════════════════════════════════════════════════════════════
+     2026-12-23 — 채보 모드 3종 (보컬 / 🎹 건반 / 🥁 큰북)
+     기존 generate()(보컬)는 그대로 두고, 같은 분석 결과 A 로 건반·큰북 채보를
+     따로 만든다. 셋 다 w=2 고정 너비·레인 0~10·시간 순·겹침 0·좌우 균형 규칙을 지킨다.
+     ══════════════════════════════════════════════════════════════════════════ */
+
+  /* 좌우 균형 상태(보컬 generate 와 같은 규칙) — 연속 같은 쪽 3노트·12노트 창 6개까지,
+     전체로도 한 쪽이 기울면 적은 쪽으로 민다. */
+  function balMake() {
+    var STREAK = 3, WIN = 12, WINMAX = 6, TOL = 0.04;
+    var hist = [], L = 0, R = 0;
+    var o = {
+      hist: hist,
+      allowed: function (side) {
+        if (hist.length) {
+          var k = 0;
+          for (var q = hist.length - 1; q >= 0; q--) { if (hist[q] === side) k++; else break; }
+          if (k >= STREAK) return false;
+        }
+        var from = Math.max(0, hist.length - (WIN - 1)), cnt = 0;
+        for (var q2 = from; q2 < hist.length; q2++) if (hist[q2] === side) cnt++;
+        return cnt + 1 <= WINMAX;
+      },
+      add: function (side) {
+        hist.push(side);
+        if (hist.length > 48) hist.shift();
+        if (side === 'L') L++; else R++;
+      },
+      pick: function (origSide) {
+        var alt = origSide === 'L' ? 'R' : 'L';
+        var okOrig = o.allowed(origSide), okAlt = o.allowed(alt);
+        if (okOrig && !okAlt) return origSide;
+        if (okAlt && !okOrig) return alt;
+        if (okOrig && okAlt) {
+          var tol = Math.max(1, TOL * hist.length);
+          var biasL = L - R;
+          if ((origSide === 'L' && biasL > tol) || (origSide === 'R' && -biasL > tol)) return alt;
+          return origSide;
+        }
+        var from = Math.max(0, hist.length - (WIN - 1)), co = 0, ca = 0;
+        for (var q = from; q < hist.length; q++) {
+          if (hist[q] === origSide) co++; else if (hist[q] === alt) ca++;
+        }
+        return co <= ca ? origSide : alt;
+      },
+      /* 동시치기 쌍용 — 두 쪽을 한 시각에 놓아도 12노트 창에 한 쪽이 8개를 넘지 않는지.
+         (연쇄 규칙은 한 쪽만 보므로, 쌍은 따로 잰다. 최종 검증 기준 worst12 ≤ 8) */
+      pairOk: function (side) {
+        if (hist.length) {
+          var k = 0;
+          for (var q = hist.length - 1; q >= 0; q--) { if (hist[q] === side) k++; else break; }
+          if (k >= STREAK) return false;
+        }
+        var from = Math.max(0, hist.length - (WIN - 1)), cnt = 0;
+        for (var q2 = from; q2 < hist.length; q2++) if (hist[q2] === side) cnt++;
+        return cnt + 1 <= 8;
+      },
+      winCount: function (side) {
+        var from = Math.max(0, hist.length - (WIN - 1)), c = 0;
+        for (var q2 = from; q2 < hist.length; q2++) if (hist[q2] === side) c++;
+        return c;
+      }
+    };
+    return o;
+  }
+  function sideOfLane(lane) { return (lane + 1 < 6) ? 'L' : 'R'; }
+  /* engine 의 halfOfLane 과 같은 정의 — 두 손 동시치기 쌍은 0~4(왼손)·6~10(오른손)만 허용(5는 경계) */
+  function halfSide(lane) { return lane <= 4 ? 'L' : (lane >= 6 ? 'R' : ''); }
+
+  /* ── 🎹 건반(피아노) 채보 ─────────────────────────────────────────────────
+     · 멜로디·화성 온셋(A.pianoOnsets)을 따라가고, 온셋마다 우세 피치 클래스(pc)를
+       12레인 피아노 건반 자리(lane 0~10)로 옮긴다 → 음높이 흐름이 계단처럼 보인다.
+     · 강한 박자·강세에 코드(두 손) 쌍을 가끔 놓아 '코드감'을 준다(왼손·오른손 반대편).
+     · 길게 지속되는 음은 롱 노트, 프레이즈 끝엔 가끔 플릭(최소 간격 0.75초).
+     · 모든 노트 w=2 · 레인 0~10 · 좌우 균형(연속 3·창 6) · 겹침 0. */
+  var PIANO_CFG = { nps: 3.4, minGap: 0.13, q: 0.28, crit: 0.05, long: 0.30, flick: 0.055, pair: 0.26, flickMin: 0.75 };
+  var PIANO_PC_LANE = [0, 1, 2, 3, 4, 5, 5, 6, 7, 8, 9, 10];   /* pc 0=C … 11=B → 건반 자리(lane 0~10) */
+  function pcNorm(pc) { return ((Math.round(pc) % 12) + 12) % 12; }
+  function pianoLaneOf(pc) { return PIANO_PC_LANE[pcNorm(pc)]; }
+
+  function generatePiano(A, opt) {
+    opt = opt || {};
+    var cfg = PIANO_CFG;
+    var density = clamp(opt.density == null ? 1 : opt.density, 0.5, 1.8);
+    var bpm = A.bpm || 120, beat = 60 / bpm;
+    var phase = ((A.phase || 0) % beat + beat) % beat;
+    var dur = A.duration || 0;
+    var src = (A.pianoOnsets || []).slice().sort(function (a, b) { return a.t - b.t; });
+    if (!src.length) {
+      /* 폴백 — 멜로디 온셋이 없으면 보컬 온셋의 무게중심으로 계단식 피치를 만든다 */
+      src = (A.onsets || []).map(function (o) {
+        var c = {}; for (var k in o) c[k] = o[k];
+        c.pc = pcNorm(Math.floor((o.cen || 600) / 110)); c.pitchClarity = 0.5;
+        return c;
+      });
+    }
+    var rnd = mulberry32((opt.seed == null ? 7403 : opt.seed) + 3107);
+    var i, o;
+    var cand = [];
+    for (i = 0; i < src.length; i++) {
+      o = src[i];
+      if (!(o.t >= 1.0 && o.t <= dur - 0.6)) continue;
+      var clar = o.pitchClarity == null ? 1 : clamp(o.pitchClarity * 1.8, 0, 1);
+      cand.push({
+        t: o.t, s: o.s || 0, pc: pcNorm(o.pc == null ? 0 : o.pc), sus: o.sus || 0,
+        midi: o.midi == null ? null : +o.midi,
+        w: (o.s || 0) * (0.72 + 0.28 * clar)
+      });
+    }
+    if (!cand.length) return emptyChart(A, 'PIANO');
+    /* 멜로디 음높이(MIDI) 5~95% 범위를 11개 건반 자리(0~10)로 펼쳐 — 높을수록 오른쪽,
+       낮을수록 왼쪽으로 계단처럼 이어진다. 범위가 1옥타브보다 좁으면 1옥타브로 넓힌다. */
+    var midiList = [];
+    for (i = 0; i < cand.length; i++) if (isFinite(cand[i].midi)) midiList.push(cand[i].midi);
+    var mLo = 55, mHi = 67;
+    if (midiList.length >= 8) {
+      mLo = quantile(midiList, 0.05); mHi = quantile(midiList, 0.95);
+      if (mHi - mLo < 12) { var mC = (mHi + mLo) / 2; mLo = mC - 6; mHi = mC + 6; }
+    }
+    function laneOfMidi(m) { return clamp(Math.round((m - mLo) / Math.max(1e-6, mHi - mLo) * 10), 0, 10); }
+    var wl = cand.map(function (x) { return x.w; });
+    var thr = quantile(wl, cfg.q);
+    var maxS = quantile(wl, 0.97) || 1;
+    var minGap = cfg.minGap / clamp(density, 0.5, 2);
+    var npsMax = cfg.nps * density;
+    var picked = [], lastT = -9;
+    for (i = 0; i < cand.length; i++) {
+      o = cand[i];
+      if (o.w < thr) continue;
+      if (o.t - lastT < minGap) {
+        if (picked.length && o.w > (picked[picked.length - 1].w || 0) * 1.25) {
+          picked[picked.length - 1] = o; lastT = o.t;
+        }
+        continue;
+      }
+      if (picked.length >= Math.floor((o.t - 1.0) * npsMax) + 2) continue;
+      picked.push(o); lastT = o.t;
+    }
+
+    var notes = [], occ = occMake(1.0);
+    var bal = balMake();
+    var lastFlickT = -1e9, pairId = 0, prevLane = null;
+
+    for (i = 0; i < picked.length; i++) {
+      o = picked[i];
+      var t = o.t;
+      var accent = clamp(o.s / Math.max(1e-6, maxS), 0, 1.5);
+      var nextT = (i + 1 < picked.length) ? picked[i + 1].t : t + 2;
+      var gapNext = nextT - t;
+      var beatPos = (t - phase) / beat;
+      var barStart = Math.abs(beatPos - Math.round(beatPos / 4) * 4) < 0.10;
+      var onBeat = Math.abs(beatPos - Math.round(beatPos)) < 0.09;
+
+      var type = 'tap', hold = 0;
+      if (accent > 0.80 || (barStart && accent > 0.50)) {
+        if (rnd() < cfg.crit * 1.6 + (accent > 0.95 ? cfg.crit : 0) + (barStart ? cfg.crit : 0)) type = 'critical';
+      }
+      if (type === 'tap' && o.sus >= 0.36 && gapNext >= 0.50 && t > 2.5 && rnd() < cfg.long) {
+        hold = Math.min(clamp(o.sus * 0.7, 0.36, 0.85), gapNext - 0.14, dur - t - 0.15);
+        if (hold >= 0.36) type = 'long'; else hold = 0;
+      }
+      if (type === 'tap' && t - lastFlickT >= cfg.flickMin && rnd() < cfg.flick * (gapNext > 0.42 ? 1.5 : 1)) {
+        type = 'flick';
+      }
+
+      /* 음높이 자리 → 큰 도약은 이웃 음높이 쪽으로 4칸 안으로 눌러 계단 흐름을 만든다 */
+      var base = (o.midi != null && isFinite(o.midi)) ? laneOfMidi(o.midi) : pianoLaneOf(o.pc);
+      if (prevLane != null && Math.abs(base - prevLane) > 4) base = prevLane + (base > prevLane ? 4 : -4);
+      base = clamp(base, 0, 10);
+      var origSide = sideOfLane(base);
+      var wantSide = bal.pick(origSide);
+      var searchC = base;
+      if (wantSide !== origSide) {
+        var mir = 10 - base;
+        searchC = (wantSide === 'L') ? Math.min(mir, 4) : Math.max(mir, 5);
+      }
+      var pick = null;
+      for (var pass = 0; pass < 2 && !pick; pass++) {
+        var ctr = pass === 0 ? searchC : base;
+        for (var k = 0; k < 11; k++) {
+          var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
+          var lane = ctr + d;
+          if (lane < 0 || lane > 10) continue;
+          if (pass === 0 && sideOfLane(lane) !== wantSide) continue;
+          if (occFree(occ, lane, 2, null, t, t + hold)) { pick = { lane: lane }; break; }
+        }
+      }
+      if (!pick) continue;
+
+      /* 코드감 — 강한 박자·강세에 반대 손 코드 톤을 한 노트 더(쌍).
+         쌍은 왼손 0~4 · 오른손 6~10 안에 완전히 들어가야 한다(5는 경계라 쌍 불가) */
+      var partner = null;
+      var wantPair = (type === 'tap' || type === 'critical') && halfSide(pick.lane) !== '' &&
+        accent > 0.72 && onBeat && gapNext > 0.24 &&
+        rnd() < cfg.pair * (barStart ? 1.35 : 1);
+      if (wantPair) {
+        var pSide = sideOfLane(pick.lane) === 'L' ? 'R' : 'L';
+        if (bal.pairOk(pSide)) {
+          var chordPc = pcNorm(o.pc + (rnd() < 0.5 ? 4 : 7));
+          var cl = pianoLaneOf(chordPc);
+          if (halfSide(cl) !== pSide) cl = 10 - cl;
+          if (halfSide(cl) !== pSide) cl = (pSide === 'L') ? 2 : 8;
+          var pl = -1;
+          for (var pk = 0; pk < 11 && pl < 0; pk++) {
+            var pd = pk === 0 ? 0 : (pk % 2 ? Math.ceil(pk / 2) : -pk / 2);
+            var pln = cl + pd;
+            if (pln < 0 || pln > 10) continue;
+            if (halfSide(pln) !== pSide) continue;
+            if (Math.abs(pln - pick.lane) < 3) continue;
+            if (occFree(occ, pln, 2, null, t, t)) pl = pln;
+          }
+          if (pl >= 0) partner = { lane: pl };
+        }
+      }
+
+      if (partner) {
+        pairId++;
+        var n1 = { t: round3(t), lane: pick.lane, w: 2, type: (type === 'critical' ? 'critical' : 'tap'), pair: pairId };
+        var n2 = { t: round3(t), lane: partner.lane, w: 2, type: 'tap', pair: pairId };
+        if (n1.lane > n2.lane) { var tmpN = n1; n1 = n2; n2 = tmpN; }
+        notes.push(n1); notes.push(n2);
+        occAdd(occ, n1.lane, 2, null, t, t); occAdd(occ, n2.lane, 2, null, t, t);
+        bal.add(sideOfLane(n1.lane)); bal.add(sideOfLane(n2.lane));
+      } else {
+        var note = { t: round3(t), lane: pick.lane, w: 2, type: type };
+        if (type === 'long') note.to = round3(t + hold);
+        if (type === 'flick') note.dir = (pick.lane >= prevLane) ? 'right' : 'left';
+        notes.push(note);
+        occAdd(occ, pick.lane, 2, type === 'long' ? pick.lane : null, t, t + hold);
+        bal.add(sideOfLane(pick.lane));
+        if (type === 'flick') lastFlickT = t;
+      }
+      prevLane = pick.lane;
+    }
+
+    notes.sort(function (a, b) { return a.t - b.t || a.lane - b.lane; });
+    var clean = Array.prototype.slice.call(makeSequential(notes, SEQ_MIN));
+    var ENG = (typeof RHYTHM_ENGINE !== 'undefined') ? RHYTHM_ENGINE : null;
+    if (ENG && ENG.sanitizeNotes) clean = Array.prototype.slice.call(ENG.sanitizeNotes(clean));
+    clean = Array.prototype.slice.call(makeSequential(clean, SEQ_MIN));
+    var pairN = 0, flickN = 0, longN = 0;
+    for (i = 0; i < clean.length; i++) {
+      if (clean[i].pair != null) pairN++;
+      if (clean[i].type === 'flick') flickN++;
+      if (clean[i].type === 'long') longN++;
+    }
+    return {
+      bpm: A.bpm, offset: 0, duration: round3(dur), difficulty: 'PIANO', notes: clean,
+      gen: {
+        version: 5, mode: 'piano', seed: opt.seed == null ? 7403 : opt.seed, density: density,
+        onsets: (A.pianoOnsets || []).length, picked: picked.length, pairs: Math.round(pairN / 2),
+        flicks: flickN, longs: longN, bpm: A.bpm
+      }
+    };
+  }
+
+  /* ── 🥁 큰북(드럼·비트) 채보 ─────────────────────────────────────────────
+     · 8분음표 박자 격자(BPM·위상)를 뼈대로 정박 kick(1·3박)·snare(2·4박)를 놓는다.
+       — 킥·스네어가 함께 잡히는 2·4박에는 왼손 kick + 오른손 snare 쌍(묵직한 타격).
+     · 실제 저역 kickOnsets·스네어 snareOnsets 로 강세(크리티컬)를 정하고,
+       박 사이에 감지된 킥은 싱커페이션으로, 힘 있는 구간의 반 박은 햇(가운데 레인)으로.
+     · 과한 연타 없이 1초 2~3.5타 · 모든 노트 w=2 · 레인 0~10 · 좌우 균형. */
+  var DRUM_CFG = { maxNps: 3.2, hat: 0.42, syncKick: 0.45, crit: 0.13, pairBack: 0.30 };
+  function generateDrum(A, opt) {
+    opt = opt || {};
+    var cfg = DRUM_CFG;
+    var density = clamp(opt.density == null ? 1 : opt.density, 0.5, 1.8);
+    var bpm = A.bpm || 120, beat = 60 / bpm, step = beat / 2;
+    var phase = ((A.phase || 0) % beat + beat) % beat;
+    var dur = A.duration || 0;
+    if (!(dur > 2.5) || !(beat > 0.1)) return emptyChart(A, 'DRUM');
+    var rnd = mulberry32((opt.seed == null ? 7403 : opt.seed) + 5219);
+    var kicks = (A.kickOnsets || []).slice(), snares = (A.snareOnsets || []).slice();
+    var kAll = kicks.map(function (o) { return o.s || 0; }).sort(function (a, b) { return a - b; });
+    var sAll = snares.map(function (o) { return o.s || 0; }).sort(function (a, b) { return a - b; });
+    /* 기준 세기 — 최댓값은 이상치에 끌리므로 90% 분위수를 1.0 으로 둔다 */
+    var kMax = kAll.length ? (quantile(kAll, 0.90) || 1e-6) : 1e-6;
+    var sMax = sAll.length ? (quantile(sAll, 0.90) || 1e-6) : 1e-6;
+    function nearStrength(list, mx, t, tol) {
+      var best = 0;
+      for (var q = 0; q < list.length; q++) {
+        var o = list[q];
+        if (Math.abs(o.t - t) <= tol && (o.s || 0) > best) best = o.s;
+      }
+      return clamp(best / mx, 0, 1.3);
+    }
+    var hopT = A.hopTime > 0 ? A.hopTime : 0.02;
+    function loudAt(t) {
+      if (!A.loudEnv || !A.loudEnv.length) return 0.6;
+      var i0 = clamp(Math.round(t / hopT), 0, A.loudEnv.length - 1), mx = 0;
+      for (var q = Math.max(0, i0 - 2); q <= Math.min(A.loudEnv.length - 1, i0 + 2); q++) if (A.loudEnv[q] > mx) mx = A.loudEnv[q];
+      return mx;
+    }
+    var notes = [], occ = occMake(0.8);
+    var bal = balMake();
+    var pairId = 0;
+    var KICK_LANES = [1, 2, 3, 0, 4, 2, 1, 3];
+    var SNARE_LANES = [8, 9, 7, 10, 8, 6, 9, 7];
+    var HAT_LANES = [5, 6, 5, 6, 4, 7];
+    var kSeq = 0, sSeq = 0, hSeq = 0;
+
+    function placeOne(kind, t, wantCrit) {
+      var targets = kind === 'kick' ? KICK_LANES : (kind === 'snare' ? SNARE_LANES : HAT_LANES);
+      var seq = kind === 'kick' ? kSeq++ : (kind === 'snare' ? sSeq++ : hSeq++);
+      var base = targets[seq % targets.length];
+      var origSide = sideOfLane(base);
+      var wantSide = bal.pick(origSide);
+      var searchC = base;
+      if (wantSide !== origSide) searchC = (wantSide === 'L') ? Math.min(10 - base, 4) : Math.max(10 - base, 5);
+      for (var pass = 0; pass < 2; pass++) {
+        var ctr = pass === 0 ? searchC : base;
+        for (var k = 0; k < 11; k++) {
+          var d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2);
+          var lane = ctr + d;
+          if (lane < 0 || lane > 10) continue;
+          if (pass === 0 && sideOfLane(lane) !== wantSide) continue;
+          if (occFree(occ, lane, 2, null, t, t)) {
+            occAdd(occ, lane, 2, null, t, t);
+            bal.add(sideOfLane(lane));
+            var n = { t: round3(t), lane: lane, w: 2, type: wantCrit ? 'critical' : 'tap' };
+            notes.push(n);
+            return n;
+          }
+        }
+      }
+      return null;
+    }
+    function placePair(t, wantCrit) {
+      if (!bal.pairOk('L') || !bal.pairOk('R')) return false;
+      var kBase = KICK_LANES[kSeq % KICK_LANES.length];
+      var sBase = SNARE_LANES[sSeq % SNARE_LANES.length];
+      var kl = -1, sl = -1, k, d, lane;
+      for (k = 0; k < 11 && kl < 0; k++) {
+        d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2); lane = kBase + d;
+        if (lane < 0 || lane > 4) continue;
+        if (occFree(occ, lane, 2, null, t, t)) kl = lane;
+      }
+      for (k = 0; k < 11 && sl < 0; k++) {
+        d = k === 0 ? 0 : (k % 2 ? Math.ceil(k / 2) : -k / 2); lane = sBase + d;
+        if (lane < 5 || lane > 10) continue;
+        if (kl >= 0 && lane - kl < 3) continue;
+        if (occFree(occ, lane, 2, null, t, t)) sl = lane;
+      }
+      if (kl < 0 || sl < 0) return false;
+      kSeq++; sSeq++;
+      pairId++;
+      occAdd(occ, kl, 2, null, t, t); occAdd(occ, sl, 2, null, t, t);
+      bal.add('L'); bal.add('R');
+      notes.push({ t: round3(t), lane: kl, w: 2, type: 'tap', pair: pairId });
+      notes.push({ t: round3(t), lane: sl, w: 2, type: wantCrit ? 'critical' : 'tap', pair: pairId });
+      return true;
+    }
+
+    var npsMax = cfg.maxNps * density;
+    var startT = Math.max(0.9, phase);
+    var g = Math.max(0, Math.ceil((startT - phase) / step - 1e-9));
+    for (; ; g++) {
+      var t = phase + g * step;
+      if (t > dur - 0.55) break;
+      if (t < startT) continue;
+      if (notes.length >= Math.floor((t - 0.9) * npsMax) + 2) continue;
+      var beatNo = Math.floor(g / 2);
+      var sub = g % 2;
+      var barPos = ((beatNo % 4) + 4) % 4;
+      var ks = nearStrength(kicks, kMax, t, 0.075);
+      var ss = nearStrength(snares, sMax, t, 0.075);
+      var loud = loudAt(t);
+      if (sub === 0) {
+        if (barPos === 0) {
+          /* 1박 — 묵직한 kick. 강하면 크리티컬, 가끔 snare(clap) 쌍 */
+          var crit0 = (ks >= 0.55 || loud > 0.72) && rnd() < cfg.crit * 1.6;
+          if (ss > 0.45 && loud > 0.58 && rnd() < 0.16) {
+            if (!placePair(t, crit0)) placeOne('kick', t, crit0);
+          } else placeOne('kick', t, crit0);
+        } else if (barPos === 2) {
+          /* 3박 — kick. 가끔 3박에 snare 가 세면 쌍 */
+          var crit2 = (ks >= 0.55 || loud > 0.78) && rnd() < cfg.crit * 1.25;
+          if (ss > 0.55 && rnd() < 0.12) {
+            if (!placePair(t, crit2)) placeOne('kick', t, crit2);
+          } else placeOne('kick', t, crit2);
+        } else {
+          /* 2·4박 — 스네어(백비트). kick 이 함께 잡히면 왼손 kick + 오른손 snare 쌍 */
+          var critB = (ss >= 0.50 || loud > 0.70) && rnd() < cfg.crit * 1.5;
+          var withKick = ks > 0.42 && rnd() < cfg.pairBack;
+          if (withKick) {
+            if (!placePair(t, critB)) placeOne('snare', t, critB);
+          } else placeOne('snare', t, critB);
+        }
+      } else {
+        /* 반 박(8분음표) — 힘 있는 구간의 햇, 또는 감지된 싱커페이션 kick */
+        var critO = false;
+        if (ks > 0.55 && loud > 0.42 && rnd() < cfg.syncKick * density) {
+          placeOne('kick', t, critO);
+        } else if (loud > 0.34 && rnd() < cfg.hat * density * (0.65 + loud * 0.6)) {
+          placeOne('hat', t, critO);
+        }
+      }
+    }
+
+    notes.sort(function (a, b) { return a.t - b.t || a.lane - b.lane; });
+    var clean = Array.prototype.slice.call(makeSequential(notes, SEQ_MIN));
+    var ENG = (typeof RHYTHM_ENGINE !== 'undefined') ? RHYTHM_ENGINE : null;
+    if (ENG && ENG.sanitizeNotes) clean = Array.prototype.slice.call(ENG.sanitizeNotes(clean));
+    clean = Array.prototype.slice.call(makeSequential(clean, SEQ_MIN));
+    var pairN = 0, critN = 0;
+    for (var q2 = 0; q2 < clean.length; q2++) {
+      if (clean[q2].pair != null) pairN++;
+      if (clean[q2].type === 'critical') critN++;
+    }
+    return {
+      bpm: A.bpm, offset: 0, duration: round3(dur), difficulty: 'DRUM', notes: clean,
+      gen: {
+        version: 5, mode: 'drum', seed: opt.seed == null ? 7403 : opt.seed, density: density,
+        kickOnsets: kicks.length, snareOnsets: snares.length, pairs: Math.round(pairN / 2),
+        criticals: critN, bpm: A.bpm
+      }
+    };
   }
 
   function generate(A, difficulty, opt) {
@@ -1572,6 +2079,8 @@
     analyze: analyze,
     analyzeAsync: analyzeAsync,
     generate: generate,
+    generatePiano: generatePiano,
+    generateDrum: generateDrum,
     generateAll: generateAll,
     makeSequential: makeSequential,
     climaxWindow: climaxWindow,

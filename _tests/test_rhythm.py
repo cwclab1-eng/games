@@ -1073,7 +1073,7 @@ def run_e2e(br):
     pg.screenshot(path=os.path.join(SHOTS, '01-홈-가로.png'))
 
     songs = pg.evaluate('RHYTHM_APP.api.songs()')
-    ck('수록곡 13곡 · 각 보컬 채보 1개(SONG)', len(songs) == 13 and all(s['charts'] == ['SONG'] for s in songs),
+    ck('수록곡 13곡 · 채보 모드 3종(SONG·PIANO·DRUM) 내장', len(songs) == 13 and all(s['charts'] == ['SONG', 'PIANO', 'DRUM'] for s in songs),
        [(s['title'], s['charts']) for s in songs])
     ck('BPM 표시(60~220)', all(60 <= s['bpm'] <= 220 for s in songs), [s['bpm'] for s in songs])
     ck('난이도 1~8단계 없음 — 곡당 LV 하나', pg.evaluate('RHYTHM_APP.api.chartDiff()') == 'SONG'
@@ -4587,6 +4587,366 @@ def run_xlongs(br):
     ck('물결·X자·멀티터치 검사 중 스크립트 오류 없음', len(errs2) == 0, errs2[:3])
 
 
+def run_chart_modes(br):
+    """🎤 보컬 · 🎹 건반 · 🥁 큰북 채보 모드 3종 + 없는 채보 자동 생성→캐시→즉시 플레이."""
+    print('\n[모드] 채보 모드 3종 — 🎤 보컬 · 🎹 건반 · 🥁 큰북', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=False)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.2)
+
+    # ── 1) 수록 13곡의 세 모드 채보 불변식 ──
+    res = pg.evaluate(r"""() => {
+      const E = RHYTHM_ENGINE;
+      function met(c) {
+        c = c || { notes: [] };
+        const notes = c.notes || [];
+        let L = 0, cur = 0, prev = null, ms = 0, w12 = 0;
+        for (let i = 0; i < notes.length; i++) {
+          const s = (notes[i].lane + 1 < 6) ? 'L' : 'R'; if (s === 'L') L++;
+          cur = (s === prev) ? cur + 1 : 1; prev = s; if (cur > ms) ms = cur;
+          if (i >= 11) { let l = 0; for (let j = i - 11; j <= i; j++) if (notes[j].lane + 1 < 6) l++; w12 = Math.max(w12, l, 12 - l); }
+        }
+        const kinds = { tap: 0, long: 0, flick: 0, critical: 0 };
+        notes.forEach(n => { kinds[n.type] = (kinds[n.type] || 0) + 1; });
+        const g = {}; notes.forEach(n => { const k = Math.round(n.t * 1000); g[k] = (g[k] || 0) + 1; });
+        const rawPairs = {}; notes.forEach(n => { if (n.pair != null) (rawPairs[n.pair] = rawPairs[n.pair] || []).push(n); });
+        const pv = E.validateChart(c);
+        return { n: notes.length, badW: notes.filter(n => n.w !== 2 || !Number.isInteger(n.lane) || n.lane < 0 || n.lane > 10).length,
+          sorted: notes.every((n, i) => i === 0 || notes[i - 1].t <= n.t + 1e-9),
+          overlaps: E.findOverlaps(notes).length, valid: pv.ok, errors: pv.errors.slice(0, 2),
+          leftPct: Math.round(L * 1000 / Math.max(1, notes.length)) / 10, streak: ms, w12: w12,
+          pairs: E.pairList(notes).length, rawPairs: Object.keys(rawPairs).length,
+          kinds: kinds, lanes: new Set(notes.map(n => n.lane)).size,
+          flickViol: E.flickViolations(notes).length, minFlickGap: E.minFlickGap(notes),
+          triple: Math.max(0, ...Object.values(g)) > 2,
+          level: c.level, dur: c.duration, gen: c.gen || {} };
+      }
+      return RHYTHM_CHARTS.songs.map(s => ({ id: s.id, keys: Object.keys(s.charts),
+        SONG: met(s.charts.SONG), PIANO: met(s.charts.PIANO), DRUM: met(s.charts.DRUM) }));
+    }""")
+    ck('수록 13곡 — 보컬(SONG)·건반(PIANO)·큰북(DRUM) 채보 3종', len(res) == 13 and all(r['keys'] == ['SONG', 'PIANO', 'DRUM'] for r in res),
+       [(r['id'], r['keys']) for r in res[:3]])
+    for mk in ('PIANO', 'DRUM'):
+        rows = [(r['id'], r[mk]) for r in res]
+        ck(f'{mk} — 모든 노트 w=2 · 레인 0~10 · 시간 순 · 3개 동시 0',
+           all(m['badW'] == 0 and m['sorted'] and not m['triple'] for _, m in rows),
+           [(i, m['badW']) for i, m in rows if m['badW'] or not m['sorted'] or m['triple']][:2])
+        ck(f'{mk} — 겹침 0건 · E.validateChart 통과', all(m['overlaps'] == 0 and m['valid'] for _, m in rows),
+           [(i, m['overlaps'], m['errors']) for i, m in rows if m['overlaps'] or not m['valid']][:2])
+        ck(f'{mk} — 좌우 균형 45~55% · 연속 ≤4 · 12노트 창 ≤8',
+           all(45 <= m['leftPct'] <= 55 and m['streak'] <= 4 and m['w12'] <= 8 for _, m in rows),
+           [(i, m['leftPct'], m['streak'], m['w12']) for i, m in rows if not (45 <= m['leftPct'] <= 55 and m['streak'] <= 4 and m['w12'] <= 8)][:2])
+        ck(f'{mk} — 동시치기 쌍 모두 유효(원시 쌍 = 유효 쌍)', all(m['pairs'] == m['rawPairs'] for _, m in rows),
+           [(i, m['pairs'], m['rawPairs']) for i, m in rows if m['pairs'] != m['rawPairs']][:2])
+        ck(f'{mk} — 노트 280개 이상 · LV 1~40 · gen.mode',
+           all(m['n'] >= 280 and 1 <= m['level'] <= 40 for _, m in rows)
+           and all(m['gen'].get('mode') == ('piano' if mk == 'PIANO' else 'drum') for _, m in rows),
+           [(i, m['n'], m['level'], m['gen']) for i, m in rows][:2])
+    ck('PIANO — 코드 쌍 존재(13곡 합 80쌍+) · 넓은 레인(8칸+) · 플릭 간격 ≥0.75 · 롱 노트 존재',
+       sum(r['PIANO']['pairs'] for r in res) >= 80 and all(r['PIANO']['lanes'] >= 8 for r in res)
+       and all(r['PIANO']['flickViol'] == 0 and r['PIANO']['minFlickGap'] >= 0.75 - 1e-9 for r in res)
+       and all(r['PIANO']['kinds']['long'] >= 1 for r in res),
+       (sum(r['PIANO']['pairs'] for r in res), [r['PIANO']['minFlickGap'] for r in res][:3]))
+    ck('DRUM — 큰북 비트(롱·플릭 0 · 크리티컬 · 쌍 · 1초 1.8~3.7타)',
+       all(r['DRUM']['kinds']['long'] == 0 and r['DRUM']['kinds']['flick'] == 0 for r in res)
+       and all(r['DRUM']['kinds']['critical'] >= 10 for r in res)
+       and sum(r['DRUM']['pairs'] for r in res) >= 50
+       and all(1.8 <= r['DRUM']['n'] / r['DRUM']['dur'] <= 3.7 for r in res),
+       [(r['id'], r['DRUM']['pairs'], r['DRUM']['kinds'], round(r['DRUM']['n'] / r['DRUM']['dur'], 2)) for r in res][:3])
+
+    # ── 2) 곡 선택 화면 — 3버튼 세그먼트 스위치(가로 892×412) ──
+    pg.click('#btnPlay')
+    time.sleep(0.6)
+    geo = pg.evaluate("""() => {
+      const btns = Array.from(document.querySelectorAll('#chartMode .cmbtn')).map(b => {
+        const r = b.getBoundingClientRect();
+        return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right),
+                 w: Math.round(r.width), h: Math.round(r.height), txt: b.textContent.trim() };
+      });
+      const box = document.getElementById('chartMode').getBoundingClientRect();
+      const tb = document.querySelector('#scr-songs .topbar').getBoundingClientRect();
+      const ls = document.querySelector('#scr-songs .lscroll').getBoundingClientRect();
+      const body = document.querySelector('#scr-songs .body').getBoundingClientRect();
+      return { btns: btns, box: { t: Math.round(box.top), b: Math.round(box.bottom), l: Math.round(box.left), r: Math.round(box.right) },
+               tbB: Math.round(tb.bottom), lsT: Math.round(ls.top), bodyT: Math.round(body.top),
+               vw: innerWidth, vh: innerHeight, scW: document.documentElement.scrollWidth };
+    }""")
+    bt = geo['btns']
+    ck('가로모드 — 🎤 보컬 | 🎹 건반 | 🥁 큰북 세그먼트 버튼 3개가 한 줄',
+       len(bt) == 3 and len(set(b['t'] for b in bt)) == 1 and [b['txt'] for b in bt] == ['🎤보컬', '🎹건반', '🥁큰북']
+       and all(b['w'] >= 56 and b['h'] >= 20 for b in bt), bt)
+    ck('가로모드 892×412 — 스위치가 화면 안·안 잘림·상단바/곡 목록과 안 겹침',
+       all(b['l'] >= 0 and b['r'] <= geo['vw'] and b['t'] >= geo['tbB'] - 1 for b in bt)
+       and geo['box']['t'] >= geo['tbB'] - 1 and geo['box']['b'] <= geo['lsT'] + 1
+       and geo['box']['l'] >= 0 and geo['box']['r'] <= geo['vw'] and geo['scW'] <= geo['vw'] + 1, geo)
+    pg.screenshot(path=os.path.join(SHOTS, 'M1-가로-892x412-채보모드스위치.png'))
+
+    pg.click('#chartMode .cmbtn[data-cmode="piano"]')
+    time.sleep(0.45)
+    stm = pg.evaluate("""() => ({ mode: RHYTHM_APP.api.chartMode(), ls: localStorage.getItem('rhythm.chartmode.v1'),
+      pressed: Array.from(document.querySelectorAll('#chartMode .cmbtn')).map(b => b.getAttribute('data-cmode') + ':' + b.getAttribute('aria-pressed')) })""")
+    ck('🎹 건반 클릭 → 모드 piano · localStorage 저장 · aria-pressed 전환',
+       stm['mode'] == 'piano' and '"piano"' in (stm['ls'] or '') and 'piano:true' in stm['pressed'] and 'vocal:false' in stm['pressed'], stm)
+    stat = pg.inner_text('#songStat')
+    ck('곡 정보 — 🎹 건반 · 건반 채보 LV·노트 수 표시', '🎹' in stat and '건반' in stat and 'LV' in stat and '노트' in stat, stat)
+    ck('기록 줄 — 🎹 건반 기록으로 표시', '🎹' in pg.inner_text('#songRecs') and '건반' in pg.inner_text('#songRecs'), pg.inner_text('#songRecs'))
+
+    pg.reload(wait_until='load')
+    time.sleep(1.1)
+    ck('새로고침 후에도 🎹 건반 모드 유지(저장됨)',
+       pg.evaluate('RHYTHM_APP.api.chartMode()') == 'piano'
+       and pg.evaluate("() => document.querySelector('#chartMode .cmbtn.on').getAttribute('data-cmode')") == 'piano')
+    pg.click('#btnPlay')
+    time.sleep(0.7)
+
+    # ── 3) 내장곡 사전 생성본 — 기다림 없이 바로 플레이 ──
+    pg.evaluate("() => RHYTHM_APP.api.select('ep2')")
+    time.sleep(0.25)
+    cg0 = pg.evaluate('RHYTHM_APP.api.chartGen()')
+    t0 = time.time()
+    pg.click('#btnStart')
+    okp = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 8, 0.05)
+    dt = time.time() - t0
+    st = pg.evaluate('RHYTHM_APP.api.state()')
+    cg1 = pg.evaluate('RHYTHM_APP.api.chartGen()')
+    exp = pg.evaluate("() => RHYTHM_APP.api.chartFor('ep2', 'piano')")
+    hd = pg.inner_text('#hudDiff')
+    ck('내장곡 🎹 건반 — 사전 생성본으로 기다림 없이 바로 플레이',
+       okp and st.get('mode') == 'piano' and st.get('diff') == 'PIANO' and st.get('notes') == exp['notes']
+       and cg1['count'] == cg0['count'] == 0 and not cg1['overlay'] and dt < 3.0, (round(dt, 2), st, cg1))
+    ck('플레이 HUD — LV·🎹 건반 배지(data-mode=piano)', 'LV' in hd and '🎹' in hd and '건반' in hd
+       and pg.get_attribute('#hudDiff', 'data-mode') == 'piano', hd)
+    pg.evaluate('RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
+
+    # ── 4) 결과 화면 모드 배지 · 기록 키 분리(보컬 기록 호환) ──
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('fail', false)")
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', {mode: 'piano', autoplay: true,
+      chart: {duration: 4.2, bpm: 120, phase: 0, level: 12, notes: [{t: 0.8, lane: 2, w: 2, type: 'tap'}, {t: 1.6, lane: 6, w: 2, type: 'tap'}]}})""")
+    shown = wait_for(lambda: pg.is_visible('#scr-result'), 15, 0.2)
+    pill = pg.inner_text('#resModePill') if shown else ''
+    ck('🎹 건반 결과 화면 — "🎹 건반 채보" 배지', shown and '🎹' in pill and '건반' in pill, pill)
+    ck('기록 키 분리 — 🎹 건반 기록은 ep1@piano, 보컬 기록(ep1)은 안 건드림',
+       pg.evaluate("RHYTHM_APP.api.bestOf('ep1', 'piano')") is not None
+       and pg.evaluate("RHYTHM_APP.api.bestOf('ep1', 'vocal')") is None,
+       pg.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('rhythm.best.v1') || '{}'))"))
+    pg.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.3)
+    pg.evaluate("() => RHYTHM_APP.api.setChartMode('vocal')")
+    time.sleep(0.2)
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', {autoplay: true,
+      chart: {duration: 4.2, bpm: 120, phase: 0, level: 12, notes: [{t: 0.8, lane: 2, w: 2, type: 'tap'}]}})""")
+    shown2 = wait_for(lambda: pg.is_visible('#scr-result'), 15, 0.2)
+    bkeys = pg.evaluate("() => Object.keys(JSON.parse(localStorage.getItem('rhythm.best.v1') || '{}'))")
+    pill2 = pg.inner_text('#resModePill') if shown2 else ''
+    ck('보컬 기록은 기존 키(ep1) 그대로 저장 · 🎹 건반 기록(ep1@piano)과 공존 · "🎤 보컬 채보"',
+       shown2 and 'ep1' in bkeys and 'ep1@piano' in bkeys and '🎤' in pill2 and '보컬' in pill2, (bkeys, pill2))
+    errs8 = [e for e in errs if 'PAGEERROR' in e]
+    ck('모드 전환·플레이 중 스크립트 오류 없음', len(errs8) == 0, errs8[:2])
+    pg.context.close()
+
+    # ── 5) 엄지 세로모드 393×851 — 스위치 한 줄·비겹침 ──
+    pgt, errst = new_page(br, 393, 851, mobile=True)
+    pgt.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.2)
+    pgt.evaluate("() => RHYTHM_APP.api.setMode('thumb')")
+    time.sleep(0.5)
+    pgt.click('#btnPlay')
+    time.sleep(0.6)
+    gt = pgt.evaluate("""() => {
+      const btns = Array.from(document.querySelectorAll('#chartMode .cmbtn')).map(b => {
+        const r = b.getBoundingClientRect();
+        return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right),
+                 w: Math.round(r.width), h: Math.round(r.height), txt: b.textContent.trim() };
+      });
+      const box = document.getElementById('chartMode').getBoundingClientRect();
+      const tb = document.querySelector('#scr-songs .topbar').getBoundingClientRect();
+      const ls = document.querySelector('#scr-songs .lscroll').getBoundingClientRect();
+      return { btns: btns, box: { t: Math.round(box.top), b: Math.round(box.bottom), l: Math.round(box.left), r: Math.round(box.right) },
+               tbB: Math.round(tb.bottom), lsT: Math.round(ls.top), vw: innerWidth, vh: innerHeight,
+               scW: document.documentElement.scrollWidth, mode: RHYTHM_APP.api.mode() };
+    }""")
+    bt2 = gt['btns']
+    ck('엄지 세로모드 393×851 — 🎤·🎹·🥁 3버튼 한 줄(줄바꿈 없음)',
+       gt['mode'] == 'thumb' and gt['vw'] == 393 and len(bt2) == 3 and len(set(b['t'] for b in bt2)) == 1
+       and all(b['w'] >= 56 and b['h'] >= 24 for b in bt2), (gt['mode'], bt2))
+    ck('엄지 세로모드 — 스위치가 화면 안·안 잘림·상단바/곡 목록과 안 겹침',
+       all(b['l'] >= 0 and b['r'] <= gt['vw'] and b['t'] >= gt['tbB'] - 1 for b in bt2)
+       and gt['box']['t'] >= gt['tbB'] - 1 and gt['box']['b'] <= gt['lsT'] + 1
+       and gt['box']['l'] >= 0 and gt['box']['r'] <= gt['vw'] and gt['scW'] <= gt['vw'] + 1, gt)
+    pgt.screenshot(path=os.path.join(SHOTS, 'M2-엄지세로-393x851-채보모드스위치.png'))
+    pgt.click('#chartMode .cmbtn[data-cmode="drum"]')
+    time.sleep(0.3)
+    pgt.click('#btnStart')
+    okd = wait_for(lambda: pgt.evaluate('RHYTHM_APP.api.state()').get('playing'), 8, 0.05)
+    std = pgt.evaluate('RHYTHM_APP.api.state()')
+    ck('엄지 세로모드 — 🥁 큰북 선택 후 START → 바로 플레이', okd and std.get('mode') == 'drum' and std.get('notes', 0) > 300, std)
+    pgt.evaluate('() => RHYTHM_APP.api.quit()')
+    pgt.context.close()
+
+    # ── 6) 공개곡 — 선택한 모드 채보가 없으면 바로 생성 → 캐시 → 즉시 플레이 ──
+    pgp, errsp = new_page(br, 892, 412, mobile=False, public='real')
+    pgp.goto(BASE + '/rhythm/', wait_until='load')
+    okpub = wait_for(lambda: pgp.evaluate('RHYTHM_APP.api.songs().length') >= 14, 15, 0.2)
+    pubids = pgp.evaluate("() => RHYTHM_APP.api.songs().filter(s => s.pub).map(s => s.id)")
+    ck('공개곡 목록 로드(실제 public-songs.json)', okpub and 'pub-dance03' in pubids, pubids)
+    wait_for(lambda: (pgp.evaluate('RHYTHM_APP.api.publicState()')[0] or {}).get('chart'), 15, 0.2)
+    pgp.evaluate("() => RHYTHM_APP.api.setChartMode('drum')")
+    time.sleep(0.25)
+    pgp.evaluate("() => RHYTHM_APP.api.select('pub-dance03')")
+    time.sleep(0.2)
+    seen_over = {'text': ''}
+    t0 = time.time()
+    pgp.evaluate("() => RHYTHM_APP.api.start('pub-dance03', {mode: 'drum'})")
+    okp = False
+    while time.time() - t0 < 30:
+        g = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+        if g['overlay'] and not seen_over['text']:
+            seen_over['text'] = g['text']
+            try:
+                pgp.screenshot(path=os.path.join(SHOTS, 'M5-공개곡-큰북-자동생성-진행표시.png'))
+            except Exception:
+                pass
+        st = pgp.evaluate('RHYTHM_APP.api.state()')
+        if st.get('playing') and st.get('mode') == 'drum':
+            okp = True
+            break
+        time.sleep(0.02)
+    st = pgp.evaluate('RHYTHM_APP.api.state()')
+    cg = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+    cf = pgp.evaluate("() => RHYTHM_APP.api.chartFor('pub-dance03', 'drum')")
+    rec = pgp.evaluate("async () => { const r = await RHYTHM_STORE.getChart('pub-dance03', 'DRUM'); return r && r.chart ? r.chart.notes.length : 0; }")
+    ck('공개곡 🥁 큰북 — 채보 없음 → "🥁 큰북 채보 생성 중..." 표시 후 바로 플레이',
+       okp and st.get('notes', 0) > 0 and seen_over['text'] == '🥁 큰북 채보 생성 중...', (seen_over, st))
+    ck('자동 생성 큰북 — 기기(IndexedDB)에 DRUM 캐시 저장 · count 1', cf and cf['notes'] > 0 and rec == cf['notes'] and cg['count'] == 1,
+       (cf, rec, cg))
+    pgp.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.35)
+    gsum = {'overlay': False, 'text': ''}
+    t0 = time.time()
+    pgp.evaluate("() => RHYTHM_APP.api.start('pub-dance03', {mode: 'drum'})")
+    okp2 = False
+    while time.time() - t0 < 8:
+        g = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+        if g['overlay']:
+            gsum['overlay'] = True; gsum['text'] = g['text']
+        st2 = pgp.evaluate('RHYTHM_APP.api.state()')
+        if st2.get('playing') and st2.get('mode') == 'drum':
+            okp2 = True
+            break
+        time.sleep(0.02)
+    dt = time.time() - t0
+    cg2 = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+    ck('같은 공개곡·같은 모드 두 번째 — 캐시로 재생성 없이 즉시 플레이',
+       okp2 and cg2['count'] == 1 and not gsum['overlay'] and dt < 2.5, (round(dt, 2), cg2, gsum))
+    errs9 = [e for e in errsp if 'PAGEERROR' in e]
+    ck('공개곡 채보 자동 생성 중 스크립트 오류 없음', len(errs9) == 0, errs9[:2])
+    pgp.evaluate('() => RHYTHM_APP.api.quit()')
+    pgp.context.close()
+
+    # ── 7) 기기 MP3(보컬만 저장) → 🥁/🎹 선택 시 즉시 생성 → 캐시 → 플레이 ──
+    pgu, errsu = new_page(br, 892, 412, mobile=False)
+    pgu.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.0)
+    wav = make_click_wav(os.path.join(GH, '_tests', '_tmp', '모드시험.wav'), 9.0)
+    mp3 = make_click_mp3(wav)
+    src = mp3 or wav
+    mime = 'audio/mpeg' if mp3 else 'audio/wav'
+    b64 = base64.b64encode(open(src, 'rb').read()).decode()
+    pgu.evaluate("""async (o) => {
+      const bin = atob(o.b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      RHYTHM_APP.api.analyzeFile(new File([u8], o.name, {type: o.mime}));
+    }""", {'b64': b64, 'name': os.path.basename(src), 'mime': mime})
+    oku = wait_for(lambda: pgu.evaluate('RHYTHM_APP.api.songs().length') > 13, 90, 0.3)
+    wait_for(lambda: pgu.evaluate('RHYTHM_APP.api.state()').get('playing'), 20, 0.2)
+    uid = pgu.evaluate('RHYTHM_APP.api.songs().slice(-1)[0].id') if oku else ''
+    keys0 = pgu.evaluate("(id) => { const s = RHYTHM_APP.songs.filter(x => x.id === id)[0]; return s ? Object.keys(s.charts) : []; }", uid) if uid else []
+    ck('기기 MP3 업로드(보컬 모드) — 보컬 채보만 저장', oku and keys0 == ['SONG'], (oku, keys0))
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+
+    def gen_and_play(mode, want_text):
+        gs = {'text': ''}
+        pgu.evaluate("(m) => RHYTHM_APP.api.setChartMode(m)", mode)
+        time.sleep(0.25)
+        t0 = time.time()
+        pgu.evaluate("(o) => RHYTHM_APP.api.start(o.id, {mode: o.mode})", {'id': uid, 'mode': mode})
+        ok = False
+        while time.time() - t0 < 30:
+            g = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+            if g['overlay'] and not gs['text']:
+                gs['text'] = g['text']
+                try:
+                    pgu.screenshot(path=os.path.join(SHOTS, 'M6-기기MP3-%s-자동생성-진행표시.png' % mode))
+                except Exception:
+                    pass
+            stx = pgu.evaluate('RHYTHM_APP.api.state()')
+            if stx.get('playing') and stx.get('mode') == mode:
+                ok = True
+                break
+            time.sleep(0.02)
+        return ok, gs, pgu.evaluate('RHYTHM_APP.api.state()'), pgu.evaluate('RHYTHM_APP.api.chartGen()')
+
+    ok1, gs1, st1, cg1 = gen_and_play('drum', '🥁 큰북 채보 생성 중...')
+    cf1 = pgu.evaluate("(id) => RHYTHM_APP.api.chartFor(id, 'drum')", uid) if uid else None
+    rec1 = pgu.evaluate("async (id) => { const r = await RHYTHM_STORE.getChart(id, 'DRUM'); return r && r.chart ? r.chart.notes.length : 0; }", uid) if uid else 0
+    ck('기기 MP3(보컬만 저장) 🥁 큰북 — "🥁 큰북 채보 생성 중..." → 바로 플레이 → DRUM 캐시 저장',
+       ok1 and gs1['text'] == '🥁 큰북 채보 생성 중...' and st1.get('notes', 0) > 0 and cf1 and cf1['notes'] > 0 and rec1 == cf1['notes'] and cg1['count'] == 1,
+       (gs1, st1, cf1, rec1, cg1))
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.35)
+
+    ok2, gs2, st2, cg2 = gen_and_play('piano', '🎹 건반 채보 생성 중...')
+    cf2 = pgu.evaluate("(id) => RHYTHM_APP.api.chartFor(id, 'piano')", uid) if uid else None
+    rec2 = pgu.evaluate("async (id) => { const r = await RHYTHM_STORE.getChart(id, 'PIANO'); return r && r.chart ? r.chart.notes.length : 0; }", uid) if uid else 0
+    ck('같은 기기 MP3 🎹 건반 — "🎹 건반 채보 생성 중..." → 바로 플레이 → PIANO 캐시 저장',
+       ok2 and gs2['text'] == '🎹 건반 채보 생성 중...' and st2.get('notes', 0) > 0 and cf2 and cf2['notes'] > 0 and rec2 == cf2['notes'] and cg2['count'] == 2,
+       (gs2, st2, cf2, rec2, cg2))
+    keys3 = pgu.evaluate("(id) => { const s = RHYTHM_APP.songs.filter(x => x.id === id)[0]; return s ? Object.keys(s.charts).sort() : []; }", uid) if uid else []
+    ck('세 모드 채보 공존(PIANO·DRUM·SONG) — 기존 보컬 채보 그대로 남음', keys3 == ['DRUM', 'PIANO', 'SONG'], keys3)
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.35)
+
+    oks, gss, sts, cgs = gen_and_play('drum', '')
+    dt = 0
+    ck('두 번째 큰북 — 다시 만들지 않고 캐시로 즉시 플레이(count 2 유지)',
+       oks and cgs['count'] == 2 and not gss['text'] and sts.get('mode') == 'drum', (gss, cgs, sts))
+    errs10 = [e for e in errsu if 'PAGEERROR' in e]
+    ck('기기 MP3 자동 생성 중 스크립트 오류 없음', len(errs10) == 0, errs10[:2])
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    pgu.context.close()
+
+    # ── 8) 관전 — 메타의 모드(md)로 관전자 채보 전환 ──
+    pgw, errsw = new_page(br, 892, 412, mobile=False)
+    pgw.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.2)
+    expw = pgw.evaluate("""() => { const s = RHYTHM_CHARTS.songs.filter(x => x.id === 'dance01')[0];
+      return { p: s.charts.PIANO.notes.length, d: s.charts.DRUM.notes.length, v: s.charts.SONG.notes.length,
+               plv: s.charts.PIANO.level, dlv: s.charts.DRUM.level }; }""")
+    pgw.evaluate("() => RHYTHM_APP.api.enterWatch('ZZZZ')")
+    time.sleep(0.4)
+    pgw.evaluate("""(m) => RHYTHM_APP.api.watchInject({ t: 'meta', v: 1, id: 'dance01', kind: 'builtin', title: '네온 밤거리',
+      level: m.plv, bpm: 139.99, phase: 0, duration: 103.6, notes: m.p, md: 'piano', n: '석호' })""", expw)
+    time.sleep(0.4)
+    w1 = pgw.evaluate('RHYTHM_APP.api.watch()')
+    hd1 = pgw.inner_text('#hudDiff')
+    ck('관전 — 메타 md=piano → 관전자 기기의 🎹 건반 채보 사용 · HUD "🎹 건반"',
+       w1['meta'] and w1['meta'].get('md') == 'piano' and w1['local'] and w1['notes'] == expw['p']
+       and '🎹' in hd1 and '건반' in hd1 and '관전' in hd1, (w1.get('notes'), expw, hd1))
+    pgw.evaluate("""(m) => RHYTHM_APP.api.watchInject({ t: 'meta', v: 1, id: 'dance01', kind: 'builtin', title: '네온 밤거리',
+      level: m.dlv, bpm: 139.99, phase: 0, duration: 103.6, notes: m.d, md: 'drum', n: '석호' })""", expw)
+    time.sleep(0.4)
+    w2 = pgw.evaluate('RHYTHM_APP.api.watch()')
+    hd2 = pgw.inner_text('#hudDiff')
+    ck('관전 — 같은 곡이라도 md=drum 으로 바뀌면 🥁 큰북 채보로 전환',
+       w2['notes'] == expw['d'] and '🥁' in hd2 and '큰북' in hd2, (w2.get('notes'), expw, hd2))
+    errs11 = [e for e in errsw if 'PAGEERROR' in e]
+    ck('관전 모드 전환 중 스크립트 오류 없음', len(errs11) == 0, errs11[:2])
+    pgw.evaluate("() => { try { RHYTHM_APP.api.leaveWatch(); } catch (e) {} }")
+    pgw.context.close()
+
+
 # RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
@@ -4605,6 +4965,7 @@ PARTS = {
     '11': [('flickbalance', '좌우 균형 재분배·플릭 방향 판정 검사')],
     '12': [('sfxflick', '판정별 타격음·플릭 최소 간격 검사')],
     '13': [('xlongs', '롱노트 물결·클라이맥스 X자 쌍·멀티터치 교차 추적 검사')],
+    '14': [('chartmodes', '채보 모드 3종 · 자동 생성→캐시→즉시 플레이 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -4619,6 +4980,7 @@ FN = {
     'flickbalance': run_flickbalance,
     'sfxflick': run_sfxflick,
     'xlongs': run_xlongs,
+    'chartmodes': run_chart_modes,
 }
 
 
