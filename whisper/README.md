@@ -1,4 +1,13 @@
-# 🎧 이어폰 AI 비서 (whisper) — v1.4.4 (웹 v4.4 · 앱 1.4.4)
+# 🎧 이어폰 AI 비서 (whisper) — v1.4.5 (웹 v4.5 · 앱 1.4.5)
+
+> **v1.4.5 (2026-12-24) — 🔊 스피커 모드 바지인 수정 · 🔑 말속 키워드 명령**
+> - 정석호 님 실기기 제보(“스피커모드에서는 전혀 말이 안먹힘”) + 추가 지시(“말중에 단어를 캐치해서 필요한건 적용 … 플레이종료해줘에서 종료가 들어있으면 반응, 다음곡, 다음 등”). `versionCode 35 · versionName 1.4.5` · 웹 v4.5 / 앱 1.4.5 · `APP_VERSION_FALLBACK { code: 35, name: '1.4.5' }` · `지금 버전 v1.4.5 · 빌드 35`.
+> - **원인** — 스피커 모드에서도 리스너는 켜져 있었지만 ① 고정 하한(스피커 950 · AEC 650)과 `noiseFloor × 3.5` 가 실제 스피커 잔여 반향(200~500) 대비 보통 음량 발화(30~60cm, 밴드 RMS 400~600)를 전혀 넘지 못했다 → 적응형 SNR(소음 바닥 × 1.55(AEC)/1.9(비AEC)) + 하한(170/260) + 160ms 시작 보정. ② `BargeInListener` 읽기 실패·디지털 무음 시 `running=true` 좀비 버그 수정(반드시 stop·소스 내려가기 VOICE_COMMUNICATION→VOICE_RECOGNITION→MIC·녹음 상태 확인·재시도) · `pauseForBargeIn` 메인 스레드 즉시 취소.
+> - **발화 감지(VAD)** — 이어폰 240ms · 스피커 280ms · 갭 140ms · 소음 바닥 비대칭 적응(아래 빠르게) · 스피커 160ms 보정.
+> - **배너 1줄 상태** — `🎵 재생 중 · 말하면 볼륨 낮춰 듣는 중`(VAD 청취 중, `__whisperNativeOnBargeIn(false,'listening')`) → `👂 명령 듣는 중...`(더킹 중) → 복귀 시 `🎵 미디어 재생 중 · 질문 대기 멈춤`. JS `state.bargeIn.listening`.
+> - **🔑 키워드 캐치(부분 일치) 폴백 (`MusicCommandParser.parseKeywordFallback` · JS `parseMusicKeywordFallback` · `BargeInIntentClassifier`)** — 종료·꺼줘·꺼·스톱·스탑·그만·중지·정지→STOP / 멈춰·일시정지·잠깐·쉬어→PAUSE / 다음곡·다음·스킵·넘겨→NEXT / 이전곡·이전·앞곡→PREV / 다시·계속·이어서·재생(짧은 명령형만)→RESUME / 다시 시작·처음부터→RESTART / 크게·키워·볼륨업→VOL_UP / 작게·줄여·볼륨다운→VOL_DOWN / 음소거·조용히→MUTE / 셔플·랜덤→SHUFFLE / 반복→REPEAT. 오탐 가드: 날씨·시간·일정·버스·뉴스·주·월·년·언제·누가·어디·왜·몇, 의문·이야기체 어미, 목록, “비서 중지”(=stop_assistant), “이어서 써 줘”·“계속 알려줘”·“음악 좀 조용히 해 줄래”, “노래 재생해줘”→play_music.
+> - 새 APK `documents/실시간_AI_귓속말_코치.apk` **31,504,331바이트 · MD5 `2c9e399fd0dd9fe785ee50a5d98db92a`**(CN=Whisper Coach · SHA-256 `9de6486a…` 동일 서명) · 단독본 `documents/실시간_AI_귓속말_코치.html` MD5 `d08b7a4bf3cef1410c5ed229fc0c195c`.
+> - 테스트: JUnit/Robolectric **441개** · `verify_web_bridge.py` **748/748** · `verify_v144_music.py` **157/157** · `test_whisper.py` **795/795**.
 
 > **v1.4.4 (2026-12-23) — 🎧 프로급 AI 음성 뮤직 컨트롤 · 🎙️ 바지인(3단계 볼륨 더킹: 발화 감지 → 0.2 흡음 → 명령·흡얼거림 판별 후 1.0 복귀)**
 > - 정석호 님 요청: “ai비서도 말이야 예전에 뮤직플레어 많이 만들어봤는데 요즘 시대에 맞게 말로 다컨트롤가능하게 힘좀써바” → “좋아 지금 얘기한거부터 적용해줘” → “사용자 목소리가 들리면 플레이를 중단하고 대기모드로 명령듣도록” · “노래소리인지 부르는건지 명령인지 인지할수있을까?” → “좋아 그렇게 적용해줘”. `versionCode 34 · versionName 1.4.4` · 웹 v4.4 / 앱 1.4.4 · `APP_VERSION_FALLBACK { code: 34, name: '1.4.4' }` · `지금 버전 v1.4.4 · 빌드 34`.
