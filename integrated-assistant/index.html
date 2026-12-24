@@ -762,7 +762,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.6 · 빌드 7</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.7 · 빌드 8</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -942,7 +942,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.6 / 앱 1.0.6<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.7 / 앱 1.0.7<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1010,6 +1010,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🔧 마이크는 폰 마이크 고정 · 듣기는 블루투스/스피커 자동 (v1.0.7)</b> — 정석호 님 확정대로 <b>말하기(마이크)는 폰 내장 마이크 고정</b>이고, <b>듣기(TTS·음악)는 블루투스 이어폰(연결 시) / 폰 스피커(해제 시)</b>로 기존처럼 자동 전환돼요. 블루투스 SCO·통화 모드 라우팅을 쓰지 않아 <b>블루투스를 끄거나 버즈를 빼도 스피커로 소리가 나고 말도 인식</b>되며, 시스템 <b>볼륨 바가 출렁이지 않아요</b>. 상단 배지는 <b>📱 폰 마이크 고정</b> · 블루투스 듣기 연결 중이면 <b>🎧 듣기: BT · 🎤 폰 마이크</b>, 다른 앱이 마이크를 쓰고 있으면 <b>🎤 마이크를 다른 앱이 쓰는 중</b>이 떠요.</li>
           <li><b>🎧 블루투스 이어폰 마이크로 듣기 (v1.0.6)</b> — 블루투스 이어폰을 끼고 말해도 아무것도 알아듣지 못하던 문제를 고쳤어요. 이제 말을 듣기 전에 <b>SCO 통화 마이크</b>(Android 12+ 는 통신 장치 지정 · 11 이하는 BluetoothSco)를 먼저 연결한 뒤 말을 들어요. 연결되면 상단에 <b>🎧 BT 마이크 연결됨</b>, 연결에 실패하면 <b>🎧 BT 연결 실패 → 폰 마이크</b> 배지로 알려 주고 폰 마이크로 계속 들어요. 블루투스 권한을 거부해도 폰 마이크로 안전하게 폴백하며, <b>15초 동안 아무 반응이 없으면 인식기와 SCO 를 스스로 다시 연결</b>해요. 말을 알아듣기 시작하면 자막 칸이 <b>“말씀하세요…”</b>로 바뀌어요.</li>
           <li><b>✏️ 곡 제목 바꾸기 · 🗑️ 곡 삭제 확인 팝업 (v1.0.5)</b> — 듣고 있는 곡의 제목을 말로 바꿀 수 있어요. <b>“지금 듣고 있는 곡 제목을 꿈꾸던 어른이 되었나요로 변경해줘”</b>처럼 말하면 앱 안 플레이어·목록·“지금 무슨 노래야?”에 바로 새 제목이 나오고, 기기 파일 이름(TITLE)도 바꾸려고 시도해요(Android 11+ 는 시스템 수정 허용 창 → 허용하면 파일 이름까지 변경, 거부해도 앱 제목은 유지). <b>“지금 곡 삭제해줘” · “이 곡 삭제해줘” · “현재 곡 지워줘” · “삭제해줘”</b>라고 하면 바로 지우지 않고 <b>“이 곡을 삭제할까요?”</b> 큰 확인 팝업을 띄워요. <b>[삭제]</b> 버튼을 누르거나 음성으로 <b>“삭제 · 응 · 예 · 확인 · 지워”</b>라고 해야만 삭제되고, <b>[취소]</b>·<b>“취소 · 아니 · 그만”</b>·13초 무응답이면 아무것도 지우지 않아요. 삭제되면 다음 곡으로 넘어가고 마지막 곡이면 정지해요.</li>
           <li><b>🔊 스피커 모드 바지인 수정 · 말속 키워드 명령 (v1.0.4)</b> — 스피커로 노래를 들으며 말을 걸어도 반응이 없던 문제를 고쳤어요. 이제 노래가 나오는 동안 마이크가 스피커 반향(에코)을 걷어 내고 <b>지금 배경 소리보다 조금만 커져도</b> 말로 알아듣고(이어폰 0.24초·스피커 0.28초 지속 발화), 말을 걸면 음악 소리를 <b>0.2</b>로 낮춰 명령을 들어요. 상단 배너도 <b>🎵 재생 중 · 말하면 볼륨 낮춰 듣는 중</b> → <b>👂 명령 듣는 중...</b> 로 실제 상태를 보여 줘요. 또 <b>“플레이종료해줘” “음악종료” “다음” “다음곡” “넘겨” “잠깐” “노래그만”</b>처럼 문장 속에 핵심 단어가 들어 있으면 바로 실행해요(날씨·일정·시간·언제 같은 질문은 음악 명령으로 오인하지 않아요).</li>
@@ -1505,6 +1506,8 @@ async function detectOutputs(){
 }
 function updateOutputUI(){
   var ear = isEarbud();
+  /* v1.4.8: 출력 모드(자동/이어폰 강제/스피커 강제)를 네이티브에 알린다 — “📢 스피커 강제”면 블루투스 마이크 라우팅을 끄고 폰 마이크·폰 스피커로 */
+  try{ if(window.WhisperNative && window.WhisperNative.setOutputMode) window.WhisperNative.setOutputMode(state.output.manual || 'auto'); }catch(e){}
   var badge = $('#outBadge'), t = $('#outToggle'), modeEl = $('#outMode'), nowEl = $('#outNow');
   if(badge) badge.textContent = ear ? '🎧 이어폰' : '📢 스피커';
   if(t){
@@ -9563,16 +9566,19 @@ if($('#whisperEar')) $('#whisperEar').addEventListener('change', function(e){
 function renderBtMicBadge(){
   var el = document.getElementById('btMicBadge'); if(!el) return;
   var m = state.btMic || {}, st = m.status || '';
-  if(st === 'connected'){ el.textContent = '🎧 BT 마이크 연결됨'; el.className = 'btmicbadge ok'; el.hidden = false; }
-  else if(st === 'fallback'){ el.textContent = '🎧 BT 연결 실패 → 폰 마이크'; el.className = 'btmicbadge warn'; el.hidden = false; }
-  else if(st === 'connecting'){ el.textContent = '🎧 BT 마이크 연결 중…'; el.className = 'btmicbadge'; el.hidden = false; }
-  else { el.className = 'btmicbadge'; el.textContent = ''; el.hidden = true; }
+  /* v1.4.8 🎤 폰 마이크 고정 — 말하기는 폰 마이크, 듣기(TTS·음악)는 블루투스/스피커 자동. 문구는 네이티브 label 그대로 */
+  if(m.micBusy || m.reason === 'mic_busy'){ el.textContent = '🎤 마이크를 다른 앱이 쓰는 중'; el.className = 'btmicbadge warn'; el.hidden = false; return; }
+  if(st === 'connected'){
+    el.textContent = m.label || '📱 폰 마이크 고정';
+    el.className = 'btmicbadge ok'; el.hidden = false; return;
+  }
+  el.className = 'btmicbadge'; el.textContent = ''; el.hidden = true;
 }
 function applyBtMicState(raw){
   var o = null;
   try{ o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw; }catch(e){ o = null; }
   if(!o) return;
-  state.btMic = { status: o.status || '', label: o.label || '', active: !!o.active, reason: o.reason || '' };
+  state.btMic = { status: o.status || '', label: o.label || '', active: !!o.active, reason: o.reason || '', micBusy: !!o.micBusy, speakerForced: !!o.speakerForced };
   renderBtMicBadge();
 }
 window.__whisperNativeOnBtMic = function(raw){ applyBtMicState(raw); };
@@ -9596,7 +9602,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var SR_ERR = {
   'not-allowed':'마이크 권한이 거부됐어요. 주소창의 자물쇠 → 마이크 → 허용으로 바꾼 뒤 다시 눌러 주세요.',
   'service-not-allowed':'이 브라우저에서는 음성 인식 서비스가 막혀 있어요. 아래 직접 문장 입력으로 테스트해 보세요.',
-  'audio-capture':'마이크를 찾지 못했어요. 이어폰 마이크가 연결돼 있는지 확인해 주세요.',
+  'audio-capture':'마이크를 다른 앱이 쓰고 있거나 찾지 못했어요. 통화·녹음 앱을 끄고 다시 눌러 주세요.',
   'network':'음성 인식 서버 연결이 안 돼요. 인터넷을 확인하거나 직접 문장 입력으로 테스트해 보세요.',
   'language-not-supported':'이 언어는 음성 인식을 지원하지 않아요.'
 };
@@ -10090,7 +10096,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 7, name: '1.0.6' };
+var APP_VERSION_FALLBACK = { code: 8, name: '1.0.7' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
