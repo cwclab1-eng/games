@@ -660,7 +660,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.10 · 빌드 40</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.11 · 빌드 41</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -829,6 +829,20 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <p class="sect-note">알림바에 있는 <b>⏹️ 대기 종료</b>를 누르거나 앱의 <b>⏹️ 중지</b>를 누를 때만 대기가 끝나요.</p>
       </section>
 
+      <!-- v1.4.11 🎙 인식 엔진 · 진단 한 줄 (안드로이드 앱 전용 — 일반 웹에서는 숨김) -->
+      <section class="card" id="speechEngineCard" data-testid="speech-engine-card" hidden style="display:none">
+        <h3>🎙 인식 엔진 · 진단</h3>
+        <label class="duallang">인식 엔진
+          <select id="speechEngineSelect" data-testid="speech-engine-select">
+            <option value="auto" selected>자동 — 일반 인식기 우선, 안 되면 온디바이스</option>
+            <option value="standard">일반 (Google) — 가장 안정적</option>
+            <option value="ondevice">온디바이스 — 기기 안 인식</option>
+          </select>
+        </label>
+        <p class="sect-note">평소에는 말소리가 들릴 때만 인식기를 열어요(상시 대기 VAD) — “띠딩!” 비프음과 초록 마이크 깜빡임이 없어요.</p>
+        <p class="sect-note speechdiag" id="speechDiagLine" data-testid="speech-diag-line">진단 준비 중…</p>
+      </section>
+
       <div id="settingsNativeSlot"></div>
 
       <section class="card" id="testCard">
@@ -840,7 +854,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.10 / 앱 1.4.10<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.11 / 앱 1.4.11<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -908,6 +922,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🎙 상시 대기 VAD · “띠딩!” 비프음·깜빡임 수정 (v1.4.11)</b> — 5초 영상에서 초록 마이크 표시가 2초마다 켜졌다 꺼지고 <b>“띠딩!”</b> 소리가 반복되며 말이 안 들어가던 문제를 고쳤어요. ① 평소에는 <b>SpeechRecognizer 를 열지 않고</b> <b>AudioRecord 에너지 VAD</b> 로 조용히 상시 대기하다가(비프음 0회), 말소리가 시작될 때만 AudioRecord 를 반납하고 <b>인식기를 딱 1회</b> 열어요. ② onReadyForSpeech 뒤 <b>2초 안에 발화 없이 끝나는 빈 세션</b>이 반복되면 <b>엔진 자동 전환</b>(온디바이스 ↔ 일반)과 <b>재시작 백오프(300→600→1200→2400ms)</b>로 무한 깜빡임을 끊어요. ③ 인식 엔진을 설정에서 <b>자동 / 일반(Google) / 온디바이스</b>로 고를 수 있고(기본 <b>자동 = 일반 우선</b>), 설정 맨 아래 <b>한 줄 진단</b>(엔진·상태·최근 오류·세션 시간·재시작 횟수)을 볼 수 있어요. ④ 시작 비프 가드는 <b>알림·시스템·접근성</b> 세 스트림만 startListening→onReady 창(최대 1.2초)에서 잠시 덮고 <b>미디어 볼륨·벨소리·알람은 절대 건드리지 않아요</b>.</li>
           <li><b>🔄 인식기 자가충돌 수정 · 오류 코드 배지 (v1.4.10)</b> — 다른 앱이 없는데도 <b>“🎤 마이크를 다른 앱이 쓰는 중”</b> 배지가 계속 떠 <b>“듣는 중…”</b>에 멈추던 문제를 고쳤어요. ① 새로 듣기를 시작하기 전에 우리 앱의 <b>백그라운드 AudioRecord</b>·<b>바지인 VAD</b> 가 마이크를 잡고 있으면 먼저 멈추고 반환을 확인한 뒤 인식기를 열어요(자기 앱 2중 점유 → ERROR_RECOGNIZER_BUSY 8 차단). ② 오류를 코드별로 정직하게 표시해요 — <b>인식기 재시작(오류 8)</b>은 <b>“🔄 음성 인식기 다시 여는 중… (오류 8)”</b>, <b>마이크 점유·오디오 오류(오류 3)</b>만 <b>“🎤 마이크를 다른 앱이 쓰는 중 (오류 3)”</b>. ③ BUSY·AUDIO 오류가 나면 인식기를 <b>즉시 destroy → 새 인스턴스 재생성</b>(250ms→최대 2.5초 백오프), 4번 연달아 실패하면 자기 AudioRecord 정지 + 인식기 파괴 + 0.9초 대기로 <b>마이크 전체 초기화</b>, 온디바이스 인식기가 2번 실패하면 일반 인식기로 자동 전환해요. 배지(title)에 오류 코드·연속 횟수가 보이고, 도움말의 <b>🔌 종료 버튼</b>은 글꼴과 상관없는 <b>SVG 전원 아이콘</b>으로 바뀌었어요.</li>
           <li><b>⏻ 앱 완전 종료 버튼 (v1.4.9)</b> — 상단 헤더 오른쪽 <b>⏻</b> 버튼을 누르면 듣기·마이크(<b>SpeechRecognizer</b>·백그라운드 <b>AudioRecord</b>·바지인 청취)를 즉시 해제하고, 포그라운드 상시 대기 서비스와 알림을 내린 뒤, 읽고 있던 <b>TTS</b>·폰 음악·동영상·오디오 포커스를 모두 정리하고 앱을 완전히 닫아요(최근 앱 목록에서도 사라져요). 다른 앱과 마이크를 나눠 쓰던 문제도 이 버튼 한 번으로 풀려요. 이 버튼은 안드로이드 앱에서만 보이고 일반 웹 브라우저에서는 숨겨져요.</li>
           <li><b>🔧 마이크는 폰 마이크 고정 · 듣기는 블루투스/스피커 자동 (v1.4.8)</b> — 정석호 님 확정대로 <b>말하기(마이크)는 폰 내장 마이크 고정</b>이고, <b>듣기(TTS·음악)는 블루투스 이어폰(연결 시) / 폰 스피커(해제 시)</b>로 기존처럼 자동 전환돼요. 블루투스 SCO·통화 모드 라우팅을 쓰지 않아 <b>블루투스를 끄거나 버즈를 빼도 스피커로 소리가 나고 말도 인식</b>되며, 시스템 <b>볼륨 바가 출렁이지 않아요</b>. 상단 배지는 <b>📱 폰 마이크 고정</b> · 블루투스 듣기 연결 중이면 <b>🎧 듣기: BT · 🎤 폰 마이크</b>, 다른 앱이 마이크를 쓰고 있으면 <b>🎤 마이크를 다른 앱이 쓰는 중</b>이 떠요.</li>
@@ -9654,7 +9669,7 @@ function openModal(el){
   if(memoryModal) memoryModal.hidden = (el !== memoryModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
-  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} try{ renderLongMemories(); renderLocationUI(); }catch(e){} }
+  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} try{ refreshSpeechDiagnostics(); }catch(e){} try{ renderLongMemories(); renderLocationUI(); }catch(e){} }
   if(el === summaryModal){ renderSummarySheet(); }
   if(el === memoBoxModal){ renderMemoBox(); }
   if(el === memoryModal){ renderLongMemories(); }
@@ -9672,6 +9687,30 @@ function closeModals(){
 }
 if($('#codePrevReplay')) $('#codePrevReplay').addEventListener('click', function(){ replayCodePreview(); });
 if($('#settingsBtn')) $('#settingsBtn').addEventListener('click', function(){ openModal(settingsModal); });
+
+/* ============ v1.4.11 🎙 인식 엔진 설정 · 진단 한 줄 (안드로이드 앱 전용) ============ */
+function speechEngineLabel(v){ return v === 'standard' ? '일반' : (v === 'ondevice' ? '온디바이스' : '자동'); }
+function refreshSpeechDiagnostics(){
+  var card = document.getElementById('speechEngineCard'); if(!card) return;
+  var sel = document.getElementById('speechEngineSelect'); var line = document.getElementById('speechDiagLine');
+  var N = window.WhisperNative;
+  if(!N || !N.getSpeechDiagnostics){ card.hidden = true; card.style.display = 'none'; return; }
+  card.hidden = false; card.style.display = 'grid';
+  try{
+    var o = JSON.parse(N.getSpeechDiagnostics() || '{}');
+    if(sel && o.engine && sel.value !== o.engine && document.activeElement !== sel) sel.value = o.engine;
+    if(line) line.textContent = o.line || '진단 정보가 아직 없어요.';
+  }catch(e){ if(line) line.textContent = '진단을 읽지 못했어요: ' + (e && e.message || e); }
+}
+if(document.getElementById('speechEngineSelect')){
+  document.getElementById('speechEngineSelect').addEventListener('change', function(e){
+    var v = e.target.value;
+    try{ if(window.WhisperNative && window.WhisperNative.setRecognitionEngine) window.WhisperNative.setRecognitionEngine(v); }catch(err){}
+    toast('🎙 인식 엔진: ' + speechEngineLabel(v));
+    setTimeout(refreshSpeechDiagnostics, 300);
+  });
+}
+setInterval(function(){ var m = document.getElementById('settingsModal'); if(m && !m.hidden) refreshSpeechDiagnostics(); }, 1000);
 if($('#helpBtn')) $('#helpBtn').addEventListener('click', function(){ openModal(helpModal); });
 if($('#summaryBtn')) $('#summaryBtn').addEventListener('click', function(){ openSummarySheet(); });
 /* ============ v1.4.9 ⏻ 앱 완전 종료 버튼 (Android 앱 전용) ============ */
@@ -9888,7 +9927,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 40, name: '1.4.10' };
+var APP_VERSION_FALLBACK = { code: 41, name: '1.4.11' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -10141,6 +10180,8 @@ window.__whisper = {
   runScenario: runScenario, state: state, dualPing: dualPing, detectLangScript: detectLangScript,
   isEarbud: isEarbud, detectOutputs: detectOutputs, guardActive: guardActive, acceptRecText: acceptRecText, updateOutputUI: updateOutputUI,
   /* v1.4.7 🎧 블루투스 마이크 라우팅 상태 배지 */ btMicState: function(){ return state.btMic; }, renderBtMicBadge: renderBtMicBadge, applyBtMicState: applyBtMicState, micDiagTitle: micDiagTitle,
+  /* v1.4.11 🎙 인식 엔진 설정 · 진단 한 줄 */ speechEngineLabel: speechEngineLabel, refreshSpeechDiagnostics: refreshSpeechDiagnostics,
+  speechDiagnostics: function(){ try{ if(window.WhisperNative && window.WhisperNative.getSpeechDiagnostics) return JSON.parse(window.WhisperNative.getSpeechDiagnostics() || '{}'); }catch(e){} return null; },
   /* v1.4.10 🔍 마이크·인식기 진단(오류 코드·횟수·자기 AudioRecord 홀더) */ micDiagnostics: function(){ try{ if(window.WhisperNative && window.WhisperNative.getMicDiagnostics) return JSON.parse(window.WhisperNative.getMicDiagnostics() || '{}'); }catch(e){} return null; },
   /* v1.1.7 🛑 스피커 모드 자기 답변 무한 루프 차단 — 텍스트 유사도 에코 필터 · AI 답변 쿨다운 */
   isSelfEcho: isSelfEcho, isSelfEchoText: isSelfEchoText, echoTextSimilarity: echoTextSimilarity, rememberTtsText: rememberTtsText,
