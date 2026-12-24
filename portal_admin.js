@@ -62,10 +62,17 @@
 
   var CFG = root.GZ_CFG || {};
   var PAGE_GAME = '';
-  if (!CFG.ui && CFG.game && GAME[CFG.game]) PAGE_GAME = CFG.game;
+  /* 어느 게임 페이지인가 — ① GZ_CFG.game 을 먼저 보고(ui 값과 상관없이),
+     ② 없으면 주소 경로의 조각을 뒤에서부터 본다.
+        (/games/slot777/ 처럼 앞에 /games/ 가 붙은 GitHub Pages 주소도 찾기 위해
+         2026-12-24 고침 — letter 처럼 GZ_CFG.ui='app' 이 남은 페이지가 포털로 잘못 잡히던 문제) */
+  if (CFG.game && GAME[CFG.game]) PAGE_GAME = CFG.game;
   if (!PAGE_GAME) {
-    var m = /^\/([a-z0-9-]+)\//i.exec(location.pathname || '');
-    if (m && GAME[m[1].toLowerCase()]) PAGE_GAME = m[1].toLowerCase();
+    var segs = String(location.pathname || '').toLowerCase().split('/');
+    for (var si = segs.length - 1; si >= 0; si--) {
+      var sg = segs[si].replace(/\.[a-z0-9]+$/, '');
+      if (sg && GAME[sg]) { PAGE_GAME = sg; break; }
+    }
   }
   var IS_PORTAL = !PAGE_GAME;
 
@@ -848,7 +855,9 @@
     var see = seeAdult();
     var L = setLayer(game);
     var a = imgFind(game, slot, 'device');
-    if (a && (!L || (a.ts || 0) > L.atDev)) return a.data;
+    /* 이 기기 그림도 공개 등급이 '성인용'이면 관리자·성인입장 권한자에게만 —
+       관리자 로그아웃 뒤 같은 기기에서 일반 사용자로 열어도 보이지 않는다 */
+    if (a && (see || (a.grade || 'general') !== 'adult') && (!L || (a.ts || 0) > L.atDev)) return a.data;
     var b = imgFind(game, slot, 'shared');
     if (b && (see || (b.grade || 'general') !== 'adult') && (!L || (b.ts || 0) > L.atShared)) return b.data;
     return setSlotUrl(game, slot);

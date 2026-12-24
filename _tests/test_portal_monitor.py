@@ -337,14 +337,15 @@ def main():
            d1['recorded']['g'] == 'rhythm' and d1['recorded']['src'] == 'portal' and d1['recorded']['fr'] == '포털 홈', d1['recorded'])
         ck('관리자 세션 이벤트는 관리자 표시(adm=1)·닉네임', d1['recorded']['adm'] == 1 and d1['recorded']['nick'] == '석호', d1['recorded'])
 
-        # 직링크: slot777 (portal_presence 없는 페이지 — 1회용 MQTT)
+        # 직링크: slot777 — 2026-12-24 portal_presence.js(관리자 게임 그림 꼬리) 복원 뒤로는 공용 버스로 올린다
         admin.goto(u('slot777/index.html'), wait_until='domcontentloaded')
         wait_ev(admin, 'slot777')
         wait_published(admin, 8000)
         admin.wait_for_timeout(300)
         d2 = admin.evaluate("PortalMonitor.debug()")
-        ck('presence 없는 페이지(777 슬롯)도 직링크 기록·발행', d2['recorded']['g'] == 'slot777' and d2['recorded']['src'] == 'direct' and d2['recorded']['ip'] == '10.2.0.1' and d2['published'] >= 1, d2)
-        ck('777 슬롯 기록: 공용 버스 없이 1회용 연결로 올림', d2['hasPresence'] is False and d2['pending'] == 0)
+        ck('777 슬롯도 직링크 기록·발행', d2['recorded']['g'] == 'slot777' and d2['recorded']['src'] == 'direct' and d2['recorded']['ip'] == '10.2.0.1' and d2['published'] >= 1, d2)
+        ck('777 슬롯 기록: 공용 버스(portal_presence)로 올림', d2['hasPresence'] is True)
+        # presence 없는 페이지(board)는 따로 아래에서 1회용 연결로 확인한다
 
         # 게시판 (presence 없음) — 닉네임·경로
         admin.goto(u('board/index.html'), wait_until='domcontentloaded')

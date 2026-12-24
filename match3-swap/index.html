@@ -2658,7 +2658,7 @@ var currentBg = 0;
 var bgData = new Array(BG_COUNT).fill(null);
 var genBgs = new Array(BG_COUNT).fill(null);
 var clearedBgs = [];
-var images = [null,null,null,null,null];
+var images = [null,null,null,null,null]; var PA_ORIG = { gem: {}, bg: {} };   /* 🛡️ 관리자 그림 원본 보관(되돌리기용) */
 var gemCache = [null,null,null,null,null];
 var tileTint = ['#e8345c','#1fc06f','#2f86e8','#f2b217','#a24fdc'];
 var tileTint2 = ['#ffa8b6','#9bf3c2','#a8d4ff','#ffeaa4','#e3b6ff'];
@@ -7119,6 +7119,45 @@ window.__m3opp = {
 
 /* 디버그/검증용 핸들 (게임 동작에는 관여하지 않음) */
 window.__match3 = {
+    /* 🛡️ 관리자 그림 — 젬(보석)·배경 슬롯 (portal_admin.js 의 PA_APPLY_IMG 가 넘긴 map) */
+    applyImages: function (map) {
+      try {
+        var seen = {};
+        for (var k in map) {
+          var u = map[k]; seen[k] = 1;
+          if (k.indexOf('gem:') === 0) {
+            var ci = +k.slice(4) - 1;
+            if (ci >= 0 && ci < TILE_SRC.length) {
+              if (!(ci in PA_ORIG.gem)) PA_ORIG.gem[ci] = TILE_SRC[ci];
+              TILE_SRC[ci] = u;
+              var im = new Image();
+              im.onload = (function (i2) { return function () { images[i2] = this; }; })(ci);
+              im.src = u;
+            }
+          } else if (k.indexOf('bg:') === 0) {
+            var bi = +k.slice(3) - 1;
+            if (bi >= 0 && bi < BG_COUNT) {
+              if (!(bi in PA_ORIG.bg)) PA_ORIG.bg[bi] = BG_SRC[bi];
+              BG_SRC[bi] = u; bgData[bi] = u;
+            }
+          }
+        }
+        for (var gi in PA_ORIG.gem) {
+          if (seen['gem:' + (+gi + 1)]) continue;
+          TILE_SRC[gi] = PA_ORIG.gem[gi]; images[gi] = null;
+        }
+        for (var bj in PA_ORIG.bg) {
+          if (seen['bg:' + (+bj + 1)]) continue;
+          BG_SRC[bj] = PA_ORIG.bg[bj]; bgData[bj] = PA_ORIG.bg[bj];
+        }
+        if (typeof applyBackground === 'function') applyBackground();
+        window.PA_IMG_STATE = {
+          game: 'match3-swap', keys: Object.keys(map),
+          gems: images.map(function (im) { return !!(im && im.naturalWidth > 0); }),
+          bg0: bgData[0] || '', cur: currentBg
+        };
+      } catch (e) {}
+    },
     get state(){ return state; },
     get score(){ return score; },
     get stage(){ return stage; },
@@ -7566,5 +7605,20 @@ if (window.CustomBG) {
 <script>window.GZ_CFG = { game: 'match3-swap' };</script>
 <script src="../portal_presence.js"></script>
 <script src="../portal_monitor.js"></script>
+<script src="../portal_admin.js"></script>
+<script>
+/* 🛡️ 관리자 그림 — 보석·배경 (게임 안 applyImages 로 넘긴다)
+   ※ 2026-12-05 전체화면 재빌드 때 빠졌던 꼬리를 2026-12-24 복원. */
+(function () {
+  if (!window.PortalAdmin) return;
+  window.PA_APPLY_IMG = function (map) {
+    try { if (window.__match3 && window.__match3.applyImages) window.__match3.applyImages(map); } catch (e) {}
+  };
+  /* 게임이 준비되기 전에 먼저 도착한 map 을 기억했다가 한 번 더 적용 */
+  setTimeout(function () {
+    try { window.PA_APPLY_IMG(window.PortalAdmin.imgMap('match3-swap')); } catch (e) {}
+  }, 1400);
+})();
+</script>
 </body>
 </html>
