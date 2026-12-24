@@ -632,6 +632,12 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .act-copy-btn{margin-top:6px}
 .act-queue{margin:6px 0 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:var(--ink,#1a2233)}
 .act-queue li.cur{font-weight:800;color:#0a6cff}
+
+/* v1.4.7 🎧 블루투스 마이크 라우팅 상태 배지 — 🎧 BT 마이크 연결됨 / 🎧 BT 연결 실패 → 폰 마이크 */
+.btmicbadge{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 2px 0;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:-.2px;background:rgba(124,92,255,.16);border:1px solid rgba(124,92,255,.5);color:#cfd7ff}
+.btmicbadge.ok{background:rgba(55,214,122,.14);border-color:rgba(55,214,122,.55);color:#8df0b6}
+.btmicbadge.warn{background:rgba(255,176,32,.14);border-color:rgba(255,176,32,.55);color:#ffd98a}
+.btmicbadge[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -661,6 +667,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
        v1.3.2: 배지를 탭하면 이번 재생 세션 동안만 듣기를 계속하는 수동 안전망(다음 재생부터 다시 자동 보호) -->
   <div id="mediaBadge" class="mediabadge" data-testid="media-badge" role="button" tabindex="0" aria-pressed="false" title="탭하면 이번 재생 동안은 그대로 들을 수 있어요" hidden>🎵 미디어 재생 중 · 질문 대기 멈춤</div>
   <button id="updateBadge" class="updatebadge" data-testid="update-badge" hidden title="새 버전이 있어요 — 눌러서 설정에서 내려받기">🆕 새 버전</button>
+  <!-- v1.4.7 🎧 블루투스 마이크 라우팅 상태 배지 — 🎧 BT 마이크 연결됨 / 🎧 BT 연결 실패 → 폰 마이크 -->
+  <div id="btMicBadge" class="btmicbadge" data-testid="bt-mic-badge" hidden></div>
 </header>
 
 <main class="wrap">
@@ -754,7 +762,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.5 · 빌드 6</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.6 · 빌드 7</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -934,7 +942,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.5 / 앱 1.0.5<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.6 / 앱 1.0.6<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1002,6 +1010,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🎧 블루투스 이어폰 마이크로 듣기 (v1.0.6)</b> — 블루투스 이어폰을 끼고 말해도 아무것도 알아듣지 못하던 문제를 고쳤어요. 이제 말을 듣기 전에 <b>SCO 통화 마이크</b>(Android 12+ 는 통신 장치 지정 · 11 이하는 BluetoothSco)를 먼저 연결한 뒤 말을 들어요. 연결되면 상단에 <b>🎧 BT 마이크 연결됨</b>, 연결에 실패하면 <b>🎧 BT 연결 실패 → 폰 마이크</b> 배지로 알려 주고 폰 마이크로 계속 들어요. 블루투스 권한을 거부해도 폰 마이크로 안전하게 폴백하며, <b>15초 동안 아무 반응이 없으면 인식기와 SCO 를 스스로 다시 연결</b>해요. 말을 알아듣기 시작하면 자막 칸이 <b>“말씀하세요…”</b>로 바뀌어요.</li>
           <li><b>✏️ 곡 제목 바꾸기 · 🗑️ 곡 삭제 확인 팝업 (v1.0.5)</b> — 듣고 있는 곡의 제목을 말로 바꿀 수 있어요. <b>“지금 듣고 있는 곡 제목을 꿈꾸던 어른이 되었나요로 변경해줘”</b>처럼 말하면 앱 안 플레이어·목록·“지금 무슨 노래야?”에 바로 새 제목이 나오고, 기기 파일 이름(TITLE)도 바꾸려고 시도해요(Android 11+ 는 시스템 수정 허용 창 → 허용하면 파일 이름까지 변경, 거부해도 앱 제목은 유지). <b>“지금 곡 삭제해줘” · “이 곡 삭제해줘” · “현재 곡 지워줘” · “삭제해줘”</b>라고 하면 바로 지우지 않고 <b>“이 곡을 삭제할까요?”</b> 큰 확인 팝업을 띄워요. <b>[삭제]</b> 버튼을 누르거나 음성으로 <b>“삭제 · 응 · 예 · 확인 · 지워”</b>라고 해야만 삭제되고, <b>[취소]</b>·<b>“취소 · 아니 · 그만”</b>·13초 무응답이면 아무것도 지우지 않아요. 삭제되면 다음 곡으로 넘어가고 마지막 곡이면 정지해요.</li>
           <li><b>🔊 스피커 모드 바지인 수정 · 말속 키워드 명령 (v1.0.4)</b> — 스피커로 노래를 들으며 말을 걸어도 반응이 없던 문제를 고쳤어요. 이제 노래가 나오는 동안 마이크가 스피커 반향(에코)을 걷어 내고 <b>지금 배경 소리보다 조금만 커져도</b> 말로 알아듣고(이어폰 0.24초·스피커 0.28초 지속 발화), 말을 걸면 음악 소리를 <b>0.2</b>로 낮춰 명령을 들어요. 상단 배너도 <b>🎵 재생 중 · 말하면 볼륨 낮춰 듣는 중</b> → <b>👂 명령 듣는 중...</b> 로 실제 상태를 보여 줘요. 또 <b>“플레이종료해줘” “음악종료” “다음” “다음곡” “넘겨” “잠깐” “노래그만”</b>처럼 문장 속에 핵심 단어가 들어 있으면 바로 실행해요(날씨·일정·시간·언제 같은 질문은 음악 명령으로 오인하지 않아요).</li>
           <li><b>🔧 다음 곡 먹통 수정 · 가수·키워드 노래 전체 재생 (v1.0.2)</b> — 재생 중 <b>“다음 곡”</b>을 말했을 때 다음 곡이 없거나 마지막 곡이면 안내 음성(TTS) 뒤 음성 인식이 멈춰 <b>먹통</b>이 되던 문제를 고쳤어요. 이제 <b>“변진섭 노래 틀어줘”</b>처럼 가수·키워드를 말하면 폰 안 MP3 중 제목·가수·앨범·파일명에 그 말이 들어간 곡이 여러 곡일 때 <b>매칭된 곡 전체를 이어서 연속 재생</b>하고, 카드에 <b>🎵 내 폰 재생 중 (1/N)</b>과 <b>⏭️ 다음 곡</b> 버튼을 보여 줘요(프로 플레이어의 ⏭️ 다음·⏮️ 이전·🔀 셔플·🔁 반복, “다음 곡”·“이전 곡” 명령도 그대로 동작해요). 다음 곡이 없을 때는 미디어 대기 배지를 즉시 풀고 라이브 자막도 비워 바로 다음 말을 들을 수 있어요.</li>
@@ -1316,6 +1325,8 @@ var state = {
   mediaActive:false,
   /* v1.3.2 🎵 배지 탭 수동 안전망 — 이번 미디어 재생 세션 동안만 듣기를 계속(재생 전환 시 자동 보호로 복귀) */
   mediaOverride:false,
+  /* v1.4.7 🎧 블루투스 마이크 라우팅 상태(SCO · 통신 장치) — 상단 배지 */
+  btMic:{ status:'', label:'', active:false, reason:'' },
   /* v1.3.3 🎵 폰 안 음악(MP3) 우선 검색·내장 재생 → 없으면 유튜브 */
   musicPlaying:false, musicItem:null, musicQueue:null, pendingMusic:null, lastMusicQuery:'',
   /* v1.3.9 🎶 프로 뮤직 플레이어 — 입력창 바로 위 고정 미니 플레이어 상태 */
@@ -9546,6 +9557,26 @@ if($('#whisperEar')) $('#whisperEar').addEventListener('change', function(e){
   toast(state.whisperEar === 'C' ? '🎧 양쪽 귀 — 귓속말과 번역 모두 양쪽으로 나가요' : ('🎧 귓속말 귀: ' + (state.whisperEar === 'R' ? '오른쪽(R)' : '왼쪽(L)') + ' · 반대쪽은 상대방 목소리'));
 });
 
+/* ============ v1.4.7 🎧 블루투스 마이크 라우팅 상태 배지 ============
+   네이티브가 SCO/통신 장치 연결 결과를 window.__whisperNativeOnBtMic(json) 로 알려 준다.
+   connected → “🎧 BT 마이크 연결됨” · fallback(권한 없음·타임아웃 포함) → “🎧 BT 연결 실패 → 폰 마이크” */
+function renderBtMicBadge(){
+  var el = document.getElementById('btMicBadge'); if(!el) return;
+  var m = state.btMic || {}, st = m.status || '';
+  if(st === 'connected'){ el.textContent = '🎧 BT 마이크 연결됨'; el.className = 'btmicbadge ok'; el.hidden = false; }
+  else if(st === 'fallback'){ el.textContent = '🎧 BT 연결 실패 → 폰 마이크'; el.className = 'btmicbadge warn'; el.hidden = false; }
+  else if(st === 'connecting'){ el.textContent = '🎧 BT 마이크 연결 중…'; el.className = 'btmicbadge'; el.hidden = false; }
+  else { el.className = 'btmicbadge'; el.textContent = ''; el.hidden = true; }
+}
+function applyBtMicState(raw){
+  var o = null;
+  try{ o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw; }catch(e){ o = null; }
+  if(!o) return;
+  state.btMic = { status: o.status || '', label: o.label || '', active: !!o.active, reason: o.reason || '' };
+  renderBtMicBadge();
+}
+window.__whisperNativeOnBtMic = function(raw){ applyBtMicState(raw); };
+
 /* ============ 실시간 자막 ============ */
 var liveBox = $('#liveBox'), liveText = $('#liveText'), liveLabel = $('#liveLabel');
 var LIVE_DEFAULT = '🎤 비서를 시작하면 말을 알아들어요.';
@@ -10059,7 +10090,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 6, name: '1.0.5' };
+var APP_VERSION_FALLBACK = { code: 7, name: '1.0.6' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -12322,6 +12353,7 @@ window.__whisper = {
   analyze: analyze, handleUtterance: handleUtterance, speakWhisper: speakWhisper,
   runScenario: runScenario, state: state, dualPing: dualPing, detectLangScript: detectLangScript,
   isEarbud: isEarbud, detectOutputs: detectOutputs, guardActive: guardActive, acceptRecText: acceptRecText, updateOutputUI: updateOutputUI,
+  /* v1.4.7 🎧 블루투스 마이크 라우팅 상태 배지 */ btMicState: function(){ return state.btMic; }, renderBtMicBadge: renderBtMicBadge, applyBtMicState: applyBtMicState,
   /* v1.1.7 🛑 스피커 모드 자기 답변 무한 루프 차단 — 텍스트 유사도 에코 필터 · AI 답변 쿨다운 */
   isSelfEcho: isSelfEcho, isSelfEchoText: isSelfEchoText, echoTextSimilarity: echoTextSimilarity, rememberTtsText: rememberTtsText,
   shouldBlockAnswerChain: shouldBlockAnswerChain, answerChainGenuineNewQuestion: answerChainGenuineNewQuestion,
