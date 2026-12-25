@@ -5046,8 +5046,11 @@ def live_smoke(pg, url):
     ck('라이브 헤더 title = 이어폰 AI 비서', pg.inner_text('.brand h1') == '이어폰 AI 비서', pg.inner_text('.brand h1'))
     ck('라이브 메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     ck('라이브 상단 배지 = 🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge'))
-    ck('라이브 첫 화면 4단 모드 버튼(AI 비서·자동·번역·메모) 표시 · 기본 🎧 AI 비서', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4
+    pg.click('#plusBtn'); time.sleep(0.25)
+    ck('라이브 ＋ 빠른 메뉴 4단 모드 버튼(AI 비서·자동·번역·메모) 표시 · 기본 🎧 AI 비서', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4
        and pg.get_attribute('#segListen', 'aria-pressed') == 'true' and '메모' in pg.inner_text('#segMemo'), pg.inner_text('#modeSeg'))
+    pg.keyboard.press('Escape'); time.sleep(0.15)
+    ck('라이브 첫 화면은 상시 번역 바·실시간 자막 없이 넓찍한 채팅창(높이 600px↑) + ＋ 입력 🎤 슬림 입력 바', pg.locator('#transBar').is_hidden() and pg.locator('#liveBox').is_hidden() and pg.locator('#transcriptList').bounding_box()['height'] >= 600 and pg.locator('#plusBtn').is_visible() and pg.locator('#composerBar').bounding_box()['height'] <= 56)
     ck('라이브 출력 미니 뱃지 표시', ('스피커' in pg.inner_text('#outBadge')) or ('이어폰' in pg.inner_text('#outBadge')), pg.inner_text('#outBadge'))
     body = pg.inner_text('body')
     ck('라이브에 제거 대상 기능 문구 없음', all(w not in body for w in REMOVED_WORDS), [w for w in REMOVED_WORDS if w in body])
@@ -5169,7 +5172,7 @@ def live_smoke(pg, url):
 
     ck('라이브 v1.4.21/v1.0.20 훅 존재(✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 #quickMenuModal · 번역 전용 #transBar · 도킹 #musicDock·#proMusicPlayer · LRCLIB 실시간 가사 · 미니 바)',
        pg.evaluate("!!(document.querySelector('#plusBtn') && document.querySelector('#quickMenuModal') && document.querySelector('#transBar') && document.querySelector('#musicDock') && document.querySelector('#proMusicPlayer') && document.querySelector('#miniMusicBar') && document.querySelector('#musicLyricsPanel') && document.querySelector('#lyricsToggle') && document.querySelector('#lyricsRetry') && document.querySelector('#trAutoBtn') && document.querySelector('#trAlwaysBtn') && typeof window.__whisper.qmOpen === 'function' && typeof window.__whisper.lyricsLoadForTrack === 'function' && typeof window.__whisper.lyricsCleanQuery === 'function' && typeof window.__whisper.lyricsParseLrc === 'function' && typeof window.__whisper.lyricsPickBest === 'function' && typeof window.__whisper.updateMusicDockUI === 'function' && window.__whisper.LYRICS_API_BASE === 'https://lrclib.net/api' && window.__whisper.lyricsCleanQuery('Go Away','2NE1','2NE1 - Go Away - 2NE1(투애니원)Go Away').query === '2NE1 Go Away' && window.__whisper.lyricsParseLrc('[00:01.00]가\\n[00:02.50]나').length === 2 && document.querySelector('#transBar').hidden === true && document.querySelector('#musicDock').hidden === true && document.body.classList.contains('tr-mode') === false && document.querySelector('#transcriptList').getBoundingClientRect().height >= 600 && window.__whisper.appVersionCode() === 51 && window.__whisper.appVersionName() === '1.4.21')"))
-    ck('라이브 v1.4.21/v1.0.20 도움말 — ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 항목', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (1.4.21)') >= 0)"))
+    ck('라이브 v1.4.21/v1.0.20 도움말 — ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 항목', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (v1.4.21)') >= 0)"))
 
 
 if __name__ == '__main__':
