@@ -4965,7 +4965,7 @@ def live_smoke(pg, url):
     ck('라이브 v1.4.20 훅 존재(📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 (v1.4.17)') >= 0 && window.__whisper.appVersionCode() === 50 && window.__whisper.appVersionName() === '1.4.20')"))
 
     ck('라이브 v1.4.20 훅 존재(🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 (v1.4.18)') >= 0 && window.__whisper.appVersionCode() === 50 && window.__whisper.appVersionName() === '1.4.20')"))
-    ck('라이브 v1.4.20 훅 존재(✨ 동영상 중앙 컨트롤 리디자인 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('✨ 동영상 중앙 컨트롤 리디자인 (v1.4.20)') >= 0 && window.__whisper.appVersionCode() === 50 && window.__whisper.appVersionName() === '1.4.20')"))
+    ck('라이브 v1.4.20 훅 존재(✨ 동영상 중앙 컨트롤 리디자인 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('✨ 동영상 중앙 컨트롤 리디자인 (v1.4.19)') >= 0 && window.__whisper.appVersionCode() === 50 && window.__whisper.appVersionName() === '1.4.20')"))
 
 
 if __name__ == '__main__':
