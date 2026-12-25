@@ -28,40 +28,6 @@
   };
   var MODE_KEYS = { SONG: 'vocal', PIANO: 'piano', DRUM: 'drum' };
   var LS_MODE = 'rhythm.chartmode.v1';
-  /* ── 🎹 건반 피아노음 버전 — 2026-12-25 "건반체보 선택시 1회에 한해서 새로생성" ·
-     "기존체보도 이번만 무시 다음부턴 있으면 바로플레이" ──
-     조성(키) 보정 피아노음(MIDI m)·조성 key 가 들어간 PIANO 채보는 pianoVer 2 로 표시한다.
-     기기에 캐시된 PIANO 채보에 pianoVer<2 (또는 key·m 없음)면 이번 1회만 무시하고
-     새 PIANO 채보(수록곡은 새 내장 charts.js · 내 음악·공개곡은 새로 자동 분석)로
-     교체·저장한다. pianoVer>=2 + 유효한 정수 m 이면 다음부터는 그대로 바로 플레이.
-     보컬(SONG)·큰북(DRUM) 캐시는 절대 건드리지 않는다. */
-  var PIANO_VER = 2;
-  function pianoChartCurrent(c) {
-    if (!c || !(c.pianoVer >= PIANO_VER)) return false;
-    if (!(c.key && c.key.root != null && c.key.mode)) return false;
-    var ns = c.notes || [];
-    if (!ns.length) return false;
-    var pcs = AN && AN.keyScale ? AN.keyScale(c.key) : null;
-    for (var i = 0; i < ns.length; i++) {
-      var m = ns[i] && ns[i].m;
-      if (!(typeof m === 'number' && isFinite(m) && Math.floor(m) === m && m >= 0 && m <= 127)) return false;
-      if (pcs && pcs.indexOf(((m % 12) + 12) % 12) < 0) return false;
-    }
-    return true;
-  }
-  /* 수록곡 — 새 내장 charts.js 의 PIANO 채보(조성·피아노음 포함)를 가져온다 */
-  function freshBuiltinPiano(song) {
-    try {
-      var b = song && song.builtin && App.builtin[song.id];
-      var c = b && b.PIANO;
-      if (c && pianoChartCurrent(c)) {
-        var ch = cloneChart(c, song);
-        ch.difficulty = 'PIANO';
-        return ch;
-      }
-    } catch (e) { }
-    return null;
-  }
   function normMode(m) { m = String(m == null ? '' : m).toLowerCase(); return MODE_INFO[m] ? m : 'vocal'; }
   function modeKey(m) { return MODE_INFO[normMode(m)].key; }
   function isModeKey(k) { return !!MODE_KEYS[String(k || '').toUpperCase()]; }
@@ -81,7 +47,7 @@
   var PUB_RETRACT = 'hanpan-rhythm-public-song-retract';
   var PUB_MAX = 20 * 1024 * 1024;      /* 20MB 를 넘으면 경고만 하고 그래도 만든다 */
 
-  var DEF = { speed: 4.0, offset: 0, volume: 0.8, fail: true, autoSpeed: false, se: 0.7, pianoSfx: true };
+  var DEF = { speed: 4.0, offset: 0, volume: 0.8, fail: true, autoSpeed: false, se: 0.7 };
   var THEMES = [
     { a: '#1b2a6b', b: '#8a3ffc', c: '#ff9a5c' },
     { a: '#0d1730', b: '#3a2a5e', c: '#4cd2ff' },
@@ -225,19 +191,15 @@
       bpm: c.bpm, offset: c.offset || 0, duration: c.duration,
       difficulty: c.difficulty, level: c.level, phase: c.phase || 0,
       gen: c.gen, vocal: c.vocal, edited: c.edited,
-      key: c.key ? Object.assign({}, c.key) : undefined, pianoVer: c.pianoVer,
       notes: (c.notes || []).map(function (n) {
         var o = { t: n.t, lane: n.lane, w: n.w, type: n.type };
         if (n.to != null) o.to = n.to;
         if (n.curve) { o.curve = n.curve; o.endLane = n.endLane; }
         if (n.dir) o.dir = n.dir;
         if (n.pair != null) o.pair = n.pair;      /* 클라이맥스 두 손 동시치기 쌍 */
-        if (n.m != null) o.m = n.m;               /* 🎹 건반 피아노음 MIDI */
         return o;
       })
     };
-    if (ch.key === undefined) delete ch.key;
-    if (ch.pianoVer === undefined) delete ch.pianoVer;
     /* 불러온 채보의 겹친 노트 정리 — 롱 노트 곡선 경로까지 보고 빈 레인으로 비켜 준다.
        이미 저장된 내 음악 채보(IndexedDB)도 다시 분석하지 않고 그대로 깔끔해진다. */
     ch.notes = E.sanitizeNotes(ch.notes);
@@ -252,7 +214,7 @@
       out[k] = JSON.parse(JSON.stringify({
         notes: c.notes, level: c.level, bpm: c.bpm,
         offset: c.offset, duration: c.duration, phase: c.phase,
-        gen: c.gen, vocal: c.vocal, key: c.key, pianoVer: c.pianoVer
+        gen: c.gen, vocal: c.vocal
       }));
     });
     return out;
@@ -359,25 +321,12 @@
   function applySavedChart(songId, diff, chart) {
     var song = App.songs.filter(function (s) { return s.id === songId; })[0];
     if (!song || !chart) return;
-    var up = String(diff).toUpperCase();
-    /* 2026-12-25 — 🎹 건반 채보 이번 1회 새로 생성: m/key/pianoVer 없는 옛 PIANO 캐시는
-       무시하고 지운다(수록곡은 새 내장 charts.js 채보로 바로 교체·저장, 내 음악·공개곡은
-       건반 선택 때 새로 자동 생성해 덮어쓴다). 보컬·큰북 캐시는 건드리지 않는다. */
-    if (up === 'PIANO' && !pianoChartCurrent(chart)) {
-      try { ST.delChart(songId, 'PIANO'); } catch (e) { }
-      var fresh = song.charts.PIANO;
-      if (song.builtin && pianoChartCurrent(fresh)) {
-        try { ST.saveChart(songId, 'PIANO', fresh); } catch (e2) { }
-      }
-      App._pianoStale = (App._pianoStale || 0) + 1;
-      return;
-    }
     var c = cloneChart(chart, song);
     c.diff = diff;
-    c.difficulty = up;
+    c.difficulty = String(diff).toUpperCase();
     /* gen 이 없는 채보만 에디터에서 직접 고친 것 — 자동 생성 채보는 '수정됨' 표시하지 않는다 */
     c.edited = !chart.gen;
-    song.charts[up] = c;
+    song.charts[String(diff).toUpperCase()] = c;
   }
 
   /* ── 공개곡 ────────────────────────────────────────────────────────────
@@ -969,14 +918,6 @@
     }
     job.then(function (got) {
       if (got && song.charts[key]) return song.charts[key];
-      /* 수록곡 PIANO 는 새 내장 charts.js 채보로 바로 교체·저장(분석 없이) */
-      if (key === 'PIANO' && song.builtin) {
-        var fb = freshBuiltinPiano(song);
-        if (fb) {
-          song.charts.PIANO = fb;
-          return ST.saveChart(song.id, 'PIANO', fb).then(function () { return song.charts.PIANO; });
-        }
-      }
       showChartGen(mode, true, 0.08);
       return analyzeSong(song, function (pr) { showChartGen(mode, true, 0.10 + pr * 0.62); }).then(function (A) {
         showChartGen(mode, true, 0.86);
@@ -1128,19 +1069,6 @@
     var mode = opt.chart ? normMode(opt.mode || 'vocal') : normMode(opt.mode || App.mode);
     var key = modeKey(mode);
     var chart = opt.chart || chartOf(song, mode);
-    /* 🎹 건반 — pianoVer<2(m/key 없는 옛 캐시)면 이번 1회만 무시하고 새로 생성한다 */
-    if (mode === 'piano' && !opt.chart && chart && !pianoChartCurrent(chart)) {
-      var fbP = song.builtin ? freshBuiltinPiano(song) : null;
-      if (fbP) {
-        song.charts.PIANO = fbP;
-        try { ST.saveChart(song.id, 'PIANO', fbP); } catch (e) { }
-        chart = fbP;
-      } else {
-        delete song.charts.PIANO;
-        try { ST.delChart(song.id, 'PIANO'); } catch (e) { }
-        chart = null;
-      }
-    }
     if (!chart) {
       /* 채보가 없다고 막지 않는다 — 즉시 분석·생성 → 기기에 캐시 → 바로 플레이 */
       return ensureChartAndPlay(song, mode, opt);
@@ -1417,13 +1345,7 @@
           type: n ? n.type : 'tap', dir: n ? n.dir : null, tail: !!ev.tail,
           flickOk: ev.flick !== 'tap' && ev.flick !== 'wrong'   /* 탭으로 낮춘 플릭은 슬래시 없이 */
         });
-        /* 🎹 건반 모드 — 노트의 MIDI 음높이(m)로 피아노 합성음. m 이 없거나 설정이 끔이면 기존 판정음 */
-        var pMidi = (P.mode === 'piano' && App.settings.pianoSfx !== false && n && n.m != null && isFinite(+n.m)) ? +n.m : null;
-        if (pMidi != null) {
-          playPianoNote(pMidi, ev.judge, n.type === 'long' && !ev.tail, n.type || '', !!ev.tail);
-        } else {
-          sfx(ev.judge, n ? n.type : '');
-        }
+        sfx(ev.judge, n ? n.type : '');
       }
       showJudge(ev.judge, !!ev.tail, hint);
       try { streamPushEv(ev.lane, w, ev.judge, !!ev.tail, ev.flick || ''); } catch (e) { }
@@ -1657,121 +1579,6 @@
       if (p.noise) seClick(ctx, out, t, p.d, p.g * vol, p.f2, 1.2);
       else seBeep(ctx, out, t, p.f, p.d, p.w, p.g * vol, p.glideTo);
     }
-  }
-
-  /* ── 🎹 건반 피아노 합성음 ────────────────────────────────────────────
-     2026-12-25 정석호 님 — "건반 채보 막대마다 해당 피아노음(도·레·미)" · 선택 "곡 조성(키) 보정 피아노음".
-     PIANO 모드에서만 막대 타격 시 고정 차임 대신 노트의 MIDI 음높이(m)로 맑고 따뜻한
-     전자 피아노 소리를 그 자리에서 합성한다.
-       · 주파수 440 × 2^((m − 69)/12)
-       · 기본음(트라이앵글) + 약한 2·3배음(사인) + 5ms 어택 + 지수 감쇠(ADSR) + 로우패스 필터
-       · PERFECT 가장 밝고 풍성(크리티컬은 옥타브 하모닉 살짝 추가) > GREAT > GOOD > BAD
-       · MISS 는 피아노음 없이 기존 120Hz 미스음 그대로
-       · 롱노트 머리는 살짝 길게 유지(서스테인), 꼬리는 짧고 여리게. 코드 쌍은 두 음이 함께 울린다.
-       · 설정의 타격음(se) 볼륨·끔을 따르고, 전용 컴프레서로 찢어짐을 막는다. */
-  var PIANO_BASE_GAIN = 0.30;
-  var PIANO_PLANS = {
-    perfect: { gain: 1.00, bright: 1.00, decay: 0.95, sustain: 0.30, att: 0.005 },
-    great:   { gain: 0.78, bright: 0.62, decay: 0.80, sustain: 0.24, att: 0.005 },
-    good:    { gain: 0.56, bright: 0.36, decay: 0.65, sustain: 0.18, att: 0.005 },
-    bad:     { gain: 0.36, bright: 0.14, decay: 0.42, sustain: 0.10, att: 0.007 }
-  };
-  App.pianoCounts = { notes: 0, long: 0, tail: 0, chords: 0, lastMidi: null, lastJudge: '' };
-  function pianoFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
-  function pianoPlan(judge, isLong, isTail) {
-    var j = String(judge || 'good').toLowerCase();
-    var p = PIANO_PLANS[j] || PIANO_PLANS.good;
-    var o = Object.assign({}, p);
-    if (isLong) { o.decay *= 1.7; o.sustain = Math.min(0.6, o.sustain + 0.16); o.gain = Math.min(1.2, o.gain * 1.05); }
-    if (isTail) { o.decay *= 0.72; o.sustain *= 0.8; o.gain *= 0.72; }
-    o.base = PIANO_BASE_GAIN;
-    o.abs = Math.round(PIANO_BASE_GAIN * o.gain * 1000) / 1000;
-    o.dur = Math.round(o.decay * (0.85 + 0.5 * o.sustain) * 1000) / 1000;
-    return o;
-  }
-  function pianoVoices(plan, noteType, judge) {
-    var v = [{ ratio: 1, type: 'triangle', g: 0.52 + 0.10 * plan.bright }];
-    v.push({ ratio: 2, type: 'sine', g: 0.05 + 0.14 * plan.bright });
-    v.push({ ratio: 3, type: 'sine', g: 0.02 + 0.07 * plan.bright });
-    if (String(judge || '').toLowerCase() === 'perfect' && noteType === 'critical') {
-      v.push({ ratio: 2, type: 'sine', g: 0.10 });          /* 크리티컬 PERFECT — 옥타브 하모닉 살짝 */
-      v.push({ ratio: 4, type: 'sine', g: 0.04 * plan.bright });
-    }
-    return v;
-  }
-  function pianoCutoff(freq, plan) { return clamp(freq * (2.0 + 5.0 * plan.bright), 900, 12000); }
-  function pianoOut(ctx) {
-    if (!App.pianoMaster || App.pianoMaster.context !== ctx) {
-      var g = ctx.createGain();
-      g.gain.value = 1;
-      try {
-        var comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 6;
-        comp.attack.value = 0.003; comp.release.value = 0.18;
-        g.connect(comp); comp.connect(ctx.destination);
-      } catch (e) { g.connect(ctx.destination); }
-      App.pianoMaster = g;
-    }
-    return App.pianoMaster;
-  }
-  function playPianoNote(midi, judge, isLong, noteType, isTail) {
-    var ctx = App.audioCtx;
-    if (!ctx || ctx.state !== 'running') return false;
-    var vol = seVolume();
-    if (vol <= 0.001) return false;
-    if (!(midi != null && isFinite(+midi))) return false;
-    var m = Math.round(+midi);
-    var j = String(judge || 'good').toLowerCase();
-    if (j === 'miss') { sfx('miss', noteType || ''); return false; }
-    var type = noteType || '';
-    var plan = pianoPlan(j, !!isLong, !!isTail);
-    var freq = pianoFreq(m);
-    var t = ctx.currentTime + 0.004;
-    var out = pianoOut(ctx);
-    var dur = plan.decay * (0.85 + 0.5 * plan.sustain);
-    var peak = plan.abs * vol;
-    var att = plan.att || 0.005;
-
-    /* 살짝 로우패스 — 판정이 밝을수록 더 열린다(둔한 BAD 는 컷오프 낮게) */
-    var lp = null;
-    try {
-      lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.setValueAtTime(pianoCutoff(freq, plan), t);
-      lp.Q.value = 0.7;
-      lp.connect(out);
-    } catch (e) { lp = null; }
-    var bus = lp || out;
-
-    var voices = pianoVoices(plan, type, j);
-    for (var i = 0; i < voices.length; i++) {
-      var v = voices[i];
-      var o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = v.type;
-      o.frequency.setValueAtTime(freq * v.ratio, t);
-      var vp = Math.max(0.0005, peak * v.g);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vp, t + att);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.0003, vp * plan.sustain), t + att + dur * 0.42);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + att + dur);
-      o.connect(g); g.connect(bus);
-      o.start(t); o.stop(t + att + dur + 0.04);
-    }
-
-    var key = (j !== 'miss' && j !== 'bad') && (type === 'critical' || type === 'flick') ? type : j;
-    App.seCounts[key] = (App.seCounts[key] || 0) + 1;
-    App.seLast = { kind: j, type: type, at: Date.now(), midi: m, piano: true, long: !!isLong, tail: !!isTail };
-    App.pianoCounts.notes = (App.pianoCounts.notes || 0) + 1;
-    App.pianoCounts.lastMidi = m;
-    App.pianoCounts.lastJudge = j;
-    if (isLong) App.pianoCounts.long = (App.pianoCounts.long || 0) + 1;
-    if (isTail) App.pianoCounts.tail = (App.pianoCounts.tail || 0) + 1;
-    var pnow = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-    if (App._pianoPrev && pnow - App._pianoPrev.at < 80 && App._pianoPrev.midi !== m && !isTail) {
-      App.pianoCounts.chords = (App.pianoCounts.chords || 0) + 1;
-    }
-    App._pianoPrev = { midi: m, at: pnow };
-    return true;
   }
 
   function seLabelText() {
@@ -2769,7 +2576,6 @@
       '<div class="field"><label>판정 싱크</label><input type="range" id="stOff" min="-250" max="250" step="5" value="' + s.offset + '"><b id="stOffV" style="width:48px;text-align:right">' + s.offset + 'ms</b></div>' +
       '<div class="field"><label>볼륨</label><input type="range" id="stVol" min="0" max="1" step="0.05" value="' + s.volume + '"><b id="stVolV" style="width:48px;text-align:right">' + Math.round(s.volume * 100) + '%</b></div>' +
       '<div class="field"><label>타격음</label><input type="range" id="stSe" min="0" max="1" step="0.05" value="' + s.se + '"><b id="stSeV" style="width:48px;text-align:right">' + (seVolume() > 0.001 ? Math.round(seVolume() * 100) + '%' : '끔') + '</b></div>' +
-      '<div class="field"><label>건반 피아노음</label><button class="mini" id="stPiano">' + (s.pianoSfx !== false ? '🔊 켬' : '🔇 끔') + '</button></div>' +
       '<div class="field"><label>실패</label><button class="mini" id="stFail">' + (s.fail ? '라이프 0이면 실패' : '실패 없음(연습)') + '</button></div>' +
       '<div class="field"><label>배경 사진</label><button class="mini" id="stBg">🖼 사진 고르기</button><button class="mini" id="stBgClear">기본</button></div>' +
       '<p class="muted">판정 싱크는 소리와 노트가 어긋날 때 조절하세요. +는 노트가 늦게, −는 빠르게 판정됩니다.</p>');
@@ -2793,11 +2599,6 @@
       saveSettings(); refreshSeBtn();
     });
     se.addEventListener('change', function () { if (s.se > 0) sfx('good', 'tap'); });
-    card.querySelector('#stPiano').addEventListener('click', function (e) {
-      s.pianoSfx = s.pianoSfx === false;
-      e.target.textContent = s.pianoSfx !== false ? '🔊 켬' : '🔇 끔';
-      saveSettings();
-    });
     card.querySelector('#stFail').addEventListener('click', function (e) {
       s.fail = !s.fail; e.target.textContent = s.fail ? '라이프 0이면 실패' : '실패 없음(연습)'; saveSettings();
     });
@@ -2812,7 +2613,7 @@
       '<div class="card2" style="margin-top:8px"><h3>📱 폰</h3><p class="muted">두 손가락 멀티터치. 노트가 있는 가로 위치를 누르면 됩니다. 엄지가 편한 판정선 언저리나 그 아래를 눌러도 됩니다. 롱 노트는 끝까지 잡으세요. <b>플릭 노트(➤/◀)는 화살표 방향으로 22px 이상 밀어야 PERFECT</b> — 반대 방향으로 밀면 MISS, 그냥 탭만 하면 GOOD 입니다.</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>⌨️ PC 키보드</h3><p class="muted">왼쪽부터 12레인 = <b>A S D F G H J K L ; \' \\</b><br>플릭 = <b>← / →</b> 키 · 일시정지 = Space 또는 Esc</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🎯 판정</h3><p class="muted">PERFECT · GREAT · GOOD · BAD · MISS. 크리티컬(금색)은 판정이 더 엄격하고 점수가 높습니다. 라이프가 0이 되면 실패합니다(설정에서 끌 수 있어요).</p></div>' +
-      '<div class="card2" style="margin-top:8px"><h3>🔊 타격음</h3><p class="muted">일시정지 화면의 [🔊 타격음] 버튼이나 설정의 타격음 슬라이더로 켜고 끄고 볼륨을 바꿉니다. <b>🎹 건반 모드</b>에서는 막대마다 곡 조성(키)에 맞춘 <b>피아노음(도·레·미)</b>이 울리고, 설정의 [건반 피아노음]으로 켜고 끌 수 있어요(MISS 는 낮은 미스음).</p></div>' +
+      '<div class="card2" style="margin-top:8px"><h3>🔊 타격음</h3><p class="muted">일시정지 화면의 [🔊 타격음] 버튼이나 설정의 타격음 슬라이더로 켜고 끄고 볼륨을 바꿉니다.</p></div>' +
       '<div class="card2" style="margin-top:8px"><h3>🎧 내 음악</h3><p class="muted">MP3·WAV 를 올리면 자동으로 분석해 4난이도 채보를 만들고 바로 플레이합니다. 파일은 기기 밖으로 나가지 않습니다.</p></div>'
     );
   }
@@ -3115,14 +2916,9 @@
         var eL = (n.endLane != null) ? n.endLane : (n.lane + Math.round(n.curve || 0));
         a.push(Math.max(0, Math.min(LANES - 2, Math.round(eL))));
         a.push(n.pair != null ? 1 : 0);           /* 7번째 칸 — X자 쌍 롱노트 표식(관전 화면 색 구분) */
-        if (n.m != null && isFinite(+n.m)) a.push(Math.round(+n.m));   /* 8번째 칸 — 🎹 피아노음 MIDI */
       }
       /* 플릭은 5번째 칸에 방향(0 왼쪽·1 오른쪽) — 관전 화면의 화살표·방향 안내용 */
-      else {
-        if (n.type === 'flick') a.push(n.dir === 'left' ? 0 : 1);
-        /* 6번째 칸(q) — 🎹 피아노음 MIDI (일반 탭도 자리를 맞춘다) */
-        if (n.m != null && isFinite(+n.m)) { if (a.length < 5) a.push(null); a.push(Math.round(+n.m)); }
-      }
+      else if (n.type === 'flick') a.push(n.dir === 'left' ? 0 : 1);
       out.push(a);
     }
     return out;
@@ -3147,9 +2943,6 @@
         if (a[6] === 1) n.xp = 1;
       }
       if (type === 'flick') n.dir = (a[4] === 0) ? 'left' : 'right';
-      /* 🎹 피아노음 MIDI — 롱은 8번째(a[7]), 그 밖은 6번째(a[5]) */
-      var relM = (type === 'long') ? a[7] : a[5];
-      if (relM != null && isFinite(+relM)) n.m = Math.round(+relM);
       out.push(n);
     }
     return out;
@@ -3993,11 +3786,6 @@
     }
     var whint = (e.fk === 2 || e.fk === 3) ? flickHintOf(wn && wn.dir) : '';
     if (R) { if (e.j === 'miss') R.addMiss(e.lane, e.w); else R.addHit(e.lane, e.w, e.j, wo); }
-    /* 소리 — 관전도 노트의 피아노음 MIDI(m)가 있으면 같은 피아노음, 없으면 기존 판정음으로 폴백 */
-    if (e.j === 'miss') { sfx('miss', wn ? (wn.type || '') : ''); }
-    else if (normMode(WATCH.mode) === 'piano' && App.settings.pianoSfx !== false && wn && wn.m != null && isFinite(+wn.m)) {
-      playPianoNote(+wn.m, e.j, wn.type === 'long' && !e.tail, wn.type || '', !!e.tail);
-    } else { sfx(e.j, wn ? (wn.type || '') : ''); }
     showJudge(e.j, e.tail, whint);
     WATCH.lastLane = e.lane; WATCH.lastW = Math.max(1, e.w); WATCH.lastLaneAt = nowMs;
   }
@@ -4377,8 +4165,7 @@
     chartFor: function (songId, mode) {
       var s = App.songs.filter(function (x) { return x.id === songId; })[0];
       var c = s ? chartOf(s, mode) : null;
-      return c ? { mode: normMode(mode), key: modeKey(mode), level: c.level, notes: c.notes.length, difficulty: c.difficulty, gen: c.gen || null,
-                  musicKey: c.key || null, pianoVer: c.pianoVer || 0, pianoCurrent: pianoChartCurrent(c) } : null;
+      return c ? { mode: normMode(mode), key: modeKey(mode), level: c.level, notes: c.notes.length, difficulty: c.difficulty, gen: c.gen || null } : null;
     },
     chartGen: function () {
       return {
@@ -4400,13 +4187,6 @@
     sePlan: function (kind, type) { return sePlan(kind, type); },
     seCounts: function () { return Object.assign({}, App.seCounts); },
     seLast: function () { return App.seLast || null; },
-    /* 🎹 건반 피아노음 — 설계(pianoPlan·pianoVoices)과 실제 올린 횟수(확인용) */
-    pianoCounts: function () { return Object.assign({}, App.pianoCounts); },
-    pianoPlan: function (kind, isLong, isTail) { return pianoPlan(kind, isLong, isTail); },
-    pianoVoices: function (judge, type) { return pianoVoices(pianoPlan(judge, false, false), type || '', judge); },
-    pianoFreq: pianoFreq,
-    pianoChartCurrent: function (c) { return pianoChartCurrent(c); },
-    playPianoNote: function (midi, judge, isLong, type, isTail) { return playPianoNote(midi, judge, isLong, type, isTail); },
     /* 관전 중계 노트 타임라인 변환(확인용) — 롱노트 끝 레인(endLane)까지 실려 가는지 검사 */
     relayArr: function (notes) { return buildNoteArr({ notes: notes || [] }); },
     relayNotes: function (arr) { return notesFromArr(arr || []); },

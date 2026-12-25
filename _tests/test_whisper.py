@@ -4945,7 +4945,8 @@ def live_smoke(pg, url):
     ck('라이브 v1.4.19 훅 존재(🎙 명령 대기 5초 창 · 🎬 동영상 확인 결과 · 도움말)', pg.evaluate("!!(typeof window.__whisperNativeOnBargeIn === 'function' && typeof window.__whisperNativeOnVideoPlayResult === 'function' && document.querySelector('#helpModal').textContent.indexOf('🎙 명령 대기 안내 · 5초 자동 재개 · 🎬 동영상 플레이어 수정 (v1.4.16)') >= 0 && window.__whisper.appVersionCode() === 49 && window.__whisper.appVersionName() === '1.4.19')"))
     ck('라이브 v1.4.19 훅 존재(📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 (v1.4.17)') >= 0 && window.__whisper.appVersionCode() === 49 && window.__whisper.appVersionName() === '1.4.19')"))
 
-    ck('라이브 v1.4.19 훅 존재(🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 (v1.4.19)') >= 0 && window.__whisper.appVersionCode() === 49 && window.__whisper.appVersionName() === '1.4.19')"))
+    ck('라이브 v1.4.19 훅 존재(🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 (v1.4.18)') >= 0 && window.__whisper.appVersionCode() === 49 && window.__whisper.appVersionName() === '1.4.19')"))
+    ck('라이브 v1.4.19 훅 존재(✨ 동영상 중앙 컨트롤 리디자인 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('✨ 동영상 중앙 컨트롤 리디자인 (v1.4.19)') >= 0 && window.__whisper.appVersionCode() === 49 && window.__whisper.appVersionName() === '1.4.19')"))
 
 
 if __name__ == '__main__':

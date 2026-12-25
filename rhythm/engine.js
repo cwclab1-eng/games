@@ -264,8 +264,6 @@
       if (raw.dir != null) o.dir = raw.dir;
       /* 클라이맥스 동시치기 쌍 표시 */
       if (raw.pair != null && (typeof raw.pair === 'number' || typeof raw.pair === 'string')) o.pair = raw.pair;
-      /* 🎹 건반 피아노음 MIDI(m) — 정리하면서 레인이 옮겨져도 음높이는 그대로 간직한다 */
-      if (raw.m != null && isFinite(+raw.m)) o.m = Math.round(+raw.m);
       if (o.type === 'long' && !(num(o.to, o.t) > o.t + 0.06)) {
         o.type = 'tap';
         delete o.curve; delete o.endLane;
@@ -347,7 +345,6 @@
       }
       if (ktype === 'flick' && n.dir) keep.dir = n.dir;
       if (n.pair != null) keep.pair = n.pair;
-      if (n.m != null) keep.m = n.m;
       indexAdd(idx, keep, laneSpan(keep)[0], laneSpan(keep)[1]);
       lastStart = n.t;
       if (n.type === 'long') holdUntil = Math.max(holdUntil, num(n.to, n.t));
@@ -478,13 +475,6 @@
     if (c.gen && typeof c.gen === 'object') out.gen = c.gen;
     if (c.vocal != null) out.vocal = !!c.vocal;
     if (c.edited) out.edited = true;
-    /* 🎹 건반 채보 메타 — 조성(key) · 피아노음 버전(pianoVer). 노트의 m(MIDI)도 그대로 옴긴다 */
-    if (c.key && typeof c.key === 'object' && c.key.root != null && c.key.mode) {
-      out.key = { root: ((Math.round(+c.key.root) % 12) + 12) % 12, mode: c.key.mode === 'minor' ? 'minor' : 'major' };
-      if (c.key.name != null) out.key.name = String(c.key.name);
-      if (c.key.confidence != null && isFinite(+c.key.confidence)) out.key.confidence = +c.key.confidence;
-    }
-    if (c.pianoVer != null && isFinite(+c.pianoVer)) out.pianoVer = +c.pianoVer;
     var src = Array.isArray(c.notes) ? c.notes : [];
     var list = [], i, n;
     for (i = 0; i < src.length; i++) {
@@ -522,8 +512,6 @@
       if (o.type === 'flick') o.dir = (n.dir === 'left' || n.dir === 'right') ? n.dir : 'right';
       /* 클라이맥스 동시치기 쌍 표시는 그대로 옮긴다(정리 단계에서 재검사) */
       if (n.pair != null && (typeof n.pair === 'number' || typeof n.pair === 'string')) o.pair = n.pair;
-      /* 🎹 건반 피아노음 MIDI(m) — 정수 MIDI 음번호만 보존 */
-      if (n.m != null && isFinite(+n.m)) o.m = Math.round(+n.m);
       list.push(o);
     }
     /* 시간 순으로 정렬(같은 시각이면 들어온 순서 유지 — 정리 결과가 매번 같게) */
