@@ -4947,6 +4947,629 @@ def run_chart_modes(br):
     pgw.context.close()
 
 
+OSC_HOOK_PIANO = r"""
+  (function(){
+    window.__osc = []; window.__filt = [];
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    var origO = AC.prototype.createOscillator;
+    AC.prototype.createOscillator = function() {
+      var o = origO.call(this); var rec = { f: [], type: '', t0: 0, t1: 0 };
+      window.__osc.push(rec);
+      try {
+        var s = o.frequency.setValueAtTime.bind(o.frequency);
+        o.frequency.setValueAtTime = function(v, t) { rec.f.push(Math.round(v * 100) / 100); return s(v, t); };
+        Object.defineProperty(o, 'type', { configurable: true,
+          get: function(){ return rec.type || 'sine'; }, set: function(v){ rec.type = v; } });
+        var st = o.start.bind(o), sp = o.stop.bind(o);
+        o.start = function(t){ rec.t0 = +t || 0; return st(t); };
+        o.stop = function(t){ rec.t1 = +t || 0; return sp(t); };
+      } catch (e) {}
+      return o;
+    };
+    var origF = AC.prototype.createBiquadFilter;
+    if (origF) AC.prototype.createBiquadFilter = function() {
+      var fl = origF.call(this); var rec = { type: '', f: 0 };
+      window.__filt.push(rec);
+      try {
+        var sf = fl.frequency.setValueAtTime.bind(fl.frequency);
+        fl.frequency.setValueAtTime = function(v, t) { rec.f = Math.round(v * 10) / 10; return sf(v, t); };
+        Object.defineProperty(fl, 'type', { configurable: true,
+          get: function(){ return rec.type || 'lowpass'; }, set: function(v){ rec.type = v; } });
+      } catch (e) {}
+      return fl;
+    };
+  })();
+"""
+
+
+def run_pianokey(br):
+    """🎹 건반 — 곡 조성(키) 보정 피아노음 (2026-12-25 정석호 님 선택: '곡 조성(키) 보정 피아노음').
+
+    · 수록 13곡 PIANO — 조성 key{root,mode,name} (Krumhansl-Schmuckler) · pianoVer 2 ·
+      모든 노트 정수 m(MIDI, C4=60~C6=84) · 전부 조성 음계 안(비음계 0건) · 코드 쌍 화성 간격
+    · SONG(보컬)·DRUM(큰북)은 손대지 않음 — m·key·pianoVer 없음 · 노트 4963 / 4877 그대로
+    · 엔진 sanitizeNotes/normalizeChart — m·key·pianoVer 보존 · pianoChartCurrent 판정
+    · 조성 추정 단위 — C major/A minor/F major/G major · snapMidiToKey · keyChordMidi · pianoFreq
+    · Web Audio 피아노 합성음 — 440·2^((m−69)/12) · 트라이앵글 기본음 + 약한 2·3배음(사인) ·
+      로우패스 · PERFECT>GREAT>GOOD>BAD (게인·밝기·커트오프) · 크리티컬 PERFECT 옥타브 하모닉 ·
+      롱노트 머리 서스테인 연장 · 코드 쌍 두 음 화음 · MISS 는 120Hz 미스음만(피아노음 없음)
+    · PIANO 모드 자동 연주 실제 재생 — 노트 m 의 실제 주파수로 울리고 고정 차임(1760 등) 없음 ·
+      코드 쌍 두 음 · 피아노음 끔이면 기존 판정음 폴백 · 관전 중계 noteArr 로 m 왕복 · 관전 피아노음
+    · 🎤 보컬·🥁 큰북 모드는 기존 판정음(1760 등) 그대로 — 회귀 0
+    """
+    print('\n[건반 피아노음] 조성(키) 보정 피아노음 · Web Audio 합성 · 모드 회귀 검사', flush=True)
+    pg, errs = new_page(br, 892, 412, mobile=True)
+    pg.add_init_script(OSC_HOOK_PIANO)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.4)
+
+    # ── 1) 수록 13곡 PIANO — 조성(키)·pianoVer·음계 안 m(MIDI) ──
+    data = pg.evaluate("""() => {
+      const A = RHYTHM_ANALYZER;
+      function inScale(m, k) { return A.keyScale(k).indexOf(((m % 12) + 12) % 12) >= 0; }
+      return RHYTHM_CHARTS.songs.map(s => {
+        const p = s.charts.PIANO, k = p.key || null;
+        const ms = p.notes.map(n => n.m);
+        const ints = ms.filter(m => Number.isInteger(m));
+        const nonscale = k ? p.notes.filter(n => !(Number.isInteger(n.m) && inScale(n.m, k))).length : p.notes.length;
+        const byP = {}; p.notes.forEach(n => { if (n.pair != null) (byP[n.pair] = byP[n.pair] || []).push(n); });
+        const pl = Object.values(byP).filter(g => g.length === 2);
+        const badChord = pl.filter(g => { const d = Math.abs(g[0].m - g[1].m); return [2,3,4,5,7,8,9].indexOf(d) < 0; }).length;
+        return { id: s.id, title: s.title, key: k, pv: p.pianoVer, n: p.notes.length, intM: ints.length,
+          lo: Math.min(...ints), hi: Math.max(...ints), nonscale: nonscale, pairs: pl.length, badChord: badChord,
+          keyOk: !!(k && Number.isInteger(k.root) && k.root >= 0 && k.root < 12 &&
+            (k.mode === 'major' || k.mode === 'minor') && k.name === A.keyNameOf(k.root, k.mode)),
+          scaleN: k ? A.keyScale(k).length : 0, current: RHYTHM_APP.api.pianoChartCurrent(p),
+          songM: s.charts.SONG.notes.filter(n => n.m != null).length,
+          drumM: s.charts.DRUM.notes.filter(n => n.m != null).length,
+          songPV: s.charts.SONG.pianoVer || 0, drumPV: s.charts.DRUM.pianoVer || 0,
+          songKey: !!s.charts.SONG.key, drumKey: !!s.charts.DRUM.key,
+          songN: s.charts.SONG.notes.length, drumN: s.charts.DRUM.notes.length };
+      });
+    }""")
+    print('   곡별 추정 조성(Key) —', flush=True)
+    for d in data:
+        print('    %-8s %-16s %-8s | PIANO %3d노트 · m %d~%d · 코드 %2d쌍' %
+              (d['id'], d['title'], d['key']['name'] if d['key'] else '?', d['n'], d['lo'], d['hi'], d['pairs']), flush=True)
+    ck('수록 13곡 PIANO — 조성 key{root,mode,name} 추정 · pianoVer 2 · pianoChartCurrent 통과',
+       len(data) == 13 and all(d['keyOk'] and d['pv'] == 2 and d['scaleN'] == 7 and d['current'] for d in data),
+       [(d['id'], d['key'], d['pv'], d['scaleN'], d['current']) for d in data if not (d['keyOk'] and d['pv'] == 2)][:3])
+    ck('수록 13곡 PIANO — 전 노트가 정수 m(MIDI) · 중음역 C4(60)~C6(84) 안 · 비음계(불협화음) 0건',
+       all(d['intM'] == d['n'] and d['lo'] >= 60 and d['hi'] <= 84 and d['nonscale'] == 0 for d in data),
+       [(d['id'], d['intM'], d['n'], d['lo'], d['hi'], d['nonscale']) for d in data if d['nonscale'] or d['intM'] != d['n']][:3])
+    ck('PIANO 코드 쌍 102쌍 — 두 음이 같은 조성 음계 안의 협화 간격(3·4·5도 등, 삼온음 0)',
+       sum(d['pairs'] for d in data) == 102 and all(d['badChord'] == 0 for d in data),
+       (sum(d['pairs'] for d in data), [(d['id'], d['badChord']) for d in data if d['badChord']][:3]))
+    ck('PIANO 노트 총 4,892 — 기존 건반 채보 그대로(음높이 m 만 더함)', sum(d['n'] for d in data) == 4892,
+       sum(d['n'] for d in data))
+    ck('SONG(보컬)·DRUM(큰북)은 손대지 않음 — m·key·pianoVer 0건 · 노트 4963 / 4877 그대로',
+       all(d['songM'] == 0 and d['drumM'] == 0 and d['songPV'] == 0 and d['drumPV'] == 0
+           and not d['songKey'] and not d['drumKey'] for d in data)
+       and sum(d['songN'] for d in data) == 4963 and sum(d['drumN'] for d in data) == 4877,
+       (sum(d['songN'] for d in data), sum(d['drumN'] for d in data)))
+
+    # ── 2) 엔진 — sanitizeNotes·normalizeChart 가 m·key·pianoVer 보존 · pianoChartCurrent ──
+    eng = pg.evaluate("""() => {
+      const E = RHYTHM_ENGINE;
+      const raw = [
+        { t: 1.0, lane: 2, w: 2, type: 'tap', m: 60 },
+        { t: 1.05, lane: 2, w: 2, type: 'tap', m: 64 },
+        { t: 3.0, lane: 5, w: 2, type: 'long', to: 3.6, curve: 0, endLane: 5, m: 67 },
+        { t: 4.0, lane: 3, w: 2, type: 'tap', m: 72, pair: 1 },
+        { t: 4.0, lane: 8, w: 2, type: 'tap', m: 76, pair: 1 },
+        { t: 5.0, lane: 1, w: 2, type: 'flick', dir: 'left', m: 69 }
+      ];
+      const out = E.sanitizeNotes(raw);
+      const norm = E.normalizeChart({ bpm: 120, duration: 8, key: { root: 0, mode: 'major', name: 'C major' }, pianoVer: 2, notes: raw });
+      const plain = E.normalizeChart({ bpm: 120, duration: 8, notes: [{ t: 1, lane: 2, w: 2, type: 'tap' }] });
+      return { m: out.map(n => n.m), moved: out.moved || 0, n: out.length,
+        normM: norm.notes.map(n => n.m), normKey: norm.key, normPV: norm.pianoVer,
+        plainNoKey: plain.key === undefined && plain.pianoVer === undefined,
+        curTrue: RHYTHM_APP.api.pianoChartCurrent(norm),
+        curNoPV: RHYTHM_APP.api.pianoChartCurrent({ key: norm.key, notes: norm.notes.map(n => ({ t: n.t, lane: n.lane, w: 2, type: n.type, m: n.m })) }),
+        curNoKey: RHYTHM_APP.api.pianoChartCurrent({ pianoVer: 2, notes: norm.notes }),
+        curNoM: RHYTHM_APP.api.pianoChartCurrent({ pianoVer: 2, key: norm.key, notes: norm.notes.map(n => ({ t: n.t, lane: n.lane, w: 2, type: n.type })) }),
+        curBadM: RHYTHM_APP.api.pianoChartCurrent({ pianoVer: 2, key: norm.key, notes: [{ t: 1, lane: 2, w: 2, type: 'tap', m: 61 }] })
+      };
+    }""")
+    ck('sanitizeNotes — 겹침으로 레인을 옮겨도 m 전부 보존(6노트) · normalizeChart 가 key·pianoVer·m 보존',
+       eng['m'] == [60, 64, 67, 72, 76, 69] and eng['n'] == 6 and eng['moved'] >= 1
+       and eng['normM'] == eng['m'] and eng['normKey'] == {'root': 0, 'mode': 'major', 'name': 'C major'}
+       and eng['normPV'] == 2, eng)
+    ck('pianoChartCurrent — 정상만 true · pianoVer 없음/m 없음/비음계 m(MIDI 61 in C major)는 false · 일반 채보엔 key·pianoVer 없음',
+       eng['curTrue'] and not eng['curNoPV'] and not eng['curNoKey'] and not eng['curNoM']
+       and not eng['curBadM'] and eng['plainNoKey'], eng)
+
+    # ── 3) 조성 추정 단위 · 스냅 · 주파수 ──
+    est = pg.evaluate("""() => {
+      const A = RHYTHM_ANALYZER;
+      function tri(root, ints) { const c = new Array(12).fill(0); ints.forEach(i => c[(root + i) % 12] += 1); return c; }
+      const cscale = new Array(12).fill(0); [0,2,4,5,7,9,11].forEach((pc, i) => cscale[pc] += (i === 0 ? 3 : 1));
+      const C = { root: 0, mode: 'major' };
+      return {
+        cmaj: A.estimateKey(tri(0, [0, 4, 7])), amin: A.estimateKey(tri(9, [0, 3, 7])),
+        fmaj: A.estimateKey(tri(5, [0, 4, 7])), cscale: A.estimateKey(cscale),
+        fakeRoot: A.estimateKey([0,0,0,0,0,0,0,0,0,0,0,0]),
+        scaleMajor: A.keyScale(C), scaleMinor: A.keyScale({ root: 9, mode: 'minor' }),
+        names: [A.keyNameOf(0, 'major'), A.keyNameOf(9, 'minor'), A.keyNameOf(5, 'major'), A.keyNameOf(11, 'major')],
+        snap: [A.snapMidiToKey(61, C), A.snapMidiToKey(66, C), A.snapMidiToKey(96, C), A.snapMidiToKey(50, C),
+               A.snapMidiToKey(null, { root: 9, mode: 'minor' }, 1)],
+        chord: [A.keyChordMidi(60, C, 2), A.keyChordMidi(60, C, 4), A.keyChordMidi(84, { root: 5, mode: 'major' }, 4)],
+        freq: [Math.round(RHYTHM_APP.api.pianoFreq(69) * 100) / 100, Math.round(RHYTHM_APP.api.pianoFreq(60) * 100) / 100,
+               Math.round(RHYTHM_APP.api.pianoFreq(81) * 100) / 100]
+      };
+    }""")
+    ck('조성 추정(Krumhansl-Schmuckler) — C major·A minor·F major·C 장음계 → 그 조성',
+       est['cmaj']['name'] == 'C major' and est['amin']['name'] == 'A minor' and est['fmaj']['name'] == 'F major'
+       and est['cscale']['name'] == 'C major' and all(est['cmaj'].get('confidence', 0) > 0.3 for _ in [0])
+       and est['cmaj']['confidence'] >= 0 and est['fakeRoot']['name'] == 'C major', est)
+    ck('음계 7음 — C major {0,2,4,5,7,9,11} · A minor {9,11,0,2,4,5,7} · 조성 이름',
+       est['scaleMajor'] == [0, 2, 4, 5, 7, 9, 11] and est['scaleMinor'] == [9, 11, 0, 2, 4, 5, 7]
+       and est['names'] == ['C major', 'A minor', 'F major', 'B major'], est['names'])
+    ck('snapMidiToKey — 음계 밖 음은 가까운 음계 음으로 · C4~C6 범위 유지 · pc 폴백',
+       est['snap'] == [60, 65, 84, 62, 60], est['snap'])
+    ck('keyChordMidi — 조성 음계 안 화성음(3도 64 · 5도 67 · 꼭대기는 반대 3도 81)', est['chord'] == [64, 67, 81], est['chord'])
+    ck('pianoFreq — 440·2^((m−69)/12): A4=440 · C4=261.63 · A5=880', est['freq'] == [440, 261.63, 880], est['freq'])
+
+    # ── 4) 피아노 합성 설계 — 판정별 강약·밝기·하모닉·롱 서스테인 ──
+    plan = pg.evaluate("""() => {
+      const api = RHYTHM_APP.api, ks = ['perfect', 'great', 'good', 'bad'];
+      const pl = {}; ks.forEach(k => { pl[k] = api.pianoPlan(k, false, false); });
+      const v = { perfect: api.pianoVoices('perfect', 'tap'), crit: api.pianoVoices('perfect', 'critical'),
+        good: api.pianoVoices('good', 'tap'), bad: api.pianoVoices('bad', 'tap'), great: api.pianoVoices('great', 'tap') };
+      const hg = a => a.reduce((s, x) => s + x.g, 0);
+      const hgb = a => a.filter(x => x.ratio > 1).reduce((s, x) => s + x.g, 0);
+      return { pl, long: api.pianoPlan('perfect', true, false), tail: api.pianoPlan('perfect', false, true),
+        ratios: Object.fromEntries(Object.keys(v).map(k => [k, v[k].map(x => x.ratio)])),
+        types: v.perfect.map(x => x.type), vg: Object.fromEntries(Object.keys(v).map(k => [k, Math.round(hg(v[k]) * 1000) / 1000])),
+        vh: Object.fromEntries(Object.keys(v).map(k => [k, Math.round(hgb(v[k]) * 1000) / 1000])) };
+    }""")
+    pk = plan['pl']
+    ck('판정별 피아노음 — 게인 PERFECT>GREAT>GOOD>BAD · 밝기(bright) 도 같은 순서',
+       pk['perfect']['abs'] > pk['great']['abs'] > pk['good']['abs'] > pk['bad']['abs']
+       and pk['perfect']['bright'] > pk['great']['bright'] > pk['good']['bright'] > pk['bad']['bright'], pk)
+    ck('판정별 피아노음 — 감쇠 길이 PERFECT>GREAT>GOOD>BAD · 서스테인 도 같은 순서',
+       pk['perfect']['dur'] > pk['great']['dur'] > pk['good']['dur'] > pk['bad']['dur']
+       and pk['perfect']['sustain'] > pk['bad']['sustain'], [pk[k]['dur'] for k in ('perfect', 'great', 'good', 'bad')])
+    ck('배음 구성 — PERFECT 기본 트라이앵글 + 2·3배음 사인 · 밝기 순 서열 PERFECT>GREAT>GOOD>BAD',
+       plan['types'] == ['triangle', 'sine', 'sine'] and plan['ratios']['perfect'] == [1, 2, 3]
+       and plan['vh']['perfect'] > plan['vh']['great'] > plan['vh']['good'] > plan['vh']['bad'], (plan['types'], plan['vh']))
+    ck('크리티컬 PERFECT — 옥타브 하모닉 살짝 추가(2·4배음 · 배음 5개) · 일반 PERFECT 는 3개',
+       len(plan['ratios']['crit']) == 5 and plan['ratios']['crit'][:3] == [1, 2, 3] and 4 in plan['ratios']['crit']
+       and plan['vg']['crit'] > plan['vg']['perfect'] and len(plan['ratios']['perfect']) == 3, (plan['ratios'], plan['vg']))
+    ck('롱노트 머리 — 서스테인·감쇠 길게 유지 · 꼬리는 짧고 여리게',
+       plan['long']['dur'] > pk['perfect']['dur'] * 1.3 and plan['long']['sustain'] > pk['perfect']['sustain']
+       and plan['tail']['dur'] < pk['perfect']['dur'] and plan['tail']['abs'] < pk['perfect']['abs'],
+       (plan['long']['dur'], pk['perfect']['dur'], plan['tail']['dur']))
+
+    # ── 5) 실브라우저 Web Audio — playPianoNote 실제 재생 ──
+    pg.click('#btnPlay'); time.sleep(0.5)
+    pg.evaluate("() => RHYTHM_APP.api.quit()"); time.sleep(0.3)
+    se_state = pg.evaluate("() => RHYTHM_APP.api.se()")
+    ck('오디오 컨텍스트 실행 중(running) — 피아노 합성음 재생 가능', se_state.get('ctx') == 'running', se_state.get('ctx'))
+
+    got = pg.evaluate("""() => {
+      const api = RHYTHM_APP.api;
+      const take = () => window.__osc.map(x => ({ f: x.f, type: x.type, ms: Math.round((x.t1 - x.t0) * 1000) / 1000 }));
+      window.__osc.length = 0; window.__filt.length = 0;
+      const a = api.playPianoNote(69, 'perfect', false, 'tap');
+      const perf = take(), filtPerf = window.__filt.map(x => ({ type: x.type, f: x.f }));
+      window.__osc.length = 0; window.__filt.length = 0;
+      const b = api.playPianoNote(60, 'good', false, 'tap');
+      const good = take(), filtGood = window.__filt.map(x => x.f);
+      window.__osc.length = 0; window.__filt.length = 0;
+      api.playPianoNote(72, 'perfect', true, 'long');
+      const lng = take();
+      window.__osc.length = 0; window.__filt.length = 0;
+      RHYTHM_APP._pianoPrev = null;
+      const chBase = api.pianoCounts().chords;
+      api.playPianoNote(67, 'perfect', false, 'tap');
+      api.playPianoNote(72, 'perfect', false, 'tap');
+      const chord = take();
+      const chordNotes = api.pianoCounts().chords - chBase;
+      window.__osc.length = 0; window.__filt.length = 0;
+      const nBefore = api.pianoCounts().notes;
+      const missRet = api.playPianoNote(69, 'miss', false, 'tap');
+      const miss = take(), missLast = api.seLast(), nAfter = api.pianoCounts().notes;
+      return { a, b, perf, good, filtPerf, filtGood, lng, chord, chordNotes, missRet, miss, missLast, nBefore, nAfter };
+    }""")
+    perf_f = [o['f'][0] for o in got['perf'] if o['f']]
+    ck('playPianoNote(69, PERFECT) — 440Hz 주파수 · 트라이앵글 기본음 + 880/1320 2·3배음 사인 · 로우패스 3080Hz',
+       got['a'] and perf_f == [440, 880, 1320] and [o['type'] for o in got['perf']] == ['triangle', 'sine', 'sine']
+       and got['filtPerf'] and got['filtPerf'][0]['type'] == 'lowpass' and got['filtPerf'][0]['f'] == 3080, got['perf'])
+    ck('playPianoNote(60 C4, GOOD) — 261.63Hz · 배음 523.25/784.88 · GOOD 은 더 어둡게(커트오프 994Hz)',
+       got['b'] and [o['f'][0] for o in got['good']] == [261.63, 523.25, 784.88]
+       and got['filtGood'] and got['filtGood'][0] == 994.2 and got['filtGood'][0] < got['filtPerf'][0]['f'], got['good'])
+    ck('롱노트 피아노음 — 시작음이 살짝 길게 유지(서스테인 · 오실레이터 정지 시각 PERFECT 일반보다 1.3배 이상 길다)',
+       got['lng'] and got['lng'][0]['ms'] > got['perf'][0]['ms'] * 1.3, (got['lng'][0]['ms'], got['perf'][0]['ms']))
+    ck('코드 쌍 — 두 음(392Hz G4 · 523.25Hz C5)이 함께 울림(오실레이터 6개) · chord 카운트 +1',
+       [o['f'][0] for o in got['chord']] == [392, 783.99, 1175.99, 523.25, 1046.5, 1569.75] and got['chordNotes'] == 1,
+       (got['chord'], got['chordNotes']))
+    ck('MISS — 피아노음 없음(오실레이터 261/440 없음) · 기존 120Hz 톱니파 미스음 · pianoCounts 그대로',
+       got['missRet'] is False and len(got['miss']) == 1 and got['miss'][0]['f'] == [120]
+       and got['miss'][0]['type'] == 'sawtooth' and got['missLast'] and got['missLast']['kind'] == 'miss'
+       and got['nAfter'] == got['nBefore'], (got['missRet'], got['miss'], got['nBefore'], got['nAfter']))
+
+    # ── 6) PIANO 모드 자동 연주 E2E — 노트 m 의 실제 주파수로 울린다 ──
+    pg.evaluate("""() => { RHYTHM_APP.pianoCounts = { notes: 0, long: 0, tail: 0, chords: 0, lastMidi: null, lastJudge: '' };
+      RHYTHM_APP._pianoPrev = null; window.__osc.length = 0; window.__filt.length = 0; }""")
+    pg.evaluate("""() => RHYTHM_APP.api.start('ep1', { mode: 'piano', preview: true, autoplay: true,
+      chart: { key: { root: 0, mode: 'major', name: 'C major' }, pianoVer: 2, bpm: 120, phase: 0, duration: 5.6, level: 5, notes: [
+        { t: 1.0, lane: 2, w: 2, type: 'tap', m: 60 },
+        { t: 1.8, lane: 8, w: 2, type: 'critical', m: 64 },
+        { t: 2.4, lane: 3, w: 2, type: 'tap', m: 67, pair: 1 },
+        { t: 2.4, lane: 9, w: 2, type: 'tap', m: 72, pair: 1 },
+        { t: 3.4, lane: 6, w: 2, type: 'long', to: 3.9, curve: 0, endLane: 6, m: 72 },
+        { t: 4.3, lane: 1, w: 2, type: 'tap', m: 60 } ] } })""")
+    okr = wait_for(lambda: pg.is_visible('#scr-result'), 18)
+    osc = pg.evaluate('() => window.__osc.map(x => ({ f: x.f, type: x.type }))')
+    pc = pg.evaluate('() => RHYTHM_APP.api.pianoCounts()')
+    allf = [x['f'][0] for x in osc if x['f']]
+    from collections import Counter
+    cnt = Counter(allf)
+    ck('PIANO 자동 연주 — 노트 m 그대로 실제 주파수(261.63·329.63·392·523.25Hz)로 울림',
+       okr and 261.63 in cnt and 329.63 in cnt and 392 in cnt and 523.25 in cnt, (okr, sorted(cnt)))
+    ck('PIANO 자동 연주 — 고정 차임(1760·2637·3520Hz) 없음 · 피아노음 7회(노트 6 + 롱 꼬리 1) · 롱 1 · 꼬리 1 · 코드 1',
+       not any(f in cnt for f in (1760, 2637, 3520)) and pc['notes'] == 7 and pc['long'] == 1
+       and pc['tail'] == 1 and pc['chords'] == 1, (sorted(cnt), pc))
+    ck('PIANO 자동 연주 — 코드 쌍 두 음(392·523.25) 동시 · 크리티컬 PERFECT 는 옥타브 하모닉(1318.51Hz) 추가',
+       cnt[392] == 1 and cnt[523.25] == 5 and cnt[1318.51] == 1 and cnt[659.26] == 2,
+       (cnt.get(392), cnt.get(523.25), cnt.get(1318.51), cnt.get(659.26)))
+    ck('PIANO 자동 연주 — 기본음은 트라이앵글 · 2·3배음은 사인',
+       sum(1 for x in osc if x['type'] == 'triangle') == 7 and sum(1 for x in osc if x['type'] == 'sine') >= 14,
+       (sum(1 for x in osc if x['type'] == 'triangle'), sum(1 for x in osc if x['type'] == 'sine')))
+    pg.click('#btnToSongs'); time.sleep(0.4)
+
+    # ── 7) 피아노음 끔 → 기존 판정음 폴백 · 보컬·큰북 모드는 기존 판정음 그대로 ──
+    SMALL = """() => RHYTHM_APP.api.start('ep1', { mode: %s, preview: true, autoplay: true,
+      chart: { key: { root: 0, mode: 'major', name: 'C major' }, pianoVer: 2, bpm: 120, phase: 0, duration: 2.6, level: 2, notes: [
+        { t: 1.0, lane: 2, w: 2, type: 'tap', m: 60 }] } })"""
+    def run_small(mode):
+        pg.evaluate("() => { window.__osc.length = 0; }")
+        pg.evaluate(SMALL % ("'" + mode + "'"))
+        ok = wait_for(lambda: pg.is_visible('#scr-result'), 12)
+        o = pg.evaluate('() => window.__osc.map(x => ({ f: x.f, type: x.type }))')
+        try:
+            pg.click('#btnToSongs')
+        except Exception:
+            pass
+        time.sleep(0.3)
+        return ok, [x['f'][0] for x in o if x['f']]
+
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('pianoSfx', false)")
+    ok_off, f_off = run_small('piano')
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('pianoSfx', true)")
+    ok_v, f_v = run_small('vocal')
+    ok_d, f_d = run_small('drum')
+    ck('피아노음 끔(설정) — PIANO 모드도 고정 차임(1760Hz) 폴백 · 피아노음(261.63) 없음',
+       ok_off and 1760 in f_off and 261.63 not in f_off, f_off[:8])
+    ck('🎤 보컬 모드 — 기존 판정음(1760Hz 차임) 그대로 · 피아노음 없음(회귀 0)',
+       ok_v and 1760 in f_v and 261.63 not in f_v, f_v[:8])
+    ck('🥁 큰북 모드 — 기존 판정음(1760Hz 차임) 그대로 · 피아노음 없음(회귀 0)',
+       ok_d and 1760 in f_d and 261.63 not in f_d, f_d[:8])
+
+    # ── 8) 관전 중계 — noteArr/notesFromArr 가 m 을 싣고 되돌린다 (보컬·큰북 관전은 m 없음) ──
+    relay = pg.evaluate("""() => {
+      const api = RHYTHM_APP.api;
+      const notes = [
+        { t: 1, lane: 2, w: 2, type: 'tap', m: 60 },
+        { t: 2, lane: 3, w: 2, type: 'critical', m: 64 },
+        { t: 3, lane: 4, w: 2, type: 'flick', dir: 'left', m: 67 },
+        { t: 4, lane: 5, w: 2, type: 'long', to: 4.8, curve: 2, endLane: 7, m: 72 },
+        { t: 5, lane: 6, w: 2, type: 'tap' }
+      ];
+      const arr = api.relayArr(notes);
+      const back = api.relayNotes(arr);
+      const plain = api.relayNotes(api.relayArr([{ t: 1, lane: 2, w: 2, type: 'tap' }, { t: 2, lane: 3, w: 2, type: 'long', to: 2.6, curve: 0 }]));
+      return { arr, m: back.map(n => n.m === undefined ? null : n.m), types: back.map(n => n.type),
+        dirs: back.map(n => n.dir || ''), to: back[3].to, plainM: plain.map(n => n.m === undefined ? null : n.m) };
+    }""")
+    ck('관전 노트 중계 — 피아노음 m 왕복(탭·크리티컬·플릭·롱) · m 없는 노트는 그대로 없음',
+       relay['m'] == [60, 64, 67, 72, None] and relay['types'] == ['tap', 'critical', 'flick', 'long', 'tap']
+       and relay['dirs'][2] == 'left' and abs(relay['to'] - 4.8) < 1e-6 and relay['plainM'] == [None, None], relay)
+
+    # ── 9) 관전 피아노음 — 관전자가 같은 피아노음(m)을 들는다 ──
+    pg.evaluate("""() => { window.__osc.length = 0; RHYTHM_APP._pianoPrev = null;
+      RHYTHM_APP.pianoCounts = { notes: 0, long: 0, tail: 0, chords: 0, lastMidi: null, lastJudge: '' };
+      RHYTHM_APP.api.enterWatch('ZZZZ'); }""")
+    time.sleep(0.4)
+    wnotes = pg.evaluate("""() => { const s = RHYTHM_CHARTS.songs.filter(x => x.id === 'ep1')[0]; const c = s.charts.PIANO;
+      const n = c.notes.filter(x => x.type === 'tap' && x.m != null)[0];
+      return { n: n, total: c.notes.length, lv: c.level, dur: c.duration, bpm: s.bpm, phase: s.phase }; }""")
+    pg.evaluate("""(m) => RHYTHM_APP.api.watchInject({ t: 'meta', v: 1, id: 'ep1', kind: 'builtin', title: '해가 지는 자리',
+      level: m.lv, bpm: m.bpm, phase: m.phase, duration: m.dur, notes: m.total, md: 'piano', n: '석호' })""", wnotes)
+    time.sleep(0.5)
+    wid = pg.evaluate("() => RHYTHM_APP.api.watch().notes")
+    pg.evaluate("""(o) => RHYTHM_APP.api.watchInject({ t: 'f', tm: o.t, sc: 1000, cb: 1, lf: 100, pz: 0,
+      ev: [[o.lane, 2, 'P', 0, 0]], wc: 0 })""", wnotes['n'])
+    okw = wait_for(lambda: pg.evaluate('() => RHYTHM_APP.api.pianoCounts().notes') > 0 or
+                   any(x['f'] and abs(x['f'][0] - round(440 * 2 ** ((wnotes['n']['m'] - 69) / 12), 2)) < 0.1
+                       for x in pg.evaluate('() => window.__osc.map(x => ({ f: x.f }))')), 6, 0.1)
+    wosc = pg.evaluate('() => window.__osc.map(x => ({ f: x.f, type: x.type }))')
+    wf = round(440 * 2 ** ((wnotes['n']['m'] - 69) / 12), 2)
+    ck('관전 피아노음 — 관전자도 노트의 m 으로 같은 피아노음(%.2fHz)이 울린다' % wf,
+       wid == wnotes['total'] and okw and any(x['f'] and abs(x['f'][0] - wf) < 0.1 for x in wosc), (wid, wnotes['n']['m'], wosc[:6]))
+    pg.evaluate("() => { try { RHYTHM_APP.api.leaveWatch(); } catch (e) {} }")
+
+    errs2 = [e for e in errs if 'PAGEERROR' in e]
+    ck('건반 피아노음 검사 중 스크립트 오류 없음', len(errs2) == 0, errs2[:3])
+    pg.context.close()
+
+
+def run_pianomigrate(br):
+    """🎹 건반 채보 1회 새로 생성 (2026-12-25 17:35 정석호 님 추가 지시).
+    "건반체보 선택시 1회에 한해서 새로생성" · "기존체보도 이번만 무시 다음부턴 있으면 바로플레이"
+
+    · 수록곡 — IndexedDB 에 m/key/pianoVer 없는 옛 PIANO 캐시 → 이번 1회 무시 → 새 내장
+      charts.js PIANO(조성·피아노음 m)로 교체·저장 → 다음부터 재생성 없이 즉시 플레이
+    · 내 음악(MP3) — 옛 PIANO 캐시 → 이번 1회 무시(삭제) → 건반 선택 때 "🎹 건반 채보 생성 중..."
+      → 새 분석(PIANO pianoVer 2 · key · m) → 덮어쓰기 저장 → 다음부터 즉시 플레이
+    · 공개곡 — 같은 규칙(관전·수록곡 외)
+    · 🎤 보컬(SONG)·🥁 큰북(DRUM) 캐시는 내용·저장시각 그대로 — 절대 건드리지 않는다
+    """
+    print('\n[건반 1회 재생성] 옛 PIANO 캐시 이번 1회 무시·교체 → 다음부터 바로 플레이', flush=True)
+    # ══════════ A) 수록곡 — 옛 PIANO 캐시를 새 내장 charts.js 채보로 교체 ══════════
+    pg, errs = new_page(br, 892, 412, mobile=False)
+    pg.goto(BASE + '/rhythm/', wait_until='load')
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') >= 13, 15, 0.2)
+    time.sleep(0.8)
+    stale = pg.evaluate("""async () => {
+      const s = RHYTHM_APP.songs.filter(x => x.id === 'ep1')[0];
+      const song = JSON.parse(JSON.stringify(s.charts.SONG)); song.notes = song.notes.slice(0, 50);
+      song.gen = Object.assign({}, song.gen, { sentinel: 'song' });
+      const drum = JSON.parse(JSON.stringify(s.charts.DRUM)); drum.notes = drum.notes.slice(0, 40);
+      drum.gen = Object.assign({}, drum.gen, { sentinel: 'drum' });
+      const oldPiano = { bpm: s.bpm, phase: s.phase, duration: s.duration, difficulty: 'PIANO', level: 31,
+        notes: s.charts.PIANO.notes.slice(0, 30).map(n => { const o = Object.assign({}, n); delete o.m; return o; }) };
+      await RHYTHM_STORE.saveChart('ep1', 'SONG', song);
+      await RHYTHM_STORE.saveChart('ep1', 'DRUM', drum);
+      await RHYTHM_STORE.saveChart('ep1', 'PIANO', oldPiano);
+      return { oldPiano: (await RHYTHM_STORE.getChart('ep1', 'PIANO')).chart.notes.length,
+        songAt: (await RHYTHM_STORE.getChart('ep1', 'SONG')).savedAt,
+        drumAt: (await RHYTHM_STORE.getChart('ep1', 'DRUM')).savedAt };
+    }""")
+    ck('준비 — 수록곡 ep1: 옛 PIANO 캐시(m·key·pianoVer 없음, 30노트) + SONG·DRUM 센티널 저장',
+       stale['oldPiano'] == 30 and stale['songAt'] > 0 and stale['drumAt'] > 0, stale)
+    pg.reload(wait_until='load')
+    wait_for(lambda: pg.evaluate('RHYTHM_APP.api.songs().length') >= 13, 15, 0.2)
+    ok_rep = wait_for(lambda: pg.evaluate("""async () => { const r = await RHYTHM_STORE.getChart('ep1', 'PIANO');
+      const c = r && r.chart; return !!(c && c.pianoVer >= 2 && c.key && c.notes && c.notes.length === 547); }"""), 10, 0.2)
+    after = pg.evaluate("""async () => {
+      const r = await RHYTHM_STORE.getChart('ep1', 'PIANO');
+      const so = await RHYTHM_STORE.getChart('ep1', 'SONG'); const dr = await RHYTHM_STORE.getChart('ep1', 'DRUM');
+      const c = r && r.chart; const s = RHYTHM_APP.songs.filter(x => x.id === 'ep1')[0];
+      return { storePV: c && c.pianoVer, storeKey: c && c.key, storeN: c && c.notes.length,
+        storeM: c ? c.notes.filter(n => Number.isInteger(n.m)).length : 0,
+        songSent: so && so.chart.gen && so.chart.gen.sentinel, songN: so && so.chart.notes.length, songAt: so && so.savedAt,
+        drumSent: dr && dr.chart.gen && dr.chart.gen.sentinel, drumN: dr && dr.chart.notes.length, drumAt: dr && dr.savedAt,
+        cf: RHYTHM_APP.api.chartFor('ep1', 'piano'),
+        memSongN: s.charts.SONG.notes.length, memDrumN: s.charts.DRUM.notes.length,
+        memSongSent: s.charts.SONG.gen && s.charts.SONG.gen.sentinel, memDrumSent: s.charts.DRUM.gen && s.charts.DRUM.gen.sentinel,
+        memPianoN: s.charts.PIANO.notes.length };
+    }""")
+    ck('수록곡 — 옛 PIANO 캐시 무시 → 새 내장 charts.js PIANO(pianoVer 2 · A minor · m 547)로 교체·저장',
+       ok_rep and after['storePV'] == 2 and after['storeKey'] and after['storeKey']['name'] == 'A minor'
+       and after['storeN'] == 547 and after['storeM'] == 547 and after['memPianoN'] == 547
+       and after['cf'] and after['cf']['pianoCurrent'] and after['cf']['musicKey']['root'] == 9
+       and after['cf']['musicKey']['mode'] == 'minor', after)
+    ck('수록곡 — SONG·DRUM 캐시는 그대로(센티널 · 저장 시각 불변 · 메모리 채보도 그대로)',
+       after['songSent'] == 'song' and after['songN'] == 50 and after['songAt'] == stale['songAt']
+       and after['drumSent'] == 'drum' and after['drumN'] == 40 and after['drumAt'] == stale['drumAt']
+       and after['memSongN'] == 50 and after['memDrumN'] == 40
+       and after['memSongSent'] == 'song' and after['memDrumSent'] == 'drum', after)
+    pg.evaluate("() => RHYTHM_APP.api.setSetting('fail', false)")
+    cg0 = pg.evaluate('RHYTHM_APP.api.chartGen()')
+    t0 = time.time()
+    pg.evaluate("() => RHYTHM_APP.api.start('ep1', {mode: 'piano'})")
+    okp = wait_for(lambda: pg.evaluate('RHYTHM_APP.api.state()').get('playing'), 8, 0.05)
+    dt = time.time() - t0
+    st = pg.evaluate('RHYTHM_APP.api.state()'); cg1 = pg.evaluate('RHYTHM_APP.api.chartGen()')
+    ck('수록곡 다음 선택 — 재생성 없이 즉시 플레이(진행 표시 없음 · 차트 생성 카운트 그대로)',
+       okp and st.get('mode') == 'piano' and st.get('notes') == 547 and cg1['count'] == cg0['count']
+       and not cg1['overlay'] and dt < 3.0, (round(dt, 2), st, cg1))
+    pg.evaluate("() => RHYTHM_APP.api.quit()")
+    time.sleep(0.3)
+    errsA = [e for e in errs if 'PAGEERROR' in e]
+    ck('수록곡 1회 재생성 중 스크립트 오류 없음', len(errsA) == 0, errsA[:2])
+    pg.context.close()
+
+    # ══════════ B) 내 음악(MP3) — 옛 PIANO 캐시 무시 → 1회 자동 생성 → 다음부터 바로 플레이 ══════════
+    pgu, errsu = new_page(br, 892, 412, mobile=False)
+    pgu.goto(BASE + '/rhythm/', wait_until='load')
+    time.sleep(1.0)
+    wav = make_click_wav(os.path.join(GH, '_tests', '_tmp', '건반재생성시험.wav'), 9.0)
+    mp3 = make_click_mp3(wav)
+    src = mp3 or wav
+    mime = 'audio/mpeg' if mp3 else 'audio/wav'
+    b64 = base64.b64encode(open(src, 'rb').read()).decode()
+    pgu.evaluate("""async (o) => {
+      const bin = atob(o.b64), u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      RHYTHM_APP.api.analyzeFile(new File([u8], o.name, {type: o.mime}));
+    }""", {'b64': b64, 'name': os.path.basename(src), 'mime': mime})
+    oku = wait_for(lambda: pgu.evaluate('RHYTHM_APP.api.songs().length') > 13, 90, 0.3)
+    wait_for(lambda: pgu.evaluate('RHYTHM_APP.api.state()').get('playing'), 20, 0.2)
+    uid = pgu.evaluate('RHYTHM_APP.api.songs().slice(-1)[0].id') if oku else ''
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+    ustale = pgu.evaluate("""async (id) => {
+      const s = RHYTHM_APP.songs.filter(x => x.id === id)[0];
+      const so = await RHYTHM_STORE.getChart(id, 'SONG');
+      const drum = JSON.parse(JSON.stringify({ bpm: s.bpm, phase: s.phase, duration: s.duration, difficulty: 'DRUM',
+        level: 12, gen: { sentinel: 'drum' }, notes: s.charts.SONG.notes.slice(0, 12) }));
+      const oldPiano = { bpm: s.bpm, phase: s.phase, duration: s.duration, difficulty: 'PIANO', level: 12,
+        notes: s.charts.SONG.notes.slice(0, 20) };
+      await RHYTHM_STORE.saveChart(id, 'DRUM', drum);
+      await RHYTHM_STORE.saveChart(id, 'PIANO', oldPiano);
+      return { keys: Object.keys(s.charts), songAt: so && so.savedAt, songN: so && so.chart.notes.length,
+        oldP: (await RHYTHM_STORE.getChart(id, 'PIANO')).chart.notes.length };
+    }""", uid)
+    ck('준비 — 기기 MP3: 보컬만 저장 → 옛 PIANO 캐시(단축 노트, m·key 없음) + DRUM 센티널 주입',
+       bool(uid) and ustale['keys'] == ['SONG'] and ustale['oldP'] == min(20, ustale['songN'])
+       and ustale['oldP'] > 0 and ustale['songAt'] > 0, (uid, ustale))
+    pgu.reload(wait_until='load')
+    wait_for(lambda: pgu.evaluate('RHYTHM_APP.api.songs().length') > 13, 20, 0.2)
+    wait_for(lambda: pgu.evaluate("""async (id) => { const r = await RHYTHM_STORE.getChart(id, 'PIANO'); return !(r && r.chart); }""", uid), 10, 0.2)
+    uafter = pgu.evaluate("""async (id) => {
+      const r = await RHYTHM_STORE.getChart(id, 'PIANO');
+      const so = await RHYTHM_STORE.getChart(id, 'SONG'); const dr = await RHYTHM_STORE.getChart(id, 'DRUM');
+      const s = RHYTHM_APP.songs.filter(x => x.id === id)[0];
+      return { pianoStore: !!(r && r.chart), stale: RHYTHM_APP._pianoStale || 0, cf: RHYTHM_APP.api.chartFor(id, 'piano'),
+        songAt: so && so.savedAt, songN: so && so.chart.notes.length,
+        drumSent: dr && dr.chart.gen && dr.chart.gen.sentinel, drumAt: dr && dr.savedAt,
+        memKeys: s ? Object.keys(s.charts).sort() : [] };
+    }""", uid)
+    ck('기기 MP3 — 옛 PIANO 캐시 무시·삭제(다음 건반 선택 때 새로 생성 대기) · SONG·DRUM 캐시 그대로',
+       not uafter['pianoStore'] and uafter['cf'] is None
+       and uafter['songAt'] == ustale['songAt'] and uafter['songN'] == ustale['songN']
+       and uafter['drumSent'] == 'drum' and uafter['drumAt'] > 0
+       and uafter['memKeys'] == ['DRUM', 'SONG'], uafter)
+    # 1회 생성 — "🎹 건반 채보 생성 중..." → 완료 뒤 저장 → 플레이
+    seen = {'text': ''}
+    cg0 = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+    t0 = time.time()
+    pgu.evaluate("(id) => RHYTHM_APP.api.start(id, {mode: 'piano'})", uid)
+    okp = False
+    while time.time() - t0 < 40:
+        g = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+        if g['overlay'] and not seen['text']:
+            seen['text'] = g['text']
+        st = pgu.evaluate('RHYTHM_APP.api.state()')
+        if st.get('playing') and st.get('mode') == 'piano':
+            okp = True
+            break
+        time.sleep(0.02)
+    dt1 = time.time() - t0
+    cg1 = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+    gen1 = pgu.evaluate("""async (id) => {
+      const r = await RHYTHM_STORE.getChart(id, 'PIANO'); const c = r && r.chart;
+      const cf = RHYTHM_APP.api.chartFor(id, 'piano');
+      const so = await RHYTHM_STORE.getChart(id, 'SONG');
+      return { pv: c && c.pianoVer, key: c && c.key, n: c && c.notes.length,
+        mN: c ? c.notes.filter(n => Number.isInteger(n.m)).length : 0,
+        inScale: c && c.key ? c.notes.filter(n => RHYTHM_ANALYZER.keyScale(c.key).indexOf(((n.m % 12) + 12) % 12) >= 0).length : 0,
+        cf: cf, songAt: so && so.savedAt };
+    }""", uid)
+    ck('기기 MP3 🎹 건반 1회 — "🎹 건반 채보 생성 중..." → 조성·피아노음 m 포함 새 채보(pianoVer 2) → IndexedDB 덮어쓰기',
+       okp and seen['text'] == '🎹 건반 채보 생성 중...' and gen1['pv'] == 2 and gen1['key']
+       and gen1['n'] > 0 and gen1['mN'] == gen1['n'] and gen1['inScale'] == gen1['n']
+       and gen1['cf'] and gen1['cf']['pianoCurrent'] and cg1['count'] == cg0['count'] + 1
+       and gen1['songAt'] == ustale['songAt'], (seen, gen1, cg1, round(dt1, 1)))
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+    # 두 번째 — 재생성 없이 즉시 플레이
+    seen2 = {'text': '', 'overlay': False}
+    cg1b = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+    t0 = time.time()
+    pgu.evaluate("(id) => RHYTHM_APP.api.start(id, {mode: 'piano'})", uid)
+    okp2 = False
+    while time.time() - t0 < 8:
+        g = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+        if g['overlay']:
+            seen2['overlay'] = True; seen2['text'] = g['text']
+        st2 = pgu.evaluate('RHYTHM_APP.api.state()')
+        if st2.get('playing') and st2.get('mode') == 'piano':
+            okp2 = True
+            break
+        time.sleep(0.02)
+    dt2 = time.time() - t0
+    cg2 = pgu.evaluate('RHYTHM_APP.api.chartGen()')
+    st2 = pgu.evaluate('RHYTHM_APP.api.state()')
+    ck('기기 MP3 🎹 건반 두 번째 — 재생성 없이 캐시로 즉시 플레이(진행 표시 없음 · 카운트 그대로 · 3초 이내)',
+       okp2 and not seen2['overlay'] and cg2['count'] == cg1b['count'] and st2.get('notes') == gen1['n'] and dt2 < 3.0,
+       (round(dt2, 2), seen2, cg2, st2.get('notes')))
+    uend = pgu.evaluate("""async (id) => {
+      const dr = await RHYTHM_STORE.getChart(id, 'DRUM'); const so = await RHYTHM_STORE.getChart(id, 'SONG');
+      return { drumSent: dr && dr.chart.gen && dr.chart.gen.sentinel, drumN: dr && dr.chart.notes.length,
+               songAt: so && so.savedAt, songN: so && so.chart.notes.length };
+    }""", uid)
+    ck('기기 MP3 — 생성 뒤에도 SONG·DRUM 캐시 내용 그대로(건반 작업이 보컬·큰북을 안 건드림)',
+       uend['drumSent'] == 'drum' and uend['drumN'] == 12 and uend['songAt'] == ustale['songAt']
+       and uend['songN'] == ustale['songN'], (uend, ustale))
+    pgu.evaluate('() => RHYTHM_APP.api.quit()')
+    errsB = [e for e in errsu if 'PAGEERROR' in e]
+    ck('기기 MP3 1회 재생성 중 스크립트 오류 없음', len(errsB) == 0, errsB[:2])
+    pgu.context.close()
+
+    # ══════════ C) 공개곡 — 옛 PIANO 캐시 무시 → 1회 자동 생성 → 다음부터 바로 플레이 ══════════
+    pgp, errsp = new_page(br, 892, 412, mobile=False, public='real')
+    pgp.goto(BASE + '/rhythm/', wait_until='load')
+    okpub = wait_for(lambda: pgp.evaluate('RHYTHM_APP.api.songs().length') >= 14, 15, 0.2)
+    wait_for(lambda: (pgp.evaluate('RHYTHM_APP.api.publicState()')[0] or {}).get('chart'), 15, 0.2)
+    pstale = pgp.evaluate("""async () => {
+      const id = 'pub-dance03';
+      const s = RHYTHM_APP.songs.filter(x => x.id === id)[0];
+      const so = await RHYTHM_STORE.getChart(id, 'SONG');
+      const oldPiano = { bpm: s.bpm, phase: 0, duration: s.duration, difficulty: 'PIANO', level: 12,
+        notes: (s.charts.SONG.notes || []).slice(0, 20) };
+      await RHYTHM_STORE.saveChart(id, 'PIANO', oldPiano);
+      return { songN: so && so.chart.notes.length, songAt: so && so.savedAt, oldP: 20 };
+    }""")
+    ck('준비 — 공개곡 pub-dance03: 옛 PIANO 캐시(20노트, m·key 없음) 주입 · SONG 저장 확인',
+       okpub and pstale['songN'] and pstale['songAt'] > 0, (okpub, pstale))
+    pgp.reload(wait_until='load')
+    wait_for(lambda: pgp.evaluate('RHYTHM_APP.api.songs().length') >= 14, 15, 0.2)
+    wait_for(lambda: pgp.evaluate("async () => { const r = await RHYTHM_STORE.getChart('pub-dance03', 'PIANO'); return !(r && r.chart); }"), 10, 0.2)
+    pafter = pgp.evaluate("""async () => {
+      const r = await RHYTHM_STORE.getChart('pub-dance03', 'PIANO'); const so = await RHYTHM_STORE.getChart('pub-dance03', 'SONG');
+      return { pianoStore: !!(r && r.chart), cf: RHYTHM_APP.api.chartFor('pub-dance03', 'piano'), stale: RHYTHM_APP._pianoStale || 0,
+               songAt: so && so.savedAt, songN: so && so.chart.notes.length };
+    }""")
+    ck('공개곡 — 옛 PIANO 캐시 무시·삭제 · SONG 캐시 그대로',
+       not pafter['pianoStore'] and pafter['cf'] is None and pafter['songAt'] == pstale['songAt']
+       and pafter['songN'] == pstale['songN'], pafter)
+    seenp = {'text': ''}
+    cgp0 = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+    t0 = time.time()
+    pgp.evaluate("() => RHYTHM_APP.api.start('pub-dance03', {mode: 'piano'})")
+    okp = False
+    while time.time() - t0 < 45:
+        g = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+        if g['overlay'] and not seenp['text']:
+            seenp['text'] = g['text']
+        st = pgp.evaluate('RHYTHM_APP.api.state()')
+        if st.get('playing') and st.get('mode') == 'piano':
+            okp = True
+            break
+        time.sleep(0.02)
+    cgp1 = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+    pgen = pgp.evaluate("""async () => {
+      const r = await RHYTHM_STORE.getChart('pub-dance03', 'PIANO'); const c = r && r.chart;
+      const cf = RHYTHM_APP.api.chartFor('pub-dance03', 'piano');
+      return { pv: c && c.pianoVer, key: c && c.key, n: c && c.notes.length,
+        mN: c ? c.notes.filter(n => Number.isInteger(n.m)).length : 0, cf: cf };
+    }""")
+    ck('공개곡 🎹 건반 1회 — "🎹 건반 채보 생성 중..." → pianoVer 2 · 조성 · m 포함 새 채보 덮어쓰기',
+       okp and seenp['text'] == '🎹 건반 채보 생성 중...' and pgen['pv'] == 2 and pgen['key']
+       and pgen['n'] > 0 and pgen['mN'] == pgen['n'] and pgen['cf'] and pgen['cf']['pianoCurrent']
+       and cgp1['count'] == cgp0['count'] + 1, (seenp, pgen, cgp1))
+    pgp.evaluate('() => RHYTHM_APP.api.quit()')
+    time.sleep(0.4)
+    cgp1b = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+    seen2 = {'overlay': False}
+    t0 = time.time()
+    pgp.evaluate("() => RHYTHM_APP.api.start('pub-dance03', {mode: 'piano'})")
+    okp2 = False
+    while time.time() - t0 < 8:
+        g = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+        if g['overlay']:
+            seen2['overlay'] = True
+        st2 = pgp.evaluate('RHYTHM_APP.api.state()')
+        if st2.get('playing') and st2.get('mode') == 'piano':
+            okp2 = True
+            break
+        time.sleep(0.02)
+    dt2 = time.time() - t0
+    cgp2 = pgp.evaluate('RHYTHM_APP.api.chartGen()')
+    ck('공개곡 🎹 건반 두 번째 — 재생성 없이 캐시로 즉시 플레이(진행 표시 없음 · 카운트 그대로)',
+       okp2 and not seen2['overlay'] and cgp2['count'] == cgp1b['count'] and dt2 < 3.0, (round(dt2, 2), seen2, cgp2))
+    pgp.evaluate('() => RHYTHM_APP.api.quit()')
+    errsC = [e for e in errsp if 'PAGEERROR' in e]
+    ck('공개곡 1회 재생성 중 스크립트 오류 없음', len(errsC) == 0, errsC[:2])
+    pgp.context.close()
+
+
 # RH_TEST_PART=1/2/3/4/5/6 로 나눠 돌리고 결과를 합친다(전체는 나머지 없이 그대로 실행).
 PARTS = {
     '1': [('unit', None), ('e2e', 'E2E 실행')],
@@ -4966,6 +5589,8 @@ PARTS = {
     '12': [('sfxflick', '판정별 타격음·플릭 최소 간격 검사')],
     '13': [('xlongs', '롱노트 물결·클라이맥스 X자 쌍·멀티터치 교차 추적 검사')],
     '14': [('chartmodes', '채보 모드 3종 · 자동 생성→캐시→즉시 플레이 검사')],
+    '15': [('pianokey', '🎹 건반 조성(키) 보정 피아노음 검사')],
+    '16': [('pianomigrate', '🎹 건반 1회 재생성 (옛 PIANO 캐시 무시·교체) 검사')],
 }
 FN = {
     'unit': None, 'e2e': run_e2e, 'saved': run_saved_chart, 'song_end': run_song_end, 'cover': run_cover,
@@ -4981,6 +5606,8 @@ FN = {
     'sfxflick': run_sfxflick,
     'xlongs': run_xlongs,
     'chartmodes': run_chart_modes,
+    'pianokey': run_pianokey,
+    'pianomigrate': run_pianomigrate,
 }
 
 
@@ -5007,7 +5634,10 @@ def main():
                                               ('flickfx', '플릭 노트 디자인·터치 이펙트 검사'),
                                               ('flickbalance', '좌우 균형 재분배·플릭 방향 판정 검사'),
                                               ('sfxflick', '판정별 타격음·플릭 최소 간격 검사'),
-                                              ('xlongs', '롱노트 물결·클라이맥스 X자 쌍·멀티터치 교차 추적 검사')]
+                                              ('xlongs', '롱노트 물결·클라이맥스 X자 쌍·멀티터치 교차 추적 검사'),
+                                              ('chartmodes', '채보 모드 3종 · 자동 생성→캐시→즉시 플레이 검사'),
+                                              ('pianokey', '🎹 건반 조성(키) 보정 피아노음 검사'),
+                                              ('pianomigrate', '🎹 건반 1회 재생성 (옛 PIANO 캐시 무시·교체) 검사')]
     with sync_playwright() as p:
         br = p.chromium.launch(args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required',
                                      '--disable-features=AudioServiceOutOfProcess'])

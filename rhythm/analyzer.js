@@ -822,6 +822,15 @@
       env: zNorm(sp.snareFlux), vocEnergy: sp.snareEnergy, hiRatio: sp.hiRatio, centroid: sp.centroid,
       hop: sp.hop, sr: sp.sr, frames: sp.frames
     }, null);
+    /* ── 곡 조성(Key) — 크로마 12음계 에너지 합 × Krumhansl-Schmuckler 프로파일 ──
+       (2026-12-25) 건반 채보 피아노음을 곡 음계에 맞춰 잡는 기준 */
+    var chromaSum = new Array(12);
+    for (var ck = 0; ck < 12; ck++) chromaSum[ck] = 0;
+    for (i = 0; i < sp.frames; i++) {
+      var cOff = i * 12;
+      for (var cj = 0; cj < 12; cj++) chromaSum[cj] += sp.chroma[cOff + cj];
+    }
+    var keyInfo = estimateKey(chromaSum);
     return {
       duration: duration,
       bpm: tempo.bpm,
@@ -852,7 +861,10 @@
       /* ── 2026-12-23 건반·큰북 채보 ── */
       pianoOnsets: pianoOnsets, /* 멜로디·화성 온셋 {t,s,pc,pitchClarity,sus,...} */
       kickOnsets: kickOnsets,   /* 저역 킥 온셋 */
-      snareOnsets: snareOnsets  /* 스네어·타악 온셋 */
+      snareOnsets: snareOnsets,  /* 스네어·타악 온셋 */
+      /* ── 2026-12-25 곡 조성(키) ── */
+      key: keyInfo,             /* { root 0~11, mode 'major'|'minor', name 'C major'…, confidence } */
+      chromaSum: chromaSum      /* 12음계 크로마 에너지 합 */
     };
   }
 
@@ -1291,6 +1303,130 @@
   function pcNorm(pc) { return ((Math.round(pc) % 12) + 12) % 12; }
   function pianoLaneOf(pc) { return PIANO_PC_LANE[pcNorm(pc)]; }
 
+  /* ── 곡 조성(Key) 추정 · 음계 스냅 — 2026-12-25 정석호 님 선택 "곡 조성(키) 보정 피아노음" ──
+     · 크로마(12음계 에너지 합) × Krumhansl-Schmuckler Major/Minor 프로파일의 피어슨 상관이
+       가장 높은 (근음, 장/단조)를 그 곡의 조성으로 고른다.
+     · PIANO 노트의 추정 음높이(midi)는 그 조성의 음계(다이어토닉) 안에서 가장 가까운 피아노
+       중음역(C4=60 ~ C6=84) MIDI 음번호로 스냅한다 → 비음계(불협화음) 노트 0건.
+     · 채보 메타에 key: { root, mode, name } · pianoVer: 2, 노트마다 정수 m(MIDI). */
+  var KS_MAJOR = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
+  var KS_MINOR = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
+  var KEY_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  var MAJOR_STEPS = [0, 2, 4, 5, 7, 9, 11];
+  var MINOR_STEPS = [0, 2, 3, 5, 7, 8, 10];        /* 자연 단음계 */
+  var PIANO_M_LO = 60, PIANO_M_HI = 84;            /* C4 ~ C6 — 듣기 좋은 피아노 중음역 */
+  var PIANO_VER = 2;
+
+  function keyNameOf(root, mode) {
+    return KEY_NAMES[pcNorm(root)] + (mode === 'minor' ? ' minor' : ' major');
+  }
+  /* 조성의 음계(피치 클래스 7개, 근음부터 차례대로) */
+  function keyScale(key) {
+    var root = pcNorm(key && key.root != null ? key.root : 0);
+    var steps = (key && key.mode === 'minor') ? MINOR_STEPS : MAJOR_STEPS;
+    var out = [];
+    for (var i = 0; i < steps.length; i++) out.push((root + steps[i]) % 12);
+    return out;
+  }
+  function pearson(a, b) {
+    var n = a.length, ma = 0, mb = 0, i;
+    for (i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
+    ma /= n; mb /= n;
+    var num = 0, da = 0, db = 0;
+    for (i = 0; i < n; i++) {
+      var x = a[i] - ma, y = b[i] - mb;
+      num += x * y; da += x * x; db += y * y;
+    }
+    return (da > 1e-18 && db > 1e-18) ? num / Math.sqrt(da * db) : 0;
+  }
+  /* 크로마 12음계 에너지(또는 피치 클래스 분포) → { root, mode, name, confidence } */
+  function estimateKey(chroma) {
+    var v = new Array(12), i, r, any = 0;
+    for (i = 0; i < 12; i++) {
+      v[i] = +(chroma && chroma[i]) || 0;
+      if (!(v[i] > 0)) v[i] = 0;
+      any += v[i];
+    }
+    if (!(any > 1e-12)) return { root: 0, mode: 'major', name: keyNameOf(0, 'major'), confidence: 0 };
+    var best = -2, best2 = -2, broot = 0, bmode = 'major';
+    for (r = 0; r < 12; r++) {
+      for (var mi = 0; mi < 2; mi++) {
+        var prof = mi === 0 ? KS_MAJOR : KS_MINOR;
+        var rot = new Array(12);
+        for (i = 0; i < 12; i++) rot[i] = prof[(i - r + 12) % 12];
+        var c = pearson(v, rot);
+        if (c > best) { best2 = best; best = c; broot = r; bmode = mi === 0 ? 'major' : 'minor'; }
+        else if (c > best2) best2 = c;
+      }
+    }
+    return {
+      root: broot, mode: bmode, name: keyNameOf(broot, bmode),
+      confidence: Math.round(best * 1000) / 1000
+    };
+  }
+  /* pc 에서 음계 안의 가장 가까운 음(피치 클래스) — 같은 거리면 아래 음 */
+  function nearestScalePc(pc, pcs) {
+    pc = pcNorm(pc == null ? 0 : pc);
+    for (var d = 0; d <= 6; d++) {
+      var a = pcNorm(pc - d), b = pcNorm(pc + d);
+      if (pcs.indexOf(a) >= 0) return a;
+      if (pcs.indexOf(b) >= 0) return b;
+    }
+    return pcs[0];
+  }
+  /* 피아노 중음역(60~84) 안에서 조성 음계에 맞는 가장 가까운 MIDI 음번호.
+     midi 가 없으면 pcFallback(우세 피치 클래스)으로 중음역(C4~B4)의 음계 음을 고른다. */
+  function snapMidiToKey(midi, key, pcFallback) {
+    var pcs = keyScale(key), base;
+    if (midi != null && isFinite(+midi)) {
+      base = Math.round(+midi);
+      while (base > PIANO_M_HI) base -= 12;
+      while (base < PIANO_M_LO) base += 12;
+    } else {
+      base = PIANO_M_LO + nearestScalePc(pcFallback, pcs);
+    }
+    for (var d = 0; d <= 12; d++) {
+      var a = base - d, b = base + d;
+      if (a >= PIANO_M_LO && pcs.indexOf(pcNorm(a)) >= 0) return a;
+      if (b <= PIANO_M_HI && pcs.indexOf(pcNorm(b)) >= 0) return b;
+    }
+    return base;
+  }
+  /* 조성 음계 안에서 diatonic steps 칸 위(또는 범위를 벗어나면 아래)의 MIDI — 코드 쌍 화성음 */
+  function keyChordMidi(midi, key, steps) {
+    var pcs = keyScale(key), list = [];
+    for (var m = PIANO_M_LO; m <= PIANO_M_HI; m++) if (pcs.indexOf(pcNorm(m)) >= 0) list.push(m);
+    if (!list.length) return midi;
+    var idx = list.indexOf(midi);
+    if (idx < 0) return snapMidiToKey(midi, key);
+    var st = steps == null ? 2 : Math.round(steps);
+    /* 위 칸이 음역 밖이면 — 반대 방향 3도(-2) → 3도(+2) → 반대 5도(-st) → 4도 순으로 고른다
+       (4도 위 음이 맨 꼭대기일 때 반대 5도가 삼온음이 되어 불협한 것을 피한다) */
+    var tries = [st, -2, 2, -st, 4, -4];
+    for (var t = 0; t < tries.length; t++) {
+      var j = idx + tries[t];
+      if (j >= 0 && j < list.length) return list[j];
+    }
+    return list[Math.max(0, Math.min(list.length - 1, idx + st))];
+  }
+  /* 분석 결과 A → 조성 { root, mode, name } (A.key 가 없으면 온셋 피치 분포로 추정) */
+  function keyOfAnalysis(A) {
+    if (A && A.key && A.key.name != null && A.key.root != null && A.key.mode) {
+      return { root: pcNorm(A.key.root), mode: A.key.mode === 'minor' ? 'minor' : 'major',
+               name: keyNameOf(A.key.root, A.key.mode) };
+    }
+    var hist = new Array(12), i;
+    for (i = 0; i < 12; i++) hist[i] = 0;
+    var src = (A && A.pianoOnsets) || [];
+    for (i = 0; i < src.length; i++) hist[pcNorm(src[i].pc == null ? 0 : src[i].pc)] += (src[i].s || 0) + 0.1;
+    var k = estimateKey(hist);
+    return { root: k.root, mode: k.mode, name: k.name };
+  }
+  function pianoMidiOf(o, key) {
+    if (o && o.midi != null && isFinite(+o.midi)) return snapMidiToKey(o.midi, key);
+    return snapMidiToKey(null, key, o ? o.pc : 0);
+  }
+
   function generatePiano(A, opt) {
     opt = opt || {};
     var cfg = PIANO_CFG;
@@ -1298,6 +1434,8 @@
     var bpm = A.bpm || 120, beat = 60 / bpm;
     var phase = ((A.phase || 0) % beat + beat) % beat;
     var dur = A.duration || 0;
+    var key = keyOfAnalysis(A);          /* 곡 조성(키) — 피아노음 음계 스냅 기준 */
+    var keyOut = { root: key.root, mode: key.mode, name: key.name };
     var src = (A.pianoOnsets || []).slice().sort(function (a, b) { return a.t - b.t; });
     if (!src.length) {
       /* 폴백 — 멜로디 온셋이 없으면 보컬 온셋의 무게중심으로 계단식 피치를 만든다 */
@@ -1320,7 +1458,7 @@
         w: (o.s || 0) * (0.72 + 0.28 * clar)
       });
     }
-    if (!cand.length) return emptyChart(A, 'PIANO');
+    if (!cand.length) return Object.assign(emptyChart(A, 'PIANO'), { key: keyOut, pianoVer: PIANO_VER });
     /* 멜로디 음높이(MIDI) 5~95% 범위를 11개 건반 자리(0~10)로 펼쳐 — 높을수록 오른쪽,
        낮을수록 왼쪽으로 계단처럼 이어진다. 범위가 1옥타브보다 좁으면 1옥타브로 넓힌다. */
     var midiList = [];
@@ -1426,16 +1564,20 @@
         }
       }
 
+      /* 피아노 음높이 — 조성(키) 음계 안의 가장 가까운 피아노 중음역 MIDI(C4~C6) */
+      var midiM = pianoMidiOf(o, key);
       if (partner) {
         pairId++;
-        var n1 = { t: round3(t), lane: pick.lane, w: 2, type: (type === 'critical' ? 'critical' : 'tap'), pair: pairId };
-        var n2 = { t: round3(t), lane: partner.lane, w: 2, type: 'tap', pair: pairId };
+        /* 코드 쌍 화성음 — 같은 조성 음계 안에서 diatonic 5도(위 칸) 또는 3도 위 */
+        var partnerM = keyChordMidi(midiM, key, (partner.lane > pick.lane) ? 4 : 2);
+        var n1 = { t: round3(t), lane: pick.lane, w: 2, type: (type === 'critical' ? 'critical' : 'tap'), m: midiM, pair: pairId };
+        var n2 = { t: round3(t), lane: partner.lane, w: 2, type: 'tap', m: partnerM, pair: pairId };
         if (n1.lane > n2.lane) { var tmpN = n1; n1 = n2; n2 = tmpN; }
         notes.push(n1); notes.push(n2);
         occAdd(occ, n1.lane, 2, null, t, t); occAdd(occ, n2.lane, 2, null, t, t);
         bal.add(sideOfLane(n1.lane)); bal.add(sideOfLane(n2.lane));
       } else {
-        var note = { t: round3(t), lane: pick.lane, w: 2, type: type };
+        var note = { t: round3(t), lane: pick.lane, w: 2, type: type, m: midiM };
         if (type === 'long') note.to = round3(t + hold);
         if (type === 'flick') note.dir = (pick.lane >= prevLane) ? 'right' : 'left';
         notes.push(note);
@@ -1459,10 +1601,11 @@
     }
     return {
       bpm: A.bpm, offset: 0, duration: round3(dur), difficulty: 'PIANO', notes: clean,
+      key: keyOut, pianoVer: PIANO_VER,     /* 조성(키) · 피아노음 버전(2 = m·key 포함) */
       gen: {
         version: 5, mode: 'piano', seed: opt.seed == null ? 7403 : opt.seed, density: density,
         onsets: (A.pianoOnsets || []).length, picked: picked.length, pairs: Math.round(pairN / 2),
-        flicks: flickN, longs: longN, bpm: A.bpm
+        flicks: flickN, longs: longN, bpm: A.bpm, key: key.name
       }
     };
   }
@@ -2081,6 +2224,12 @@
     generate: generate,
     generatePiano: generatePiano,
     generateDrum: generateDrum,
+    estimateKey: estimateKey,
+    keyScale: keyScale,
+    keyNameOf: keyNameOf,
+    snapMidiToKey: snapMidiToKey,
+    keyChordMidi: keyChordMidi,
+    PIANO_VER: PIANO_VER, PIANO_M_LO: PIANO_M_LO, PIANO_M_HI: PIANO_M_HI,
     generateAll: generateAll,
     makeSequential: makeSequential,
     climaxWindow: climaxWindow,
