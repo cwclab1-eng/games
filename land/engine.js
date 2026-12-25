@@ -88,11 +88,15 @@
   /* ═════════════════════════════════════════════════════════
      createGame(stageIndex, opts)
        opts: seed · casual(안전모드) · autoDraw(기본 true) · lives(기본 3)
+             w · h — 격자 크기(기본 160×120 4:3 · 세로 화면은 예: 120×176 세로형 격자)
      ═════════════════════════════════════════════════════════ */
   function createGame(stageIndex, opts) {
     opts = opts || {};
     var si = clamp(stageIndex | 0, 0, STAGES.length - 1);
     var stage = STAGES[si];
+    /* 격자 크기 — 기본 4:3(160×120), 세로 화면은 opts.w/opts.h 로 세로형 격자를 쓴다 */
+    var W = clamp(opts.w | 0 || 160, 32, 400);
+    var H = clamp(opts.h | 0 || 120, 32, 400);
     var seed = (opts.seed == null) ? (((Date.now() & 0x7fffffff) ^ ((si + 1) * 7919)) >>> 0) : (opts.seed >>> 0);
     var rnd = mulberry32(seed);
     var itemSeq = 0;

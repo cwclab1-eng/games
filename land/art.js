@@ -931,69 +931,75 @@
   }
 
   var coverCache = {};
+  /* 덮개(커버) — w×h 에 맞춰 네이티브로 그린다. 기준 960×720 에서 배율 u = min(w,h)/720
+     (가로 960×720 → 기존과 동일, 세로 720×1080 → 세로형 덮개) */
   function makeCover(si, w, h) {
     var key = si + '|' + w + '|' + h;
     if (coverCache[key]) return coverCache[key];
     var S = root.LandEngine ? root.LandEngine.STAGES[si] : null;
     var col = (S && S.cover) || '#101a3a', col2 = (S && S.cover2) || '#1c2c5a', acc = (S && S.color) || '#7fd8ff';
     var c = mk(w, h), ctx = c.getContext('2d');
-    var k = w / 960;                                   // 기준 좌표계(960×720)로 그린다
-    ctx.save(); ctx.scale(k, h / 720);
-    var W = 960, H = 720;
-    ctx.fillStyle = lin(ctx, 0, 0, W, H, [[0, col], [0.55, col2], [1, col]]);
-    ctx.fillRect(0, 0, W, H);
+    var u = Math.min(w, h) / 720;
+    var cx = w / 2, cy = h / 2;
+    var areaK = (w * h) / (960 * 720);
+    ctx.save();
+    ctx.fillStyle = lin(ctx, 0, 0, w, h, [[0, col], [0.55, col2], [1, col]]);
+    ctx.fillRect(0, 0, w, h);
     // 대각선 무늬
-    ctx.save(); ctx.globalAlpha = 0.10; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    for (var d = -H; d < W + H; d += 34) { ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + H, H); ctx.stroke(); }
+    ctx.save(); ctx.globalAlpha = 0.10; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2 * u;
+    for (var d = -h; d < w + h; d += 34 * u) { ctx.beginPath(); ctx.moveTo(d, 0); ctx.lineTo(d + h, h); ctx.stroke(); }
     ctx.restore();
     // 벨벳 점무늬
     var rr = rng(5000 + si * 17);
-    for (var i = 0; i < 260; i++) {
+    var dots = Math.max(120, Math.round(260 * areaK));
+    for (var i = 0; i < dots; i++) {
       ctx.globalAlpha = 0.10 + rr() * 0.22; ctx.fillStyle = rr() < 0.5 ? '#ffffff' : acc;
-      ctx.beginPath(); ctx.arc(rr() * W, rr() * H, 0.8 + rr() * 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(rr() * w, rr() * h, (0.8 + rr() * 2.2) * u, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
     // 스테이지 색 발광
-    glow(ctx, W / 2, H / 2, 380, acc, 0.30);
+    glow(ctx, cx, cy, 380 * u, acc, 0.30);
     // 큰 스테이지 숫자 (배경)
     ctx.save();
     ctx.globalAlpha = 0.16; ctx.fillStyle = '#ffffff';
-    ctx.font = '900 380px "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
+    ctx.font = '900 ' + Math.round(380 * u) + 'px "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(si + 1), W / 2, H / 2 + 24);
+    ctx.fillText(String(si + 1), cx, cy + 24 * u);
     ctx.restore();
     // 물음표 몇 개
     var qs = ['?', '?', '?', '??', '?'];
-    for (var q = 0; q < 26; q++) {
+    var nq = Math.max(10, Math.round(26 * areaK));
+    for (var q = 0; q < nq; q++) {
       ctx.save();
       ctx.globalAlpha = 0.10 + rr() * 0.22;
-      ctx.fillStyle = '#ffffff'; ctx.translate(rr() * W, rr() * H); ctx.rotate((rr() - 0.5) * 0.8);
-      ctx.font = '900 ' + (26 + rr() * 70) + 'px system-ui,sans-serif';
+      ctx.fillStyle = '#ffffff'; ctx.translate(rr() * w, rr() * h); ctx.rotate((rr() - 0.5) * 0.8);
+      ctx.font = '900 ' + Math.round((26 + rr() * 70) * u) + 'px system-ui,sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(qs[Math.floor(rr() * qs.length)], 0, 0);
       ctx.restore();
     }
     // 가운데 문양 + 고리
     ctx.save();
-    ctx.strokeStyle = acc; ctx.globalAlpha = 0.85; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, 176, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = 0.35; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, 200, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(W / 2, H / 2, 152, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = acc; ctx.globalAlpha = 0.85; ctx.lineWidth = 5 * u;
+    ctx.beginPath(); ctx.arc(cx, cy, 176 * u, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.35; ctx.lineWidth = 2 * u;
+    ctx.beginPath(); ctx.arc(cx, cy, 200 * u, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 152 * u, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    glow(ctx, W / 2, H / 2, 190, acc, 0.35);
-    makeEmblem(ctx, si, W / 2, H / 2, 118);
+    glow(ctx, cx, cy, 190 * u, acc, 0.35);
+    makeEmblem(ctx, si, cx, cy, 118 * u);
     // 아래 이름표
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(6,10,24,.55)'; ctx.fillRect(W / 2 - 210, H - 118, 420, 62);
-    ctx.strokeStyle = acc; ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ctx.strokeRect(W / 2 - 210, H - 118, 420, 62); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#ffffff'; ctx.font = '800 30px "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
-    ctx.fillText('STAGE ' + (si + 1) + '  ???', W / 2, H - 86);
+    var lw = Math.min(w - 28 * u, 420 * u), lh = 62 * u, ly = h - 118 * u;
+    ctx.fillStyle = 'rgba(6,10,24,.55)'; ctx.fillRect(cx - lw / 2, ly, lw, lh);
+    ctx.strokeStyle = acc; ctx.globalAlpha = 0.7; ctx.lineWidth = 2 * u; ctx.strokeRect(cx - lw / 2, ly, lw, lh); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 ' + Math.round(30 * u) + 'px "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif';
+    ctx.fillText('STAGE ' + (si + 1) + '  ???', cx, ly + lh / 2 + 1);
     ctx.restore();
     // 비네트
-    ctx.fillStyle = rad(ctx, W / 2, H / 2, 240, 600, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,10,.55)']]);
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = rad(ctx, cx, cy, 240 * u, 600 * u, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,10,.55)']]);
+    ctx.fillRect(0, 0, w, h);
     ctx.restore();
     coverCache[key] = c;
     return c;

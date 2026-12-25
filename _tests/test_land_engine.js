@@ -367,6 +367,45 @@ section('⑧ 옵션 · 분열 · 일시정지 · 퍼즈');
   }
 }
 
+/* ───── ⑨ 세로형 격자 (모바일 세로 화면 — opts.w/opts.h) ───── */
+section('⑨ 세로형 격자 (모바일 세로 — opts.w/opts.h)');
+{
+  const PW = 120, PH = 176;
+  const g = E.createGame(0, { seed: 77, w: PW, h: PH });
+  ck('세로 격자 120×176 — game.w/h · grid 길이 · total', g.w === PW && g.h === PH && g.grid.length === PW * PH && g.total === PW * PH, { w: g.w, h: g.h, n: g.grid.length });
+  ck('세로 격자 시작 위치(하단 가운데) · 라이프 3 · 점령률 0', g.player.x === 60 && g.player.y === PH - 1 && g.lives === 3 && g.percent === 0);
+  let border = true, inner = true;
+  for (let x = 0; x < PW; x++) if (g.grid[x] !== S.BORDER || g.grid[(PH - 1) * PW + x] !== S.BORDER) border = false;
+  for (let y = 0; y < PH; y++) if (g.grid[y * PW] !== S.BORDER || g.grid[y * PW + PW - 1] !== S.BORDER) border = false;
+  for (let y = 1; y < PH - 1; y++) for (let x = 1; x < PW - 1; x++) if (g.grid[y * PW + x] !== S.EMPTY) inner = false;
+  ck('세로 격자 테두리 2 · 내부 0', border && inner);
+  const pb = g.bosses[0];
+  ck('세로 격자 주 보스 1마리 · 미점령 영역 안', g.bosses.length === 1 && g.grid[Math.floor(pb.y) * PW + Math.floor(pb.x)] === S.EMPTY, { x: pb.x, y: pb.y });
+  ck('세로 격자 부하 몹 수', g.minions.length === E.STAGES[0].minions.border + E.STAGES[0].minions.wander);
+  // 아래쪽 빈 사각형(보스 없음)을 그려 닫는다 — 보스는 위쪽(y≈70)에 있다
+  const pw = (dir, n) => { let m = 0; for (let i = 0; i < n; i++) { if (!g.stepDir(dir)) break; m++; } return m; };
+  pw('right', 81 - g.player.x);
+  pw('up', (PH - 1) - 126);
+  pw('left', 81 - 42);
+  pw('down', (PH - 2) - 126);
+  pw('right', 80 - 42);
+  pw('down', 1);
+  const c9 = countStates(g);
+  ck('세로 격자: 아래 사각형 닫힘 → 점령 · 트레일 제거 · 그리기 종료', !g.player.drawing && c9[S.TRAIL] === 0 && g.claimed > 1000 && g.percent > 5 && g.percent < 40, { claimed: g.claimed, pct: g.percent, p: g.player });
+  ck('세로 격자: 보스 쪽 영역은 미점령 유지', g.grid[Math.floor(pb.y) * PW + Math.floor(pb.x)] === S.EMPTY && g.bosses.length === 1);
+  ck('세로 격자: 점령 칸 = 실제 1 상태 칸', g.claimed === c9[S.CLAIMED]);
+  // 세로 격자에서 아이템·보스 총알·분열·타이머가 무난하게 돈다 (10스테이지 200프레임)
+  let okAll = true;
+  for (let si = 0; si < 10; si++) {
+    const gg = E.createGame(si, { seed: 300 + si, w: 120, h: 180 });
+    for (let f = 0; f < 200; f++) gg.update(16, { dir: f % 3 ? 'up' : 'left' });
+    if (gg.grid.length !== 120 * 180 || !isFinite(gg.percent) || gg.percent < 0 || gg.percent > 100 || !isFinite(gg.score)) okAll = false;
+  }
+  ck('세로 격자 10스테이지 200프레임 무오류', okAll);
+  const gd = E.createGame(0, { seed: 78 });
+  ck('기본(옵션 없음)은 160×120 4:3 유지', gd.w === 160 && gd.h === 120 && gd.grid.length === 160 * 120);
+}
+
 /* ───── 결과 ───── */
 var __landEngineResult = { pass: pass, fail: fail, fails: fails.slice(), total: pass + fail };
 if (typeof window !== 'undefined') window.__landEngineResult = __landEngineResult;

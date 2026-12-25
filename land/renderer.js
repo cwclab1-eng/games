@@ -6,7 +6,8 @@
    ============================================================================= */
 (function (root) {
   'use strict';
-  var LW = 960, LH = 720, W = 160, H = 120, CW = LW / W, CH = LH / H;
+  var CELL = 6;
+  var LW = 960, LH = 720, W = 160, H = 120, CW = CELL, CH = CELL;
   var cv = null, ctx = null;
   var stageIdx = 0;
   var artCv = {}, coverCv = {};
@@ -17,6 +18,7 @@
   var flashCv, flashCtx, flashImg, flashRef = null, flashAt = -1;
   var coverLayer, coverLctx;
   var solidCv, solidCtx;       /* 단색 마스크용 */
+  var pArt = null;             /* 세로 필드용 합성 그림 캐시 { img, LW, LH, cv } */
 
   function mk(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function hexRgb(hex) {
@@ -26,15 +28,29 @@
     return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
   }
 
-  function init(canvas) {
-    cv = canvas; ctx = cv.getContext('2d');
+  /* 격자 크기에 맞춰 마스크·경계·플래시·커버 버퍼를 다시 만든다 (칸은 항상 정사각형 6px) */
+  function buildBuffers() {
     maskCv = mk(W, H); maskCtx = maskCv.getContext('2d'); maskImg = maskCtx.createImageData(W, H);
     edgeCv = mk(W, H); edgeCtx = edgeCv.getContext('2d'); edgeImg = edgeCtx.createImageData(W, H);
     flashCv = mk(W, H); flashCtx = flashCv.getContext('2d'); flashImg = flashCtx.createImageData(W, H);
     solidCv = mk(W, H); solidCtx = solidCv.getContext('2d');
     coverLayer = mk(LW, LH); coverLctx = coverLayer.getContext('2d');
-    maskVer = -1; flashRef = null;
+    maskVer = -1; flashRef = null; flashAt = -1; pArt = null;
   }
+
+  function init(canvas) {
+    cv = canvas; ctx = cv.getContext('2d');
+    buildBuffers();
+  }
+
+  /* 화면 방향에 따라 격자 크기를 바꾼다 — 기본 160×120(4:3, 960×720), 세로는 120×H(720×6H) */
+  function setGrid(gw, gh) {
+    gw = Math.max(16, gw | 0); gh = Math.max(16, gh | 0);
+    if (gw === W && gh === H) return;
+    W = gw; H = gh; CW = CELL; CH = CELL; LW = W * CELL; LH = H * CELL;
+    buildBuffers();
+  }
+  function isPortrait() { return LH > LW; }
 
   function resize(cssW, cssH) {
     if (!cv) return;
@@ -51,8 +67,9 @@
     return artCv[si];
   }
   function coverFor(si) {
-    if (!coverCv[si]) coverCv[si] = (root.LandArt ? root.LandArt.makeCover(si, LW, LH) : mk(LW, LH));
-    return coverCv[si];
+    var k = si + '|' + LW + 'x' + LH;
+    if (!coverCv[k]) coverCv[k] = (root.LandArt ? root.LandArt.makeCover(si, LW, LH) : mk(LW, LH));
+    return coverCv[k];
   }
   function setStage(si) {
     stageIdx = si | 0;
@@ -64,11 +81,44 @@
   }
   function setCustomPhoto(img) { customImg = img || null; }
 
+  /* 세로 필드용 그림 합성 — 그림이 찌그러지지 않게:
+     · 세로 사진(관리자 화보·내 사진)은 꽉 채워 잘라 그린다(위쪽 30% 기준)
+     · 가로 그림(절차적 아트 4:3)은 폭에 맞춰 온전히 아래쪽에 그리고, 남는 위쪽은 같은 그림을
+       확대·블러로 채워 세로 필드를 가득 메운다 */
+  function portraitArtFor(si, img, iw, ih) {
+    if (pArt && pArt.img === img && pArt.LW === LW && pArt.LH === LH) return pArt.cv;
+    var c = mk(LW, LH), x = c.getContext('2d');
+    if (ih / iw > 1.05) {
+      var sc = Math.max(LW / iw, LH / ih), dw = iw * sc, dh = ih * sc;
+      var ay = (ih / iw > 1.15) ? 0.30 : 0.5;
+      try { x.drawImage(img, (LW - dw) / 2, (LH - dh) * ay, dw, dh); } catch (e) {}
+    } else {
+      var bsc = Math.max(LW / iw, LH / ih) * 1.12, bw = iw * bsc, bh = ih * bsc;
+      x.save();
+      try { x.filter = 'blur(16px) brightness(.62) saturate(1.05)'; } catch (e) {}
+      try { x.drawImage(img, (LW - bw) / 2, (LH - bh) / 2, bw, bh); } catch (e) {}
+      x.restore();
+      try { x.filter = 'none'; } catch (e) {}
+      x.fillStyle = 'rgba(4,7,16,.30)'; x.fillRect(0, 0, LW, LH);
+      var fh = LW * ih / iw, fy = LH - fh;          /* 원본 가로 그림은 아래쪽에 온전히 */
+      try { x.drawImage(img, 0, fy, LW, fh); } catch (e) {}
+      var sh = x.createLinearGradient(0, fy - 22, 0, fy + 4);
+      sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.45)');
+      x.fillStyle = sh; x.fillRect(0, fy - 22, LW, 26);
+    }
+    pArt = { img: img, LW: LW, LH: LH, cv: c };
+    return c;
+  }
+
   /* 그림 그리기 — 4:3 밖의 그림(세로 사진 등)은 가운데 기준으로 꽉 채워 잘라 그린다 */
   function drawArt(si) {
     var img = artFor(si);
     if (!img) return;
     var iw = img.naturalWidth || img.width || LW, ih = img.naturalHeight || img.height || LH;
+    if (LH > LW) {
+      var pc = portraitArtFor(si, img, iw, ih);
+      if (pc) { try { ctx.drawImage(pc, 0, 0, LW, LH); } catch (e) {} return; }
+    }
     var sc = Math.max(LW / iw, LH / ih);
     var dw = iw * sc, dh = ih * sc;
     /* 세로 사진(관리자 화보·내 사진)은 얼굴이 있는 위쪽 30% 부근을 기준으로 잘라 보여 준다 */
@@ -437,8 +487,8 @@
   }
 
   root.LandRenderer = {
-    LW: LW, LH: LH, W: W, H: H, CW: CW, CH: CH,
-    init: init, resize: resize, size: size,
+    LW: LW, LH: LH, W: W, H: H, CW: CW, CH: CH, CELL: CELL,
+    init: init, resize: resize, size: size, setGrid: setGrid, isPortrait: isPortrait,
     setStage: setStage, setArtOverride: setArtOverride, setCustomPhoto: setCustomPhoto,
     artFor: artFor, draw: draw, drawCoverOnly: drawCoverOnly, cellFromClient: cellFromClient
   };

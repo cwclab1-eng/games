@@ -25,7 +25,8 @@
     screen: 'home', subPrev: 'home', stageSel: 0, game: null,
     lastTs: 0, keys: {}, keyOrder: [], padDir: null, drawHeld: false,
     pt: { active: false, id: -1, x: 0, y: 0 }, pointerDir: null,
-    touch: false, photoUrl: '', layout: null, resultShown: false
+    touch: false, photoUrl: '', layout: null, resultShown: false,
+    prefGrid: { w: 160, h: 120 }       /* 다음 판·홈에 쓸 격자 (세로 화면은 120×동적 높이) */
   };
 
   /* ── 저장 ───────────────────────────────────────────── */
@@ -122,8 +123,9 @@
     if (si >= 4 && si <= 9) { /* nothing */ }
     saveSettings();
     R.setStage(si);
-    state.game = E.createGame(si, { casual: SET.casual, autoDraw: SET.autoDraw });
-    $$('#pad .pbtn').forEach(function (b) { b.classList.remove('on'); });
+    var pg = state.prefGrid || { w: 160, h: 120 };
+    state.game = E.createGame(si, { casual: SET.casual, autoDraw: SET.autoDraw, w: pg.w, h: pg.h });
+    $$('#pad .pbtn, #padDraw').forEach(function (b) { b.classList.remove('on'); });
     hudReset();
     var st = E.STAGES[si];
     $('#stName').textContent = stageTitle(si);
@@ -245,8 +247,9 @@
   function dirFromPoint(cx, cy) {
     var g = state.game; if (!g) return null;
     var r = cv.getBoundingClientRect(); if (!r.width) return null;
-    var px = r.left + (g.player.x + 0.5) / E.W * r.width;
-    var py = r.top + (g.player.y + 0.5) / E.H * r.height;
+    var gw = g.w || E.W, gh = g.h || E.H;
+    var px = r.left + (g.player.x + 0.5) / gw * r.width;
+    var py = r.top + (g.player.y + 0.5) / gh * r.height;
     var dx = cx - px, dy = cy - py, adx = Math.abs(dx), ady = Math.abs(dy);
     var dz = Math.min(r.width, r.height) * 0.055;
     if (Math.max(adx, ady) < dz) return null;
@@ -279,7 +282,7 @@
     window.addEventListener('blur', function () {
       state.keys = {}; state.keyOrder = []; state.padDir = null; state.drawHeld = false;
       state.pt.active = false; state.pointerDir = null;
-      $$('#pad .pbtn').forEach(function (b) { b.classList.remove('on'); });
+      $$('#pad .pbtn, #padDraw').forEach(function (b) { b.classList.remove('on'); });
     });
     window.addEventListener('pointerdown', function () { A.unlock(); }, { passive: true });
 
@@ -363,30 +366,42 @@
   }
 
   /* ── 배치 ───────────────────────────────────────────── */
+  /* 세로 화면: 상단 HUD 아래 ~ 하단 D-패드 바로 위를 꽉 채우는 세로형 격자(120 × 높이 동적).
+     가로·데스크톱: 기존 4:3(160×120) 유지. 칸은 항상 정사각형(6px)이라 그림이 찌그러지지 않는다. */
+  var PORTRAIT_W = 120, PORTRAIT_H_MIN = 140, PORTRAIT_H_MAX = 250;
   function layout() {
     var area = $('#stageArea'), fw = $('#fieldWrap'); if (!area || !fw) return;
     var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
     state.touch = !!touch;
     var showPad = SET.pad === 'on' || (SET.pad === 'auto' && touch);
     var portrait = window.innerHeight >= window.innerWidth - 10;
+    var padBelow = showPad && portrait;
     area.classList.toggle('with-pad', showPad);
-    area.classList.toggle('portrait', showPad && portrait);
+    area.classList.toggle('portrait', padBelow);
     area.classList.toggle('overlay', showPad && !portrait);
+    area.classList.toggle('noauto', !SET.autoDraw);
     var W = area.clientWidth, H = area.clientHeight;
-    var pb = (showPad && portrait) ? Math.max(44, Math.min(62, Math.floor(W * 0.15))) : 52;
+    var pb = padBelow ? Math.max(46, Math.min(58, Math.floor(W * 0.142))) : 52;
     area.style.setProperty('--pb', pb + 'px');
-    var padH = (showPad && portrait) ? (pb * 3 + 12 + 8) : 0;
+    var padH = padBelow ? (pb * 3 + 12) : 0;
     var availW = Math.max(140, W - 12);
-    var availH = Math.max(100, H - 12 - padH);
-    var w = Math.min(availW, availH * 4 / 3);
-    var h = w * 3 / 4;
-    w = Math.max(160, Math.floor(w)); h = Math.max(120, Math.floor(h));
+    var availH = Math.max(100, H - (padBelow ? 28 : 12) - padH);
+    var prefW = portrait ? PORTRAIT_W : E.W;
+    var prefH = portrait ? clamp(Math.round(PORTRAIT_W * availH / availW), PORTRAIT_H_MIN, PORTRAIT_H_MAX) : E.H;
+    state.prefGrid = { w: prefW, h: prefH };
+    var gw = prefW, gh = prefH;
+    if (state.game) { gw = state.game.w; gh = state.game.h; }
+    R.setGrid(gw, gh);
+    var aspect = gw / gh;
+    var w = Math.min(availW, availH * aspect);
+    var h = w / aspect;
+    w = Math.max(120, Math.floor(w)); h = Math.max(120, Math.floor(h));
     fw.style.width = w + 'px'; fw.style.height = h + 'px';
     R.resize(w, h);
     var hint = $('#hint'); if (hint) hint.style.display = touch ? 'none' : '';
     /* 좁은 화면에서는 HUD 제목을 짧게 */
     if (state.screen === 'home' || !state.game) paintHomeHud(); else $('#stName').textContent = stageTitle(state.game.stageIndex);
-    state.layout = { w: w, h: h, pad: showPad, portrait: portrait, pb: pb, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight };
+    state.layout = { w: w, h: h, pad: showPad, portrait: portrait, pb: pb, gw: gw, gh: gh, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight };
   }
 
   /* ── 포털 관리자 게임 그림 (PA_APPLY_IMG) ───────────── */
@@ -560,6 +575,7 @@
         percent: g ? g.percent : 0, claimed: g ? g.claimed : 0, score: g ? g.score : 0, lives: g ? g.lives : 0,
         status: g ? g.status : '', timeLeft: g ? g.timeLeft : 0, timeTotal: g ? g.timeTotal : 0,
         drawing: g ? g.player.drawing : false, px: g ? g.player.x : -1, py: g ? g.player.y : -1,
+        gw: g ? g.w : 0, gh: g ? g.h : 0,
         trail: g ? g.player.trail.length : 0, gridVer: g ? g.gridVer : 0,
         bosses: g ? g.bosses.length : 0, bullets: g ? g.bullets.length : 0, items: g ? g.items.length : 0,
         rank: g ? g.rank : '', freeze: g ? g.freeze : 0, speedT: g ? g.speedT : 0, shield: g ? !!g.shield : false,
@@ -574,10 +590,16 @@
     photoUrl: function () { return state.photoUrl; },
     layoutInfo: function () {
       var fw = $('#fieldWrap').getBoundingClientRect(), area = $('#stageArea').getBoundingClientRect(), pad = $('#pad').getBoundingClientRect();
+      var pd = $('#padDraw'), pdr = pd.getBoundingClientRect();
+      var g = state.game;
       return { fw: { l: fw.left, t: fw.top, w: fw.width, h: fw.height, r: fw.right, b: fw.bottom },
         area: { l: area.left, t: area.top, w: area.width, h: area.height, r: area.right, b: area.bottom },
         pad: { l: pad.left, t: pad.top, w: pad.width, h: pad.height, r: pad.right, b: pad.bottom },
-        padShown: getComputedStyle($('#pad')).display !== 'none',
+        padShown: getComputedStyle($('#padWrap')).display !== 'none',
+        padDraw: { l: pdr.left, t: pdr.top, w: pdr.width, h: pdr.height, r: pdr.right, b: pdr.bottom },
+        padDrawShown: getComputedStyle(pd).display !== 'none' && getComputedStyle($('#padWrap')).display !== 'none',
+        grid: g ? { w: g.w, h: g.h } : { w: state.prefGrid.w, h: state.prefGrid.h },
+        prefGrid: { w: state.prefGrid.w, h: state.prefGrid.h },
         iw: innerWidth, ih: innerHeight, sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight,
         dpr: devicePixelRatio, cw: cv.width, ch: cv.height, touch: state.touch };
     }

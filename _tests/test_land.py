@@ -109,6 +109,13 @@ def static_checks():
     app = open(os.path.join(LAND, 'app.js'), encoding='utf-8').read()
     ck('app.js — PA_APPLY_IMG + seeAdult 게이트 연동', 'window.PA_APPLY_IMG' in app and 'seeAdult' in app)
     ck('app.js — art: 슬롯만 반영', "k.indexOf('art:') !== 0" in app)
+    # 모바일 세로 확대 — 세로형 격자(120×동적 높이) · 십자 D-패드 · 그리기 버튼 분리
+    ck('engine.js — 옵션 격자 크기(opts.w/opts.h)', 'opts.w' in eng and 'opts.h' in eng and 'var W = 160, H = 120;' in eng)
+    ck('renderer.js — 세로 격자 setGrid + 세로 그림 합성', 'function setGrid' in open(os.path.join(LAND, 'renderer.js'), encoding='utf-8').read() and 'portraitArtFor' in open(os.path.join(LAND, 'renderer.js'), encoding='utf-8').read())
+    ck('app.js — 세로 화면 세로형 격자(prefGrid)', 'prefGrid' in app and 'PORTRAIT_W = 120' in app)
+    ck('art.js — 덮개가 w×h 비율대로 그려진다(세로 덮개)', 'var u = Math.min(w, h) / 720;' in open(os.path.join(LAND, 'art.js'), encoding='utf-8').read())
+    ck('index.html — D-패드 가운데 그리기 버튼 제거(십자키 4방향만)', '#pad' in html and 'grid-area:center' not in html and html.count('data-dir=') == 4 and 'id="padDraw"' in html)
+    ck('index.html — 그리기 버튼은 자동 그리기 OFF 일 때만(#padDraw · noauto)', '#stageArea.with-pad.noauto #padDraw' in html and 'left:calc(100% + 10px)' in html)
     po = open(os.path.join(GH, 'portal_admin.js'), encoding='utf-8').read()
     ck('portal_admin.js — GAMES.land 등록', "id: 'land', name: '한판 땅따먹기'" in po)
     ck('portal_admin.js — IMG_SLOTS.land (art 10장)', 'out.land = {' in po and "id: 'art:' + (i + 1)" in po)
@@ -200,7 +207,7 @@ def desktop_tests(b):
     print('\n[3-2] 마우스 드래그 이동')
     bb = pg.locator('#cv').bounding_box()
     st0 = pg.evaluate('LAND_APP.state()')
-    px0 = bb['x'] + (st0['px'] + 0.5) / 160 * bb['width']; py0 = bb['y'] + (st0['py'] + 0.5) / 120 * bb['height']
+    px0 = bb['x'] + (st0['px'] + 0.5) / st0['gw'] * bb['width']; py0 = bb['y'] + (st0['py'] + 0.5) / st0['gh'] * bb['height']
     pg.mouse.move(px0 + bb['width'] * 0.25, py0 - 4)
     pg.mouse.down()
     pg.wait_for_timeout(420)
@@ -239,7 +246,12 @@ def desktop_tests(b):
     pg.locator("#segPad button[data-pad='on']").click(); pg.wait_for_timeout(300)
     ck('가상 패드 "항상" → 데스크톱에서도 표시', pg.evaluate('LAND_APP.settings().pad') == 'on' and pg.evaluate('LAND_APP.layoutInfo().padShown') is True)
     ck('패드 표시 중에도 필드가 화면 안', pg.evaluate("(function(){var L=LAND_APP.layoutInfo(); return L.fw.l>=0 && L.fw.r<=L.iw+1 && L.fw.b<=L.ih+1;})()"))
+    pg.locator('#swAuto').click(); pg.wait_for_timeout(300)
+    LD = pg.evaluate('LAND_APP.layoutInfo()')
+    ck('데스크톱 가로 + 자동 그리기 OFF → 패드 위에 별도 그리기 버튼', LD['padDrawShown'] is True and LD['padDraw']['b'] <= LD['pad']['t'] + 1 and LD['padDraw']['r'] <= LD['fw']['l'] + 1, (LD['padDraw'], LD['pad'], LD['fw']))
     pg.screenshot(path=os.path.join(SHOT, '05-설정.png'))
+    pg.locator('#swAuto').click(); pg.wait_for_timeout(300)
+    ck('자동 그리기 다시 켜기 → 별도 그리기 버튼 숨김', pg.evaluate('LAND_APP.settings().autoDraw') is True and pg.evaluate('LAND_APP.layoutInfo().padDrawShown') is False)
     pg.locator("#segPad button[data-pad='auto']").click(); pg.wait_for_timeout(300)
     ck('가상 패드 "자동" → 데스크톱에서는 숨김', pg.evaluate('LAND_APP.layoutInfo().padShown') is False)
     pg.locator('#setX').click(); pg.wait_for_timeout(250)
@@ -329,9 +341,16 @@ def mobile_tests(b):
         pg.goto(BASE + '/land/index.html', wait_until='load')
         pg.wait_for_timeout(1100)
         L = pg.evaluate('LAND_APP.layoutInfo()')
+        GD = L.get('grid') or {'w': 160, 'h': 120}
         ck('%s: 가상 D-패드 표시(터치 자동)' % tag, L['padShown'] is True)
         ck('%s: 가로·세로 스크롤 0 (화면 안에)' % tag, L['sw'] <= vw + 1 and L['sh'] <= vh + 1, (L['sw'], L['sh']))
-        ck('%s: 필드가 화면 안 · 4:3' % tag, L['fw']['l'] >= -1 and L['fw']['t'] >= -1 and L['fw']['r'] <= vw + 1 and L['fw']['b'] <= vh + 1 and abs(L['fw']['w'] / L['fw']['h'] - 4 / 3) < 0.02, L['fw'])
+        if tag == 'portrait':
+            ck('portrait: 세로형 격자(120 × 높이 동적) · 필드는 세로 비율', GD['w'] == 120 and GD['h'] > GD['w'] and abs(L['fw']['w'] / L['fw']['h'] - GD['w'] / float(GD['h'])) < 0.03, (GD, L['fw']))
+            ck('portrait: 게임 영역이 HUD 아래 ~ D-패드 바로 위까지 꽉 채움', L['fw']['l'] >= -1 and L['fw']['t'] >= -1 and L['fw']['r'] <= vw + 1 and L['fw']['b'] <= vh + 1 and 0 <= (L['pad']['t'] - L['fw']['b']) <= 16 and L['fw']['w'] >= vw - 20 and L['fw']['h'] >= 500, (L['fw'], L['pad']))
+        else:
+            ck('landscape: 필드가 화면 안 · 4:3 (160×120 유지)', L['fw']['l'] >= -1 and L['fw']['t'] >= -1 and L['fw']['r'] <= vw + 1 and L['fw']['b'] <= vh + 1 and abs(L['fw']['w'] / L['fw']['h'] - 4 / 3) < 0.02 and GD['w'] == 160 and GD['h'] == 120, (L['fw'], GD))
+        ck('%s: D-패드 가운데 그리기 버튼 없음(십자키 4방향만)' % tag, pg.locator('#pad .pbtn.draw').count() == 0 and pg.locator('#pad .pbtn[data-dir]').count() == 4)
+        ck('%s: 자동 그리기 ON(기본) → 별도 그리기 버튼 숨김' % tag, pg.evaluate('LAND_APP.settings().autoDraw') is True and L['padDrawShown'] is False)
         ck('%s: 홈 스테이지 10개' % tag, pg.locator('.stg').count() == 10)
         pg.screenshot(path=os.path.join(SHOT, '10-모바일-%s-홈.png' % tag))
 
@@ -339,9 +358,10 @@ def mobile_tests(b):
         pg.wait_for_timeout(700)
         ck('%s: 스테이지 2 시작' % tag, pg.evaluate('LAND_APP.state().screen') == 'play' and pg.evaluate('LAND_APP.state().stageSel') == 1)
         L2 = pg.evaluate('LAND_APP.layoutInfo()')
+        GD2 = L2.get('grid') or GD
         ck('%s: 플레이 중 필드·패드 화면 안 · 겹침 없음' % tag, L2['fw']['b'] <= vh + 1 and L2['pad']['b'] <= vh + 1 and L2['fw']['w'] * L2['fw']['h'] > 0, (L2['fw'], L2['pad']))
         if tag == 'portrait':
-            ck('portrait: 필드가 위 · 패드가 아래(손 닿는 자리)', L2['pad']['t'] >= L2['fw']['b'] - 1, (L2['fw']['b'], L2['pad']['t']))
+            ck('portrait: 필드가 위 · 패드가 아래(손 닿는 자리)', L2['pad']['t'] >= L2['fw']['b'] - 1 and (L2['pad']['t'] - L2['fw']['b']) <= 16, (L2['fw']['b'], L2['pad']['t']))
         else:
             ck('landscape: 패드가 왼쪽에 겹치지 않게', L2['pad']['r'] <= L2['fw']['l'] + 1 or L2['pad']['l'] >= L2['fw']['r'] - 1, (L2['pad']['r'], L2['fw']['l']))
         freeze_game(pg)
@@ -351,7 +371,7 @@ def mobile_tests(b):
         cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
         pg.mouse.move(cx, cy); pg.mouse.down(); pg.wait_for_timeout(420); pg.mouse.up()
         sd = pg.evaluate('LAND_APP.state()')
-        ck('%s: D-패드 ▲ → 위로 이동하며 트레일' % tag, sd['drawing'] is True and sd['py'] < 115 and sd['trail'] >= 2, {k: sd[k] for k in ['drawing', 'px', 'py', 'trail']})
+        ck('%s: D-패드 ▲ → 위로 이동하며 트레일' % tag, sd['drawing'] is True and sd['py'] < sd['gh'] - 5 and sd['trail'] >= 2, {k: sd[k] for k in ['drawing', 'px', 'py', 'trail', 'gh']})
         # D-패드 ◀
         box = pg.locator('.pbtn.left').bounding_box()
         pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(340); pg.mouse.up()
@@ -367,7 +387,7 @@ def mobile_tests(b):
         # 캔버스 드래그 — 손가락 방향으로 이동
         fb = pg.locator('#cv').bounding_box()
         st = pg.evaluate('LAND_APP.state()')
-        px = fb['x'] + (st['px'] + 0.5) / 160 * fb['width']; py = fb['y'] + (st['py'] + 0.5) / 120 * fb['height']
+        px = fb['x'] + (st['px'] + 0.5) / st['gw'] * fb['width']; py = fb['y'] + (st['py'] + 0.5) / st['gh'] * fb['height']
         pg.mouse.move(px, py - fb['height'] * 0.3)
         pg.mouse.down(); pg.wait_for_timeout(320); pg.mouse.up()
         pg.wait_for_timeout(200)
@@ -383,13 +403,36 @@ def mobile_tests(b):
         ck('%s: 도움말 닫힘' % tag, pg.evaluate('LAND_APP.state().screen') == 'play')
         pg.locator('#btnSet').tap(); pg.wait_for_timeout(400)
         ck('%s: 설정 모달 열림' % tag, pg.locator('#scrSet').is_visible())
-        pg.locator('#setX').tap(); pg.wait_for_timeout(250)
+        if tag == 'portrait':
+            # 자동 그리기 OFF → D-패드 옆에 작은 별도 그리기 버튼
+            pg.locator('#swAuto').tap(); pg.wait_for_timeout(350)
+            LD = pg.evaluate('LAND_APP.layoutInfo()')
+            ck('portrait: 자동 그리기 OFF → D-패드 옆에 별도 그리기 버튼 표시', pg.evaluate('LAND_APP.settings().autoDraw') is False and LD['padDrawShown'] is True, LD['padDraw'])
+            ck('portrait: 별도 그리기 버튼이 D-패드 오른쪽 옆(겹치지 않고 화면 안)', LD['padDraw']['l'] >= LD['pad']['r'] - 1 and LD['padDraw']['r'] <= vw + 1 and LD['padDraw']['t'] >= LD['pad']['t'] - 1 and LD['padDraw']['b'] <= LD['pad']['b'] + 1, (LD['padDraw'], LD['pad']))
+            pg.locator('#setX').tap(); pg.wait_for_timeout(300)
+            pg.screenshot(path=os.path.join(SHOT, '10b-모바일-portrait-그리기버튼.png'))
+            # 별도 그리기 버튼을 누른 채 D-패드 ▲ → 자동 그리기 OFF 에서도 선이 그려진다
+            pg.evaluate("(function(){var g=LAND_APP.game(); g.player.x=g.w>>1; g.player.y=g.h-1; g.player.drawing=false; return 1;})()")
+            held = pg.evaluate("(function(){var pd=document.getElementById('padDraw'); pd.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 71, bubbles: true})); return pd.classList.contains('on');})()")
+            box = pg.locator('.pbtn.up').bounding_box()
+            pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(420); pg.mouse.up()
+            sdd = pg.evaluate('LAND_APP.state()')
+            ck('portrait: 별도 그리기 버튼 누른 채 ▲ → 선 긋기 시작(자동 그리기 OFF)', held is True and sdd['drawing'] is True and sdd['trail'] >= 2 and sdd['py'] < sdd['gh'] - 5, {k: sdd[k] for k in ['drawing', 'trail', 'py', 'gh']})
+            pg.evaluate("(function(){var pd=document.getElementById('padDraw'); pd.dispatchEvent(new PointerEvent('pointerup', {pointerId: 71, bubbles: true})); return 1;})()")
+            pg.wait_for_timeout(200)
+            pg.screenshot(path=os.path.join(SHOT, '10c-모바일-portrait-그리기중.png'))
+            pg.locator('#btnSet').tap(); pg.wait_for_timeout(350)
+            pg.locator('#swAuto').tap(); pg.wait_for_timeout(300)
+            ck('portrait: 자동 그리기 ON 복귀 → 별도 그리기 버튼 다시 숨김', pg.evaluate('LAND_APP.settings().autoDraw') is True and pg.evaluate('LAND_APP.layoutInfo().padDrawShown') is False)
+            pg.locator('#setX').tap(); pg.wait_for_timeout(250)
+        else:
+            pg.locator('#setX').tap(); pg.wait_for_timeout(250)
 
         # 큰 영역 공개 장면 (스크린샷 ②)
         pg.evaluate('LAND_APP.startStage(3)'); pg.wait_for_timeout(500)
         freeze_game(pg)
         pg.evaluate("""(function(){ var g=LAND_APP.game(); var walk=function(d,n){ for(var i=0;i<n;i++){ if(!g.stepDir(d)) break; } };
-            walk('left',70); walk('up',58); walk('right',140); walk('down',58); return g.percent; })()""")
+            var up=Math.round(g.h*0.5); walk('left', g.w); walk('up', up); walk('right', g.w+10); walk('down', up); return g.percent; })()""")
         pg.wait_for_timeout(700)
         sm = pg.evaluate('LAND_APP.state()')
         ck('%s: 모바일에서 큰 영역 공개(40%%+)' % tag, sm['percent'] >= 40, sm['percent'])

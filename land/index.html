@@ -67,7 +67,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 /* ── 무대 ─────────────────────────────────────────────── */
 #stageArea{flex:1 1 auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px;--pb:52px}
 #stageArea.portrait{justify-content:flex-start}
-#stageArea.portrait #pad{margin-top:auto;margin-bottom:4px}
+#stageArea.portrait #padWrap{margin-top:auto;margin-bottom:4px}
 #stageArea.portrait #fieldWrap{margin-top:4px}
 #fieldWrap{position:relative;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#05080f;
   box-shadow:0 12px 44px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.09);touch-action:none}
@@ -88,18 +88,23 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   font-size:11.5px;font-weight:700;color:#cdd9f5;white-space:nowrap;opacity:.92;transition:opacity .4s ease}
 #hint.gone{opacity:0}
 
-/* ── 가상 D-패드 ─────────────────────────────────────── */
-#pad{display:none;grid-template-columns:repeat(3, var(--pb));grid-template-rows:repeat(3, var(--pb));gap:6px;
-  grid-template-areas:". up ." "left center right" ". down .";user-select:none;touch-action:none}
-#stageArea.with-pad #pad{display:grid}
-#stageArea.overlay #pad{position:absolute;left:10px;bottom:10px;z-index:9;opacity:.93}
+/* ── 가상 D-패드 (십자키만 · 그리기 버튼은 자동 그리기 OFF 일 때만 옆에 분리) ── */
+#padWrap{display:none;position:relative;align-items:center;justify-content:center}
+#stageArea.with-pad #padWrap{display:flex}
+#stageArea.overlay #padWrap{position:absolute;left:10px;bottom:10px;z-index:9;opacity:.93}
+#pad{display:grid;grid-template-columns:repeat(3, var(--pb));grid-template-rows:repeat(3, var(--pb));gap:6px;
+  grid-template-areas:". up ." "left . right" ". down .";user-select:none;touch-action:none}
 .pbtn{border-radius:16px;background:rgba(18,28,58,.82);border:1px solid rgba(255,255,255,.24);color:#eaf1ff;
   font-size:20px;font-weight:900;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.35);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .pbtn.on{background:linear-gradient(160deg, rgba(127,224,255,.5), rgba(127,224,255,.18));border-color:rgba(127,224,255,.9);color:#fff}
 .pbtn.up{grid-area:up}.pbtn.down{grid-area:down}.pbtn.left{grid-area:left}.pbtn.right{grid-area:right}
-.pbtn.draw{grid-area:center;font-size:11.5px;line-height:1.15;font-weight:900;border-radius:50%;background:rgba(40,30,8,.8);border-color:rgba(255,211,110,.55);color:#ffe9a8;letter-spacing:-.03em;white-space:nowrap}
-.pbtn.draw.on{background:rgba(255,211,110,.45);border-color:#ffd36e}
+#padDraw{display:none;flex-direction:column;gap:1px;position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);
+  width:calc(var(--pb) * .98);height:calc(var(--pb) * 1.3);border-radius:16px;font-size:10.5px;line-height:1.05;font-weight:900;
+  background:rgba(40,30,8,.86);border-color:rgba(255,211,110,.6);color:#ffe9a8;letter-spacing:-.03em;white-space:nowrap}
+#padDraw.on{background:rgba(255,211,110,.5);border-color:#ffd36e;color:#fff}
+#stageArea.with-pad.noauto #padDraw{display:flex}
+#stageArea.overlay #padDraw{left:0;top:auto;bottom:calc(100% + 8px);transform:none}
 
 /* ── 화면(모달) ─────────────────────────────────────── */
 .screen{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
@@ -229,12 +234,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 
     </div>
 
-    <div id="pad" aria-label="가상 D-패드">
-      <button class="pbtn up" type="button" data-dir="up" aria-label="위">▲</button>
-      <button class="pbtn left" type="button" data-dir="left" aria-label="왼쪽">◀</button>
-      <button class="pbtn draw" type="button" id="padDraw" aria-label="그리기">그리기</button>
-      <button class="pbtn right" type="button" data-dir="right" aria-label="오른쪽">▶</button>
-      <button class="pbtn down" type="button" data-dir="down" aria-label="아래">▼</button>
+    <div id="padWrap">
+      <div id="pad" aria-label="가상 D-패드">
+        <button class="pbtn up" type="button" data-dir="up" aria-label="위">▲</button>
+        <button class="pbtn left" type="button" data-dir="left" aria-label="왼쪽">◀</button>
+        <button class="pbtn right" type="button" data-dir="right" aria-label="오른쪽">▶</button>
+        <button class="pbtn down" type="button" data-dir="down" aria-label="아래">▼</button>
+      </div>
+      <button class="pbtn draw" type="button" id="padDraw" aria-label="그리기" title="그리기">✏<span>그리기</span></button>
     </div>
     <!-- 홈 · 스테이지 선택 -->
     <section id="scrHome" class="screen">
@@ -311,7 +318,8 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
         <div class="box">
           <h3>조작</h3>
           <p><b>PC</b> — <span class="key">방향키</span><span class="key">W A S D</span> 이동, <span class="key">Space</span><span class="key">Shift</span> 그리기(자동 그리기가 켜져 있으면 덮개 쪽으로 밀기만 해도 바로 선이 그려집니다).</p>
-          <p><b>모바일</b> — 화면을 <b>드래그</b>(손가락 방향으로 이동) 또는 하단 <b>가상 D-패드</b>(설정에서 항상/숨김).</p>
+          <p><b>모바일</b> — 화면을 <b>드래그</b>(손가락 방향으로 이동) 또는 하단 <b>가상 D-패드</b>(설정에서 항상/숨김). 자동 그리기를 끄면 D-패드 옆에 <b>✏ 그리기</b> 버튼이 따로 나타납니다.</p>
+          <p><b>세로 화면</b> — 게임 영역이 상단 HUD 아래 ~ D-패드 바로 위까지 세로로 길게 커집니다(가로·PC 는 4:3 그대로).</p>
         </div>
         <div class="box">
           <h3>놀이 규칙</h3>
