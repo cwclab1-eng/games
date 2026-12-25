@@ -133,42 +133,17 @@ def main():
         if LIVE_MODE:
             live_smoke(pg, url)
         else:
-            local_full(pg, url)
-            bt_context(br, url)
-            stream_context(br, url)
-            assistant_context(br, url)
-            assistant_mode_context(br, url)
-            v113_context(br, url)
-            v114_context(br, url)
-            v115_context(br, url)
-            v116_context(br, url)
-            v117_context(br, url)
-            v118_context(br, url)
-            v119_context(br, url)
-            v120_context(br, url)
-            v122_context(br, url)
-            v123_context(br, url)
-            v130_context(br, url)
-            v131_context(br, url)
-            v132_context(br, url)
-            v133_context(br, url)
-            v134_context(br, url)
-            v135_context(br, url)
-            v136_context(br, url)
-            v137_context(br, url)
-            v138_context(br, url)
-            v139_context(br, url)
-            v140_context(br, url)
-            v142_context(br, url)
-            v149_context(br, url)
-            v1410_context(br, url)
-            v1411_context(br, url)
-            v1412_context(br, url)
-            v1413_context(br, url)
-            v1414_context(br, url)
-            v1415_context(br, url)
-            v150_context(br, url)
-            v101_context(br, url)
+            try:
+                local_full(pg, url)
+            except Exception as _e:
+                import traceback as _tb; _tb.print_exc()
+                ck("local_full 완료(예외 없음)", False, str(_e)[:220])
+            for _fn in [bt_context, stream_context, assistant_context, assistant_mode_context, v113_context, v114_context, v115_context, v116_context, v117_context, v118_context, v119_context, v120_context, v122_context, v123_context, v130_context, v131_context, v132_context, v133_context, v134_context, v135_context, v136_context, v137_context, v138_context, v139_context, v140_context, v142_context, v149_context, v1410_context, v1411_context, v1412_context, v1413_context, v1414_context, v1415_context, v150_context, v101_context, v1421_context]:
+                try:
+                    _fn(br, url)
+                except Exception as _e:
+                    import traceback as _tb; _tb.print_exc()
+                    ck("%s 완료(예외 없음)" % _fn.__name__, False, str(_e)[:220])
 
         ck('콘솔 오류 0건', len(console_errs) == 0, console_errs[:3])
         ck('페이지 오류 0건', len(page_errs) == 0, page_errs[:3])
@@ -228,12 +203,32 @@ def close_modals(pg):
     time.sleep(0.12)
 
 
+def open_quick(pg):
+    """v1.4.21 ＋ 빠른 메뉴 시트 열기."""
+    if pg.locator('#quickMenuModal').is_hidden():
+        pg.click('#plusBtn')
+        time.sleep(0.18)
+
+
+def close_quick(pg):
+    if pg.locator('#quickMenuModal').is_visible():
+        pg.keyboard.press('Escape')
+        time.sleep(0.12)
+
+
+def pick_mode(pg, seg):
+    """＋ 빠른 메뉴를 열어 모드 버튼(seg)을 누른다 — 메뉴는 자동으로 닫힌다."""
+    open_quick(pg)
+    pg.click(seg)
+    time.sleep(0.15)
+
+
 def local_full(pg, url):
     print('\n[1] 로드 · 미니멀 메인 · 헤더')
     pg.goto(url, wait_until='domcontentloaded')
     pg.wait_for_selector('#micBtn')
     time.sleep(0.3)
-    # v1.4.20 / v1.0.19 — 화면 맨 위 개발용 CSS 주석 노출 0 (body 첫 텍스트 노드 · web-patched · 첫 요소가 header)
+    # v1.4.21 / v1.0.20 — 화면 맨 위 개발용 CSS 주석 노출 0 (body 첫 텍스트 노드 · web-patched · 첫 요소가 header)
     leak = pg.evaluate("""() => {
       const bodyTxt = document.body.innerText || '';
       const topTexts = Array.from(document.body.childNodes).filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim());
@@ -241,7 +236,7 @@ def local_full(pg, url):
       return { bodyTxt: bodyTxt.slice(0, 160), hasComment: (bodyTxt.indexOf('web-patched') >= 0 || bodyTxt.indexOf('/*') >= 0), topTexts: topTexts,
                first: first ? (first.tagName + '.' + first.className) : '', htmlTop: document.documentElement.outerHTML.slice(0, 80) };
     }""")
-    ck('[v1.4.20] 맨 위 개발용 주석 글자 노출 0 — body 첫 요소 header.hdr · 첫 텍스트 노드 없음 · web-patched 0',
+    ck('[v1.4.21] 맨 위 개발용 주석 글자 노출 0 — body 첫 요소 header.hdr · 첫 텍스트 노드 없음 · web-patched 0',
        (not leak['hasComment']) and (not leak['topTexts']) and leak['first'].startswith('HEADER.hdr') and ('web-patched' not in pg.content()), leak)
     ck('제목 = 🎧 통합비서', pg.title() == '🎧 통합비서', pg.title())
     ck('헤더 타이틀 = 통합비서', pg.inner_text('.brand h1') == '통합비서', pg.inner_text('.brand h1'))
@@ -260,10 +255,10 @@ def local_full(pg, url):
     ls = pg.inner_text('#langSummary')
     ck('메인 ① 언어 요약 한 줄: 한국어 ⇄ English', '한국어' in ls and 'English' in ls and '⇄' in ls, ls)
     ck('언어 요약 탭 → 설정 열림 안내(title)', '설정' in (pg.get_attribute('#langSummary', 'title') or ''), pg.get_attribute('#langSummary', 'title'))
-    ck('메인 ② 실시간 대화/번역 영역(#liveBox) 표시', pg.locator('#liveBox').is_visible())
+    ck('메인 ② 넓찍한 채팅창(#transcriptList) 표시 · 실시간 자막 박스는 번역 모드 전용(기본 숨김)', pg.locator('#transcriptList').is_visible() and pg.locator('#liveBox').is_hidden() and pg.locator('#transBar').is_hidden())
     ck('메인 ③ 큰 비서 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     mh = pg.evaluate("document.querySelector('#micBtn').getBoundingClientRect().height")
-    ck('메인 버튼 큰 터치 타깃(높이 60px 이상)', mh >= 60, mh)
+    ck('메인 🎤 비서 버튼 터치 타깃(높이 42px 이상)', mh >= 42, mh)
     # 설정성 UI 는 메인에 없다
     ck('메인에 언어 드롭다운·듀얼 토글 없음', pg.locator('#dualOn').is_hidden() and pg.locator('#dualLang').is_hidden() and pg.locator('#dualPanel').is_hidden())
     ck('메인에 음성 설정·L/R 테스트·화면 켜짐 유지 없음', pg.locator('#volSlider').is_hidden() and pg.locator('#lrTestBtn').is_hidden() and pg.locator('#wakeBtn').is_hidden())
@@ -301,9 +296,8 @@ def local_full(pg, url):
     ck('Esc 로 도움말 닫힘', pg.locator('#helpModal').is_hidden())
 
     print('\n[3] ⚙️ 설정 모달 — 언어 · 듀얼 L/R 설정')
-    pg.click('#langSummary')
-    time.sleep(0.2)
-    ck('언어 요약 한 줄 탭 → ⚙️ 설정 모달 열림', pg.locator('#settingsModal').is_visible())
+    open_settings(pg)
+    ck('⚙️ 설정 모달 열림', pg.locator('#settingsModal').is_visible())
     ck('⚙️ 설정 타이틀', pg.inner_text('#settingsTitle') == '⚙️ 설정', pg.inner_text('#settingsTitle'))
     ck('설정 섹션: 동작 방식 / 언어·듣는 방향 / 귓속말 음성 / 화면 / 빠른 테스트', all(k in pg.inner_text('#settingsModal') for k in ['동작 방식', '언어 · 듣는 방향', '귓속말 음성', '화면', '빠른 테스트']))
     ck('⚙️ 설정 › 🎧 동작 방식 기본 = 🎧 AI 비서(listen) (AI 비서/자동/번역/메모 4개 선택)', pg.locator('#modeSelect').is_visible() and pg.input_value('#modeSelect') == 'listen' and pg.locator('#modeSelect option').count() == 4, pg.input_value('#modeSelect'))
@@ -569,7 +563,7 @@ def local_full(pg, url):
     ck('390×844 설정 모달 가로 넘침 0', o3['over'] <= 0 and not [b for b in o3['bad'] if 'sheet' in b or 'card' in b or 'slider' in b or 'Input' in b], o3)
     hs = pg.evaluate("""() => { const g = (s) => { const el=document.querySelector(s); return el && el.getBoundingClientRect().height || 0; };
         return { mic:g('#micBtn'), lr:g('#lrTestBtn'), wake:g('#wakeBtn'), input:g('#directInput'), judge:g('#directJudge'), replay:g('#replayBtn'), copy:g('#copyBtn'), out:g('#outToggle'), settings:g('#settingsBtn'), help:g('#helpBtn') }; }""")
-    ck('터치 타깃: 메인·입력·통역·복사 버튼 32px 이상', hs['mic'] >= 60 and hs['input'] >= 44 and hs['judge'] >= 44 and hs['replay'] >= 32 and hs['copy'] >= 32, hs)
+    ck('터치 타깃: 메인·입력·통역·복사 버튼 32px 이상', hs['mic'] >= 42 and hs['input'] >= 44 and hs['judge'] >= 44 and hs['replay'] >= 32 and hs['copy'] >= 32, hs)
     ck('터치 타깃: L/R 테스트·화면 켜짐 유지 44px 이상 · 헤더 버튼 40px 이상', hs['lr'] >= 44 and hs['wake'] >= 44 and hs['settings'] >= 40 and hs['help'] >= 40 and hs['out'] >= 36, hs)
     close_modals(pg)
 
@@ -820,7 +814,9 @@ def assistant_context(br, url):
        pg.locator('#coachRow').is_hidden() and pg.locator('#actionList').is_hidden() and pg.locator('#memoCard').is_hidden()
        and pg.locator('#notifyCard').count() == 0 and pg.locator('#coachCard').is_hidden() and pg.locator('#summaryModal').is_hidden(),
        (pg.locator('#coachRow').is_hidden(), pg.locator('#memoCard').is_hidden()))
-    ck('헤더에 📋 요약 버튼 추가(미니멀 유지)', pg.locator('#summaryBtn').is_visible() and pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
+    open_quick(pg)
+    ck('＋ 빠른 메뉴에 📋 대화 요약 · 📷 사진 버튼 (헤더는 슬림 유지)', pg.locator('#summaryBtn').is_visible() and pg.locator('#mainPhotoBtn').is_visible() and pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible())
+    close_quick(pg)
     ck('메인 버튼·언어 요약 한 줄 유지', pg.inner_text('#micBtn') == '🎤 비서 시작' and '한국어' in pg.inner_text('#langSummary'))
     pg.screenshot(path=os.path.join(SHOT, '07-v110-메인-미니멀.png'))
 
@@ -928,7 +924,7 @@ def assistant_context(br, url):
     pg.evaluate("window.__whisper.handleUtterance('내일 3시에 김철수랑 약속이 있고 계약금 30만원을 준비해야 해', 'direct')"); time.sleep(0.08)
     pg.evaluate("window.__whisper.handleUtterance('메모해줘 주차권 챙기기', 'direct')"); time.sleep(0.08)
     pg.evaluate("window.__whisper.handleUtterance('How much is the deposit?', 'direct')"); time.sleep(0.1)
-    pg.click('#summaryBtn'); time.sleep(0.2)
+    open_quick(pg); pg.click('#summaryBtn'); time.sleep(0.2)
     ck('헤더 📋 버튼 → 📋 대화 요약 시트', pg.locator('#summaryModal').is_visible())
     stxt = pg.inner_text('#sumContent')
     ck('요약 ① 주요 주제 · 핵심 내용', '① 주요 주제' in stxt and '내일 3시에 김철수랑 약속' in stxt and '보증금' in stxt, stxt[:160])
@@ -979,8 +975,10 @@ def assistant_mode_context(br, url):
     time.sleep(0.35)
 
     ck('기본 동작 방식 = 🎧 AI 비서(listen) · 번역 끔 · 자동 통역 꺼짐', pg.evaluate("window.__whisper.state.mode") == 'listen' and pg.input_value('#modeSelect') == 'listen' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False, pg.evaluate("window.__whisper.state.mode"))
-    ck('첫 화면 상단 4단 모드 버튼 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4
+    open_quick(pg)
+    ck('＋ 빠른 메뉴 4단 모드 버튼 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모 (기본 화면은 넓찍한 채팅창)', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4
        and 'AI 비서' in pg.inner_text('#segListen') and '자동' in pg.inner_text('#segAuto') and '번역' in pg.inner_text('#segInterp') and '메모' in pg.inner_text('#segMemo'), pg.inner_text('#modeSeg'))
+    close_quick(pg)
     ck('상단 상태 배지 = 🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요' and pg.inner_text('.brand h1') == '통합비서', (pg.inner_text('.brand h1'), pg.inner_text('#autoBadge')))
     ck('메인 버튼 = 🎤 비서 시작', pg.inner_text('#micBtn') == '🎤 비서 시작', pg.inner_text('#micBtn'))
     open_settings(pg)
@@ -1039,7 +1037,7 @@ def assistant_mode_context(br, url):
     close_modals(pg)
 
     # 3) 배지 탭 → 조용한 경청 복귀
-    pg.click('#autoBadge'); time.sleep(0.12)
+    open_quick(pg); pg.click('#autoBadge'); time.sleep(0.12); close_quick(pg)
     ck('🌐 배지 탭 → 경청 모드로 복귀 · 배지 원복', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역', pg.inner_text('#autoBadge'))
     pg.evaluate("window.__whisper.reset()")
     r = ask(pg, '감사합니다')
@@ -1073,15 +1071,17 @@ def v113_context(br, url):
     time.sleep(0.35)
 
     # 1) 3단 모드 버튼 UI · 기본 = 🔄 자동
-    ck('[16] 첫 화면 상단 4단 모드 버튼 표시(AI 비서·자동·번역·메모)', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4, pg.inner_text('#modeSeg'))
+    open_quick(pg)
+    ck('[16] ＋ 빠른 메뉴 4단 모드 버튼 표시(AI 비서·자동·번역·메모)', pg.locator('#modeSeg').is_visible() and pg.locator('.mseg').count() == 4, pg.inner_text('#modeSeg'))
     labels = [pg.inner_text(s).strip() for s in ['#segListen', '#segAuto', '#segInterp', '#segMemo']]
+    close_quick(pg)
     ck('[16] 버튼 문구 = 🎧 AI 비서 / 🔄 자동 / 🌐 번역 / 📝 메모', 'AI 비서' in labels[0] and '자동' in labels[1] and labels[2].endswith('번역') and labels[3].endswith('메모'), labels)
     ck('[16] 기본 선택 = 🎧 AI 비서(listen) · badge 🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.get_attribute('#segListen', 'aria-pressed') == 'true' and pg.get_attribute('#segAuto', 'aria-pressed') == 'false'
        and pg.get_attribute('#segInterp', 'aria-pressed') == 'false' and pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요', pg.inner_text('#autoBadge'))
 
     # 2) 🎧 AI 비서 버튼
-    pg.click('#segAuto'); time.sleep(0.1)
-    pg.click('#segListen'); time.sleep(0.12)
+    pick_mode(pg, '#segAuto')
+    pick_mode(pg, '#segListen'); time.sleep(0.05)
     ck('[16] 🎧 AI 비서 누름 → 즉시 listen · 선택 버튼 강조 · 상태 문구 · 토스트', pg.evaluate("window.__whisper.state.mode") == 'listen' and pg.get_attribute('#segListen', 'aria-pressed') == 'true'
        and pg.inner_text('#autoBadge') == '🎧 AI 비서 · 번역 없이 대화·질문에 답해요' and 'AI 비서 모드' in pg.inner_text('#toast'), (pg.inner_text('#autoBadge'), pg.inner_text('#toast')))
     ck('[16] 경청/AI 비서 모드 localStorage 저장 · 설정 #modeSelect 동기화', pg.evaluate("JSON.parse(localStorage.getItem('whisper-coach-settings')||'{}').mode") == 'listen' and pg.input_value('#modeSelect') == 'listen')
@@ -1095,7 +1095,7 @@ def v113_context(br, url):
     ck('[16] 경청 모드: 외국어가 와도 자동 통역을 켜지 않음(번역 없이 경청)', pg.evaluate("window.__whisper.state.autoTranslateActive") is False and r and r.get('mode') == 'listen' and len(pg.evaluate("window.__whisperLog")) == 0, r and r.get('mode'))
 
     # 3) 🌐 번역 버튼
-    pg.click('#segInterp'); time.sleep(0.12)
+    pick_mode(pg, '#segInterp')
     ck('[16] 🌐 번역 누름 → 상시 양방향 통역 · 상태 문구 · 토스트', pg.evaluate("window.__whisper.state.mode") == 'interp' and pg.get_attribute('#segInterp', 'aria-pressed') == 'true'
        and pg.inner_text('#autoBadge') == '🗣️ 번역 모드 · 상시 양방향 통역 중' and '번역 모드' in pg.inner_text('#toast'), (pg.inner_text('#autoBadge'), pg.inner_text('#toast')))
     pg.evaluate("window.__whisper.reset(); window.__whisper.state.dual.autoTargetLang='en'; window.__whisper.updateDualUI()")
@@ -1104,7 +1104,7 @@ def v113_context(br, url):
     close_modals(pg)
 
     # 4) 🔄 자동 버튼 — 짧은 영어·약어 무시 · 외국어 문장만 통역 · 히스테리시스
-    pg.click('#segAuto'); time.sleep(0.12)
+    pick_mode(pg, '#segAuto')
     ck('[16] 🔄 자동 누름 → assistant · 상태 문구 · 토스트', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.get_attribute('#segAuto', 'aria-pressed') == 'true'
        and pg.inner_text('#autoBadge') == '🔄 자동 · 외국어 감지 시 통역' and '자동 모드' in pg.inner_text('#toast'), (pg.inner_text('#autoBadge'), pg.inner_text('#toast')))
     pg.evaluate("window.__whisper.reset()")
@@ -1142,7 +1142,7 @@ def v113_context(br, url):
     r = ask(pg, '화장실이 어디예요?')
     ck('[16] 외국어 재감지 → 연속 한국어 횟수 초기화(1)', pg.evaluate("window.__whisper.state.autoTranslateActive") is True and pg.evaluate("window.__whisper.state.koreanStreak") == 1, pg.evaluate("window.__whisper.state.koreanStreak"))
     close_modals(pg)
-    pg.click('#autoBadge'); time.sleep(0.1)
+    open_quick(pg); pg.click('#autoBadge'); time.sleep(0.1); close_quick(pg)
     ck('[16] 🌐 배지 탭 → 자동 모드 안에서 경청만', pg.evaluate("window.__whisper.state.mode") == 'assistant' and pg.evaluate("window.__whisper.state.autoTranslateActive") is False)
 
     # 5) 설정 #modeSelect ↔ 3단 버튼 동기화 · 새로고침 유지
@@ -1373,7 +1373,7 @@ def v114_context(br, url):
     pg.evaluate("window.__whisper.getSummary().topics.push({ text: '내일 3시에 김철수랑 약속이 있고 계약금 30만원을 준비해야 해', at: Date.now() })")
     pg.evaluate("window.__whisper.getSummary().facts.push({ text: '계약금 30만원', kinds: ['금액'], at: Date.now() }); window.__whisper.getSummary().todos.push({ text: '계약금 30만원 준비해야 해', done: false, at: Date.now() }); window.__whisper.renderSummarySheet()")
     pg.evaluate("window.__fetchCalls.length = 0")
-    pg.click('#summaryBtn'); time.sleep(0.15)
+    open_quick(pg); pg.click('#summaryBtn'); time.sleep(0.15)
     ck('[17] AI 키 있음 → 📋 요약 시트에 ✨ AI 요약 정리 버튼 표시', pg.locator('#sumAiBtn').is_visible())
     pg.click('#sumAiBtn'); time.sleep(0.3)
     fc = pg.evaluate("window.__fetchCalls"); s_ai = pg.evaluate("window.__summaryAiLog")
@@ -1392,20 +1392,20 @@ def v114_context(br, url):
 
     # 3-11) 번역 음성만 좌우 분리 — 🌐 번역을 켰을 때만
     pg.evaluate("window.__whisper.reset()")
-    pg.click('#segInterp'); time.sleep(0.1)
+    pick_mode(pg, '#segInterp')
     pg.evaluate("window.__whisper.handleUtterance('화장실이 어디예요?', 'direct')"); time.sleep(0.25)
     lg = pg.evaluate("window.__whisperLog")
     tl2 = [x for x in lg if not x.get('tag')]
     ck('[17] 🌐 번역에서만 번역 음성 L/R 분리(L 상대방 목소리)', len(tl2) >= 1 and all(x['ear'] == 'L' for x in tl2) and pg.evaluate("window.__whisper.state.mode") == 'interp', [(x.get('ear'), x.get('tag')) for x in lg])
     close_modals(pg)
-    pg.click('#segListen'); time.sleep(0.1)
+    pick_mode(pg, '#segListen')
     ck('[17] 🎧 AI 비서로 돌아오면 다시 번역 없음', pg.evaluate("window.__whisper.state.mode") == 'listen')
 
     # 3-12) AI 키 없으면 ✨ AI 요약 버튼 숨김 (기존 0원 규칙 요약만)
     pg.evaluate("localStorage.removeItem('whisper-coach-ai-v2')")
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.3)
     pg.evaluate("window.__whisper.getSummary().topics.push({ text: '주말에 엄마랑 만나기로 했어', at: Date.now() }); window.__whisper.renderSummarySheet()")
-    pg.click('#summaryBtn'); time.sleep(0.15)
+    open_quick(pg); pg.click('#summaryBtn'); time.sleep(0.15)
     ck('[17] AI 키 없음 → ✨ AI 요약 버튼 숨김 · 규칙 요약은 그대로', pg.locator('#sumAiBtn').is_hidden() and '주말에 엄마랑' in pg.inner_text('#sumContent'))
     close_modals(pg)
 
@@ -1676,25 +1676,25 @@ def v116_context(br, url):
     # 7) 🔄 인앱 업데이트 — 설정 UI · 웹 fetch 확인 · 배지 · 다운로드 링크
     pg.click('#settingsBtn'); time.sleep(0.15)
     uc = pg.evaluate("({ vis: !document.querySelector('#updateCard').hidden, now: document.querySelector('#updateNow').innerText, btn: document.querySelector('#updateCheckBtn').innerText, badge: document.querySelector('#updateBadge').hidden })")
-    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.0.19 · 빌드 20 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.0.19' in uc['now'] and '빌드 20' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
+    ck('[19] ⚙️ 설정 상단 🔄 앱 업데이트 — 지금 버전 v1.0.20 · 빌드 21 · 🔄 업데이트 확인 · 배지 숨김', uc['vis'] and 'v1.0.20' in uc['now'] and '빌드 21' in uc['now'] and '업데이트 확인' in uc['btn'] and uc['badge'], uc)
     pg.evaluate("window.__opened = []; window.open = function(u){ window.__opened.push(String(u)); return null; }; window.__whisper.setMode('listen', true)")
     pg.evaluate("""() => { window.fetch = function(url, opts){
-      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:21, versionName:'1.0.20', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
+      if(String(url).indexOf('drive') >= 0) return Promise.resolve({ ok:true, status:200, text: function(){ return Promise.resolve(JSON.stringify({versionCode:22, versionName:'1.0.21', apkFileId:'NEWID', apkUrl:'https://drive.google.com/uc?export=download&id=NEWID', apkSize:12345, apkMd5:'abc', releaseNotes:'새 기능이 추가됐어요'})); } });
       return Promise.resolve({ ok:false, status:404, text: function(){ return Promise.resolve(''); } });
     }; return 0; }""")
     pg.click('#updateCheckBtn'); time.sleep(0.4)
     u1 = pg.evaluate("({ badgeVis: !document.querySelector('#updateBadge').hidden, badge: document.querySelector('#updateBadge').innerText, status: document.querySelector('#updateStatus').innerText, dl: !document.querySelector('#updateDownloadBtn').hidden, dlLabel: document.querySelector('#updateDownloadBtn').innerText, note: (document.querySelector('#updateInstallNote')||{}).innerText || '' })")
-    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.0.20 배지 · 변경사항 · ⬇️ 바로 업데이트 버튼 · 인앱 설치 안내', u1['badgeVis'] and '새 버전 v1.0.20' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'] and '바로 업데이트' in u1['dlLabel'] and '앱 안에서' in u1['note'], u1)
+    ck('[19] 🔄 업데이트 확인(웹 fetch) → 🆕 새 버전 v1.0.20 배지 · 변경사항 · ⬇️ 바로 업데이트 버튼 · 인앱 설치 안내', u1['badgeVis'] and '새 버전 v1.0.21' in u1['badge'] and '새 기능이 추가됐어요' in u1['status'] and u1['dl'] and '바로 업데이트' in u1['dlLabel'] and '앱 안에서' in u1['note'], u1)
     pg.click('#updateDownloadBtn'); time.sleep(0.15)
     opened = pg.evaluate("window.__opened")
     ck('[19] ⬇️ 바로 업데이트(일반 웹) → 드라이브 confirm=t 직접 주소를 새 창으로 열기', len(opened) >= 1 and opened[-1] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t', opened)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:8, versionName:'1.0.19'}, {manual:true})"); time.sleep(0.15)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:8, versionName:'1.0.20'}, {manual:true})"); time.sleep(0.15)
     u2 = pg.evaluate("({ badgeHidden: document.querySelector('#updateBadge').hidden, status: document.querySelector('#updateStatus').innerText, dlHidden: document.querySelector('#updateDownloadBtn').hidden })")
-    ck('[19] 최신 버전 응답(3) → 배지 숨김 · “최신 버전이에요 (v1.0.19 · 빌드 20)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.0.19' in u2['status'] and '빌드 20' in u2['status'], u2)
+    ck('[19] 최신 버전 응답(3) → 배지 숨김 · “최신 버전이에요 (v1.0.20 · 빌드 21)”', u2['badgeHidden'] and u2['dlHidden'] and '최신 버전이에요' in u2['status'] and 'v1.0.20' in u2['status'] and '빌드 21' in u2['status'], u2)
     upj = pg.evaluate("({ badHtml: window.__whisper.parseUpdateManifest('<html>login</html>'), badJson: window.__whisper.parseUpdateManifest('{broken'), m: window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:14, versionName:'1.1.7', apkFileId:'NEWID', releaseNotes:'x'})) })")
     ck('[19] parseUpdateManifest: JSON 파싱 · HTML/깨진 JSON 거부 · apkFileId 로 confirm=t 직접 주소 생성', upj['m'] and upj['m']['apkUrl'] == 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t' and upj['badHtml'] is None and upj['badJson'] is None, upj)
     close_modals(pg)
-    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:21, versionName:'1.0.20', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
+    pg.evaluate("window.__whisper.applyUpdateManifest({versionCode:22, versionName:'1.0.21', apkFileId:'NEWID', releaseNotes:'새 기능'}, {manual:false})"); time.sleep(0.1)
     o = body_no_overflow(pg)
     ck('[19] 🆕 배지 표시 상태 390×844 가로 넘침 0', o['over'] <= 0 and not o['bad'], o)
     pg.evaluate("window.__whisper.reset(); localStorage.removeItem('whisper-coach-ai-v2')")
@@ -2261,7 +2261,7 @@ def v120_context(br, url):
 
     # 2) 📝 메모 버튼 → 완전 무음 경청 · [HH:MM:SS] 기록 · AI 답변/번역/TTS 0
     pg.evaluate("""() => { window.__fetchCalls = []; window.fetch = function(url, opts){ window.__fetchCalls.push({url:String(url), opts:opts||{}}); return Promise.resolve({ ok:true, status:200, json: function(){ return Promise.resolve({ candidates:[{ content:{ parts:[{ text:'AI가 끼어들면 안 돼요' }] } }] }); } }); }; return 0; }""")
-    pg.click('#segMemo'); time.sleep(0.2)
+    pick_mode(pg, '#segMemo'); time.sleep(0.08)
     m1 = pg.evaluate("""() => ({ mode: window.__whisper.state.mode, pressed: document.querySelector('#segMemo').getAttribute('aria-pressed'), panel: !document.querySelector('#memoPanel').hidden,
         badge: document.querySelector('#autoBadge').innerText, badgeCls: document.querySelector('#autoBadge').className, status: document.querySelector('#memoStatus').innerText,
         save: document.querySelector('#memoSaveBtn').innerText, box: document.querySelector('#memoBoxBtn').innerText, toast: document.querySelector('#toast').innerText }) """)
@@ -2366,7 +2366,7 @@ def v120_context(br, url):
     ck('[23] “메모 시작” → memo 모드', pg.evaluate("window.__whisper.state.mode") == 'memo', pg.evaluate("window.__whisper.state.mode"))
     pg.evaluate("window.__whisper.handleUtterance('금요일 오후에 거래처 미팅이 있어요.', 'mic')"); time.sleep(0.1)
     with pg.expect_download(timeout=5000) as dl_info5:
-        pg.click('#segInterp')
+        pick_mode(pg, '#segInterp')
         time.sleep(0.3)
     time.sleep(0.15)
     ac4 = pg.evaluate("({ mode: window.__whisper.state.mode, box: window.__whisper.loadMemoBox(), sumLog: window.__whisper.getMemoSummaryLog().length })")
@@ -2632,24 +2632,24 @@ def v123_context(br, url):
       const ri = inp.getBoundingClientRect(), rb = btn.getBoundingClientRect(), rm = document.querySelector('#micBtn').getBoundingClientRect();
       return { inp: !!inp, btn: !!btn, vis: !!(inp && inp.getClientRects().length && inp.offsetParent !== null), ph: inp ? inp.placeholder : '',
         hint: inp ? inp.getAttribute('enterkeyhint') : '', type: inp ? inp.type : '', ih: ri.height, bh: rb.height, bw: rb.width,
-        aboveMic: rb.bottom <= rm.top + 1, inView: ri.top >= 0 && rb.bottom <= innerHeight + 1, over: document.documentElement.scrollWidth - innerWidth,
+        besideMic: rb.right <= rm.left + 1 && Math.abs((rb.top + rb.bottom) / 2 - (rm.top + rm.bottom) / 2) <= 8, inView: ri.top >= 0 && rb.bottom <= innerHeight + 1, over: document.documentElement.scrollWidth - innerWidth,
         btnText: btn ? btn.innerText.trim() : '', listening: window.__whisper.state.listening, mic: document.querySelector('#micBtn').innerText,
         fns: [window.__whisper.sendMainText, window.__whisper.mainTextPlaceholder, window.__whisper.updateMainTextPlaceholder, window.__whisper.isMainTextSource].map(f => typeof f).join(','),
         oldDirect: !!document.querySelector('#directInput'), oldHidden: document.querySelector('#settingsModal').hidden } };""")
     ck('[25] v1.2.3 메인 화면 #mainTextInput · #mainTextSend(➤) 항상 표시(마이크 OFF 첫 화면 · 설정 모달 닫힘 상태)', bar['inp'] and bar['btn'] and bar['vis'] and not bar['listening'] and bar['mic'] == '🎤 비서 시작' and bar['oldHidden'] and bar['oldDirect'], bar)
-    ck('[25] 한 손 조작 크기(입력 44px↑ · 전송 버튼 44px↑) · 🎤 비서 시작 바로 위 · 390×844 첫 화면 안 · 가로 넘침 0', bar['ih'] >= 44 and bar['bh'] >= 44 and bar['bw'] >= 44 and bar['aboveMic'] and bar['inView'] and bar['over'] <= 0, bar)
-    ck('[25] enterkeyhint="send" · type=text · 기본 placeholder(🎧 AI 비서) = "💬 말 대신 글로 질문·지시해 보세요" · 전송 버튼 ➤', bar['hint'] == 'send' and bar['type'] == 'text' and bar['ph'] == '💬 말 대신 글로 질문·지시해 보세요' and bar['btnText'] == '➤', bar)
+    ck('[25] 한 손 조작 크기(입력 44px↑ · 전송 버튼 44px↑) · 🎤 비서 버튼과 한 줄 · 390×844 첫 화면 안 · 가로 넘침 0', bar['ih'] >= 44 and bar['bh'] >= 44 and bar['bw'] >= 44 and bar['besideMic'] and bar['inView'] and bar['over'] <= 0, bar)
+    ck('[25] enterkeyhint="send" · type=text · 기본 placeholder(🎧 AI 비서) = "💬 글로 질문·지시" · 전송 버튼 ➤', bar['hint'] == 'send' and bar['type'] == 'text' and bar['ph'] == '💬 글로 질문·지시' and bar['btnText'] == '➤', bar)
     ck('[25] v1.2.3 훅 존재(sendMainText · mainTextPlaceholder · updateMainTextPlaceholder · isMainTextSource)', bar['fns'] == 'function,function,function,function', bar['fns'])
 
     # 2) 모드별 placeholder — 모드 버튼을 누르면 즉시 바뀐다
     phs = {}
     for sel_id, mode in [('#segAuto', 'assistant'), ('#segInterp', 'interp'), ('#segMemo', 'memo'), ('#segListen', 'listen')]:
-        pg.click(sel_id); time.sleep(0.08)
+        pick_mode(pg, sel_id); time.sleep(0.05)
         phs[mode] = pg.evaluate("document.querySelector('#mainTextInput').placeholder")
     ck('[25] 모드별 placeholder — 🎧 AI 비서 · 🔄 자동 · 🌐 번역 · 📝 메모 각각 다른 안내 문구',
-       phs['listen'] == '💬 말 대신 글로 질문·지시해 보세요' and phs['assistant'] == '💬 질문이나 번역할 문장을 입력하세요'
-       and phs['interp'] == '💬 번역할 문장을 입력하세요' and phs['memo'] == '📝 메모에 바로 기록할 내용을 입력하세요', phs)
-    ck('[25] mainTextPlaceholder() 순수 함수도 같은 문구 · 알 수 없는 모드는 🎧 AI 비서 문구', pg.evaluate("window.__whisper.mainTextPlaceholder('listen') === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.mainTextPlaceholder('xxx') === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.isMainTextSource('mainText') === true && window.__whisper.isMainTextSource('direct') === false"))
+       phs['listen'] == '💬 글로 질문·지시' and phs['assistant'] == '💬 질문·번역할 문장'
+       and phs['interp'] == '💬 번역할 문장' and phs['memo'] == '📝 메모할 내용', phs)
+    ck('[25] mainTextPlaceholder() 순수 함수도 같은 문구 · 알 수 없는 모드는 🎧 AI 비서 문구', pg.evaluate("window.__whisper.mainTextPlaceholder('listen') === '💬 글로 질문·지시' && window.__whisper.mainTextPlaceholder('xxx') === '💬 글로 질문·지시' && window.__whisper.isMainTextSource('mainText') === true && window.__whisper.isMainTextSource('direct') === false"))
 
     # 3) 마이크 OFF · 🎧 AI 비서 — Enter 키로 전송 → 로컬(기기) 답변 카드 + TTS + 입력칸 비움 · 포커스 정리
     pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
@@ -2880,12 +2880,14 @@ def v130_context(br, url):
     pth = os.path.join(tempfile.gettempdir(), 'whisper_v130_receipt.png')
     with open(pth, 'wb') as fh:
         fh.write(png)
-    pb = pg.evaluate("""() => { const inp = document.querySelector('#mainPhotoInput'); const btn = document.querySelector('#mainPhotoBtn'), bar = document.querySelector('#mainTextBar');
-        const ri = inp.getBoundingClientRect(), rb = btn.getBoundingClientRect(), rbar = bar.getBoundingClientRect(), rmic = document.querySelector('#micBtn').getBoundingClientRect();
+    open_quick(pg)
+    pb = pg.evaluate("""() => { const inp = document.querySelector('#mainPhotoInput'); const btn = document.querySelector('#mainPhotoBtn'), menu = document.querySelector('#quickMenuModal');
+        const rb = btn.getBoundingClientRect();
         return { inp: !!inp, btn: !!btn, vis: !!(btn && btn.getClientRects().length), accept: inp ? inp.getAttribute('accept') : '', type: inp ? inp.type : '', bw: rb.width, bh: rb.height,
-          leftOfInput: rb.right <= document.querySelector('#mainTextInput').getBoundingClientRect().left + 1, inBar: rb.left >= rbar.left - 1 && rb.right <= rbar.right + 1, aboveMic: rbar.bottom <= rmic.top + 1, previewHidden: document.querySelector('#photoPreview').hidden } };""")
-    ck('[26] 📷 사진 버튼이 첫 화면 #mainTextBar 왼쪽에 44px↑ · <input type=file accept=image/*> 숨김 · 미리보기 기본 숨김',
-       pb['inp'] and pb['btn'] and pb['vis'] and pb['accept'] == 'image/*' and pb['type'] == 'file' and pb['bw'] >= 44 and pb['bh'] >= 44 and pb['leftOfInput'] and pb['inBar'] and pb['aboveMic'] and pb['previewHidden'], pb)
+          inMenu: menu.contains(btn), previewHidden: document.querySelector('#photoPreview').hidden } };""")
+    ck('[26] 📷 사진 버튼이 ＋ 빠른 메뉴 안에 44px↑ · <input type=file accept=image/*> 숨김 · 미리보기 기본 숨김',
+       pb['inp'] and pb['btn'] and pb['vis'] and pb['accept'] == 'image/*' and pb['type'] == 'file' and pb['bw'] >= 44 and pb['bh'] >= 44 and pb['inMenu'] and pb['previewHidden'], pb)
+    close_quick(pg)
     pg.set_input_files('#mainPhotoInput', {'name': 'receipt.png', 'mimeType': 'image/png', 'buffer': png}); time.sleep(0.6)
     ph1 = pg.evaluate("""() => { const pi = window.__whisper.state.pendingImage, prev = document.querySelector('#photoPreview');
         return { has: !!pi, mime: pi ? pi.mimeType : '', b64: pi ? pi.base64.length : 0, w: pi ? pi.width : 0, h: pi ? pi.height : 0, prevHidden: prev.hidden, img: (document.querySelector('#photoThumb')||{}).src ? document.querySelector('#photoThumb').src.slice(0, 20) : '',
@@ -2993,7 +2995,7 @@ def v131_context(br, url):
           gl: W.extractGroundingLinks({ candidates:[{ content:{ parts:[{ text:'x' }] }, groundingMetadata:{ groundingChunks:[{ web:{ uri:'https://www.youtube.com/watch?v=abc123XYZ&t=5', title:'꿈꾸던 어린이 되었나요 - YouTube' }}, { web:{ uri:'https://www.bucheon.go.kr/main', title:'부천시청' } }] } }] }),
           isYt: W.isYoutubeWatchUrl('https://www.youtube.com/watch?v=abc123'), isShort: W.isYoutubeWatchUrl('https://youtu.be/XYZ'), notYt: W.isYoutubeWatchUrl('https://www.youtube.com/results?search_query=a'),
           badge: (document.querySelector('#mediaBadge')||{}).innerText || '' }; }""")
-    ck('[27] 버전 1 / v1.0.0 · appVersionText “v1.0.0 · 빌드 1” · v1.3.1 훅 존재', v['code'] == 20 and v['name'] == '1.0.19' and v['text'] == 'v1.0.19 · 빌드 20' and v['hooks'], v)
+    ck('[27] 버전 1 / v1.0.0 · appVersionText “v1.0.0 · 빌드 1” · v1.3.1 훅 존재', v['code'] == 21 and v['name'] == '1.0.20' and v['text'] == 'v1.0.20 · 빌드 21' and v['hooks'], v)
     ck('[27] 로컬 파서 — “유튜브에서 ~ 찾아줘”·“~ 유튜브 검색”·“유튜브에서 그 노래 틀어줘”→open_youtube · “구글에서 ~ 검색해줘”→open_web_search · “유튜브 틀어줘”→openHome',
        v['yt'].get('app_action') == 'open_youtube' and v['yt'].get('value') == '꿈꾸던 어린이 되었나요' and v['yt2'].get('value') == '꿈꾸던 어린이 되었나요' and v['yt3'].get('app_action') == 'open_youtube'
        and v['web'].get('app_action') == 'open_web_search' and v['web'].get('value') == '부천 날씨' and v['home'].get('value', {}).get('openHome') is True, v)
@@ -3152,7 +3154,7 @@ def v132_context(br, url):
           override: W.isMediaOverrideActive(), paused: W.isMediaGuardPaused(),
           role: b.getAttribute('role'), tab: b.getAttribute('tabindex'), hidden: b.hidden }; }""")
     ck('[28] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · v1.3.2 훅 존재 · 배지 role=button tabindex=0 기본 숨김',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and a['hooks'] and a['override'] is False and a['paused'] is False and a['role'] == 'button' and a['tab'] == '0' and a['hidden'] is True, a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and a['hooks'] and a['override'] is False and a['paused'] is False and a['role'] == 'button' and a['tab'] == '0' and a['hidden'] is True, a)
 
     # B) 미디어 재생 감지 → 배지 표시 · 질문 대기 멈춤 → 마이크 발화 무시
     pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisperNativeOnMediaActive(true)"); time.sleep(0.12)
@@ -3258,7 +3260,7 @@ def v133_context(br, url):
           prompt: W.buildQASystemPrompt().indexOf('play_music') >= 0 && W.buildQASystemPrompt().indexOf('stop_music') >= 0 };
     }""")
     ck('[29] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · v1.3.3 훅 존재 · 프롬프트 play_music/stop_music 지침',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and a['hooks'] and a['prompt'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and a['hooks'] and a['prompt'], a)
     cc = a['cmds']
     ck('[29] 로컬 파서 — “꿈꾸는 어른이 되었나요 틀어줘/노래 재생해줘/mp3 틀어줘/들려줘/노래 켜줘” → play_music + 검색어',
        all(cc[i][1] == 'play_music' and cc[i][2] == '꿈꾸는 어른이 되었나요' for i in [0, 1, 2, 3, 5]), cc[:5])
@@ -3327,7 +3329,7 @@ def v134_context(br, url):
           helpHas: ((document.querySelector('#helpModal')||{}).textContent || '').indexOf('유튜브 링크는 Brave 브라우저 우선 (v1.3.4)') >= 0 && ((document.querySelector('#helpModal')||{}).textContent || '').indexOf('Brave로 먼저 열어요') >= 0 };
     }""")
     ck('[30] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · isBraveOpened 훅 · 도움말 v1.3.4 Brave 우선 안내',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and a['hooks'] and a['helpHas'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and a['hooks'] and a['helpHas'], a)
 
     # B) 가짜 네이티브 openYoutubeSearch → openedWith:"brave" → openSearchAction 결과에 openedWith 보존
     pg.evaluate("""() => { window.__braveCalls=[]; window.__braveOpened=[]; window.__braveMode='brave';
@@ -3404,14 +3406,14 @@ def v135_context(br, url):
           hooks: !!(typeof W.isMediaStopCommandText === 'function' && typeof W.transcriptPinnedNow === 'function' && typeof W.transcriptBox === 'function' && typeof W.getTranscriptScrollLog === 'function' && document.querySelector('#transcriptList') && document.querySelector('#liveBox')),
           yes: yes.map(x => [x, W.isMediaStopCommandText(x)]), no: no.map(x => [x, W.isMediaStopCommandText(x)]), slack: W.TRANSCRIPT_BOTTOM_SLACK }; }""")
     ck('[31] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · #transcriptList/isMediaStopCommandText/transcriptPinnedNow 훅',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and a['hooks'] and a['slack'] == 96, a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and a['hooks'] and a['slack'] == 96, a)
     ck('[31] 정지 명령 판별 — “음악 정지/노래 꺼/동영상 멈춰/영상 꺼/그만 틀어/노래 멈춰” 허용 · 질문·가사·다른 명령은 거부',
        all(x[1] is True for x in a['yes']) and all(x[1] is False for x in a['no']), a)
 
     # B) 가짜 네이티브 — 로컬 음악 재생·정지명령(stopMediaPlayback) 흐름
     pg.evaluate("""() => { const F = window.__fn = { musicPlaying:false, mediaActive:false, mediaStopCalls:0, localStopCalls:0, query:'' };
         window.WhisperNative = {
-          getAppVersionCode: function(){ return 20; }, getAppVersionName: function(){ return '1.0.19'; },
+          getAppVersionCode: function(){ return 21; }, getAppVersionName: function(){ return '1.0.20'; },
           isRecognitionAvailable: function(){ return false; },
           isExternalMediaActive: function(){ return !!F.mediaActive; },
           setMediaGuard: function(enabled){ F.lastGuard = !!enabled; },
@@ -3430,8 +3432,8 @@ def v135_context(br, url):
     pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
     time.sleep(0.15)
     m0 = pg.evaluate(_MET)
-    ck('[31] 📐 루트 100dvh 고정(overflow hidden) · #transcriptList flex 1 1 0 · overflow-y auto · #liveBox 높이 104px 고정 · 페이지 스크롤 없음',
-       m0['bodyOv'] == 'hidden' and m0['boxOv'] == 'auto' and m0['boxFlex'].startswith('1 1 0') and m0['liveH'] == '104px' and m0['docH'] == m0['innerH'] and m0['over'] <= 0, m0)
+    ck('[31] 📐 루트 100dvh 고정(overflow hidden) · #transcriptList flex 1 1 0 · overflow-y auto · AI 비서 화면에서 실시간 자막 숨김(넓찍한 채팅) · 페이지 스크롤 없음',
+       m0['bodyOv'] == 'hidden' and m0['boxOv'] == 'auto' and m0['boxFlex'].startswith('1 1 0') and m0['lbh'] == 0 and m0['docH'] == m0['innerH'] and m0['over'] <= 0, m0)
     pg.evaluate("() => { const W=window.__whisper; for(let i=1;i<=6;i++) W.deliverAnswer('답변 '+i+' 입니다.', {question:'질문'+i, source:'device'}); return 0; }")
     time.sleep(0.2)
     m1 = pg.evaluate(_MET)
@@ -3445,19 +3447,24 @@ def v135_context(br, url):
     ck('[31] 📐 미디어 배지가 떠도(헤더 바로 아래 겹쳐 띄움) 헤더·대화 패널 높이가 그대로',
        m2['bh'] == m0['bh'] and m2['btop'] == m0['btop'] and m2['hdr'] == m0['hdr'] and not pg.evaluate("document.querySelector('#mediaBadge').hidden"), [m0, m2])
     pg.evaluate("window.__whisperNativeOnMediaActive(false)")
+    pg.evaluate("window.__whisper.setMode('interp', true)"); time.sleep(0.12)
+    m3a = pg.evaluate(_MET)
     pg.evaluate("document.querySelector('#liveText').textContent = '아주 긴 자막 '.repeat(40)"); time.sleep(0.08)
     m3 = pg.evaluate(_MET)
-    ck('[31] 📐 실시간 자막이 여러 줄로 길어져도 #liveBox 높이 104px 고정 · 대화 패널 그대로(박스 안에서만 스크롤)',
-       m3['bh'] == m0['bh'] and m3['btop'] == m0['btop'] and m3['lbh'] == m0['lbh'] and pg.evaluate("document.querySelector('#liveBox').scrollHeight") > 104, [m0, m3])
+    ck('[31] 📐 번역 모드에서 실시간 자막이 여러 줄로 길어져도 #liveBox 높이 104px 고정 · 대화 패널 그대로(박스 안에서만 스크롤)',
+       m3a['lbh'] == 104 and m3['bh'] == m3a['bh'] and m3['btop'] == m3a['btop'] and m3['lbh'] == 104 and pg.evaluate("document.querySelector('#liveBox').scrollHeight") > 104, [m3a, m3])
     pg.evaluate("(() => { document.querySelector('#liveText').textContent='🎤 비서를 시작하면 말을 알아들어요.'; document.querySelector('#liveBox').scrollTop=0; })()")
+    pg.evaluate("window.__whisper.setMode('listen', true)"); time.sleep(0.1)
 
     # C2) 위로 올려 이전 대화를 읽는 중에는 새 카드가 와도 맨 아래로 튕기지 않는다 · 바닥이면 다시 따라간다
+    pg.evaluate("() => { const W=window.__whisper; for(let i=9;i<=16;i++) W.deliverAnswer('답변 '+i+' 입니다. 긴 내용 '.repeat(3), {question:'질문'+i, source:'device'}); return 0; }")
+    time.sleep(0.2)
     pg.evaluate("(() => { window.__whisper.transcriptBox().scrollTop = 0; })()"); time.sleep(0.15)
     up0 = pg.evaluate("({ pinned: window.__whisper.transcriptPinnedNow(), st: window.__whisper.transcriptBox().scrollTop, gap: window.__whisper.transcriptGap() })")
     pg.evaluate("window.__whisper.deliverAnswer('답변 7 입니다.', {question:'질문7', source:'device'})"); time.sleep(0.15)
     up1 = pg.evaluate("({ st: Math.round(window.__whisper.transcriptBox().scrollTop), gap: window.__whisper.transcriptGap(), log: window.__whisper.getTranscriptScrollLog().slice(-2), n: document.querySelectorAll('#actionList .act').length })")
     ck('[31] 📐 위로 올려 읽는 중(scrollTop 0) 새 카드가 와도 맨 아래로 튕기지 않음 — 자동 스크롤 생략(skip) 로그',
-       up0['pinned'] is False and up1['st'] == 0 and any(x.get('op') == 'skip' for x in up1['log']) and up1['n'] == 7, [up0, up1])
+       up0['pinned'] is False and up1['st'] == 0 and any(x.get('op') == 'skip' for x in up1['log']) and up1['n'] >= 7, [up0, up1])
     pg.evaluate("(() => { const b=window.__whisper.transcriptBox(); b.scrollTop = b.scrollHeight; })()"); time.sleep(0.15)
     pg.evaluate("window.__whisper.deliverAnswer('답변 8 입니다.', {question:'질문8', source:'device'})"); time.sleep(0.2)
     up2 = pg.evaluate("() => { const W=window.__whisper; const lis=[...document.querySelectorAll('#actionList .act')]; const r=lis[lis.length-1].getBoundingClientRect(); return { pinned: W.transcriptPinnedNow(), gap: W.transcriptGap(), bottom: r.bottom, vh: innerHeight, log: W.getTranscriptScrollLog().slice(-2) }; }")
@@ -3514,7 +3521,7 @@ def v135_context(br, url):
     o2 = body_no_overflow(pg)
     m4 = pg.evaluate(_MET)
     ck('[31] 360×740 고정 레이아웃 · 가로 넘침 0 · 페이지 스크롤 없음 · #liveBox 104px · 대화 패널 > 0',
-       o2['over'] <= 0 and not o2['bad'] and m4['docH'] == m4['innerH'] and m4['lbh'] == 104 and m4['bh'] > 0, [o2, m4])
+       o2['over'] <= 0 and not o2['bad'] and m4['docH'] == m4['innerH'] and m4['lbh'] == 0 and m4['bh'] > 0, [o2, m4])
     pg.set_viewport_size({'width': 390, 'height': 844}); time.sleep(0.1)
     pg.evaluate("window.__fn.mediaActive=false; window.__whisperNativeOnMediaActive(false); window.__whisper.reset(); window.__whisper.setMode('listen', true)")
     ck('[31] v1.3.5 흐름 페이지 오류 0건', len(errs) == 0, errs[:3])
@@ -3545,7 +3552,7 @@ def v136_context(br, url):
           prompt: W.buildQASystemPrompt().indexOf('next_music') >= 0 && W.buildQASystemPrompt().indexOf('__ALL__') >= 0 };
     }""")
     ck('[32] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · 전체 재생·다음 곡 훅 · 프롬프트 next_music/__ALL__',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and a['hooks'] and a['prompt'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and a['hooks'] and a['prompt'], a)
     cc = a['cmds']
     ck('[32] 🎵 “노래 틀어줘/음악 틀어줘/음악 켜줘/내 폰 노래 재생해줘/아무 노래나 틀어줘” → play_music(__ALL__) 전체 목록 연속 재생',
        all(cc[i][1] == 'play_music' and cc[i][2] == '__ALL__' for i in range(0, 5)), cc[:5])
@@ -3603,14 +3610,14 @@ def v137_context(br, url):
           srcStopMusicTtsSkip: html.indexOf('skipTtsStopMusic') >= 0 && html.indexOf(\"reason:'stop_music'\") >= 0,
           footer: document.querySelector('.foot').innerText, upd: document.querySelector('#updateNow').innerText }; }""")
     ck('[33] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · 지금 버전 v1.4.1 · 웹 v1.0 / 앱 1.0.0',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'], a)
     ck('[33] stop_music 경로 TTS 안내 생략(skipTtsStopMusic · musicLog tts_skipped:stop_music) 소스',
        a['srcStopMusicTtsSkip'], a)
 
     # B) 가짜 네이티브 — 폰 음악 재생 → “음악 정지해줘” → 정지 안내 TTS 0회(카드로만) · 즉시 대기 복귀
     pg.evaluate("""() => { const F = window.__fn = { musicPlaying:false, mediaActive:false, mediaStopCalls:0, localStopCalls:0, query:'' };
         window.WhisperNative = {
-          getAppVersionCode: function(){ return 20; }, getAppVersionName: function(){ return '1.0.19'; },
+          getAppVersionCode: function(){ return 21; }, getAppVersionName: function(){ return '1.0.20'; },
           isRecognitionAvailable: function(){ return false; },
           isExternalMediaActive: function(){ return !!F.mediaActive; },
           setMediaGuard: function(enabled){ F.lastGuard = !!enabled; },
@@ -3674,7 +3681,7 @@ def v138_context(br, url):
           hooks: typeof W.parseVideoRequest === 'function' && typeof W.startVideoPlayback === 'function' && typeof W.smsDirectOutcome === 'function' && typeof W.getVideoLog === 'function' && typeof W.getSmsLog === 'function' && W.VIDEO_PLAY_ALL === '__ALL_VIDEO__'
         }; }""")
     ck('[34] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · 지금 버전 v1.4.1 · 웹 v1.0 / 앱 1.0.0',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'], a)
     ck('[34] v1.3.8 소스·테스트 훅 — VIDEO_PLAY_ALL·parseVideoRequest·play_video·sendSmsDirect·✉️/🎬 카드 훅', a['src'] and a['hooks'], a)
 
     # B) 로컬 파서 — 동영상→play_video, 음악→play_music, 유튜브 명시→open_youtube
@@ -3702,7 +3709,7 @@ def v138_context(br, url):
     pg.evaluate("window.__whisperNativeOnContacts = function(reqId, json, err){ window.__whisper.nativeContacts(reqId, json, err); };")
     pg.evaluate("""() => { const F = window.__fn = { video: [], videoMode: 'found', smsDirect: [], smsDirectMode: 'sent', smsDirectParts: 1, smsUi: null, ytQuery: '' };
         window.WhisperNative = {
-          getAppVersionCode: function(){ return 20; }, getAppVersionName: function(){ return '1.0.19'; },
+          getAppVersionCode: function(){ return 21; }, getAppVersionName: function(){ return '1.0.20'; },
           isRecognitionAvailable: function(){ return false; },
           openYoutubeSearch: function(q){ F.ytQuery = String(q||''); return JSON.stringify({ ok:true, url:'https://www.youtube.com/results?search_query=' + encodeURIComponent(q||''), query:q, via:'youtube' }); },
           searchAndPlayLocalVideo: function(query){ var q = String(query||''); F.video.push(q); var m = F.videoMode;
@@ -3815,7 +3822,7 @@ def v139_context(br, url):
             && W.fmtMs(84000) === '01:24' && W.fmtMs(225000) === '03:45'
         }; }""")
     ck('[35] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · 지금 버전 v1.4.1 · 웹 v1.0 / 앱 1.0.0',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'], a)
     ck('[35] v1.3.9 소스·테스트 훅 — #proMusicPlayer·pmSeek(range)·프로 플레이어 함수·음성명령·진행률 콜백·▶️ 다시 재생',
        a['src'] and a['hooks'] and pg.evaluate("document.querySelector('#proMusicPlayer').hidden === true"), a)
 
@@ -3843,7 +3850,7 @@ def v139_context(br, url):
           var o = Object.assign({ active: !!(F.musicItem || F.lastMusic), playing: !!F.musicPlaying, paused: !!F.musicPaused, stopped: !F.musicPlaying && !F.musicPaused && !!(F.musicItem || F.lastMusic), title: it.title||'', artist: it.artist||'', index: it.queueIndex||1, total: it.queueTotal||1, positionMs: F.musicPos||0, durationMs: F.musicDur||0, shuffle: !!F.shuffle, repeatMode: F.repeatMode||'off', isAllMode: !!(it.queue && it.queueTotal > 1) }, extra || {});
           window.__whisperNativeOnLocalAudioProgress(JSON.stringify(o)); };
         window.WhisperNative = {
-          getAppVersionCode: function(){ return 20; }, getAppVersionName: function(){ return '1.0.19'; },
+          getAppVersionCode: function(){ return 21; }, getAppVersionName: function(){ return '1.0.20'; },
           isRecognitionAvailable: function(){ return false; },
           isExternalMediaActive: function(){ return !!F.mediaActive; },
           setMediaGuard: function(enabled){ F.lastGuard = !!enabled; },
@@ -3920,16 +3927,19 @@ def v139_context(br, url):
     pg.evaluate("window.__fn.music=[]; window.__fn.musicMode='all_found'; window.__fn.shuffle=false; window.__fn.repeatMode='off'; window.__fn.mediaActive=false; window.__fn.musicPos=0; window.__fn.musicDur=240000; window.__fn.lastMusic=null; window.__fn.lastQueue=null; window.__fn.lastQueueIdx=-1; window.__whisperNativeOnMediaActive(false); window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisper.state.output.manual='speaker'; window.__whisper.updateOutputUI()")
     pg.evaluate("window.__spoken.length=0; window.__whisper.handleUtterance('노래 틀어줘', 'mainText')"); time.sleep(0.4)
     c1 = pg.evaluate("""() => { const W=window.__whisper; const box=document.querySelector('#proMusicPlayer'); const b=box.getBoundingClientRect(); const inp=document.querySelector('#mainTextBar').getBoundingClientRect(); const live=document.querySelector('#liveBox').getBoundingClientRect();
+        const tr=document.querySelector('#transcriptList').getBoundingClientRect(), hr=document.querySelector('.hdr').getBoundingClientRect(), lyr=document.querySelector('#musicLyricsPanel').getBoundingClientRect();
         return { hidden: box.hidden, flexShrink: getComputedStyle(box).flexShrink, title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, cur: document.querySelector('#pmCur').innerText, dur: document.querySelector('#pmDur').innerText,
           seekTag: document.querySelector('#pmSeek').tagName, seekType: document.querySelector('#pmSeek').type, seekMax: document.querySelector('#pmSeek').max,
-          play: document.querySelector('#pmPlay').innerText, shuffle: document.querySelector('#pmShuffle').innerText, prev: document.querySelector('#pmPrev').innerText, next: document.querySelector('#pmNext').innerText, repeat: document.querySelector('#pmRepeat').innerText, close: document.querySelector('#pmClose').innerText,
-          boxBottom: Math.round(b.bottom), boxTop: Math.round(b.top), inputTop: Math.round(inp.top), liveBottom: Math.round(live.bottom), playing: W.getProMusicState().playing, spoken: window.__spoken.length, over: document.documentElement.scrollWidth - window.innerWidth, docH: document.documentElement.scrollHeight, innerH: window.innerHeight }; }""")
-    ck('[35] 🎶 전체 재생 → 입력창 바로 위 #proMusicPlayer 표시(flex-shrink:0) · “꿈꾸는 어른이 되었나요 · 윤종신 · 1/3” · 00:00 / 04:00 · <input type=range> 시크바 · 🔀 ⏮️ ⏸️ 일시정지 ⏭️ 🔁 반복 ✕',
+          play: document.querySelector('#pmPlay').getAttribute('aria-label'), playState: document.querySelector('#pmPlay').getAttribute('data-state'), shuffle: document.querySelector('#pmShuffle').getAttribute('aria-label'), prev: document.querySelector('#pmPrev').getAttribute('aria-label'), next: document.querySelector('#pmNext').getAttribute('aria-label'), repeat: document.querySelector('#pmRepeat').getAttribute('aria-label'), close: document.querySelector('#pmClose').innerText,
+          svgN: document.querySelectorAll('#proMusicPlayer .pm-controls svg').length, chip: document.querySelector('#pmStatus').innerText, art: !!document.querySelector('#pmArt'),
+          boxBottom: Math.round(b.bottom), boxTop: Math.round(b.top), inputTop: Math.round(inp.top), liveBottom: Math.round(live.bottom), transcriptTop: Math.round(tr.top), hdrBottom: Math.round(hr.bottom), lyricsTop: Math.round(lyr.top), lyricsVisible: !document.querySelector('#musicLyricsPanel').hidden, playing: W.getProMusicState().playing, spoken: window.__spoken.length, over: document.documentElement.scrollWidth - window.innerWidth, docH: document.documentElement.scrollHeight, innerH: window.innerHeight }; }""")
+    ck('[35] 🎶 전체 재생 → 채팅 상단 도킹 #proMusicPlayer 표시(flex-shrink:0) · “꿈꾸는 어른이 되었나요 · 윤종신 · 1/3” · 00:00 / 04:00 · <input type=range> 시크바 · 벡터 이전/일시정지/다음/셔플/반복 · 상태칩 재생 중 · ✕',
        c1['hidden'] is False and c1['flexShrink'] == '0' and c1['title'] == '꿈꾸는 어른이 되었나요' and '윤종신' in c1['sub'] and '1/3' in c1['sub'] and c1['cur'] == '00:00' and c1['dur'] == '04:00'
        and c1['seekTag'] == 'INPUT' and c1['seekType'] == 'range' and c1['seekMax'] == '240000'
-       and c1['play'] == '⏸️ 일시정지' and c1['shuffle'] == '🔀 셔플' and c1['prev'] == '⏮️ 이전' and c1['next'] == '⏭️ 다음' and c1['repeat'] == '🔁 반복' and c1['close'] == '✕' and c1['playing'] is True, c1)
-    ck('[35] 📐 프로 플레이어는 대화창 아래·입력창 바로 위 고정 — 겹침·스크롤·가로 넘침 없음 · 재생 시작 TTS 0',
-       c1['boxBottom'] <= c1['inputTop'] + 1 and c1['boxTop'] >= c1['liveBottom'] - 1 and c1['over'] <= 0 and c1['docH'] == c1['innerH'] and c1['spoken'] == 0, c1)
+       and c1['play'] == '일시정지' and c1['playState'] == 'playing' and c1['shuffle'] == '셔플' and c1['prev'] == '이전 곡' and c1['next'] == '다음 곡' and c1['repeat'] == '반복: 꺼짐'
+       and c1['close'] == '✕' and c1['playing'] is True and c1['svgN'] >= 6 and c1['chip'] == '재생 중' and c1['art'] is True and c1['lyricsVisible'] is True, c1)
+    ck('[35] 📐 도킹 플레이어는 헤더 바로 아래·채팅창 위에 고정되고 가사 패널은 그 아래 — 겹침·스크롤·가로 넘침 없음 · 재생 시작 TTS 0',
+       c1['boxTop'] >= c1['hdrBottom'] - 1 and c1['boxBottom'] <= c1['transcriptTop'] + 1 and c1['lyricsTop'] >= c1['boxBottom'] and c1['over'] <= 0 and c1['docH'] == c1['innerH'] and c1['spoken'] == 0, c1)
 
     # D) 진행률 콜백 → 01:24 / 03:45 · 시크바 · 탐색(seekLocalAudio)
     pg.evaluate("window.__fn.musicPos=84000; window.__fn.musicDur=225000; window.__fn.progress()"); time.sleep(0.15)
@@ -3943,26 +3953,26 @@ def v139_context(br, url):
 
     # E) ⏸️ 일시정지 → ▶️ 재생(이어서) · 🔀 셔플 · 🔁 반복 순환 · ⏭️ 다음 · ⏮️ 이전(순환)
     pg.evaluate("document.querySelector('#pmPlay').click()"); time.sleep(0.15)
-    e1 = pg.evaluate("({ pauseCalls: window.__fn.music.filter(x=>x.op==='pauseLocalAudio').length, playTxt: document.querySelector('#pmPlay').innerText, paused: window.__whisper.getProMusicState().paused, pos: window.__whisper.getProMusicState().positionMs, badgeVis: !document.querySelector('#mediaBadge').hidden, boxHidden: document.querySelector('#proMusicPlayer').hidden })")
+    e1 = pg.evaluate("({ pauseCalls: window.__fn.music.filter(x=>x.op==='pauseLocalAudio').length, playTxt: document.querySelector('#pmPlay').getAttribute('aria-label'), paused: window.__whisper.getProMusicState().paused, pos: window.__whisper.getProMusicState().positionMs, badgeVis: !document.querySelector('#mediaBadge').hidden, boxHidden: document.querySelector('#proMusicPlayer').hidden })")
     ck('[35] ⏸️ 일시정지 버튼 → WhisperNative.pauseLocalAudio() · 버튼 “▶️ 재생” · 위치 120000ms 보존 · 미디어 배지 해제 · 플레이어 유지',
-       e1['pauseCalls'] == 1 and e1['playTxt'] == '▶️ 재생' and e1['paused'] is True and e1['pos'] == 120000 and e1['badgeVis'] is False and e1['boxHidden'] is False, e1)
+       e1['pauseCalls'] == 1 and e1['playTxt'] == '재생' and e1['paused'] is True and e1['pos'] == 120000 and e1['badgeVis'] is False and e1['boxHidden'] is False, e1)
     pg.evaluate("document.querySelector('#pmPlay').click()"); time.sleep(0.15)
-    e2 = pg.evaluate("({ resumeCalls: window.__fn.music.filter(x=>x.op==='resumeLocalAudio').length, playTxt: document.querySelector('#pmPlay').innerText, paused: window.__whisper.getProMusicState().paused, pos: window.__whisper.getProMusicState().positionMs, playing: window.__whisper.isMusicPlaying(), badgeVis: !document.querySelector('#mediaBadge').hidden })")
+    e2 = pg.evaluate("({ resumeCalls: window.__fn.music.filter(x=>x.op==='resumeLocalAudio').length, playTxt: document.querySelector('#pmPlay').getAttribute('aria-label'), paused: window.__whisper.getProMusicState().paused, pos: window.__whisper.getProMusicState().positionMs, playing: window.__whisper.isMusicPlaying(), badgeVis: !document.querySelector('#mediaBadge').hidden })")
     ck('[35] ▶️ 재생 버튼 → WhisperNative.resumeLocalAudio() · 120000ms 지점부터 이어 재생 · “⏸️ 일시정지” · 배지 복귀',
-       e2['resumeCalls'] == 1 and e2['playTxt'] == '⏸️ 일시정지' and e2['paused'] is False and e2['pos'] == 120000 and e2['playing'] is True and e2['badgeVis'] is True, e2)
+       e2['resumeCalls'] == 1 and e2['playTxt'] == '일시정지' and e2['paused'] is False and e2['pos'] == 120000 and e2['playing'] is True and e2['badgeVis'] is True, e2)
     pg.evaluate("document.querySelector('#pmShuffle').click()"); time.sleep(0.12)
     e3 = pg.evaluate("({ pressed: document.querySelector('#pmShuffle').getAttribute('aria-pressed'), shuffle: window.__whisper.getProMusicState().shuffle, last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
     ck('[35] 🔀 셔플 버튼 → WhisperNative.setAudioModes(true, off) · aria-pressed=true',
        e3['pressed'] == 'true' and e3['shuffle'] is True and e3['last']['shuffle'] is True and e3['last']['repeatMode'] == 'off', e3)
     pg.evaluate("document.querySelector('#pmRepeat').click()"); time.sleep(0.1)
-    r1 = pg.evaluate("({ repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').innerText, last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
+    r1 = pg.evaluate("({ repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').getAttribute('aria-label'), last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
     pg.evaluate("document.querySelector('#pmRepeat').click()"); time.sleep(0.1)
-    r2 = pg.evaluate("({ repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').innerText, last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
+    r2 = pg.evaluate("({ repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').getAttribute('aria-label'), last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
     pg.evaluate("document.querySelector('#pmRepeat').click()"); time.sleep(0.1)
-    r3 = pg.evaluate("({ repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').innerText, last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
+    r3 = pg.evaluate("({ repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').getAttribute('aria-label'), last: window.__fn.music.filter(x=>x.op==='setAudioModes').slice(-1)[0] })")
     ck('[35] 🔁 반복 버튼 → 끔→전체(🔁 전체)→한 곡(🔁 1곡)→끔(🔁 반복) 순환 · setAudioModes(shuffle, repeatMode)',
-       r1['repeat'] == 'all' and r1['txt'] == '🔁 전체' and r1['last']['repeatMode'] == 'all' and r2['repeat'] == 'one' and r2['txt'] == '🔁 1곡' and r2['last']['repeatMode'] == 'one'
-       and r3['repeat'] == 'off' and r3['txt'] == '🔁 반복' and r3['last']['repeatMode'] == 'off', [r1, r2, r3])
+       r1['repeat'] == 'all' and r1['txt'] == '반복: 전체' and r1['last']['repeatMode'] == 'all' and r2['repeat'] == 'one' and r2['txt'] == '반복: 한 곡' and r2['last']['repeatMode'] == 'one'
+       and r3['repeat'] == 'off' and r3['txt'] == '반복: 꺼짐' and r3['last']['repeatMode'] == 'off', [r1, r2, r3])
     pg.evaluate("document.querySelector('#pmNext').click()"); time.sleep(0.2)
     n1 = pg.evaluate("({ next: window.__fn.music.filter(x=>x.op==='nextLocalAudio').length, title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, dur: document.querySelector('#pmDur').innerText })")
     ck('[35] ⏭️ 다음 버튼 → WhisperNative.nextLocalAudio() · 플레이어 “좋은 날 · 아이유 · 2/3” · 03:50',
@@ -3977,14 +3987,14 @@ def v139_context(br, url):
     # F) ⏹️ 정지 → 플레이어·카드 “▶️ 다시 재생” 살아 있음 → 클릭하면 그 곡 처음부터 다시 재생
     pg.evaluate("document.querySelector('#actionList .act[data-kind=\\\"music\\\"] button.act-music-stop').click()"); time.sleep(0.25)
     f1 = pg.evaluate("""() => { const W=window.__whisper; const cards=[...document.querySelectorAll('#actionList .act')].filter(c=>c.getAttribute('data-kind')==='music'); const c=cards[cards.length-1]||null; const b=c?c.querySelector('button.act-music-stop'):null;
-        return { btnText: b?b.innerText:'', btnDisabled: !!b && b.disabled, replay: b?b.getAttribute('data-replay'):null, playTxt: document.querySelector('#pmPlay').innerText, boxHidden: document.querySelector('#proMusicPlayer').hidden, title: document.querySelector('#pmTitle').innerText, stopped: W.getProMusicState().stopped, playing: W.isMusicPlaying() }; }""")
+        return { btnText: b?b.innerText:'', btnDisabled: !!b && b.disabled, replay: b?b.getAttribute('data-replay'):null, playTxt: document.querySelector('#pmPlay').getAttribute('aria-label'), boxHidden: document.querySelector('#proMusicPlayer').hidden, title: document.querySelector('#pmTitle').innerText, stopped: W.getProMusicState().stopped, playing: W.isMusicPlaying() }; }""")
     ck('[35] ⏹️ 정지 뒤에도 플레이어·카드 버튼이 죽지 않고 “▶️ 다시 재생”으로 대기(플레이어 유지)',
-       f1['btnText'] == '▶️ 다시 재생' and f1['btnDisabled'] is False and f1['replay'] == '1' and f1['playTxt'] == '▶️ 다시 재생' and f1['boxHidden'] is False and f1['title'] == '순정' and f1['stopped'] is True and f1['playing'] is False, f1)
+       f1['btnText'] == '▶️ 다시 재생' and f1['btnDisabled'] is False and f1['replay'] == '1' and f1['playTxt'] == '다시 재생' and f1['boxHidden'] is False and f1['title'] == '순정' and f1['stopped'] is True and f1['playing'] is False, f1)
     pg.evaluate("document.querySelector('#actionList .act[data-kind=\\\"music\\\"] button.act-music-stop').click()"); time.sleep(0.25)
     f2 = pg.evaluate("""() => { const W=window.__whisper; const cards=[...document.querySelectorAll('#actionList .act')].filter(c=>c.getAttribute('data-kind')==='music'); const c=cards[cards.length-1]||null; const b=c?c.querySelector('button.act-music-stop'):null;
-        return { resume: window.__fn.music.filter(x=>x.op==='resumeLocalAudio').length, playing: W.isMusicPlaying(), title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, playTxt: document.querySelector('#pmPlay').innerText, btnText: b?b.innerText:'', btnReplay: b?b.getAttribute('data-replay'):null, cur: document.querySelector('#pmCur').innerText }; }""")
+        return { resume: window.__fn.music.filter(x=>x.op==='resumeLocalAudio').length, playing: W.isMusicPlaying(), title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, playTxt: document.querySelector('#pmPlay').getAttribute('aria-label'), btnText: b?b.innerText:'', btnReplay: b?b.getAttribute('data-replay'):null, cur: document.querySelector('#pmCur').innerText }; }""")
     ck('[35] 카드 “▶️ 다시 재생” 클릭 → WhisperNative.resumeLocalAudio() · 멈췄던 그 곡(3/3 순정)을 처음부터(00:00) 다시 재생 · 버튼 “⏹️ 정지”/“⏸️ 일시정지” 복귀',
-       f2['resume'] == 2 and f2['playing'] is True and f2['title'] == '순정' and '3/3' in f2['sub'] and f2['playTxt'] == '⏸️ 일시정지' and f2['btnText'] == '⏹️ 정지' and f2['btnReplay'] is None and f2['cur'] == '00:00', f2)
+       f2['resume'] == 2 and f2['playing'] is True and f2['title'] == '순정' and '3/3' in f2['sub'] and f2['playTxt'] == '일시정지' and f2['btnText'] == '⏹️ 정지' and f2['btnReplay'] is None and f2['cur'] == '00:00', f2)
 
     # G) 말로 — “일시정지” · “다시 틀어줘” · “이전 곡” · “셔플 꺼줘” · “한 곡 반복” · “음악 정지해줘” → “다시 틀어줘” (안내 TTS 0)
     pg.evaluate("window.__spoken.length=0; window.__whisper.handleUtterance('일시정지', 'mainText')"); time.sleep(0.25)
@@ -4007,19 +4017,19 @@ def v139_context(br, url):
        g4['ctrl'] and g4['ctrl'].get('value') == 'on' and g4['shuffle'] is True and g4['pressed'] == 'true' and '🔀 셔플 켜짐' in g4['card']
        and g5['ctrl'] and g5['ctrl'].get('value') == 'off' and g5['shuffle'] is False and g5['pressed'] == 'false' and '🔀 셔플 꺼짐' in g5['card'], [g4, g5])
     pg.evaluate("window.__whisper.handleUtterance('한 곡 반복', 'mainText')"); time.sleep(0.2)
-    g6 = pg.evaluate("({ ctrl: window.__appControlLog.slice(-1)[0]||null, repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').innerText, card: ([...document.querySelectorAll('#actionList .act')].slice(-1)[0]||{}).innerText||'' })")
+    g6 = pg.evaluate("({ ctrl: window.__appControlLog.slice(-1)[0]||null, repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').getAttribute('aria-label'), card: ([...document.querySelectorAll('#actionList .act')].slice(-1)[0]||{}).innerText||'' })")
     pg.evaluate("window.__whisper.handleUtterance('반복 꺼줘', 'mainText')"); time.sleep(0.2)
-    g7 = pg.evaluate("({ ctrl: window.__appControlLog.slice(-1)[0]||null, repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').innerText, card: ([...document.querySelectorAll('#actionList .act')].slice(-1)[0]||{}).innerText||'' })")
+    g7 = pg.evaluate("({ ctrl: window.__appControlLog.slice(-1)[0]||null, repeat: window.__whisper.getProMusicState().repeat, txt: document.querySelector('#pmRepeat').getAttribute('aria-label'), card: ([...document.querySelectorAll('#actionList .act')].slice(-1)[0]||{}).innerText||'' })")
     ck('[35] 🗣 “한 곡 반복”→“반복 꺼줘”→repeat_music(one/off) · 플레이어 “🔁 1곡”→“🔁 반복” · 카드 “🔁 한 곡 반복/반복 꺼짐”',
-       g6['ctrl'] and g6['ctrl'].get('value') == 'one' and g6['repeat'] == 'one' and g6['txt'] == '🔁 1곡' and '🔁 한 곡 반복' in g6['card']
-       and g7['ctrl'] and g7['ctrl'].get('value') == 'off' and g7['repeat'] == 'off' and g7['txt'] == '🔁 반복' and '🔁 반복 꺼짐' in g7['card'], [g6, g7])
+       g6['ctrl'] and g6['ctrl'].get('value') == 'one' and g6['repeat'] == 'one' and g6['txt'] == '반복: 한 곡' and '🔁 한 곡 반복' in g6['card']
+       and g7['ctrl'] and g7['ctrl'].get('value') == 'off' and g7['repeat'] == 'off' and g7['txt'] == '반복: 꺼짐' and '🔁 반복 꺼짐' in g7['card'], [g6, g7])
     pg.evaluate("window.__whisper.handleUtterance('음악 정지해줘', 'mainText')"); time.sleep(0.25)
-    g8 = pg.evaluate("({ playTxt: document.querySelector('#pmPlay').innerText, boxHidden: document.querySelector('#proMusicPlayer').hidden, playing: window.__whisper.isMusicPlaying(), title: document.querySelector('#pmTitle').innerText })")
+    g8 = pg.evaluate("({ playTxt: document.querySelector('#pmPlay').getAttribute('aria-label'), boxHidden: document.querySelector('#proMusicPlayer').hidden, playing: window.__whisper.isMusicPlaying(), title: document.querySelector('#pmTitle').innerText })")
     pg.evaluate("window.__whisper.handleUtterance('다시 틀어줘', 'mainText')"); time.sleep(0.25)
-    g9 = pg.evaluate("({ ctrl: window.__appControlLog.slice(-1)[0]||null, playing: window.__whisper.isMusicPlaying(), title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, cur: document.querySelector('#pmCur').innerText, playTxt: document.querySelector('#pmPlay').innerText })")
+    g9 = pg.evaluate("({ ctrl: window.__appControlLog.slice(-1)[0]||null, playing: window.__whisper.isMusicPlaying(), title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, cur: document.querySelector('#pmCur').innerText, playTxt: document.querySelector('#pmPlay').getAttribute('aria-label') })")
     ck('[35] 🗣 “음악 정지해줘” → 플레이어 “▶️ 다시 재생” 유지 → “다시 틀어줘” → 완전 정지 뒤엔 그 곡(2/3 좋은 날 · 아이유)을 처음부터(00:00) 다시 재생',
-       g8['playTxt'] == '▶️ 다시 재생' and g8['boxHidden'] is False and g8['playing'] is False and g8['title'] == '좋은 날'
-       and g9['ctrl'] and g9['ctrl'].get('app_action') == 'resume_music' and g9['playing'] is True and g9['title'] == '좋은 날' and '2/3' in g9['sub'] and g9['cur'] == '00:00' and g9['playTxt'] == '⏸️ 일시정지', [g8, g9])
+       g8['playTxt'] == '다시 재생' and g8['boxHidden'] is False and g8['playing'] is False and g8['title'] == '좋은 날'
+       and g9['ctrl'] and g9['ctrl'].get('app_action') == 'resume_music' and g9['playing'] is True and g9['title'] == '좋은 날' and '2/3' in g9['sub'] and g9['cur'] == '00:00' and g9['playTxt'] == '일시정지', [g8, g9])
 
     # H) ✕ 닫기 · 도움말 v1.3.9 · 가로 넘침 · 오류
     pg.evaluate("document.querySelector('#pmClose').click()"); time.sleep(0.12)
@@ -4058,7 +4068,7 @@ def v140_context(br, url):
           ls:ls, sc:html.indexOf("applyMediaActiveState(false, 'stop_command')") >= 0, pc:html.indexOf("applyMediaActiveState(false, 'pause_command')") >= 0,
           help: html.indexOf('⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)') >= 0, over: document.documentElement.scrollWidth - window.innerWidth }; }""")
     ck('[36] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · 지금 버전 v1.4.1 · 웹 v1.0 / 앱 1.0.0 · 도움말 v1.4.0 항목',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'] and a['help'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'] and a['help'], a)
     ck('[36] 정지·일시정지 4곳 즉시 applyMediaActiveState(false, \'local-stop\') · 기존 stop_command/pause_command 제거 · 가로 넘침 0',
        a['ls'] >= 4 and not a['sc'] and not a['pc'] and a['over'] <= 0, a)
 
@@ -4067,7 +4077,7 @@ def v140_context(br, url):
         F.item = { id:101, title:'꿈꾸는 어른이 되었나요', artist:'윤종신', duration:240000, uri:'content://media/external/audio/media/101', label:'꿈꾸는 어른이 되었나요 - 윤종신', queue:true, queueIndex:1, queueTotal:3 };
         F.makeItem = function(playing, paused, extra){ return Object.assign({ ok:true, playing:playing, paused:paused, active:true, stopped:!playing && !paused, title:F.item.title, artist:F.item.artist, index:1, total:3, positionMs:12000, durationMs:240000, shuffle:false, repeatMode:'off', isAllMode:true }, extra || {}); };
         window.WhisperNative = {
-          getAppVersionCode: function(){ return 20; }, getAppVersionName: function(){ return '1.0.19'; },
+          getAppVersionCode: function(){ return 21; }, getAppVersionName: function(){ return '1.0.20'; },
           isRecognitionAvailable: function(){ return false; },
           isExternalMediaActive: function(){ return !!F.mediaActive; },
           setMediaGuard: function(e){ F.guards.push(!!e); },
@@ -4125,9 +4135,9 @@ def v140_context(br, url):
     pg.evaluate("""() => { window.__origPause36b = window.WhisperNative.pauseLocalAudio;
         window.WhisperNative.pauseLocalAudio = function(){ window.__fn.music.push({op:'pauseLocalAudio'}); window.__fn.musicPlaying=false; window.__fn.musicPaused=true; window.__fn.mediaActive=false; return JSON.stringify(window.__fn.makeItem(false, true)); }; }""")
     pg.evaluate("document.querySelector('#pmPlay').click()"); time.sleep(0.2)
-    d1 = pg.evaluate("""() => { const W=window.__whisper; return { ma: W.state.mediaActive, badge: !document.querySelector('#mediaBadge').hidden, paused: W.isMediaGuardPaused(), playTxt: document.querySelector('#pmPlay').innerText, blocked: W.shouldPauseListeningForMedia('mic','바로 할 말'), act: W.getMediaLog().filter(x=>x.op==='active').slice(-1)[0]||null, calls: window.__fn.music.filter(x=>x.op==='pauseLocalAudio').length }; }""")
+    d1 = pg.evaluate("""() => { const W=window.__whisper; return { ma: W.state.mediaActive, badge: !document.querySelector('#mediaBadge').hidden, paused: W.isMediaGuardPaused(), playTxt: document.querySelector('#pmPlay').getAttribute('aria-label'), blocked: W.shouldPauseListeningForMedia('mic','바로 할 말'), act: W.getMediaLog().filter(x=>x.op==='active').slice(-1)[0]||null, calls: window.__fn.music.filter(x=>x.op==='pauseLocalAudio').length }; }""")
     ck('[36] 플레이어 ⏯️ 일시정지 버튼 → 네이티브 통지 없이도 0ms 배지·질문 필터 해제(local-stop) · 버튼 “▶️ 재생”',
-       d1['ma'] is False and d1['badge'] is False and d1['paused'] is False and d1['playTxt'] == '▶️ 재생' and d1['blocked'] is False and d1['calls'] == 1 and d1['act'] and d1['act']['active'] is False and d1['act']['by'] == 'local-stop', d1)
+       d1['ma'] is False and d1['badge'] is False and d1['paused'] is False and d1['playTxt'] == '재생' and d1['blocked'] is False and d1['calls'] == 1 and d1['act'] and d1['act']['active'] is False and d1['act']['by'] == 'local-stop', d1)
     pg.evaluate("window.WhisperNative.pauseLocalAudio = window.__origPause36b")
 
     # E) 카드 ⏹️ 정지 버튼 — 네이티브 통지 없이도 0ms 해제
@@ -4188,7 +4198,7 @@ def v140_context(br, url):
           help: html.indexOf('🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (v1.4.1)') >= 0,
           helpOld: html.indexOf('⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)') >= 0, over: document.documentElement.scrollWidth - window.innerWidth }; }""")
     ck('[37] 버전 1 / 1.4.2 · “v1.0.0 · 빌드 1” · 지금 버전 v1.4.1 · 웹 v1.0 / 앱 1.0.0 · 도움말 v1.4.1 항목(+v1.4.0 유지)',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'] and a['help'] and a['helpOld'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'] and a['help'] and a['helpOld'], a)
     ck('[37] 390×844 v1.4.1 화면 가로 넘침 0', a['over'] <= 0, a)
 
     # B) 미디어 재생(true) → 배지·질문 필터 잠금 → 비서 화면 복귀(false) 즉시 해제 · 바로 질문 처리
@@ -4245,7 +4255,7 @@ def v142_context(br, url):
     B64 = 'UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
     pg.evaluate("""() => { const F = window.__fn = { searches: [], fetch: [] };
         window.WhisperNative = {
-          getAppVersionCode: function(){ return 20; }, getAppVersionName: function(){ return '1.0.19'; },
+          getAppVersionCode: function(){ return 21; }, getAppVersionName: function(){ return '1.0.20'; },
           isRecognitionAvailable: function(){ return false; },
           openYoutubeSearch: function(q){ const s=String(q||'').trim(); F.searches.push({ kind:'youtube', query:s }); return JSON.stringify({ ok:true, url:'https://www.youtube.com/results?search_query='+encodeURIComponent(s), query:s, via:'youtube' }); },
           openWebSearch: function(q){ const s=String(q||'').trim(); F.searches.push({ kind:'web', query:s }); return JSON.stringify({ ok:true, url:'https://www.google.com/search?q='+encodeURIComponent(s), query:s, via:'web' }); }
@@ -4267,7 +4277,7 @@ def v142_context(br, url):
           src: html.indexOf('BG_AUDIO_QA_PROMPT') >= 0 && html.indexOf('BG_AUDIO_MEMO_PROMPT') >= 0 && html.indexOf('inlineData: { mimeType: opts.audio.mimeType') >= 0 && html.indexOf('🎧 다른 앱 위에서도 백그라운드 음성 인식 (v1.4.2)') >= 0,
           over: document.documentElement.scrollWidth - window.innerWidth }; }""")
     ck('[38] 버전 1 / v1.4.2 · “v1.0.0 · 빌드 1” · 지금 버전 v1.4.2 · 웹 v1.0 / 앱 1.0.0 · 백그라운드 음성 훅',
-       a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20' and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'] and a['hook'], a)
+       a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21' and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'] and a['hook'], a)
     ck('[38] 소스 계약 — __whisperNativeOnBackgroundAudio · handleBackgroundAudio · Gemini inlineData(audio/wav) · 도움말 v1.4.2 · 가로 넘침 0',
        a['src'] and a['over'] <= 0, a)
 
@@ -4423,16 +4433,18 @@ def v150_context(br, url):
                 && html.indexOf('function psNearestNeighbor(from, lat, lng)') >= 0 && html.indexOf('📮 우편물 판독기 통합 · 음성 주소 즉시 판독 (v1.0.0)') >= 0
                 && html.indexOf('if(opts && opts.noGrounding)') >= 0,
           over: document.documentElement.scrollWidth - window.innerWidth }; }""")
-    ck('[39] 버전 1 / v1.0.0 · “v1.0.0 · 빌드 1” · 지금 버전 v1.0.0 · 웹 v1.0 / 앱 1.0.0 · 판독기 훅', a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20'
-       and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'] and a['hook'], a)
+    ck('[39] 버전 1 / v1.0.0 · “v1.0.0 · 빌드 1” · 지금 버전 v1.0.0 · 웹 v1.0 / 앱 1.0.0 · 판독기 훅', a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21'
+       and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'] and a['hook'], a)
     ck('[39] 📮 판독기 화면·헤더 버튼 · 3메뉴(구분/배달/매뉴얼) · 4모드 · 거리순/코스순로 버튼', a['btn'] and a['screen'] and a['menus'] and a['modes'] == 4 and a['hasDist'], a)
     ck('[39] 기기 안 내장 데이터 — 33,445 배달점 · 좌표 1만+ · 매뉴얼 6탭', a['data'] and a['coords'] and a['manual'], a)
     ck('[39] 소스 계약 — 기기 안 매칭 엔진·bridgeSplit·Haversine 최근접 이웃·noGrounding·도움말 v1.0.0 · 가로 넘침 0', a['src'] and a['over'] <= 0, a)
 
     # B) 📮 판독기 화면 — 🗂 구분 시 판독 4모드 · 직접 주소 입력(외부 fetch 0)
-    ck('[39] 첫 화면 위 📮 판독기 버튼', pg.locator('#scannerBtn').is_visible() and '📮 판독기' in pg.inner_text('#scannerBtn'), pg.inner_text('#scannerBtn'))
+    open_quick(pg)
+    ck('[39] ＋ 빠른 메뉴 안 📮 판독기 버튼', pg.locator('#scannerBtn').is_visible() and '📮' in pg.inner_text('#scannerBtn') and '판독기' in pg.inner_text('#scannerBtn'), pg.inner_text('#scannerBtn'))
+    close_quick(pg)
     ck('[39] 판독기 화면은 처음엔 닫힘', pg.locator('#scannerScreen').is_hidden())
-    pg.click('#scannerBtn'); time.sleep(0.25)
+    open_quick(pg); pg.click('#scannerBtn'); time.sleep(0.25)
     ck('[39] 📮 판독기 화면 열림 — 🗂 구분 시 판독 · 📦 배달 시 판독 · 📘 매뉴얼 질문 탭', pg.locator('#scannerScreen').is_visible() and '구분 시 판독' in pg.inner_text('#psMenuSort')
        and '배달 시 판독' in pg.inner_text('#psMenuDelivery') and '매뉴얼 질문' in pg.inner_text('#psMenuManual'), pg.inner_text('.ps-menus'))
     pg.fill('#psAddrInput', '구로구 개봉로 20'); pg.click('#psAddrRun'); time.sleep(0.2)
@@ -4528,7 +4540,7 @@ def v150_context(br, url):
     ck('[39] 📷 사진 OCR 줄바꿈 주소("개봉로\\n20 (개봉동) 301호") → bridgeSplit 이어 붙여 판독 · 상세 301호', o1['road'] == '개봉로' and o1['no'] == 20 and o1['detail'] == '301호'
        and o1['bridge'] and o1['bridge'].endswith('개봉로 20 (개봉동) 301호'), o1)
     pg.evaluate("window.__whisper.reset(); window.__fn.fetch.length = 0; window.__fn.answer = '특별송달은 매뉴얼 발췌 조항에 따르면 통지서 서명·날인과 유치송달 요건을 확인하고 대면으로 교부해요. (근거 1)'")
-    pg.click('#scannerBtn'); time.sleep(0.2); pg.click('#psMenuManual'); time.sleep(0.1)
+    open_quick(pg); pg.click('#scannerBtn'); time.sleep(0.2); pg.click('#psMenuManual'); time.sleep(0.1)
     mc = pg.evaluate("({ clauses: window.__whisper.psManualClauses().length, chars: window.__whisper.psManualClauses().reduce(function(a,c){ return a + c.text.length; }, 0) })")
     ck('[39] 매뉴얼 원문을 기기 안에서 조항 단위로 파싱(100+ 조항)', mc['clauses'] >= 100 and mc['chars'] > 5000, mc)
     pg.fill('#psManualQ', '특별송달은 어떻게 배달해?'); pg.click('#psManualAsk'); time.sleep(0.5)
@@ -4566,7 +4578,7 @@ def v150_context(br, url):
     pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#micBtn'); time.sleep(0.35)
     pg.evaluate("""() => { window.__fn = { fetch: [] }; window.fetch = function(){ window.__fn.fetch.push(1); return Promise.resolve({ ok:false, status:500, json:function(){ return Promise.resolve({}); } }); };
         window.__whisper.reset(); window.__whisper.psSetMode('team'); return 0; }""")
-    pg.click('#scannerBtn'); time.sleep(0.2); pg.click('#psMenuManual'); time.sleep(0.1)
+    open_quick(pg); pg.click('#scannerBtn'); time.sleep(0.2); pg.click('#psMenuManual'); time.sleep(0.1)
     pg.fill('#psManualQ', '특별송달은 어떻게 배달해?'); pg.click('#psManualAsk'); time.sleep(0.4)
     nk = pg.evaluate("({ rec: window.__whisper.getManualQALog().slice(-1)[0] || null, fc: window.__fn.fetch.length, ans: document.querySelector('#psManualAns').innerText, ev: document.querySelectorAll('#psManualEvidence li').length })")
     ck('[39] Gemini 키 없음 → 전송 0 · 기기 안에서 찾은 관련 조항 원문 그대로 표시', nk['fc'] == 0 and nk['rec'] and nk['rec']['reason'] == 'no_ai' and nk['rec']['ai'] is False
@@ -4621,11 +4633,13 @@ def v101_context(br, url):
                 && html.indexOf('getUserMedia') >= 0 && html.indexOf('Tesseract.createWorker') >= 0 && html.indexOf('PS_ADMIN_PW = \\'koreapost160\\'') >= 0
                 && html.indexOf('action: \\'overrides\\'') >= 0 && html.indexOf('function psAdminSyncShared') >= 0,
           over: document.documentElement.scrollWidth - window.innerWidth }; }""")
-    ck('[40] 버전 2 / v1.0.1 · “v1.0.19 · 빌드 20” · 지금 버전 v1.0.1 · 웹 v1.0.19 / 앱 1.0.19', a['code'] == 20 and a['name'] == '1.0.19' and a['text'] == 'v1.0.19 · 빌드 20'
-       and 'v1.0.19' in a['upd'] and '빌드 20' in a['upd'] and '웹 v1.0.19 / 앱 1.0.19' in a['footer'], a)
+    ck('[40] 버전 2 / v1.0.1 · “v1.0.20 · 빌드 21” · 지금 버전 v1.0.1 · 웹 v1.0.20 / 앱 1.0.20', a['code'] == 21 and a['name'] == '1.0.20' and a['text'] == 'v1.0.20 · 빌드 21'
+       and 'v1.0.20' in a['upd'] and '빌드 21' in a['upd'] and '웹 v1.0.20 / 앱 1.0.20' in a['footer'], a)
     ck('[40] v1.0.1 훅·화면 요소(📹 카메라 패널 · ⚙️ 관리 창 · 네이티브 콜백) · 도움말 항목', a['hooks'] and a['ids'] == a['idsN'] and a['nativeCb'] and a['help'], a)
     ck('[40] 소스 계약 — 게이트·0.5초 휴지·받는 사람 영역·getUserMedia/Tesseract·koreapost160·overrides 동기화 · 가로 넘침 0', a['src'] and a['over'] <= 0, a)
-    ck('[40] 첫 화면은 여전히 📮 판독기 버튼 하나(미니멀) · 판독기 닫힘', pg.locator('#scannerBtn').is_visible() and pg.locator('#scannerScreen').is_hidden())
+    open_quick(pg)
+    ck('[40] ＋ 빠른 메뉴 안 📮 판독기 버튼 하나(미니멀) · 판독기 닫힘', pg.locator('#scannerBtn').is_visible() and pg.locator('#scannerScreen').is_hidden())
+    close_quick(pg)
 
     # B) AnnounceGate · ScanCooldown 계약 (같은 편지 무중복 · 새 편지 재안내 · 0.5초 휴지)
     g = pg.evaluate("""() => { const W=window.__whisper; W.psGateReset(); const K='delivery|||개봉로|20|20|0|0';
@@ -4643,7 +4657,7 @@ def v101_context(br, url):
     ck('[40] 판독 직후 0.5초 휴지 — 500ms 동안 psCoolReady false → 지나면 true', g['ms'] == 500 and g['r0'] is True and g['r1'] is False and g['r2'] is True, g)
 
     # C) 📹 웹 카메라 연속 판독(시험 훅 — 감시 루프·게이트·휴지·배달 누적·TTS)
-    pg.click('#scannerBtn'); time.sleep(0.25)
+    open_quick(pg); pg.click('#scannerBtn'); time.sleep(0.25)
     pg.click('#psMenuDelivery'); time.sleep(0.1)
     c = pg.evaluate("""() => { const W=window.__whisper;
         window.__psCamTestStart = function(){ return true; };
@@ -4770,7 +4784,7 @@ def v101_context(br, url):
         return { st: W.psAdminState(), team: m && m.row.team }; }""")
     ck('[40] 새로고침 뒤에도 내 수정분 유지(기기에 저장) — 개봉로 20 → 고척동팀', g7['st']['draft'] == 1 and g7['team'] == '고척동팀', g7)
     # 되돌리기
-    pg.click('#scannerBtn'); time.sleep(0.2); pg.click('#psMenuAdmin'); time.sleep(0.1)
+    open_quick(pg); pg.click('#scannerBtn'); time.sleep(0.2); pg.click('#psMenuAdmin'); time.sleep(0.1)
     pg.fill('#psAdminPw', 'koreapost160'); pg.click('#psAdminUnlock'); time.sleep(0.2)
     pg.click('#psAdminReset'); time.sleep(0.25)
     g8 = pg.evaluate("() => { const W=window.__whisper; const m=W.tryMatchLocalPostalAddress('개봉로 20'); return { st: W.psAdminState(), team: m && m.row.team, note: document.querySelector('#psAdminNote').innerText }; }")
@@ -4821,7 +4835,7 @@ def v101_context(br, url):
 
 
 def v149_context(br, url):
-    """v1.4.9 / v1.0.19 ⏻ 앱 완전 종료 버튼 — 앱(네이티브 exitApp)에서만 표시 · 393/360px 헤더 겹침 없음 · 클릭 시 exitApp 1회."""
+    """v1.4.9 / v1.0.20 ⏻ 앱 완전 종료 버튼 — 앱(네이티브 exitApp)에서만 표시 · 393/360px 헤더 겹침 없음 · 클릭 시 exitApp 1회."""
     print('\n[39] v1.5.0 ⏻ 앱 완전 종료 버튼 — 헤더 393·360px 겹침 없음 · 앱 전용 표시 · exitApp 호출')
     ctx = br.new_context(viewport={'width': 393, 'height': 844}, device_scale_factor=2,
                          is_mobile=True, has_touch=True, locale='ko-KR')
@@ -4837,7 +4851,7 @@ def v149_context(br, url):
         return pg.evaluate("""() => {
             const btn = document.querySelector('#exitBtn');
             const vis = !!(btn && !btn.hidden && btn.offsetParent !== null);
-            const ids = ['outToggle', 'summaryBtn', 'settingsBtn', 'helpBtn', 'exitBtn'];
+            const ids = ['outToggle', 'settingsBtn', 'helpBtn', 'exitBtn'];
             const rects = {};
             ids.forEach(id => { const e = document.querySelector('#' + id); if (e) { const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) rects[id] = { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; } });
             const h = document.querySelector('.brand h1');
@@ -4875,7 +4889,7 @@ def v149_context(br, url):
     time.sleep(0.15)
 
     st = pg.evaluate("({ log: window.__whisper.getExitLog().length, hook: typeof window.__whisper.requestExitApp === 'function' && typeof window.__whisper.refreshExitButton === 'function' && window.__whisper.nativeExitAvailable() === true, code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[39] 종료 훅 · 버전 (홈)', st['hook'] and ((st['code'] == 50 and st['name'] == '1.4.20') or (st['code'] == 20 and st['name'] == '1.0.19')), st)
+    ck('[39] 종료 훅 · 버전 (홈)', st['hook'] and ((st['code'] == 51 and st['name'] == '1.4.21') or (st['code'] == 21 and st['name'] == '1.0.20')), st)
 
     pg.click('#exitBtn')
     time.sleep(0.2)
@@ -4886,9 +4900,9 @@ def v149_context(br, url):
     pg.click('#helpBtn')
     time.sleep(0.15)
     ht = pg.inner_text('#helpModal')
-    vn = '1.4.20' if st['code'] == 50 else '1.0.19'
+    vn = '1.4.21' if st['code'] == 51 else '1.0.20'
     ck('[39] ❓ 도움말에 ⏻ 앱 완전 종료 버튼 · 🔄 인식기 자가충돌/오류 코드 배지 안내',
-       ('⏻ 앱 완전 종료 버튼 (v') in ht and ('🔄 인식기 자가충돌 수정 · 오류 코드 배지 (v' + ('1.4.10' if st['code'] == 50 else '1.0.9') + ')') in ht and '최근 앱 목록에서도 사라져요' in ht and '안드로이드 앱에서만' in ht, ht[-300:])
+       ('⏻ 앱 완전 종료 버튼 (v') in ht and ('🔄 인식기 자가충돌 수정 · 오류 코드 배지 (v' + ('1.4.10' if st['code'] == 51 else '1.0.9') + ')') in ht and '최근 앱 목록에서도 사라져요' in ht and '안드로이드 앱에서만' in ht, ht[-300:])
     pg.keyboard.press('Escape')
     time.sleep(0.1)
     o = body_no_overflow(pg)
@@ -4910,7 +4924,7 @@ def v149_context(br, url):
     ctx2.close()
 
 def v1410_context(br, url):
-    """v1.4.15 / v1.0.19 🔌 종료 버튼 SVG 전원 아이콘 · 🔍 마이크 배지 정직화(오류 코드별 문구·진단 title)."""
+    """v1.4.15 / v1.0.20 🔌 종료 버튼 SVG 전원 아이콘 · 🔍 마이크 배지 정직화(오류 코드별 문구·진단 title)."""
     print('\n[40] v1.4.15/1.0.14 — 종료 SVG 전원 아이콘 · 마이크 오류 코드 배지(8=인식기 재시작 / 3=점유) · 진단')
     ctx = br.new_context(viewport={'width': 393, 'height': 844}, device_scale_factor=2,
                          is_mobile=True, has_touch=True, locale='ko-KR')
@@ -4984,7 +4998,7 @@ def v1410_context(br, url):
 
 def v1411_context(br, url):
     """[41] 🎙 상시 대기 VAD · 인식 엔진 설정(자동/일반/온디바이스) · 설정 맨 아래 진단 한 줄 · standby 상태 안정 유지."""
-    print('\n[41] v1.0.19 — 🎙 상시 대기 VAD · 인식 엔진 설정 · 진단 한 줄')
+    print('\n[41] v1.0.20 — 🎙 상시 대기 VAD · 인식 엔진 설정 · 진단 한 줄')
     ctx = br.new_context(viewport={'width': 393, 'height': 844}, device_scale_factor=2,
                          is_mobile=True, has_touch=True, locale='ko-KR')
     ctx.add_init_script("window.__eng=[]; window.__engine='auto'; window.__diagLine='엔진: 일반 · 설정: auto · 상태: VAD 상시 대기 · 최근: ok(0) · 세션 1.9초 · 재시작 0회 · 온디바이스 가능: 예';"
@@ -5028,7 +5042,7 @@ def v1411_context(br, url):
     pg.keyboard.press('Escape'); time.sleep(0.1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[41] 버전 — 1.0.19 · 빌드 20', v.get('code') == 20 and v.get('name') == '1.0.19', v)
+    ck('[41] 버전 — 1.0.20 · 빌드 21', v.get('code') == 21 and v.get('name') == '1.0.20', v)
     o = body_no_overflow(pg)
     ck('[41] 393px 가로 넘침 0 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -5046,7 +5060,7 @@ def v1411_context(br, url):
 
 def v1412_context(br, url):
     """[42] 🔁 VAD→인식기 BUSY(8) 충돌 폴백 · 엔진 자동 전환 — 설정 진단 줄(직접 인식(폴백) · 이유) · 도움말 · 정상 복귀 배지 해제."""
-    print('\n[42] v1.0.19 — 🔁 VAD→인식기 BUSY(8) 충돌 폴백 · 엔진 자동 전환 · 진단 줄 · 도움말')
+    print('\n[42] v1.0.20 — 🔁 VAD→인식기 BUSY(8) 충돌 폴백 · 엔진 자동 전환 · 진단 줄 · 도움말')
     ctx = br.new_context(viewport={'width': 393, 'height': 844}, device_scale_factor=2,
                          is_mobile=True, has_touch=True, locale='ko-KR')
     ctx.add_init_script("window.__diagLine='엔진: 온디바이스 · 설정: auto · 상태: 직접 인식(폴백) · 최근: busy(8) · 세션 0.0초 · 재시작 1회 · 온디바이스 가능: 예 · 이유: vad-busy-fallback';"
@@ -5092,7 +5106,7 @@ def v1412_context(br, url):
        and b1['badgeOk']['text'] == '📱 폰 마이크 고정' and 'ok' in b1['badgeOk']['cls'] and b1['badgeOk']['hidden'] is False, b1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[42] 버전 — 1.0.19 · 빌드 20', v.get('code') == 20 and v.get('name') == '1.0.19', v)
+    ck('[42] 버전 — 1.0.20 · 빌드 21', v.get('code') == 21 and v.get('name') == '1.0.20', v)
     o = body_no_overflow(pg)
     ck('[42] 393px 가로 넘침 0 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -5157,7 +5171,7 @@ def v1413_context(br, url):
     pg.keyboard.press('Escape'); time.sleep(0.1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[43] 버전 — 1.0.19 · 빌드 20', v.get('code') == 20 and v.get('name') == '1.0.19', v)
+    ck('[43] 버전 — 1.0.20 · 빌드 21', v.get('code') == 21 and v.get('name') == '1.0.20', v)
     o = body_no_overflow(pg)
     ck('[43] 393px 가로 넘침 0 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -5211,7 +5225,7 @@ def v1414_context(br, url):
     pg.keyboard.press('Escape'); time.sleep(0.1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[44] 버전 — 1.0.19 · 빌드 20', v.get('code') == 20 and v.get('name') == '1.0.19', v)
+    ck('[44] 버전 — 1.0.20 · 빌드 21', v.get('code') == 21 and v.get('name') == '1.0.20', v)
     o = body_no_overflow(pg)
     ck('[44] 393px 가로 넘침 없음 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -5263,11 +5277,199 @@ def v1415_context(br, url):
        a2['playing'] is False and a2['paused'] is True and 'run' in a2['log'], a2)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[45] 버전 — 1.0.19 · 빌드 20', v.get('code') == 20 and v.get('name') == '1.0.19', v)
+    ck('[45] 버전 — 1.0.20 · 빌드 21', v.get('code') == 21 and v.get('name') == '1.0.20', v)
     o = body_no_overflow(pg)
     ck('[45] 393px 가로 넘침 없음 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
 
+
+V1421_LRC = "[00:12.00]너무 치사하잖아 너답지 못하잖아\n[00:16.50]지금 적응이 안돼 어지러워 왜\n[00:20.00]누가 누구랑 헤어져\n[00:23.20]네가 나랑 헤어져\n[00:27.00]잘 생각하고 말해 yeah\n[00:31.00]날 따라다니던 남자 참 괜찮았던 남자\n[00:35.50]난 너 하나 때문에 다 보냈는데\n[00:40.00]누가 누구랑 헤어져\n[00:43.50]네가 나랑 헤어져\n[00:47.00]나 없이 잘 살아봐 yeah"
+
+
+def v1421_context(br, url):
+    """[46] v1.4.21/1.0.20 — 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 번역 분리 · 도킹 뮤직 플레이어 · LRCLIB 싱크 가사/캐시/미니바/재검색."""
+    print('\n[46] 1.4.21 — 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 번역 분리 · 도킹 뮤직 플레이어 · 실시간 싱크 가사')
+    is_int = ('integrated-assistant' in url)
+    app_tag = '통합비서' if is_int else '이어폰AI비서'
+    ctx = br.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2,
+                         is_mobile=True, has_touch=True, locale='ko-KR')
+    ctx.add_init_script(TTS_STUB)
+    ctx.add_init_script(FAKE_SR)
+    pg = ctx.new_page()
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.goto(url, wait_until='domcontentloaded')
+    pg.wait_for_selector('#micBtn')
+    time.sleep(0.35)
+
+    # 1) 기본 화면 — 상시 배너 없이 넓찍한 채팅창 + 슬림 1줄 입력 바
+    b1 = pg.evaluate("""() => { const q = s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { vis: !!e.getClientRects().length, h: Math.round(r.height) }; };
+      return { hdr: q('.hdr'), trans: q('#transcriptList'), composer: q('#composerBar'), transBar: q('#transBar'), live: q('#liveBox'), plus: q('#plusBtn'), input: q('#mainTextInput'), send: q('#mainTextSend'), mic: q('#micBtn'),
+        dockHidden: document.querySelector('#musicDock').hidden, mode: window.__whisper.state.mode,
+        trMode: document.body.classList.contains('tr-mode'), brand: document.querySelector('.brand h1').innerText,
+        over: document.documentElement.scrollWidth - innerWidth, docH: document.documentElement.scrollHeight, innerH: innerHeight }; }""")
+    ck('[46] 메인 첫 화면 — 상시 번역 바·실시간 자막 박스·배너 없이 넓찍한 채팅창(높이 650px↑) · ＋ 입력 전송 🎤 슬림 1줄 입력 바(높이 56px 이하)',
+       b1['mode'] == 'listen' and b1['trans']['vis'] and b1['trans']['h'] >= 650 and not b1['transBar']['vis'] and not b1['live']['vis'] and not b1['trMode']
+       and b1['composer']['h'] <= 56 and b1['plus']['vis'] and b1['input']['vis'] and b1['input']['h'] >= 40 and b1['send']['vis'] and b1['mic']['vis'] and b1['mic']['h'] >= 42
+       and b1['dockHidden'] and b1['over'] <= 0 and b1['docH'] == b1['innerH'], b1)
+    ck('[46] 메인 헤더 슬림 — 앱 이름 한 줄(설정·도움말·출력 토글만) · 상단 모드 버튼/언어 바 없음',
+       b1['brand'] == ('통합비서' if is_int else '이어폰 AI 비서') and b1['hdr']['h'] <= 70 and pg.locator('#settingsBtn').is_visible() and pg.locator('#helpBtn').is_visible()
+       and pg.locator('#modeSeg').is_hidden() and pg.locator('#langSummary').is_hidden(), (b1['brand'], b1['hdr']))
+    pg.screenshot(path=os.path.join(SHOT, 'v1421_%s_메인_채팅.png' % app_tag))
+
+    # 2) ＋ 빠른 메뉴 시트
+    pg.click('#plusBtn'); time.sleep(0.3)
+    qm = pg.evaluate("""() => { const m = document.querySelector('#quickMenuModal'), sh = m.querySelector('.qsheet'); const r = sh.getBoundingClientRect();
+      const segs = [...document.querySelectorAll('#modeSeg .mseg')].map(b => b.innerText.trim());
+      const g = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return { vis: !!e.getClientRects().length, w: Math.round(b.width), h: Math.round(b.height), top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+      return { open: !m.hidden, sheet: { top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }, title: m.querySelector('.qtitle').innerText, segs,
+        autoBadge: document.querySelector('#autoBadge').innerText, segN: segs.length,
+        photo: g('#mainPhotoBtn'), summary: g('#summaryBtn'), scanner: g('#scannerBtn'), over: document.documentElement.scrollWidth - innerWidth }; }""")
+    ck('[46] ＋ 버튼 → 하단 빠른 메뉴 시트 — 🎧 AI 비서/🔄 자동/🌐 번역/📝 메모 4버튼 + 📷 사진으로 묻기 + 📋 대화 요약',
+       qm['open'] and qm['title'] == '빠른 메뉴' and qm['segN'] == 4 and all(k in qm['segs'][i] for i, k in enumerate(['AI 비서', '자동', '번역', '메모'])) and 'AI 비서' in qm['autoBadge']
+       and qm['photo']['vis'] and qm['photo']['h'] >= 44 and qm['summary']['vis'] and qm['over'] <= 0 and 0 <= qm['sheet']['top'] and qm['sheet']['bottom'] <= 852, qm)
+    if is_int:
+        ck('[46] 통합비서 빠른 메뉴에 📮 우편물 판독기 버튼 하나(메인 배너 없음)', bool(qm['scanner']) and qm['scanner']['vis'] and qm['scanner']['h'] >= 44 and '판독기' in pg.inner_text('#scannerBtn'), qm['scanner'])
+    else:
+        ck('[46] 이어폰 AI 비서 빠른 메뉴에 📮 판독기 버튼 없음(미니멀 유지)', qm['scanner'] is None, qm['scanner'])
+    pg.screenshot(path=os.path.join(SHOT, 'v1421_%s_빠른메뉴.png' % app_tag))
+    pg.keyboard.press('Escape'); time.sleep(0.15)
+    ck('[46] Esc → 빠른 메뉴 시트 닫힘', pg.locator('#quickMenuModal').is_hidden())
+
+    # 3) 번역 모드 분리 — 빠른 메뉴 “🌐 번역” → 번역 전용 컨트롤 바 + 실시간 자막
+    pick_mode(pg, '#segInterp'); time.sleep(0.3)
+    t1 = pg.evaluate("""() => { const W=window.__whisper; const g = s => { const e = document.querySelector(s); if(!e) return null; const b = e.getBoundingClientRect(); return { vis: !!e.getClientRects().length, h: Math.round(b.height) }; };
+      return { mode: W.state.mode, menuHidden: document.querySelector('#quickMenuModal').hidden, trMode: document.body.classList.contains('tr-mode'), transBar: g('#transBar'), live: g('#liveBox'),
+        lang: document.querySelector('#langSummary').innerText, always: document.querySelector('#trAlwaysBtn').getAttribute('aria-pressed'), auto: document.querySelector('#trAutoBtn').getAttribute('aria-pressed'),
+        transH: g('#transcriptList').h, trsegN: document.querySelectorAll('.trseg .trbtn').length, over: document.documentElement.scrollWidth - innerWidth }; }""")
+    ck('[46] 빠른 메뉴 “🌐 번역” → 번역 모드 전용 컨트롤 바(한국어 ⇄ English · 자동/번역)와 실시간 자막 등장 · 메뉴 자동 닫힘 · 기본 AI 비서 화면에서는 숨김',
+       t1['mode'] == 'interp' and t1['menuHidden'] and t1['trMode'] and t1['transBar']['vis'] and t1['live']['vis'] and '한국어' in t1['lang'] and 'English' in t1['lang']
+       and t1['always'] == 'true' and t1['auto'] == 'false' and t1['trsegN'] == 2 and t1['transH'] < 600 and t1['over'] <= 0, t1)
+    pg.screenshot(path=os.path.join(SHOT, 'v1421_%s_번역탭.png' % app_tag))
+    pg.click('#trAutoBtn'); time.sleep(0.25)
+    t2 = pg.evaluate("({ mode: window.__whisper.state.mode, auto: document.querySelector('#trAutoBtn').getAttribute('aria-pressed'), always: document.querySelector('#trAlwaysBtn').getAttribute('aria-pressed'), bar: document.querySelector('#transBar').getClientRects().length > 0 })")
+    ck('[46] 번역 바 “자동” → 자동 모드(외국어 감지 시 통역) · 자동 버튼 강조 · 번역 바 유지', t2['mode'] == 'assistant' and t2['auto'] == 'true' and t2['always'] == 'false' and t2['bar'], t2)
+    pick_mode(pg, '#segListen'); time.sleep(0.3)
+    t3 = pg.evaluate("({ mode: window.__whisper.state.mode, trMode: document.body.classList.contains('tr-mode'), bar: document.querySelector('#transBar').getClientRects().length > 0, live: document.querySelector('#liveBox').getClientRects().length > 0, transH: Math.round(document.querySelector('#transcriptList').getBoundingClientRect().height) })")
+    ck('[46] “🎧 AI 비서”로 복귀 → 번역 컨트롤 바·실시간 자막 다시 숨김 · 넓찍한 채팅창(650px↑) 복원',
+       t3['mode'] == 'listen' and not t3['trMode'] and not t3['bar'] and not t3['live'] and t3['transH'] >= 650, t3)
+
+    # 4) 가사 훅 — 파일명 정제 · LRC 파서
+    q1 = pg.evaluate("({ a: window.__whisper.lyricsCleanQuery('Go Away','2NE1','2NE1 - Go Away - 2NE1(투애니원)Go Away'), b: window.__whisper.lyricsCleanQuery('꿈꾸는 어른이 되었나요','윤종신','03. 윤종신 - 꿈꾸는 어른이 되었나요 (Official MV).mp3'), c: window.__whisper.lyricsCleanQuery('Go Away','2NE1','2NE1(투애니원)Go Away') })")
+    ck('[46] 파일명 정제 — “2NE1 - Go Away - 2NE1(투애니원)Go Away” → 2NE1 · Go Away · 뮤직비디오/트랙번호/괄호 한글음역 정리',
+       q1['a']['artist'] == '2NE1' and q1['a']['track'] == 'Go Away' and q1['a']['query'] == '2NE1 Go Away'
+       and q1['b']['artist'] == '윤종신' and q1['b']['track'] == '꿈꾸는 어른이 되었나요' and q1['c']['artist'] == '2NE1' and q1['c']['track'] == 'Go Away', q1)
+    lrc = pg.evaluate("(s) => window.__whisper.lyricsParseLrc(s)", '[offset:500]\n[00:01.00]첫 줄\n[00:03.50][00:05.00]둘째 줄\n[01:02.25]셋째 줄\n[00:55]')
+    ck('[46] LRC 파서 — [mm:ss.xx] 타임스탬프·한 줄 다중 타임스탬프·[offset] 보정·시간순 정렬·빈 줄 무시',
+       len(lrc) == 4 and lrc[0]['t'] == 1500 and lrc[0]['text'] == '첫 줄' and lrc[1]['t'] == 4000 and lrc[1]['text'] == '둘째 줄'
+       and lrc[2]['t'] == 5500 and lrc[2]['text'] == '둘째 줄' and lrc[3]['t'] == 62750 and lrc[3]['text'] == '셋째 줄', lrc)
+
+    # 5) 도킹 뮤직 플레이어 + 캐시된 LRCLIB 싱크 가사
+    pg.evaluate("""(lrc) => { const W=window.__whisper; window.__lyricsFetch = [];
+      window.fetch = function(url){ window.__lyricsFetch.push(String(url)); return Promise.resolve({ ok:false, status:0, text:function(){ return Promise.resolve(''); } }); };
+      localStorage.setItem(W.LYRICS_CACHE_KEY, JSON.stringify({'2ne1|go away': {syncedLyrics: lrc, plainLyrics:'', source:'LRCLIB', at: Date.now()}}));
+      W.state.musicItem = { title:'Go Away', artist:'2NE1', displayName:'2NE1 - Go Away - 2NE1(투애니원)Go Away', duration:219000 };
+      W.proMusicApplyNativeState({ title:'Go Away', artist:'2NE1', displayName:'2NE1 - Go Away - 2NE1(투애니원)Go Away', durationMs:219000, positionMs:23500, playing:true, paused:false, active:true, index:12, total:849 });
+      W.updateMusicDockUI(); }""", V1421_LRC)
+    time.sleep(0.7)
+    m1 = pg.evaluate("""() => { const g = s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { vis: !!e.getClientRects().length, top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height) }; };
+      const W = window.__whisper;
+      return { dock: g('#musicDock'), player: g('#proMusicPlayer'), lyrics: g('#musicLyricsPanel'), trans: g('#transcriptList'), hdr: g('.hdr'),
+        dockParent: document.querySelector('#musicDock').parentElement.className,
+        title: document.querySelector('#pmTitle').innerText, sub: document.querySelector('#pmSub').innerText, cur: document.querySelector('#pmCur').innerText, dur: document.querySelector('#pmDur').innerText,
+        play: document.querySelector('#pmPlay').getAttribute('aria-label'), chip: document.querySelector('#pmStatus').innerText,
+        svgN: document.querySelectorAll('#proMusicPlayer .pm-controls svg').length,
+        lines: document.querySelectorAll('#lyricsList .ly-line').length, on: (document.querySelector('#lyricsList .ly-line.on') || {}).innerText || '', onN: document.querySelectorAll('#lyricsList .ly-line.on').length,
+        src: document.querySelector('#lyricsSrc').innerText, fetchN: (window.__lyricsFetch || []).length, log: W.getLyricsLog().slice(-2),
+        over: document.documentElement.scrollWidth - innerWidth, docH: document.documentElement.scrollHeight, innerH: innerHeight }; }""")
+    ck('[46] 음악 재생 → 채팅 상단 도킹 플레이어(헤더 바로 아래·채팅 위, .wrap 안) · 곡명/가수/순번 · 00:23 / 03:39 · 벡터 컨트롤 · 상태칩 “재생 중” · 가사 패널이 그 아래',
+       m1['dock']['vis'] and m1['dockParent'] == 'wrap' and m1['dock']['top'] >= m1['hdr']['bottom'] - 1 and m1['player']['bottom'] <= m1['lyrics']['top'] + 1 and m1['lyrics']['bottom'] <= m1['trans']['top'] + 1
+       and m1['title'] == 'Go Away' and '2NE1' in m1['sub'] and '12/849' in m1['sub'] and m1['cur'] == '00:23' and m1['dur'] == '03:39' and m1['play'] == '일시정지' and m1['chip'] == '재생 중'
+       and m1['svgN'] >= 6 and m1['over'] <= 0 and m1['docH'] == m1['innerH'], m1)
+    ck('[46] 캐시된 LRCLIB 싱크 가사 10줄 즉시 표시(네트워크 호출 0) · 23.5초 → 4번째 줄 “네가 나랑 헤어져” 강조 1줄 · 출처 “LRCLIB · 캐시 · 싱크”',
+       m1['lines'] == 10 and m1['on'] == '네가 나랑 헤어져' and m1['onN'] == 1 and 'LRCLIB' in m1['src'] and '캐시' in m1['src'] and '싱크' in m1['src']
+       and m1['fetchN'] == 0 and any(x.get('op') == 'loaded' and x.get('cache') is True and x.get('lines') == 10 for x in m1['log']), m1)
+    time.sleep(1.5)
+    pg.screenshot(path=os.path.join(SHOT, 'v1421_%s_뮤직플레이어_가사.png' % app_tag))
+
+    # 6) 재생 시간에 따른 강조 줄 이동
+    pg.evaluate("window.__whisper.state.proMusic.positionMs = 41000; window.__whisper.lyricsUpdateAt(41000);"); time.sleep(0.15)
+    hl = pg.evaluate("({ on: (document.querySelector('#lyricsList .ly-line.on')||{}).innerText||'', onN: document.querySelectorAll('#lyricsList .ly-line.on').length, idx: window.__whisper.lyricsState().activeIdx })")
+    ck('[46] 재생 시간 이동(41초) → 강조 줄 자동 이동 “누가 누구랑 헤어져” · 강조는 1줄만', hl['on'] == '누가 누구랑 헤어져' and hl['onN'] == 1 and hl['idx'] == 7, hl)
+
+    # 7) 가사 접기/펼치기
+    pg.click('#lyricsToggle'); time.sleep(0.2)
+    c1 = pg.evaluate("({ bodyHidden: document.querySelector('#lyricsBody').hidden, panelVis: document.querySelector('#musicLyricsPanel').getClientRects().length > 0, exp: document.querySelector('#lyricsToggle').getAttribute('aria-expanded'), txt: document.querySelector('#lyricsToggle').innerText, playerVis: document.querySelector('#proMusicPlayer').getClientRects().length > 0 })")
+    ck('[46] 가사 접기 → 가사 본문·줄만 숨기고 1줄 머리말(♪ 실시간 가사 · 펼치기)은 남김 · 버튼 “펼치기” · 플레이어는 그대로',
+       c1['bodyHidden'] and c1['panelVis'] and c1['exp'] == 'false' and c1['txt'] == '펼치기' and c1['playerVis'], c1)
+    pg.click('#lyricsToggle'); time.sleep(0.2)
+    ck('[46] 가사 다시 펼치기 → 싱크 가사 10줄 복원 · 버튼 “접기”', pg.locator('#lyricsBody').is_visible() and pg.locator('#lyricsList .ly-line').count() == 10 and pg.inner_text('#lyricsToggle') == '접기')
+
+    # 8) 최소화 → 슬림 미니 바 1줄 · 펼치기 복귀
+    pg.click('#pmMin'); time.sleep(0.3)
+    mini = pg.evaluate("""() => { const q = s => { const e = document.querySelector(s); const r = e.getBoundingClientRect(); return { vis: !!e.getClientRects().length, h: Math.round(r.height) }; };
+      return { playerHidden: document.querySelector('#proMusicPlayer').hidden, mini: q('#miniMusicBar'), title: document.querySelector('#miniTitle').innerText, play: document.querySelector('#miniPlay').getAttribute('aria-label'),
+        lyricsHidden: document.querySelector('#musicLyricsPanel').hidden, playing: window.__whisper.getProMusicState().playing, transcript: q('#transcriptList'), over: document.documentElement.scrollWidth - innerWidth }; }""")
+    ck('[46] 최소화 → 슬림 미니 바 1줄(곡명 Go Away + 재생/다음/펼치기)만 남고 플레이어·가사 숨김 · 백그라운드 재생 유지 · 채팅창 넓어짐(600px↑)',
+       mini['playerHidden'] and mini['mini']['vis'] and mini['mini']['h'] <= 56 and mini['title'] == 'Go Away' and mini['play'] == '일시정지' and mini['lyricsHidden'] is True
+       and mini['playing'] is True and mini['transcript']['h'] >= 600 and mini['over'] <= 0, mini)
+    pg.screenshot(path=os.path.join(SHOT, 'v1421_%s_미니바.png' % app_tag))
+    pg.click('#miniExpand'); time.sleep(0.3)
+    ck('[46] 미니 바 펼치기 → 전용 플레이어·가사 다시 표시 · 미니 바 숨김',
+       pg.locator('#proMusicPlayer').is_visible() and pg.locator('#musicLyricsPanel').is_visible() and pg.locator('#miniMusicBar').is_hidden())
+
+    # 9) 가사를 못 찾은 곡 → 안내 1줄 + “가사 다시 검색” → 다시 성공
+    pg.evaluate("""() => { window.__lyricsFetch = [];
+      window.fetch = function(url){ window.__lyricsFetch.push(String(url)); return Promise.resolve({ ok:false, status:404, text:function(){ return Promise.resolve(''); } }); };
+      const W = window.__whisper;
+      W.state.musicItem = { title:'안주도 없이', artist:'아무가수', displayName:'없는 노래 제목 - 아무가수.mp3', duration:200000 };
+      W.proMusicApplyNativeState({ title:'안주도 없이', artist:'아무가수', displayName:'없는 노래 제목 - 아무가수.mp3', durationMs:200000, positionMs:0, playing:true, paused:false, active:true, index:1, total:1 });
+    }""")
+    time.sleep(0.8)
+    nf = pg.evaluate("""() => { const g = s => { const e = document.querySelector(s); return { vis: !!e.getClientRects().length, txt: e.innerText }; };
+      return { note: g('#lyricsNote'), retry: g('#lyricsRetry'), src: document.querySelector('#lyricsSrc').innerText, lines: document.querySelectorAll('#lyricsList .ly-line').length,
+        fetchN: (window.__lyricsFetch || []).length, fetchU: window.__lyricsFetch, log: window.__whisper.getLyricsLog().slice(-1)[0] || null }; }""")
+    ck('[46] 가사를 못 찾으면(/api/get · /api/search 404) — “가사를 찾지 못했어요” 1줄 안내 + “가사 다시 검색” 버튼 · 줄 0 · 출처 “가사 없음”',
+       nf['note']['vis'] and nf['note']['txt'] == '가사를 찾지 못했어요' and nf['retry']['vis'] and nf['retry']['txt'] == '가사 다시 검색' and nf['src'] == '가사 없음' and nf['lines'] == 0
+       and nf['fetchN'] == 2 and any('/api/get?' in u for u in nf['fetchU']) and any('/api/search?q=' in u for u in nf['fetchU']) and nf['log'] and nf['log']['op'] == 'not_found', nf)
+    pg.evaluate("""(lrc) => { window.__lyricsFetch = [];
+      window.fetch = function(url){ url = String(url); window.__lyricsFetch.push(url);
+        if(url.indexOf('lrclib.net/api/get') >= 0) return Promise.resolve({ ok:true, status:200, text:function(){ return Promise.resolve(JSON.stringify({ id:2, trackName:'안주도 없이', artistName:'아무가수', duration:200, syncedLyrics: lrc, plainLyrics:'' })); } });
+        return Promise.resolve({ ok:false, status:404, text:function(){ return Promise.resolve(''); } }); }; }""", "[00:01.00]다시 찾은 첫 줄\n[00:03.00]다시 찾은 둘째 줄\n[00:05.50]다시 찾은 셋째 줄")
+    pg.click('#lyricsRetry'); time.sleep(0.8)
+    pg.evaluate("window.__whisper.state.proMusic.positionMs = 2000; window.__whisper.lyricsUpdateAt(2000);"); time.sleep(0.15)
+    rt = pg.evaluate("({ lines: document.querySelectorAll('#lyricsList .ly-line').length, noteHidden: document.querySelector('#lyricsNote').hidden, retryHidden: document.querySelector('#lyricsRetry').hidden, on: (document.querySelector('#lyricsList .ly-line.on')||{}).innerText||'', src: document.querySelector('#lyricsSrc').innerText, cacheN: Object.keys(JSON.parse(localStorage.getItem(window.__whisper.LYRICS_CACHE_KEY)||'{}')).length })")
+    ck('[46] “가사 다시 검색” → 강제 재검색으로 /api/get 싱크 3줄 수신·표시(2초 → 첫 줄 “다시 찾은 첫 줄” 강조) · 안내·버튼 숨김 · 캐시 저장',
+       rt['lines'] == 3 and rt['noteHidden'] and rt['retryHidden'] and rt['on'] == '다시 찾은 첫 줄' and '싱크' in rt['src'] and 'LRCLIB' in rt['src'] and rt['cacheN'] >= 2, rt)
+
+    # 10) /api/get 결과 없음 → /api/search 폴백 · 후보 선택
+    pg.evaluate("""() => { window.__lyricsFetch = [];
+      window.fetch = function(url){ url = String(url); window.__lyricsFetch.push(url);
+        if(url.indexOf('lrclib.net/api/get') >= 0) return Promise.resolve({ ok:true, status:200, text:function(){ return Promise.resolve(JSON.stringify({})); } });
+        return Promise.resolve({ ok:true, status:200, text:function(){ return Promise.resolve(JSON.stringify([
+          { id:9, trackName:'봄날', artistName:'방탄소년단', duration:274, syncedLyrics:'', plainLyrics:'첫 줄 가사\\n둘째 줄 가사' },
+          { id:10, trackName:'봄날', artistName:'방탄소년단', duration:274, syncedLyrics:'[00:02.00]봄날이 와\\n[00:05.00]벚꽃이 핀다', plainLyrics:'' }
+        ])); } }); };
+        const W = window.__whisper;
+        W.state.musicItem = { title:'봄날', artist:'방탄소년단', displayName:'방탄소년단(BTS) - 봄날 (Official MV).mp3', duration:274000 };
+        W.proMusicApplyNativeState({ title:'봄날', artist:'방탄소년단', displayName:'방탄소년단(BTS) - 봄날 (Official MV).mp3', durationMs:274000, positionMs:6000, playing:true, paused:false, active:true, index:1, total:1 });
+    }""")
+    time.sleep(0.8)
+    sf = pg.evaluate("({ lines: document.querySelectorAll('#lyricsList .ly-line').length, on: (document.querySelector('#lyricsList .ly-line.on')||{}).innerText||'', src: document.querySelector('#lyricsSrc').innerText, fetchU: window.__lyricsFetch })")
+    ck('[46] /api/get 결과 없음 → /api/search 폴백 · 후보 중 싱크 가사 있는 정확한 곡 선택(가사 2줄 · 6초 → 둘째 줄 “벚꽃이 핀다” 강조)',
+       sf['lines'] == 2 and sf['on'] == '벚꽃이 핀다' and '싱크' in sf['src'] and 'LRCLIB' in sf['src'] and any('/api/search?q=' in u for u in sf['fetchU']), sf)
+
+    # 11) 도움말 v1.4.21 항목 · 버전 · 레이아웃
+    ht = pg.evaluate("document.querySelector('#helpModal').textContent")
+    ck('[46] ❓ 도움말 — v1.4.21 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 항목',
+       ('넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (v1.0.20)' in ht) if is_int else ('넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (v1.4.21)' in ht), ht[:200])
+    v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
+    exp_code, exp_name = (21, '1.0.20') if is_int else (51, '1.4.21')
+    ck('[46] 버전 — %s · 빌드 %d' % (exp_name, exp_code), v.get('code') == exp_code and v.get('name') == exp_name, v)
+    o = body_no_overflow(pg)
+    ck('[46] 393×852 가로 넘침 0 · 페이지 스크롤 없음 · 페이지 오류 0건',
+       o['over'] <= 0 and not o['bad'] and pg.evaluate("document.documentElement.scrollHeight === window.innerHeight") and len(errs) == 0, (o, errs[:2]))
+    ctx.close()
 
 def live_smoke(pg, url):
     print('\n[LIVE] 접속 · 동작 스모크')
@@ -5330,7 +5532,7 @@ def live_smoke(pg, url):
     pg.click('[data-testid=\"direct-judge\"]'); time.sleep(0.15)
     ck('라이브 💡 대화 코치 칩(우체국 요금)', pg.locator('#coachRow .chip').count() >= 1 and any(c['id'] == 'postal-fee' for c in pg.evaluate("window.__coachLog")))
     close_modals(pg)
-    pg.click('#summaryBtn'); time.sleep(0.2)
+    open_quick(pg); pg.click('#summaryBtn'); time.sleep(0.2)
     ck('라이브 📋 대화 요약 시트(주제·할 일·메모)', pg.locator('#summaryModal').is_visible() and '① 주요 주제' in pg.inner_text('#sumContent') and '라이브 메모 확인' in pg.inner_text('#sumContent'))
     close_modals(pg)
     pg.click('#settingsBtn'); time.sleep(0.15)
@@ -5366,49 +5568,53 @@ def live_smoke(pg, url):
     ck('라이브 v1.1.8 훅 존재(목소리·속도·음높이 설정 · 미리듣기 · STT 보정)', pg.evaluate("!!(window.__whisper.normalizeSttKorean && window.__whisper.normalizeSttKorean('번역보드 켜 줘') === '번역 모드 켜 줘' && window.__whisper.isCodingRequest('테트리스 코드 잡아') === true && typeof window.__whisper.previewTtsVoice === 'function' && document.querySelector('#voicePickCard') && document.querySelector('#ttsVoiceSelect') && document.querySelector('#ttsRate') && document.querySelector('#ttsPitch') && window.__whisper.TTS_RATE_DEFAULT === 1.05 && window.__whisper.TTS_PITCH_DEFAULT === 1 && window.__whisper.buildQASystemPrompt().indexOf('음성인식 오타 보정') >= 0)"))
     ck('라이브 v1.1.9 훅 존재(소스코드 TTS 차단 · 파일명 추론 · ⬇️ 파일 저장 버튼)', pg.evaluate("!!(typeof window.__whisper.stripCodeForTts === 'function' && window.__whisper.stripMarkdownForTts('테트리스 게임\\n```html\\n<div>hi</div><script>const x=1;</script>\\n```') === '테트리스 게임' && window.__whisper.inferCodeFilename({lang:'html', code:'<!DOCTYPE html>'}, '테트리스 코드 짜 줘') === 'tetris.html' && window.__whisper.codeSpokenFallback({lang:'html'}).indexOf('HTML 파일을 만들었어요') >= 0 && typeof window.__whisper.saveGeneratedCode === 'function' && typeof window.__whisper.renderCodeCard === 'function' && window.__whisper.renderCodeCard({lang:'html', code:'<!DOCTYPE html><html></html>', html:'<!DOCTYPE html><html></html>', filename:'tetris.html', mime:'text/html', preview:true}, '테트리스').indexOf('⬇️ 파일 저장 (tetris.html)') >= 0)"))
     ck('라이브 v1.2.0 훅 존재(📝 메모 모드 · 📁 메모함 · 🔋 상시 대기 · 4단 모드 버튼)', pg.evaluate("!!(typeof window.__whisper.saveMemoSession === 'function' && typeof window.__whisper.loadMemoBox === 'function' && window.__whisper.MEMOBOX_KEY === 'whisper-memo-box' && typeof window.__whisper.buildLocalMemoSummary === 'function' && typeof window.__whisper.refreshStandbyUI === 'function' && document.querySelector('#segMemo') && document.querySelector('#memoPanel') && document.querySelector('#standbyCard') && document.querySelector('#memoBoxModal') && document.querySelectorAll('.mseg').length === 4 && window.__whisper.parseAppCommand('메모 모드 켜 줘').value === 'memo' && window.__whisper.parseAppCommand('메모 저장해 줘').app_action === 'save_memo_session' && window.__whisper.parseAppCommand('메모 끝내 줘').app_action === 'end_memo')"))
-    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:1, versionName:'1.0.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
-    ck('라이브 v1.2.3 훅 존재(⌨️ 메인 화면 상시 텍스트 입력 — #mainTextInput · #mainTextSend · 모드별 placeholder · sendMainText)', pg.evaluate("!!(document.querySelector('#mainTextInput') && document.querySelector('#mainTextSend') && document.querySelector('#mainTextInput').getAttribute('enterkeyhint') === 'send' && document.querySelector('#mainTextInput').offsetParent !== null && document.querySelector('#mainTextInput').placeholder === '💬 말 대신 글로 질문·지시해 보세요' && window.__whisper.mainTextPlaceholder('assistant') === '💬 질문이나 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('interp') === '💬 번역할 문장을 입력하세요' && window.__whisper.mainTextPlaceholder('memo') === '📝 메모에 바로 기록할 내용을 입력하세요' && typeof window.__whisper.sendMainText === 'function' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
+    ck('라이브 v1.2.1 훅 존재(한투 방식 인앱 업데이트 — confirm=t 직접 주소 · 진행률 콜백 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.driveDirectUrl === 'function' && window.__whisper.driveDirectUrl('ID') === 'https://drive.usercontent.google.com/download?id=ID&export=download&confirm=t' && typeof window.__whisperNativeOnUpdateProgress === 'function' && typeof window.__whisper.openUpdateUrl === 'function' && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.APP_UPDATE_APK_FILE_ID === '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF' && window.__whisper.parseUpdateManifest(JSON.stringify({versionCode:1, versionName:'1.0.0', apkFileId:'NEWID'})).apkUrl === 'https://drive.usercontent.google.com/download?id=NEWID&export=download&confirm=t')"))
+    ck('라이브 v1.2.3 훅 존재(⌨️ 메인 화면 상시 텍스트 입력 — #mainTextInput · #mainTextSend · 모드별 placeholder · sendMainText)', pg.evaluate("!!(document.querySelector('#mainTextInput') && document.querySelector('#mainTextSend') && document.querySelector('#mainTextInput').getAttribute('enterkeyhint') === 'send' && document.querySelector('#mainTextInput').offsetParent !== null && document.querySelector('#mainTextInput').placeholder === '💬 글로 질문·지시' && window.__whisper.mainTextPlaceholder('assistant') === '💬 질문·번역할 문장' && window.__whisper.mainTextPlaceholder('interp') === '💬 번역할 문장' && window.__whisper.mainTextPlaceholder('memo') === '📝 메모할 내용' && typeof window.__whisper.sendMainText === 'function' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
     ck('라이브 v1.3.0 훅 존재(🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📍 현재 위치 · 📸 사진)', pg.evaluate("!!(typeof window.__whisper.parseMemoryCommand === 'function' && window.__whisper.LONG_MEMORY_KEY === 'whisper-long-memories' && window.__whisper.parseMemoryCommand('기억해 둬: 내 차는 파란색 쏘렌토야').app_action === 'save_memory' && window.__whisper.parseMemoryCommand('내 기억 뭐 있어?').app_action === 'list_memories' && window.__whisper.parseMemoryCommand('쏘렌토 기억 지워줘').app_action === 'delete_memory' && typeof window.__whisper.parseAlarmCommand === 'function' && window.__whisper.parseAlarmCommand('10분 타이머 맞춰줘').app_action === 'set_timer' && window.__whisper.parseAlarmCommand('내일 아침 7시 알람 맞춰줘').app_action === 'set_alarm' && window.__whisper.parseAlarmCommand('30분 뒤에 약 먹으라고 알려줘').app_action === 'set_reminder' && typeof window.__whisper.parseContactCommand === 'function' && window.__whisper.parseContactCommand('아내한테 전화 걸어줘').app_action === 'call_contact' && window.__whisper.parseContactCommand('아내한테 5분 늦는다고 문자 보내줘').app_action === 'send_sms' && window.__whisper.parseContactCommand('구로역 길찾기 켜줘').app_action === 'navigate' && typeof window.__whisper.refreshLocation === 'function' && typeof window.__whisper.handlePhotoFile === 'function' && document.querySelector('#mainPhotoBtn') && document.querySelector('#photoPreview') && document.querySelector('#memoryCard') && document.querySelector('#memoryModal') && document.querySelector('#mainPhotoInput') && window.__whisper.buildQASystemPrompt().indexOf('[사용자 장기 기억] 사용자가 예전에 저장해 둔') < 0)"))
     ck('라이브 v1.2.2 훅 존재(✨ 음성인식 단어 자동 보정 · 📖 나만의 단어 보정 사전 · corrected_query)', pg.evaluate("!!(typeof window.__whisper.proofreadMemoLineWithGemini === 'function' && typeof window.__whisper.proofreadMemoTranscriptWithGemini === 'function' && typeof window.__whisper.addWordFix === 'function' && window.__whisper.WORD_FIX_KEY === 'whisper-word-fixes' && window.__whisper.normalizeSttKorean('몇일 뒤에 볼까') === '며칠 뒤에 볼까' && window.__whisper.normalizeSttKorean('6시30분에 만나요') === '6시 30분에 만나요' && window.__whisper.normalizeSttKorean('6시까지') === '6시까지' && window.__whisper.extractCorrectedQuery('답이에요. ' + JSON.stringify({corrected_query:'질문 보정'})).correctedQuery === '질문 보정' && window.__whisper.buildQASystemPrompt().indexOf('[질문 보정]') >= 0 && window.__whisper.buildMemoLineProofreadPrompt('바라봤느냐', []).indexOf('알아봤느냐') >= 0 && document.querySelector('#correctCard') && document.querySelector('#autoCorrectOn') && document.querySelector('#wordFixList') && document.querySelector('#wordFixWrong') && document.querySelector('#wordFixAddBtn'))"))
 
-    ck('라이브 v1.3.1 훅 존재(▶️ 유튜브·웹 검색 즉시 열기 · 🔗 grounding 실제 링크 · 🎵 미디어 재생 중 질문 오인 방지 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.parseYoutubeSearch === 'function' && window.__whisper.parseYoutubeSearch('유튜브에서 꿈꾸던 어린이 되었나요 찾아줘') === '꿈꾸던 어린이 되었나요' && window.__whisper.parseAppCommand('구글에서 부천 날씨 검색해줘').app_action === 'open_web_search' && typeof window.__whisper.detectSearchPromise === 'function' && window.__whisper.detectSearchPromise('유튜브에서 꿈꾸던 어린이 되었나요 찾아줘', '유튜브에서 바로 찾아드릴게요. 잠시만 기다려 주세요!').kind === 'youtube' && typeof window.__whisper.extractGroundingLinks === 'function' && window.__whisper.extractGroundingLinks({candidates:[{groundingMetadata:{groundingChunks:[{web:{uri:'https://www.youtube.com/watch?v=abc',title:'t'}}]}}]}).length === 1 && window.__whisper.isYoutubeWatchUrl('https://youtu.be/abc') === true && typeof window.__whisper.applyMediaActiveState === 'function' && typeof window.__whisperNativeOnMediaActive === 'function' && document.querySelector('#mediaBadge') && window.__whisper.buildQASystemPrompt().indexOf('미루는 말 금지') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.3.2 훅 존재(🎵 미디어 실제 재생 중일 때만 질문 대기 멈춤 · 배지 탭 이번 재생만 듣기 안전망 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isMediaGuardPaused === 'function' && typeof window.__whisper.toggleMediaOverride === 'function' && typeof window.__whisper.isMediaOverrideActive === 'function' && window.__whisper.isMediaOverrideActive() === false && document.querySelector('#mediaBadge') && document.querySelector('#mediaBadge').getAttribute('role') === 'button' && document.querySelector('#mediaBadge').getAttribute('tabindex') === '0' && window.__whisper.toggleMediaOverride === window.__whisper.toggleMediaOverride && window.__whisper.shouldPauseListeningForMedia('mic') === false && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.3.3 훅 존재(🎵 폰 안 음악 먼저 → 없으면 유튜브 · play_music/stop_music · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.parseMusicRequest === 'function' && window.__whisper.parseMusicRequest('꿈꾸는 어른이 되었나요 틀어줘') === '꿈꾸는 어른이 되었나요' && window.__whisper.parseAppCommand('꿈꾸는 어른이 되었나요 노래 재생해줘').app_action === 'play_music' && window.__whisper.parseAppCommand('음악 정지해줘').app_action === 'stop_music' && typeof window.__whisper.startMusicPlayback === 'function' && typeof window.__whisperNativeOnAudioPermissionResult === 'function' && window.__whisper.buildQASystemPrompt().indexOf('play_music') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
+    ck('라이브 v1.3.1 훅 존재(▶️ 유튜브·웹 검색 즉시 열기 · 🔗 grounding 실제 링크 · 🎵 미디어 재생 중 질문 오인 방지 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.parseYoutubeSearch === 'function' && window.__whisper.parseYoutubeSearch('유튜브에서 꿈꾸던 어린이 되었나요 찾아줘') === '꿈꾸던 어린이 되었나요' && window.__whisper.parseAppCommand('구글에서 부천 날씨 검색해줘').app_action === 'open_web_search' && typeof window.__whisper.detectSearchPromise === 'function' && window.__whisper.detectSearchPromise('유튜브에서 꿈꾸던 어린이 되었나요 찾아줘', '유튜브에서 바로 찾아드릴게요. 잠시만 기다려 주세요!').kind === 'youtube' && typeof window.__whisper.extractGroundingLinks === 'function' && window.__whisper.extractGroundingLinks({candidates:[{groundingMetadata:{groundingChunks:[{web:{uri:'https://www.youtube.com/watch?v=abc',title:'t'}}]}}]}).length === 1 && window.__whisper.isYoutubeWatchUrl('https://youtu.be/abc') === true && typeof window.__whisper.applyMediaActiveState === 'function' && typeof window.__whisperNativeOnMediaActive === 'function' && document.querySelector('#mediaBadge') && window.__whisper.buildQASystemPrompt().indexOf('미루는 말 금지') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.3.2 훅 존재(🎵 미디어 실제 재생 중일 때만 질문 대기 멈춤 · 배지 탭 이번 재생만 듣기 안전망 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isMediaGuardPaused === 'function' && typeof window.__whisper.toggleMediaOverride === 'function' && typeof window.__whisper.isMediaOverrideActive === 'function' && window.__whisper.isMediaOverrideActive() === false && document.querySelector('#mediaBadge') && document.querySelector('#mediaBadge').getAttribute('role') === 'button' && document.querySelector('#mediaBadge').getAttribute('tabindex') === '0' && window.__whisper.toggleMediaOverride === window.__whisper.toggleMediaOverride && window.__whisper.shouldPauseListeningForMedia('mic') === false && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.3.3 훅 존재(🎵 폰 안 음악 먼저 → 없으면 유튜브 · play_music/stop_music · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.parseMusicRequest === 'function' && window.__whisper.parseMusicRequest('꿈꾸는 어른이 되었나요 틀어줘') === '꿈꾸는 어른이 되었나요' && window.__whisper.parseAppCommand('꿈꾸는 어른이 되었나요 노래 재생해줘').app_action === 'play_music' && window.__whisper.parseAppCommand('음악 정지해줘').app_action === 'stop_music' && typeof window.__whisper.startMusicPlayback === 'function' && typeof window.__whisperNativeOnAudioPermissionResult === 'function' && window.__whisper.buildQASystemPrompt().indexOf('play_music') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
 
 
-    ck('라이브 v1.3.4 훅 존재(🌐 유튜브 링크 Brave 우선 · isBraveOpened · 도움말 v1.3.4 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isBraveOpened === 'function' && window.__whisper.isBraveOpened({openedWith:'brave'}) === true && window.__whisper.isBraveOpened({openedWith:'default'}) === false && ((document.querySelector('#helpModal')||{}).textContent || '').indexOf('유튜브 링크는 Brave 브라우저 우선 (v1.3.4)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.3.5 훅 존재(음악 겹침 TTS 생략 · 유사매칭 토큰 · 대화창 고정 #transcriptList · 재생 중 정지 명령 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isMediaStopCommandText === 'function' && window.__whisper.isMediaStopCommandText('음악 정지') === true && window.__whisper.isMediaStopCommandText('오늘 날씨 어때') === false && typeof window.__whisper.transcriptPinnedNow === 'function' && document.querySelector('#transcriptList') && document.querySelector('#transcriptList').getAttribute('data-testid') === 'transcript-list' && typeof window.__whisper.getTranscriptScrollLog === 'function' && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.3.6 훅 존재(전체 목록 연속 재생 __ALL__ · ⏭️ 다음 곡 next_music · 정지 직후 명령 · 앱 1.0.0/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isAllMusicQueryText === 'function' && window.__whisper.isAllMusicQueryText('노래') === true && window.__whisper.MUSIC_PLAY_ALL === '__ALL__' && window.__whisper.parseAppCommand('노래 틀어줘').app_action === 'play_music' && window.__whisper.parseAppCommand('노래 틀어줘').value === '__ALL__' && window.__whisper.parseAppCommand('코요태 순정 틀어줘').value === '코요태 순정' && window.__whisper.parseAppCommand('다음 곡').app_action === 'next_music' && typeof window.__whisper.isMediaNextCommandText === 'function' && typeof window.__whisper.applyQueueItemToUI === 'function' && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.3.7 · 정지 안내 TTS 생략(skipTtsStopMusic) · 도움말 v1.3.7 두 항목 · 앱 1.0.0/빌드 31', pg.evaluate("!!(window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && document.documentElement.innerHTML.indexOf('skipTtsStopMusic') >= 0 && document.documentElement.innerHTML.indexOf(\"reason:'stop_music'\") >= 0 && document.querySelector('#helpModal').textContent.indexOf('정지 직후 인식기 잠김 완전 수정 (v1.3.7)') >= 0 && document.querySelector('#helpModal').textContent.indexOf('동영상·화면녹화 파일은 음악 목록에서 제외 (v1.3.7)') >= 0)"))
-    ck('라이브 v1.3.8 훅 존재(🎬 동영상 플레이어 · 🎵 MP3만 · ✉️ 문자 즉시 발송 · 도움말 v1.3.8 · 앱 1.0.0/빌드 31)', pg.evaluate("!!(typeof window.__whisper.parseVideoRequest === 'function' && window.__whisper.parseVideoRequest('동영상 틀어줘') === '__ALL_VIDEO__' && window.__whisper.parseAppCommand('가족 여행 영상 재생해줘').app_action === 'play_video' && window.__whisper.parseAppCommand('유튜브에서 가족여행 동영상 찾아줘').app_action === 'open_youtube' && window.__whisper.parseAppCommand('노래 틀어줘').app_action === 'play_music' && window.__whisper.VIDEO_PLAY_ALL === '__ALL_VIDEO__' && typeof window.__whisper.startVideoPlayback === 'function' && typeof window.__whisper.smsDirectOutcome === 'function' && document.documentElement.innerHTML.indexOf('sendSmsDirect') >= 0 && document.querySelector('#helpModal').textContent.indexOf('동영상은 폰 동영상 플레이어로, 음악은 MP3만 재생 (v1.3.8)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.3.9 훅 존재(🎶 프로 뮤직 플레이어 · #proMusicPlayer 시크바 · pause/resume/prev/shuffle/repeat_music · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.proMusicRender === 'function' && typeof window.__whisper.proMusicTogglePlay === 'function' && typeof window.__whisper.proMusicPrev === 'function' && typeof window.__whisper.proMusicSeek === 'function' && document.querySelector('#proMusicPlayer') && document.querySelector('#pmSeek') && document.querySelector('#pmSeek').type === 'range' && window.__whisper.parseAppCommand('일시정지').app_action === 'pause_music' && window.__whisper.parseAppCommand('다시 틀어줘').app_action === 'resume_music' && window.__whisper.parseAppCommand('이전 곡').app_action === 'prev_music' && window.__whisper.parseAppCommand('셔플 켜줘').app_action === 'shuffle_music' && window.__whisper.parseAppCommand('한 곡 반복').app_action === 'repeat_music' && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20' && document.querySelector('#helpModal').textContent.indexOf('🎶 프로 뮤직 플레이어 (다시 재생·일시정지·이전곡·탐색바·셔플/반복) (v1.3.9)') >= 0)"))
-    ck('라이브 v1.4.0 훅 존재(⚡ 즉시 복귀 · 정지·일시정지 4곳 local-stop · 도움말 v1.4.0 · 앱 1.0.0/빌드 31)', pg.evaluate("!!((document.documentElement.innerHTML.split(\"applyMediaActiveState(false, 'local-stop')\").length - 1) >= 4 && document.documentElement.innerHTML.indexOf(\"applyMediaActiveState(false, 'stop_command')\") < 0 && document.documentElement.innerHTML.indexOf(\"applyMediaActiveState(false, 'pause_command')\") < 0 && document.querySelector('#helpModal').textContent.indexOf('⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')")) 
-    ck('라이브 v1.4.1 훅 존재(🌐 비서 화면 복귀 시 미디어 오탐 즉시 해제 · STATE_UNREADABLE 폴백 제거 · 도움말 v1.4.1 · 앱 1.0.0/빌드 31)', pg.evaluate("!!(typeof window.__whisperNativeOnMediaActive === 'function' && document.querySelector('#helpModal').textContent.indexOf('🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (v1.4.1)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.4.2 훅 존재(🎧 다른 앱 위에서도 백그라운드 음성인식 · __whisperNativeOnBackgroundAudio · handleBackgroundAudio · inlineData audio/wav · 도움말 v1.4.2)', pg.evaluate("!!(typeof window.__whisperNativeOnBackgroundAudio === 'function' && typeof window.__whisper.handleBackgroundAudio === 'function' && typeof window.__whisper.parseBackgroundAudioJson === 'function' && typeof window.__whisper.backgroundAudioSystemPrompt === 'function' && window.__whisper.handleBackgroundAudio.toString().indexOf('audio/wav') >= 0 && document.querySelector('#helpModal').textContent.indexOf('🎧 다른 앱 위에서도 백그라운드 음성 인식 (v1.4.2)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.4.3 훅 존재(🔧 다음 곡 먹통 수정 · 🎤 가수·키워드 전체 재생 · 🎬 음악↔전체화면 동영상 자동 전환 · 📝 리치 마크다운 답변 · TTS 요약)', pg.evaluate("!!(typeof window.__whisper.renderMarkdownToSafeHtml === 'function' && window.__whisper.renderMarkdownToSafeHtml('| a | b |\\n| --- | --- |\\n| 1 | 2 |').indexOf('md-table') >= 0 && typeof window.__whisper.answerTtsSummary === 'function' && window.__whisper.answerTtsSummary('가'.repeat(600), '가'.repeat(600)).indexOf('자세한 내용은 화면 답변을 확인해 주세요.') >= 0 && typeof window.__whisper.webMixedSearchAndPlay === 'function' && window.__whisper.mediaTypeOfItem({displayName:'x.MP4'}) === 'video' && typeof window.__whisper.executeAppControl === 'function' && document.querySelector('#helpModal').textContent.indexOf('다음 곡 먹통 수정 · 가수·키워드 노래 전체 재생') >= 0 && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.0.0 훅 존재(📮 우편물 판독기 통합 · tryMatchLocalPostalAddress · psNearestNeighbor · psAskManual · 33,445 배달점 · 도움말 v1.0.0)', pg.evaluate("!!(typeof window.__whisper.tryMatchLocalPostalAddress === 'function' && typeof window.__whisper.handlePostalAddressUtterance === 'function' && typeof window.__whisper.psAskManual === 'function' && typeof window.__whisper.psNearestNeighbor === 'function' && typeof window.__whisper.psBridgeSplit === 'function' && document.querySelector('#scannerBtn') && document.querySelector('#scannerScreen') && window.__SAMPLE_DATA__ && window.__SAMPLE_DATA__.rows && window.__SAMPLE_DATA__.rows.length === 33445 && window.__whisper.tryMatchLocalPostalAddress('구로구 개봉로 20') && window.__whisper.tryMatchLocalPostalAddress('특별송달에 대해 설명해 줘') === null && document.querySelector('#helpModal').textContent.indexOf('📮 우편물 판독기 통합 · 음성 주소 즉시 판독 (v1.0.0)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
-    ck('라이브 v1.0.1 훅 존재(📹 카메라 연속 판독 · psGateDecide · psCoolHold/PS_COOL_MS 500 · psDetectRecipientRegion · ⚙️ 주소·코스 관리 koreapost160/overrides · 배달 상세 호수 · 도움말 v1.0.1)', pg.evaluate("!!(typeof window.__whisper.psOpenCamera === 'function' && typeof window.__whisper.psCamStart === 'function' && typeof window.__whisper.psGateDecide === 'function' && typeof window.__whisper.psCoolHold === 'function' && window.__whisper.PS_COOL_MS === 500 && typeof window.__whisper.psDetectRecipientRegion === 'function' && typeof window.__whisper.psAdminUnlock === 'function' && typeof window.__whisper.psApplyPatch === 'function' && typeof window.__whisper.psSetDeliveryDetail === 'function' && typeof window.__whisperNativeOnCameraScan === 'function' && typeof window.__whisperNativeOnPostalDelivery === 'function' && !!document.querySelector('#psCamBtn') && !!document.querySelector('#psCamPanel') && !!document.querySelector('#psMenuAdmin') && !!document.querySelector('#psAdminPane') && document.documentElement.innerHTML.indexOf('koreapost160') >= 0 && document.documentElement.innerHTML.indexOf('getUserMedia') >= 0 && document.querySelector('#helpModal').textContent.indexOf('📹 카메라 연속 판독 · 주소·코스 관리 · 배달 목록 편집 (v1.0.1)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19' && window.__whisper.appVersionText() === 'v1.0.19 · 빌드 20')"))
+    ck('라이브 v1.3.4 훅 존재(🌐 유튜브 링크 Brave 우선 · isBraveOpened · 도움말 v1.3.4 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isBraveOpened === 'function' && window.__whisper.isBraveOpened({openedWith:'brave'}) === true && window.__whisper.isBraveOpened({openedWith:'default'}) === false && ((document.querySelector('#helpModal')||{}).textContent || '').indexOf('유튜브 링크는 Brave 브라우저 우선 (v1.3.4)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.3.5 훅 존재(음악 겹침 TTS 생략 · 유사매칭 토큰 · 대화창 고정 #transcriptList · 재생 중 정지 명령 · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isMediaStopCommandText === 'function' && window.__whisper.isMediaStopCommandText('음악 정지') === true && window.__whisper.isMediaStopCommandText('오늘 날씨 어때') === false && typeof window.__whisper.transcriptPinnedNow === 'function' && document.querySelector('#transcriptList') && document.querySelector('#transcriptList').getAttribute('data-testid') === 'transcript-list' && typeof window.__whisper.getTranscriptScrollLog === 'function' && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.3.6 훅 존재(전체 목록 연속 재생 __ALL__ · ⏭️ 다음 곡 next_music · 정지 직후 명령 · 앱 1.0.0/빌드 31)', pg.evaluate("!!(typeof window.__whisper.isAllMusicQueryText === 'function' && window.__whisper.isAllMusicQueryText('노래') === true && window.__whisper.MUSIC_PLAY_ALL === '__ALL__' && window.__whisper.parseAppCommand('노래 틀어줘').app_action === 'play_music' && window.__whisper.parseAppCommand('노래 틀어줘').value === '__ALL__' && window.__whisper.parseAppCommand('코요태 순정 틀어줘').value === '코요태 순정' && window.__whisper.parseAppCommand('다음 곡').app_action === 'next_music' && typeof window.__whisper.isMediaNextCommandText === 'function' && typeof window.__whisper.applyQueueItemToUI === 'function' && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.3.7 · 정지 안내 TTS 생략(skipTtsStopMusic) · 도움말 v1.3.7 두 항목 · 앱 1.0.0/빌드 31', pg.evaluate("!!(window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && document.documentElement.innerHTML.indexOf('skipTtsStopMusic') >= 0 && document.documentElement.innerHTML.indexOf(\"reason:'stop_music'\") >= 0 && document.querySelector('#helpModal').textContent.indexOf('정지 직후 인식기 잠김 완전 수정 (v1.3.7)') >= 0 && document.querySelector('#helpModal').textContent.indexOf('동영상·화면녹화 파일은 음악 목록에서 제외 (v1.3.7)') >= 0)"))
+    ck('라이브 v1.3.8 훅 존재(🎬 동영상 플레이어 · 🎵 MP3만 · ✉️ 문자 즉시 발송 · 도움말 v1.3.8 · 앱 1.0.0/빌드 31)', pg.evaluate("!!(typeof window.__whisper.parseVideoRequest === 'function' && window.__whisper.parseVideoRequest('동영상 틀어줘') === '__ALL_VIDEO__' && window.__whisper.parseAppCommand('가족 여행 영상 재생해줘').app_action === 'play_video' && window.__whisper.parseAppCommand('유튜브에서 가족여행 동영상 찾아줘').app_action === 'open_youtube' && window.__whisper.parseAppCommand('노래 틀어줘').app_action === 'play_music' && window.__whisper.VIDEO_PLAY_ALL === '__ALL_VIDEO__' && typeof window.__whisper.startVideoPlayback === 'function' && typeof window.__whisper.smsDirectOutcome === 'function' && document.documentElement.innerHTML.indexOf('sendSmsDirect') >= 0 && document.querySelector('#helpModal').textContent.indexOf('동영상은 폰 동영상 플레이어로, 음악은 MP3만 재생 (v1.3.8)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.3.9 훅 존재(🎶 프로 뮤직 플레이어 · #proMusicPlayer 시크바 · pause/resume/prev/shuffle/repeat_music · 1.4.1/빌드 31)', pg.evaluate("!!(typeof window.__whisper.proMusicRender === 'function' && typeof window.__whisper.proMusicTogglePlay === 'function' && typeof window.__whisper.proMusicPrev === 'function' && typeof window.__whisper.proMusicSeek === 'function' && document.querySelector('#proMusicPlayer') && document.querySelector('#pmSeek') && document.querySelector('#pmSeek').type === 'range' && window.__whisper.parseAppCommand('일시정지').app_action === 'pause_music' && window.__whisper.parseAppCommand('다시 틀어줘').app_action === 'resume_music' && window.__whisper.parseAppCommand('이전 곡').app_action === 'prev_music' && window.__whisper.parseAppCommand('셔플 켜줘').app_action === 'shuffle_music' && window.__whisper.parseAppCommand('한 곡 반복').app_action === 'repeat_music' && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21' && document.querySelector('#helpModal').textContent.indexOf('🎶 프로 뮤직 플레이어 (다시 재생·일시정지·이전곡·탐색바·셔플/반복) (v1.3.9)') >= 0)"))
+    ck('라이브 v1.4.0 훅 존재(⚡ 즉시 복귀 · 정지·일시정지 4곳 local-stop · 도움말 v1.4.0 · 앱 1.0.0/빌드 31)', pg.evaluate("!!((document.documentElement.innerHTML.split(\"applyMediaActiveState(false, 'local-stop')\").length - 1) >= 4 && document.documentElement.innerHTML.indexOf(\"applyMediaActiveState(false, 'stop_command')\") < 0 && document.documentElement.innerHTML.indexOf(\"applyMediaActiveState(false, 'pause_command')\") < 0 && document.querySelector('#helpModal').textContent.indexOf('⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')")) 
+    ck('라이브 v1.4.1 훅 존재(🌐 비서 화면 복귀 시 미디어 오탐 즉시 해제 · STATE_UNREADABLE 폴백 제거 · 도움말 v1.4.1 · 앱 1.0.0/빌드 31)', pg.evaluate("!!(typeof window.__whisperNativeOnMediaActive === 'function' && document.querySelector('#helpModal').textContent.indexOf('🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (v1.4.1)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.4.2 훅 존재(🎧 다른 앱 위에서도 백그라운드 음성인식 · __whisperNativeOnBackgroundAudio · handleBackgroundAudio · inlineData audio/wav · 도움말 v1.4.2)', pg.evaluate("!!(typeof window.__whisperNativeOnBackgroundAudio === 'function' && typeof window.__whisper.handleBackgroundAudio === 'function' && typeof window.__whisper.parseBackgroundAudioJson === 'function' && typeof window.__whisper.backgroundAudioSystemPrompt === 'function' && window.__whisper.handleBackgroundAudio.toString().indexOf('audio/wav') >= 0 && document.querySelector('#helpModal').textContent.indexOf('🎧 다른 앱 위에서도 백그라운드 음성 인식 (v1.4.2)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.4.3 훅 존재(🔧 다음 곡 먹통 수정 · 🎤 가수·키워드 전체 재생 · 🎬 음악↔전체화면 동영상 자동 전환 · 📝 리치 마크다운 답변 · TTS 요약)', pg.evaluate("!!(typeof window.__whisper.renderMarkdownToSafeHtml === 'function' && window.__whisper.renderMarkdownToSafeHtml('| a | b |\\n| --- | --- |\\n| 1 | 2 |').indexOf('md-table') >= 0 && typeof window.__whisper.answerTtsSummary === 'function' && window.__whisper.answerTtsSummary('가'.repeat(600), '가'.repeat(600)).indexOf('자세한 내용은 화면 답변을 확인해 주세요.') >= 0 && typeof window.__whisper.webMixedSearchAndPlay === 'function' && window.__whisper.mediaTypeOfItem({displayName:'x.MP4'}) === 'video' && typeof window.__whisper.executeAppControl === 'function' && document.querySelector('#helpModal').textContent.indexOf('다음 곡 먹통 수정 · 가수·키워드 노래 전체 재생') >= 0 && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.0.0 훅 존재(📮 우편물 판독기 통합 · tryMatchLocalPostalAddress · psNearestNeighbor · psAskManual · 33,445 배달점 · 도움말 v1.0.0)', pg.evaluate("!!(typeof window.__whisper.tryMatchLocalPostalAddress === 'function' && typeof window.__whisper.handlePostalAddressUtterance === 'function' && typeof window.__whisper.psAskManual === 'function' && typeof window.__whisper.psNearestNeighbor === 'function' && typeof window.__whisper.psBridgeSplit === 'function' && document.querySelector('#scannerBtn') && document.querySelector('#scannerScreen') && window.__SAMPLE_DATA__ && window.__SAMPLE_DATA__.rows && window.__SAMPLE_DATA__.rows.length === 33445 && window.__whisper.tryMatchLocalPostalAddress('구로구 개봉로 20') && window.__whisper.tryMatchLocalPostalAddress('특별송달에 대해 설명해 줘') === null && document.querySelector('#helpModal').textContent.indexOf('📮 우편물 판독기 통합 · 음성 주소 즉시 판독 (v1.0.0)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
+    ck('라이브 v1.0.1 훅 존재(📹 카메라 연속 판독 · psGateDecide · psCoolHold/PS_COOL_MS 500 · psDetectRecipientRegion · ⚙️ 주소·코스 관리 koreapost160/overrides · 배달 상세 호수 · 도움말 v1.0.1)', pg.evaluate("!!(typeof window.__whisper.psOpenCamera === 'function' && typeof window.__whisper.psCamStart === 'function' && typeof window.__whisper.psGateDecide === 'function' && typeof window.__whisper.psCoolHold === 'function' && window.__whisper.PS_COOL_MS === 500 && typeof window.__whisper.psDetectRecipientRegion === 'function' && typeof window.__whisper.psAdminUnlock === 'function' && typeof window.__whisper.psApplyPatch === 'function' && typeof window.__whisper.psSetDeliveryDetail === 'function' && typeof window.__whisperNativeOnCameraScan === 'function' && typeof window.__whisperNativeOnPostalDelivery === 'function' && !!document.querySelector('#psCamBtn') && !!document.querySelector('#psCamPanel') && !!document.querySelector('#psMenuAdmin') && !!document.querySelector('#psAdminPane') && document.documentElement.innerHTML.indexOf('koreapost160') >= 0 && document.documentElement.innerHTML.indexOf('getUserMedia') >= 0 && document.querySelector('#helpModal').textContent.indexOf('📹 카메라 연속 판독 · 주소·코스 관리 · 배달 목록 편집 (v1.0.1)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20' && window.__whisper.appVersionText() === 'v1.0.20 · 빌드 21')"))
     ck('라이브 v1.4.9/1.0.14 훅 존재(⏻ 앱 완전 종료 버튼 · #exitBtn · requestExitApp · nativeExitAvailable · 일반 웹 숨김)', pg.evaluate("!!(document.querySelector('#exitBtn') && document.querySelector('#exitBtn').hidden && document.querySelector('#exitBtn').getAttribute('aria-label') === '앱 완전 종료' && typeof window.__whisper.requestExitApp === 'function' && typeof window.__whisper.refreshExitButton === 'function' && typeof window.__whisper.nativeExitAvailable === 'function' && window.__whisper.nativeExitAvailable() === false && document.querySelector('#helpModal').textContent.indexOf('⏻ 앱 완전 종료 버튼 (v') >= 0 && document.querySelector('#helpModal').textContent.indexOf('최근 앱 목록에서도 사라져요') >= 0)"))
-    ck('라이브 v1.4.15/1.0.14 훅 존재(🔌 #exitBtn 인라인 SVG 전원 아이콘 · 🔍 micDiagTitle/applyBtMicState 오류 코드 · recognizer-busy 안내 · 도움말)', pg.evaluate("!!(document.querySelector('#exitBtn svg.exitico') && document.querySelector('#exitBtn svg.exitico').getAttribute('stroke-width') === '2.1' && document.querySelector('#exitBtn').textContent.trim() === '' && typeof window.__whisper.micDiagTitle === 'function' && typeof window.__whisper.applyBtMicState === 'function' && typeof window.__whisper.micDiagnostics === 'function' && document.documentElement.innerHTML.indexOf(\"'recognizer-busy':'🔄 음성 인식기를 다시 여는 중이에요… (오류 8 · 잠깐만요)'\") >= 0 && document.querySelector('#helpModal').textContent.indexOf('인식기 자가충돌 수정 · 오류 코드 배지 (v') >= 0 && document.querySelector('#helpModal').textContent.indexOf('음성 인식기 다시 여는 중… (오류 8)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
+    ck('라이브 v1.4.15/1.0.14 훅 존재(🔌 #exitBtn 인라인 SVG 전원 아이콘 · 🔍 micDiagTitle/applyBtMicState 오류 코드 · recognizer-busy 안내 · 도움말)', pg.evaluate("!!(document.querySelector('#exitBtn svg.exitico') && document.querySelector('#exitBtn svg.exitico').getAttribute('stroke-width') === '2.1' && document.querySelector('#exitBtn').textContent.trim() === '' && typeof window.__whisper.micDiagTitle === 'function' && typeof window.__whisper.applyBtMicState === 'function' && typeof window.__whisper.micDiagnostics === 'function' && document.documentElement.innerHTML.indexOf(\"'recognizer-busy':'🔄 음성 인식기를 다시 여는 중이에요… (오류 8 · 잠깐만요)'\") >= 0 && document.querySelector('#helpModal').textContent.indexOf('인식기 자가충돌 수정 · 오류 코드 배지 (v') >= 0 && document.querySelector('#helpModal').textContent.indexOf('음성 인식기 다시 여는 중… (오류 8)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
     ck('라이브 v1.4.15/1.0.14 훅 존재(🎙 상시 대기 VAD · 인식 엔진 선택 #speechEngineSelect · 진단 한 줄 #speechDiagLine · speechDiagnostics · 도움말)',
        pg.evaluate("!!(document.querySelector('#speechEngineCard') && document.querySelector('#speechEngineCard').hidden && document.querySelector('#speechEngineSelect') && document.querySelector('#speechDiagLine') && typeof window.__whisper.speechDiagnostics === 'function' && typeof window.__whisper.refreshSpeechDiagnostics === 'function' && document.querySelector('#helpModal') && document.querySelector('#helpModal').textContent.indexOf('상시 대기 VAD') >= 0)"))
 
     ck('라이브 v1.4.15/1.0.14 훅 존재(🔁 VAD→인식기 BUSY(8) 충돌 수정 도움말 · 진단 줄 직접 인식(폴백) · vad-busy-fallback)',
-       pg.evaluate("!!(document.querySelector('#speechDiagLine') && typeof window.__whisper.speechDiagnostics === 'function' && document.querySelector('#helpModal') && document.querySelector('#helpModal').textContent.indexOf('🔁 VAD→인식기 BUSY(8) 충돌 수정') >= 0 && document.querySelector('#helpModal').textContent.indexOf('vad-busy-fallback') >= 0 && document.querySelector('#helpModal').textContent.indexOf('450ms') >= 0 && window.__whisper.appVersionCode() === 20)"))
+       pg.evaluate("!!(document.querySelector('#speechDiagLine') && typeof window.__whisper.speechDiagnostics === 'function' && document.querySelector('#helpModal') && document.querySelector('#helpModal').textContent.indexOf('🔁 VAD→인식기 BUSY(8) 충돌 수정') >= 0 && document.querySelector('#helpModal').textContent.indexOf('vad-busy-fallback') >= 0 && document.querySelector('#helpModal').textContent.indexOf('450ms') >= 0 && window.__whisper.appVersionCode() === 21)"))
 
 
 
-    ck('라이브 v1.0.19/1.0.14 훅 존재(🎙 VAD 미감지 수정 · #vadModeSelect · 실시간 소리 진단 · 직접 인식(VAD 끔) · 도움말)', pg.evaluate("!!(document.querySelector('#vadModeSelect') && Array.from(document.querySelector('#vadModeSelect').options).map(o => o.value).join(',') === 'standby,direct' && typeof window.__whisper.vadModeLabel === 'function' && window.__whisper.vadModeLabel('direct') === '직접 인식(VAD 끔)' && document.querySelector('#helpModal').textContent.indexOf('🎙 VAD 미감지 수정 · 실시간 소리 진단 · 직접 인식 전환') >= 0 && document.querySelector('#helpModal').textContent.indexOf('240 → 100') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
+    ck('라이브 v1.0.20/1.0.14 훅 존재(🎙 VAD 미감지 수정 · #vadModeSelect · 실시간 소리 진단 · 직접 인식(VAD 끔) · 도움말)', pg.evaluate("!!(document.querySelector('#vadModeSelect') && Array.from(document.querySelector('#vadModeSelect').options).map(o => o.value).join(',') === 'standby,direct' && typeof window.__whisper.vadModeLabel === 'function' && window.__whisper.vadModeLabel('direct') === '직접 인식(VAD 끔)' && document.querySelector('#helpModal').textContent.indexOf('🎙 VAD 미감지 수정 · 실시간 소리 진단 · 직접 인식 전환') >= 0 && document.querySelector('#helpModal').textContent.indexOf('240 → 100') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
 
-    ck('라이브 v1.0.19/1.0.14 훅 존재(🛟 busy(8) 누적 폴백 · 통화 일시정지 오판 수정 · 소리 최대값 누적 · 도움말)', pg.evaluate("!!(document.querySelector('#speechDiagLine') && document.querySelector('#helpModal') && document.querySelector('#helpModal').textContent.indexOf('🛟 VAD→인식기 busy(8) 누적 폴백 · 통화 일시정지 오판 수정 · 소리 최대값 누적 (v1.0.13)') >= 0 && document.querySelector('#helpModal').textContent.indexOf('일시정지(통화: focus)') >= 0 && document.querySelector('#helpModal').textContent.indexOf('최대 380 · 최근 5초 120') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
+    ck('라이브 v1.0.20/1.0.14 훅 존재(🛟 busy(8) 누적 폴백 · 통화 일시정지 오판 수정 · 소리 최대값 누적 · 도움말)', pg.evaluate("!!(document.querySelector('#speechDiagLine') && document.querySelector('#helpModal') && document.querySelector('#helpModal').textContent.indexOf('🛟 VAD→인식기 busy(8) 누적 폴백 · 통화 일시정지 오판 수정 · 소리 최대값 누적 (v1.0.13)') >= 0 && document.querySelector('#helpModal').textContent.indexOf('일시정지(통화: focus)') >= 0 && document.querySelector('#helpModal').textContent.indexOf('최대 380 · 최근 5초 120') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
 
-    ck('라이브 v1.0.19 훅 존재(🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 · 도움말)', pg.evaluate("!!(window.__whisper.MUSIC_CMD_ANNOUNCE && window.__whisper.MUSIC_CMD_ANNOUNCE.next_music === '다음곡으로 이동합니다.' && window.__whisper.MUSIC_CMD_ANNOUNCE.prev_music === '이전곡을 플레이합니다.' && window.__whisper.MUSIC_CMD_ANNOUNCE.stop_music === '플레이어를 종료합니다.' && window.__whisper.MUSIC_CMD_ANNOUNCE.pause_music === '일시정지합니다.' && typeof window.__whisper.finishMusicAnnounce === 'function' && typeof window.__whisper.musicAnnounceNeeded === 'function' && document.querySelector('#helpModal').textContent.indexOf('🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
+    ck('라이브 v1.0.20 훅 존재(🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 · 도움말)', pg.evaluate("!!(window.__whisper.MUSIC_CMD_ANNOUNCE && window.__whisper.MUSIC_CMD_ANNOUNCE.next_music === '다음곡으로 이동합니다.' && window.__whisper.MUSIC_CMD_ANNOUNCE.prev_music === '이전곡을 플레이합니다.' && window.__whisper.MUSIC_CMD_ANNOUNCE.stop_music === '플레이어를 종료합니다.' && window.__whisper.MUSIC_CMD_ANNOUNCE.pause_music === '일시정지합니다.' && typeof window.__whisper.finishMusicAnnounce === 'function' && typeof window.__whisper.musicAnnounceNeeded === 'function' && document.querySelector('#helpModal').textContent.indexOf('🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
 
-    ck('라이브 v1.0.19 훅 존재(🎙 명령 대기 5초 창 · 🎬 동영상 확인 결과 · 도움말)', pg.evaluate("!!(typeof window.__whisperNativeOnBargeIn === 'function' && typeof window.__whisperNativeOnVideoPlayResult === 'function' && document.querySelector('#helpModal').textContent.indexOf('🎙 명령 대기 안내 · 5초 자동 재개 · 🎬 동영상 플레이어 수정 (v1.0.15)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
-    ck('라이브 v1.0.19 훅 존재(📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 (v1.0.16)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
+    ck('라이브 v1.0.20 훅 존재(🎙 명령 대기 5초 창 · 🎬 동영상 확인 결과 · 도움말)', pg.evaluate("!!(typeof window.__whisperNativeOnBargeIn === 'function' && typeof window.__whisperNativeOnVideoPlayResult === 'function' && document.querySelector('#helpModal').textContent.indexOf('🎙 명령 대기 안내 · 5초 자동 재개 · 🎬 동영상 플레이어 수정 (v1.0.15)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
+    ck('라이브 v1.0.20 훅 존재(📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 (v1.0.16)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
 
-    ck('라이브 v1.0.19 훅 존재(🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 (v1.0.17)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
-    ck('라이브 v1.0.19 훅 존재(✨ 동영상 중앙 컨트롤 리디자인 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('✨ 동영상 중앙 컨트롤 리디자인 (v1.0.18)') >= 0 && window.__whisper.appVersionCode() === 20 && window.__whisper.appVersionName() === '1.0.19')"))
+    ck('라이브 v1.0.20 훅 존재(🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('🎬 동영상 컨트롤 터치 표시 · 3.5초 자동 숨김 (v1.0.17)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
+    ck('라이브 v1.0.20 훅 존재(✨ 동영상 중앙 컨트롤 리디자인 · 도움말)', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('✨ 동영상 중앙 컨트롤 리디자인 (v1.0.18)') >= 0 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
+
+    ck('라이브 v1.4.21/v1.0.20 훅 존재(✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 #quickMenuModal · 번역 전용 #transBar · 도킹 #musicDock·#proMusicPlayer · LRCLIB 실시간 가사 · 미니 바)',
+       pg.evaluate("!!(document.querySelector('#plusBtn') && document.querySelector('#quickMenuModal') && document.querySelector('#transBar') && document.querySelector('#musicDock') && document.querySelector('#proMusicPlayer') && document.querySelector('#miniMusicBar') && document.querySelector('#musicLyricsPanel') && document.querySelector('#lyricsToggle') && document.querySelector('#lyricsRetry') && document.querySelector('#trAutoBtn') && document.querySelector('#trAlwaysBtn') && typeof window.__whisper.qmOpen === 'function' && typeof window.__whisper.lyricsLoadForTrack === 'function' && typeof window.__whisper.lyricsCleanQuery === 'function' && typeof window.__whisper.lyricsParseLrc === 'function' && typeof window.__whisper.lyricsPickBest === 'function' && typeof window.__whisper.updateMusicDockUI === 'function' && window.__whisper.LYRICS_API_BASE === 'https://lrclib.net/api' && window.__whisper.lyricsCleanQuery('Go Away','2NE1','2NE1 - Go Away - 2NE1(투애니원)Go Away').query === '2NE1 Go Away' && window.__whisper.lyricsParseLrc('[00:01.00]가\\n[00:02.50]나').length === 2 && document.querySelector('#transBar').hidden === true && document.querySelector('#musicDock').hidden === true && document.body.classList.contains('tr-mode') === false && document.querySelector('#transcriptList').getBoundingClientRect().height >= 600 && window.__whisper.appVersionCode() === 21 && window.__whisper.appVersionName() === '1.0.20')"))
+    ck('라이브 v1.4.21/v1.0.20 도움말 — ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 항목', pg.evaluate("!!(document.querySelector('#helpModal').textContent.indexOf('넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (1.0.20)') >= 0)"))
 
 
 if __name__ == '__main__':
