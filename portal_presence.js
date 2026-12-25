@@ -38,6 +38,7 @@
     'slot777': { name: '한판 777 슬롯', icon: '🎰', solo: true },
     strike1945: { name: '한판 1945', icon: '✈️', host: true },
     shanghai: { name: '한판 상하이', icon: '🀄', solo: true },
+    land: { name: '한판 땅따먹기', icon: '🗺️', solo: true },
     monitor: { name: '접속 모니터', icon: '📊', solo: true }
   };
 
@@ -648,7 +649,9 @@
     /* 7포커는 판이 시작되면 게임이 body.inMatch 를 켜고 끈다 */
     poker7: function () { return document.body.classList.contains('inMatch') && !document.body.classList.contains('watch'); },
     /* 한판 1945 는 전투 화면에서 body.in-game 을 켠다 */
-    strike1945: function () { return document.body.classList.contains('in-game'); }
+    strike1945: function () { return document.body.classList.contains('in-game'); },
+    /* 한판 땅따먹기 — 스테이지 플레이/일시정지/결과 화면에서 body.in-game 을 켠다 */
+    land: function () { return document.body.classList.contains('in-game'); }
   };
 
   function detectPlaying() {

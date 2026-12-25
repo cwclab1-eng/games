@@ -464,8 +464,8 @@ def main():
             # ── E2E 4: 배경 말고 다른 그림(이미지 슬롯) ─────────────────
             mark('[E2E 4] 이미지 슬롯 — 화투패·카드 뒷면·심볼·퍼즐 그림·편지지')
             slots_games = admin.evaluate("Object.keys(window.PortalAdmin.imgSlots)")
-            ck('이미지 슬롯 — 1945 포함 10게임',
-               sorted(slots_games) == sorted(['strike1945', 'matgo', 'poker7', 'slot777', 'match3', 'match3-swap', 'jigsaw', 'letter', 'ladder', 'block-duel']),
+            ck('이미지 슬롯 — 1945 포함 12게임',
+               sorted(slots_games) == sorted(['strike1945', 'matgo', 'poker7', 'slot777', 'match3', 'match3-swap', 'jigsaw', 'letter', 'ladder', 'block-duel', 'shanghai', 'land']),
                str(slots_games))
             ck('이미지 슬롯 — 1945 보스 40슬롯(정상 20 + 파괴 20)',
                admin.evaluate("(function(){var n=0;window.PortalAdmin.imgSlots.strike1945.cats.forEach(function(c){n+=c.slots.length});return n})()") == 40,

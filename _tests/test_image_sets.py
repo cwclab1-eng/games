@@ -208,8 +208,10 @@ def main():
             admin.goto(q('index.html', True), wait_until='domcontentloaded')
             admin.wait_for_timeout(1200)
             sets = admin.evaluate("window.PortalAdmin.sets")
-            ck('셋 정의가 4개 게임에 있음', sorted(sets.keys()) == ['match3', 'match3-swap', 'poker7', 'slot777'], sorted(sets.keys()))
+            ck('셋 정의가 6개 게임에 있음', sorted(sets.keys()) == ['land', 'match3', 'match3-swap', 'poker7', 'shanghai', 'slot777'], sorted(sets.keys()))
             counts = {g: len(sets[g]['adult']['slots']) for g in sets}
+            ck('land 성인용 10장', counts['land'] == 10, counts['land'])
+            ck('shanghai 성인용 12장', counts['shanghai'] == 12, counts['shanghai'])
             ck('slot777 성인용 40장', counts['slot777'] == 40, counts['slot777'])
             ck('poker7 성인용 48장', counts['poker7'] == 48, counts['poker7'])
             ck('match3 성인용 20장', counts['match3'] == 20, counts['match3'])

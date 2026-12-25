@@ -231,7 +231,7 @@ def main():
             # ── [정의] 훅 연결 상태 — 파일 정적 확인 ───────────────────────
             print('\n[정의] 관리자 게임 그림 훅 연결 상태')
             for gid in ['strike1945', 'matgo', 'poker7', 'slot777', 'block-duel', 'match3', 'match3-swap',
-                        'jigsaw', 'ladder', 'letter']:
+                        'jigsaw', 'ladder', 'letter', 'shanghai', 'land']:
                 txt = open(os.path.join(GH, gid, 'index.html'), encoding='utf-8').read()
                 has_admin = '../portal_admin.js' in txt
                 has_hook = 'PA_APPLY_IMG' in txt

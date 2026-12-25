@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<title>한판 땅따먹기 — 선을 그어 숨겨진 그림을 드러내는 아케이드</title>
+<meta name="description" content="Qix·갈스패닉 방식의 160×120 격자 영역 점령 아케이드. 안전선 위를 달리다 덮개 안으로 선을 그어 보스가 없는 영역을 한 번에 점령한다. 10스테이지 · 80% 클리어 · 90% S랭크 · 100% PERFECT.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23101c3c'/%3E%3Cpath d='M14 76 L50 20 L86 76 Z' fill='none' stroke='%237fe0ff' stroke-width='8' stroke-linejoin='round'/%3E%3Cpath d='M30 76 L50 46 L70 76 Z' fill='%23ffd36e'/%3E%3C/svg%3E">
+<style>
+/* ===== 한판 땅따먹기 — 네온 아케이드 테마 ===== */
+:root{
+  --bg:#05070f; --bg2:#0a1022; --card:rgba(16,24,48,.92); --line:rgba(255,255,255,.12);
+  --txt:#eaf1ff; --dim:#93a4cc; --faint:#5e6f96;
+  --acc:#7fe0ff; --gold:#ffd36e; --pink:#ff7ac8; --green:#7cffb0; --red:#ff6a7a;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden}
+body{
+  background:
+    radial-gradient(900px 520px at 10% -10%, rgba(127,224,255,.12), transparent 62%),
+    radial-gradient(800px 520px at 100% 0%, rgba(255,122,200,.10), transparent 60%),
+    radial-gradient(900px 640px at 50% 112%, rgba(124,255,176,.08), transparent 64%),
+    linear-gradient(180deg,#05070f 0%, #0a1022 100%);
+  color:var(--txt);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;touch-action:manipulation;
+}
+button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.hidden{display:none !important}
+
+#app{display:flex;flex-direction:column;height:100%;width:100%;max-width:1400px;margin:0 auto}
+
+/* ── HUD ─────────────────────────────────────────────── */
+#hud{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 8px 5px;
+  background:linear-gradient(180deg, rgba(10,16,32,.98), rgba(10,16,32,.72));
+  border-bottom:1px solid rgba(255,255,255,.08);position:relative;z-index:6}
+.hud-row{display:flex;align-items:center;gap:5px;min-width:0}
+.hbtn{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  font-size:15px;font-weight:800;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:var(--txt)}
+.hbtn:hover{background:rgba(255,255,255,.14)}
+.hbtn:active{transform:scale(.94)}
+#btnFull{font-size:14px}
+.stname{font-weight:800;font-size:13px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1 1 auto;padding:0 2px}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;padding:4px 8px;border-radius:999px;
+  font-size:12px;font-weight:800;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);white-space:nowrap}
+.chip.score{color:var(--gold)}
+.chip.warn{color:#fff;background:rgba(255,90,110,.35);border-color:rgba(255,120,140,.6);animation:pulse .5s infinite alternate}
+@keyframes pulse{from{opacity:.65}to{opacity:1}}
+.lives{flex:0 0 auto;font-size:13px;letter-spacing:-1px;color:#ff7a92;text-shadow:0 0 8px rgba(255,90,120,.55);white-space:nowrap}
+.meter-row{display:flex;align-items:center;gap:8px}
+.meter{position:relative;flex:1 1 auto;height:11px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;border:1px solid rgba(255,255,255,.08)}
+#pctBar{position:absolute;left:0;top:0;bottom:0;width:0%;border-radius:999px;
+  background:linear-gradient(90deg,#3fa8ff,#7fe0ff 55%,#7cffd0);box-shadow:0 0 12px rgba(127,224,255,.65);transition:width .18s ease}
+#pctBar.s{background:linear-gradient(90deg,#ffb03c,#ffe27a)}
+#timeBar{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgba(255,220,120,.32);transform-origin:left center}
+.pct{flex:0 0 auto;min-width:44px;text-align:right;font-weight:900;font-size:14px;color:#fff;letter-spacing:-.01em}
+.pct small{font-size:10px;color:var(--dim);font-weight:700}
+
+/* ── 무대 ─────────────────────────────────────────────── */
+#stageArea{flex:1 1 auto;min-height:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:6px;--pb:52px}
+#stageArea.portrait{justify-content:flex-start}
+#stageArea.portrait #pad{margin-top:auto;margin-bottom:4px}
+#stageArea.portrait #fieldWrap{margin-top:4px}
+#fieldWrap{position:relative;flex:0 0 auto;border-radius:12px;overflow:hidden;background:#05080f;
+  box-shadow:0 12px 44px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.09);touch-action:none}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#toasts{position:absolute;left:0;right:0;top:8px;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;z-index:12}
+.toast{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:-.01em;
+  background:rgba(8,12,24,.86);border:1px solid rgba(255,255,255,.22);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.4);
+  animation:tin .18s ease both}
+.toast.claim{border-color:rgba(127,224,255,.7);color:#d8f6ff;background:rgba(10,26,48,.9)}
+.toast.gold{border-color:rgba(255,211,110,.8);color:#fff1c4;background:rgba(40,28,6,.9)}
+.toast.item{border-color:rgba(124,255,176,.75);color:#dcffe9;background:rgba(8,32,22,.9)}
+.toast.bad{border-color:rgba(255,106,122,.85);color:#ffe0e4;background:rgba(44,10,18,.92)}
+.toast.out{opacity:0;transform:translateY(-6px);transition:all .25s ease}
+@keyframes tin{from{opacity:0;transform:translateY(-8px) scale(.94)}to{opacity:1;transform:none}}
+
+#hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:9;pointer-events:none;
+  padding:5px 12px;border-radius:999px;background:rgba(6,10,20,.72);border:1px solid rgba(255,255,255,.14);
+  font-size:11.5px;font-weight:700;color:#cdd9f5;white-space:nowrap;opacity:.92;transition:opacity .4s ease}
+#hint.gone{opacity:0}
+
+/* ── 가상 D-패드 ─────────────────────────────────────── */
+#pad{display:none;grid-template-columns:repeat(3, var(--pb));grid-template-rows:repeat(3, var(--pb));gap:6px;
+  grid-template-areas:". up ." "left center right" ". down .";user-select:none;touch-action:none}
+#stageArea.with-pad #pad{display:grid}
+#stageArea.overlay #pad{position:absolute;left:10px;bottom:10px;z-index:9;opacity:.93}
+.pbtn{border-radius:16px;background:rgba(18,28,58,.82);border:1px solid rgba(255,255,255,.24);color:#eaf1ff;
+  font-size:20px;font-weight:900;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.pbtn.on{background:linear-gradient(160deg, rgba(127,224,255,.5), rgba(127,224,255,.18));border-color:rgba(127,224,255,.9);color:#fff}
+.pbtn.up{grid-area:up}.pbtn.down{grid-area:down}.pbtn.left{grid-area:left}.pbtn.right{grid-area:right}
+.pbtn.draw{grid-area:center;font-size:11.5px;line-height:1.15;font-weight:900;border-radius:50%;background:rgba(40,30,8,.8);border-color:rgba(255,211,110,.55);color:#ffe9a8;letter-spacing:-.03em;white-space:nowrap}
+.pbtn.draw.on{background:rgba(255,211,110,.45);border-color:#ffd36e}
+
+/* ── 화면(모달) ─────────────────────────────────────── */
+.screen{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;
+  padding:12px 12px 14px;background:radial-gradient(circle at 50% 24%, rgba(18,30,66,.93), rgba(4,7,16,.975) 80%);
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.screen::-webkit-scrollbar{width:6px}
+.screen::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:9px}
+
+/* 홈 */
+#scrHome > .home-head{margin-top:auto}
+#scrHome > .home-actions{margin-bottom:auto}
+.home-head{text-align:center;margin:2px 0 8px;flex:0 0 auto}
+.home-head h1{margin:0;font-size:clamp(19px,3.4vh,30px);font-weight:900;letter-spacing:-.03em;
+  background:linear-gradient(90deg,#7fe0ff,#ffffff 45%,#ffd36e);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 10px rgba(127,224,255,.35))}
+.home-head .sub{margin-top:3px;font-size:11.5px;color:var(--dim);font-weight:700}
+.stage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;align-content:start;flex:0 1 auto}
+.stg{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:7px 8px;border-radius:11px;text-align:left;
+  background:linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);
+  min-width:0;transition:transform .1s ease, border-color .1s ease}
+.stg:hover{border-color:rgba(127,224,255,.6)}
+.stg:active{transform:scale(.97)}
+.stg .no{font-size:10px;font-weight:900;color:var(--acc);letter-spacing:.06em}
+.stg .nm{font-size:12px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stg .bst{font-size:9.5px;font-weight:700;color:var(--dim);white-space:nowrap}
+.stg .bst.s{color:var(--gold)}
+.stg.sel{border-color:var(--acc);box-shadow:0 0 0 1px rgba(127,224,255,.5), 0 0 18px rgba(127,224,255,.25)}
+.home-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:9px;flex:0 0 auto}
+.big{padding:9px 18px;border-radius:999px;font-size:13.5px;font-weight:900;letter-spacing:-.01em;color:#06121e;white-space:nowrap;
+  background:linear-gradient(140deg,#7fe0ff,#ffffff);box-shadow:0 6px 18px rgba(127,224,255,.35)}
+.big:active{transform:scale(.97)}
+.big.gold{background:linear-gradient(140deg,#ffd36e,#fff6d8);box-shadow:0 6px 18px rgba(255,211,110,.35);color:#2a1c04}
+.sm{padding:8px 12px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:var(--txt)}
+.adult-badge{margin-top:7px;text-align:center;font-size:11px;font-weight:800;color:#ffd9a8}
+.adult-badge:before{content:"🌙 ";}
+
+/* 결과 */
+.result{margin:auto;width:min(100%,420px);text-align:center;display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.rk{font-size:64px;font-weight:900;line-height:1;letter-spacing:-.04em;
+  background:linear-gradient(160deg,#ffffff,#7fe0ff 45%,#ffd36e);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(255,211,110,.5))}
+.rk.PERFECT{background:linear-gradient(160deg,#fff6c8,#ffd36e 40%,#ff8ad8);-webkit-background-clip:text;background-clip:text}
+.result h2{margin:0;font-size:19px;font-weight:900;letter-spacing:.02em}
+.pctbig{font-size:30px;font-weight:900;color:#fff;letter-spacing:-.02em}
+.result .row{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 10px;border-radius:9px;background:rgba(255,255,255,.06);font-weight:700}
+.result .row b{color:var(--gold)}
+.result .row.best{background:rgba(255,211,110,.16);color:#ffe9a8;justify-content:center;font-weight:800}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.acts .big{flex:1 1 auto}
+.acts .sm{flex:0 1 auto}
+
+/* 도움말·설정 공통 */
+.panel{width:min(100%,520px);margin:auto;display:flex;flex-direction:column;gap:8px}
+.panel h2{margin:0;font-size:17px;font-weight:900;display:flex;align-items:center;gap:8px}
+.panel h2 .x{margin-left:auto;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);font-size:14px;font-weight:900;display:grid;place-items:center}
+.panel h3{margin:4px 0 0;font-size:12.5px;color:var(--acc);letter-spacing:.02em}
+.panel p,.panel li{font-size:12.5px;line-height:1.5;color:#d5e0fa;margin:0}
+.panel ul{margin:0;padding-left:16px;display:flex;flex-direction:column;gap:3px}
+.panel .box{padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10)}
+.key{display:inline-block;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);margin:0 1px}
+.itemrow{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.itemrow span{font-size:11.5px;font-weight:800;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+
+/* 설정 토글 */
+.setrow{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.10)}
+.setrow .lb{flex:1 1 auto;min-width:0}
+.setrow .lb b{display:block;font-size:12.5px;font-weight:800}
+.setrow .lb small{display:block;font-size:10.5px;color:var(--dim);margin-top:1px;line-height:1.35}
+.sw{flex:0 0 auto;width:46px;height:26px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);position:relative;transition:background .15s}
+.sw:after{content:"";position:absolute;left:3px;top:2.5px;width:19px;height:19px;border-radius:50%;background:#cbd8f5;transition:transform .15s, background .15s}
+.sw.on{background:rgba(127,224,255,.45);border-color:rgba(127,224,255,.85)}
+.sw.on:after{transform:translateX(20px);background:#ffffff}
+.seg{display:flex;gap:4px;flex:0 0 auto}
+.seg button{padding:5px 8px;border-radius:8px;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);color:var(--dim)}
+.seg button.on{background:rgba(127,224,255,.35);border-color:rgba(127,224,255,.8);color:#fff}
+
+/* 시작 시 안내 */
+.boot-tip{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:11px;color:var(--faint);pointer-events:none;z-index:4}
+@media (max-height:430px){
+  #hud{padding:4px 8px 3px;gap:2px}
+  .hbtn{width:26px;height:26px;font-size:13px}
+  .stname{font-size:11.5px}
+  .chip{font-size:11px;padding:3px 6px}
+  .lives{font-size:11.5px}
+  .meter{height:8px}
+  .pct{font-size:12px;min-width:38px}
+  .home-head h1{font-size:20px}
+  .home-head .sub{display:none}
+  .stg{padding:5px 7px}
+}
+@media (max-width:560px){
+  .hud-row{flex-wrap:wrap;row-gap:3px}
+  .stname{order:5;flex:1 1 100%;font-size:12px;padding:0 2px}
+  .stname:empty{display:none}
+}
+@media (max-width:380px){
+  .stname{font-size:12px}
+  .chip{padding:3px 6px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div class="hud-row">
+      <button id="btnHome" class="hbtn" type="button" title="스테이지 선택" aria-label="스테이지 선택">◀</button>
+      <div id="stName" class="stname">한판 땅따먹기</div>
+      <div id="timeBox" class="chip"><span aria-hidden="true">⏱</span><span id="timeTxt">0</span></div>
+      <div id="lives" class="lives" aria-label="라이프">❤❤❤</div>
+      <div id="scoreTxt" class="chip score">0</div>
+      <button id="btnPause" class="hbtn" type="button" title="일시정지" aria-label="일시정지">⏸</button>
+      <button id="btnHelp" class="hbtn" type="button" title="도움말" aria-label="도움말">?</button>
+      <button id="btnSet" class="hbtn" type="button" title="설정" aria-label="설정">⚙</button>
+      <button id="btnFull" class="hbtn" type="button" data-pfs-own title="전체화면" aria-label="전체화면">⤡</button>
+    </div>
+    <div class="meter-row">
+      <div class="meter" aria-hidden="true"><div id="timeBar"></div><div id="pctBar"></div></div>
+      <div id="pctTxt" class="pct">0%</div>
+    </div>
+  </header>
+
+  <main id="stageArea">
+    <div id="fieldWrap">
+      <canvas id="cv" width="960" height="720" aria-label="한판 땅따먹기 놀이 화면"></canvas>
+      <div id="toasts" aria-live="polite"></div>
+      <div id="hint" class="pfs-hide">방향키·WASD 이동 · ✏ 스페이스 그리기 · 덮개 쪽으로 밀면 자동으로 선이 그려져요</div>
+
+    </div>
+
+    <div id="pad" aria-label="가상 D-패드">
+      <button class="pbtn up" type="button" data-dir="up" aria-label="위">▲</button>
+      <button class="pbtn left" type="button" data-dir="left" aria-label="왼쪽">◀</button>
+      <button class="pbtn draw" type="button" id="padDraw" aria-label="그리기">그리기</button>
+      <button class="pbtn right" type="button" data-dir="right" aria-label="오른쪽">▶</button>
+      <button class="pbtn down" type="button" data-dir="down" aria-label="아래">▼</button>
+    </div>
+    <!-- 홈 · 스테이지 선택 -->
+    <section id="scrHome" class="screen">
+      <div class="home-head">
+        <h1>한판 땅따먹기</h1>
+        <div class="sub">선을 그어 숨겨진 그림을 드러내라! · 80% 클리어 · 90% S랭크 · 100% PERFECT</div>
+      </div>
+      <div id="stageGrid" class="stage-grid"></div>
+      <div class="home-actions">
+        <button id="btnStart" class="big" type="button">▶ 시작</button>
+        <button id="btnHomeHelp" class="sm" type="button">📖 도움말</button>
+        <button id="btnHomeSet" class="sm" type="button">⚙ 설정</button>
+        <button id="btnHomePhoto" class="sm" type="button">🖼️ 내 사진 배경</button>
+      </div>
+      <div id="homeBadge" class="adult-badge" hidden>성인용 그림 세트 적용 중 (관리자 전용)</div>
+    </section>
+
+    <!-- 클리어 -->
+    <section id="scrClear" class="screen hidden">
+      <div class="result">
+        <div class="rk" id="clrRank">A</div>
+        <h2 id="clrTitle">STAGE CLEAR!</h2>
+        <div class="pctbig" id="clrPct">80.0%</div>
+        <div class="row"><span>점수</span><b id="clrScore">0</b></div>
+        <div class="row"><span>시간 보너스</span><b id="clrTime">0</b></div>
+        <div class="row"><span>랭크 보너스</span><b id="clrBonus">0</b></div>
+        <div class="row best" id="clrBest">최고 기록!</div>
+        <div class="acts">
+          <button id="clrNext" class="big gold" type="button">다음 스테이지 ▶</button>
+          <button id="clrRetry" class="sm" type="button">다시 하기</button>
+          <button id="clrHome" class="sm" type="button">스테이지 선택</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 게임오버 -->
+    <section id="scrOver" class="screen hidden">
+      <div class="result">
+        <div class="rk" style="font-size:44px">GAME OVER</div>
+        <h2 id="ovTitle">라이프를 모두 잃었어요</h2>
+        <div class="pctbig" id="ovPct">0.0%</div>
+        <div class="row"><span>점수</span><b id="ovScore">0</b></div>
+        <div class="row best" id="ovBest">최고 점령률 갱신!</div>
+        <div class="acts">
+          <button id="ovRetry" class="big" type="button">↻ 다시 하기</button>
+          <button id="ovHome" class="sm" type="button">스테이지 선택</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 일시정지 -->
+    <section id="scrPause" class="screen hidden">
+      <div class="panel" style="text-align:center">
+        <h2 style="justify-content:center">⏸ 일시정지</h2>
+        <p id="pauseInfo" style="color:var(--dim)"></p>
+        <div class="acts">
+          <button id="psResume" class="big" type="button">▶ 계속하기</button>
+          <button id="psRetry" class="sm" type="button">↻ 재시작</button>
+          <button id="psHome" class="sm" type="button">스테이지 선택</button>
+          <button id="psHelp" class="sm" type="button">📖 도움말</button>
+          <button id="psSet" class="sm" type="button">⚙ 설정</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 도움말 -->
+    <section id="scrHelp" class="screen hidden">
+      <div class="panel">
+        <h2>📖 한판 땅따먹기 도움말 <button class="x" id="helpX" type="button" aria-label="닫기">✕</button></h2>
+        <div class="box">
+          <h3>목표</h3>
+          <p>어두운 덮개를 걷어내 <b>숨겨진 그림</b>을 드러내라! 점령률 <b>80% 이상 → 클리어</b>, <b>90% 이상 → S랭크</b>, <b>100% → PERFECT</b> 보너스.</p>
+        </div>
+        <div class="box">
+          <h3>조작</h3>
+          <p><b>PC</b> — <span class="key">방향키</span><span class="key">W A S D</span> 이동, <span class="key">Space</span><span class="key">Shift</span> 그리기(자동 그리기가 켜져 있으면 덮개 쪽으로 밀기만 해도 바로 선이 그려집니다).</p>
+          <p><b>모바일</b> — 화면을 <b>드래그</b>(손가락 방향으로 이동) 또는 하단 <b>가상 D-패드</b>(설정에서 항상/숨김).</p>
+        </div>
+        <div class="box">
+          <h3>놀이 규칙</h3>
+          <ul>
+            <li>밝은 <b>열린 영역(점령한 곳)</b>과 <b>네온 경계선</b> 위는 안전한 길이에요.</li>
+            <li>덮개 안으로 들어가면 <b>선(트레일)</b>이 그려지고, 다시 경계선·열린 영역에 닿는 순간 <b>보스가 없는 쪽 영역</b>이 한 번에 점령됩니다.</li>
+            <li>보스·총알·부하 몹이 <b>그리는 선</b>에 닿으면 라이프 −1, 선이 사라지고 1.5초 무적이 됩니다.</li>
+            <li>경계선 위에서는 보스와 부딪혀도 안전! 단, 부하 몹·총알은 조심하세요(설정 → 캐주얼 안전모드로 완화).</li>
+            <li>보스가 갇힌 영역이 아주 좁아지면 <b>보스 포획</b> → 100% PERFECT 가능!</li>
+            <li>시간이 0이 되면 라이프 −1, 타이머가 다시 채워집니다.</li>
+          </ul>
+        </div>
+        <div class="box">
+          <h3>아이템 — 그 영역을 점령하면 자동으로 획득</h3>
+          <div class="itemrow">
+            <span>⚡ SPD · 이동 속도 ↑ (12초)</span><span>❄ FREEZE · 적 5초 정지</span><span>🛡 SHIELD · 1회 보호</span><span>⏱ TIME · 시간 +20초</span><span>★ BONUS · 보너스 점수</span>
+          </div>
+        </div>
+        <p style="text-align:center;color:var(--faint);font-size:11px">10스테이지 · 스테이지마다 다른 숨은 그림과 보스 패턴 · 최고 기록은 이 기기에 저장</p>
+      </div>
+    </section>
+
+    <!-- 설정 -->
+    <section id="scrSet" class="screen hidden">
+      <div class="panel">
+        <h2>⚙ 설정 <button class="x" id="setX" type="button" aria-label="닫기">✕</button></h2>
+        <div class="setrow"><div class="lb"><b>🔊 효과음</b><small>WebAudio 아케이드 효과음</small></div><button class="sw" id="swSound" type="button" role="switch" aria-label="효과음"></button></div>
+        <div class="setrow"><div class="lb"><b>🛡 캐주얼 안전모드</b><small>열린 영역·경계선 위에서 부하 몹·총알에 맞지 않아요</small></div><button class="sw" id="swCasual" type="button" role="switch" aria-label="캐주얼 안전모드"></button></div>
+        <div class="setrow"><div class="lb"><b>✏ 자동 그리기</b><small>덮개 쪽으로 이동하면 버튼 없이 바로 선을 그립니다</small></div><button class="sw" id="swAuto" type="button" role="switch" aria-label="자동 그리기"></button></div>
+        <div class="setrow"><div class="lb"><b>🎮 가상 D-패드</b><small>모바일에서 손가락으로 이동</small></div>
+          <div class="seg" id="segPad"><button type="button" data-pad="auto">자동</button><button type="button" data-pad="on">항상</button><button type="button" data-pad="off">숨김</button></div></div>
+        <div class="setrow"><div class="lb"><b>🖼️ 내 사진 배경</b><small>내 폰 사진을 숨겨진 그림으로 — 이 기기에만 저장, 외부 전송 없음</small></div><button class="sm" id="btnPhoto" type="button">고르기</button></div>
+        <div class="setrow hidden" id="adultRow"><div class="lb"><b>🌙 성인용 그림 세트</b><small id="adultTxt">관리자로 로그인하면 포털 관리자 → 게임 그림 → 한판 땅따먹기에서 일반용/성인용 그림 셋을 고를 수 있어요.</small></div></div>
+        <p style="text-align:center;color:var(--faint);font-size:11px">설정은 이 기기에만 저장됩니다 · <span class="key">Esc</span> 닫기</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="../portal_fullscreen.js"></script>
+<script src="engine.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script src="renderer.js"></script>
+<script src="custom_bg.js"></script>
+<script src="app.js"></script>
+<script>window.GZ_CFG = Object.assign(window.GZ_CFG || {}, { game: 'land', quiet: 1 });</script>
+<script src="../portal_presence.js"></script>
+<script src="../portal_monitor.js"></script>
+<script src="../portal_admin.js"></script>
+<script>
+/* 포털 관리자(석호) — 게임 그림 슬롯(art:1~10) 변경을 바로 반영한다.
+   portal_admin.js 는 일반 사용자에게는 성인용 셋/그림을 내려 주지 않고(seeAdult 게이트),
+   관리자 로그아웃 뒤에는 imgMap 이 기본값으로 돌아온다. */
+(function () {
+  try {
+    if (window.PortalAdmin && window.PortalAdmin.onImg) {
+      window.PortalAdmin.onImg('land', function (map) { if (window.PA_APPLY_IMG) window.PA_APPLY_IMG(map || {}); });
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>

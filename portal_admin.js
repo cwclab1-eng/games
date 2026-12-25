@@ -56,7 +56,8 @@
     { id: 'ladder', name: '한판 사다리', icon: '🪜', bg: 'body' },
     { id: 'janggi', name: '한판 장기', icon: '♟️', bg: 'body' },
     { id: 'letter', name: '한판 편지지', icon: '💌', bg: 'portal' },
-    { id: 'shanghai', name: '한판 상하이', icon: '🀄', bg: 'cbg' }
+    { id: 'shanghai', name: '한판 상하이', icon: '🀄', bg: 'cbg' },
+    { id: 'land', name: '한판 땅따먹기', icon: '🗺️', bg: 'portal' }
   ];
   var GAME = {};
   GAMES.forEach(function (g) { GAME[g.id] = g; });
@@ -89,7 +90,8 @@
        ladder  board
        block-duel block:<I|O|T|S|Z|J|L>
        strike1945 boss:<보스 id>(정상) / dmg:<보스 id>(파괴 후)
-       shanghai bg:<1~12>(스테이지 배경) */
+       shanghai bg:<1~12>(스테이지 배경)
+       land    art:<1~10>(스테이지 숨은 그림) */
   var IMG_SLOTS = (function () {
     function rng(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
     var MATGO_CARDS = ["1-gwang-0", "1-tti-1", "1-pi-2", "1-pi-3", "2-yeol-0", "2-tti-1", "2-pi-2", "2-pi-3", "3-gwang-0", "3-tti-1", "3-pi-2", "3-pi-3", "4-yeol-0", "4-tti-1", "4-pi-2", "4-pi-3", "5-yeol-0", "5-tti-1", "5-pi-2", "5-pi-3", "6-yeol-0", "6-tti-1", "6-pi-2", "6-pi-3", "7-yeol-0", "7-tti-1", "7-pi-2", "7-pi-3", "8-gwang-0", "8-yeol-1", "8-pi-2", "8-pi-3", "9-yeol-0", "9-tti-1", "9-pi-2", "9-pi-3", "10-yeol-0", "10-tti-1", "10-pi-2", "10-pi-3", "11-gwang-0", "11-ssang-3", "11-pi-1", "11-pi-2", "12-gwang-0", "12-yeol-1", "12-tti-2", "12-ssang-3", "11-ssang-b1", "12-ssang-b3", "11-ssang-b2", "12-ssang-b4"];
@@ -181,6 +183,14 @@
       name: '한판 상하이',
       cats: [
         { id: 'bg', name: '스테이지 배경 12장', slots: SH_BG.map(function (nm, i) { return { id: 'bg:' + (i + 1), name: (i + 1) + '. ' + nm }; }) }
+      ]
+    };
+    /* 한판 땅따먹기 — 스테이지 숨은 그림 10장 (art:1~10). 기본은 절차적 Canvas 일러스트, 관리자 그림을 올리면 그 그림으로 바뀐다. */
+    var LAND_ART = ['별밤 등대', '벚꽃 달빛', '네온 도쿄', '에메랄드 산호초', '황금 사막 피라미드', '단풍 호수', '오로라 설산', '우주 성운', '크리스탈 동굴', '천공의 성'];
+    out.land = {
+      name: '한판 땅따먹기',
+      cats: [
+        { id: 'art', name: '스테이지 숨은 그림 10장', slots: LAND_ART.map(function (nm, i) { return { id: 'art:' + (i + 1), name: (i + 1) + '. ' + nm }; }) }
       ]
     };
     return out;
@@ -415,6 +425,27 @@
           'bg:10': 'portal_sets/adult/shanghai/10.webp',
           'bg:11': 'portal_sets/adult/shanghai/11.webp',
           'bg:12': 'portal_sets/adult/shanghai/12.webp'
+        }
+      }
+    },
+    /* 한판 땅따먹기 — 일반용은 절차적 Canvas 일러스트 10장(기본 그림), 성인용 셋은 관리자 전용 화보 10장
+       (기존 포털 성인용 자산 재사용 · 새 생성 0원). 성인용 셋은 관리자·성인입장 권한자에게만 적용·표시된다. */
+    land: {
+      name: '한판 땅따먹기',
+      general: { label: '건전 일러스트 10장', desc: '지금 게임에 든 절차적 일러스트' },
+      adult: {
+        label: '글래머 화보 10장', desc: '관리자 전용 화보 10장 (로그아웃하면 기본 그림으로 돌아간다)', cover: 'art:1',
+        slots: {
+          'art:1': 'portal_sets/adult/slot777/30.webp',
+          'art:2': 'portal_sets/adult/slot777/32.webp',
+          'art:3': 'portal_sets/adult/slot777/35.webp',
+          'art:4': 'portal_sets/adult/slot777/36.webp',
+          'art:5': 'portal_sets/adult/slot777/39.webp',
+          'art:6': 'portal_sets/adult/slot777/40.webp',
+          'art:7': 'portal_sets/adult/slot777/41.webp',
+          'art:8': 'portal_sets/adult/slot777/44.webp',
+          'art:9': 'portal_sets/adult/slot777/47.webp',
+          'art:10': 'portal_sets/adult/slot777/66.webp'
         }
       }
     }

@@ -127,6 +127,7 @@
     janggi: { name: '한판 장기', icon: '♟️' },
     crossword: { name: '한판 한국사 낱말퍼즐', icon: '📜' },
     shanghai: { name: '한판 상하이', icon: '🀄' },
+    land: { name: '한판 땅따먹기', icon: '🗺️' },
     board: { name: '자유게시판', icon: '📝' },
     music: { name: '달빛그대 OST', icon: '🎶' },
     yangitalk: { name: '양이톡', icon: '💬' },
