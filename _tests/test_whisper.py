@@ -2981,7 +2981,7 @@ def v131_context(br, url):
           gl: W.extractGroundingLinks({ candidates:[{ content:{ parts:[{ text:'x' }] }, groundingMetadata:{ groundingChunks:[{ web:{ uri:'https://www.youtube.com/watch?v=abc123XYZ&t=5', title:'꿈꾸던 어린이 되었나요 - YouTube' }}, { web:{ uri:'https://www.bucheon.go.kr/main', title:'부천시청' } }] } }] }),
           isYt: W.isYoutubeWatchUrl('https://www.youtube.com/watch?v=abc123'), isShort: W.isYoutubeWatchUrl('https://youtu.be/XYZ'), notYt: W.isYoutubeWatchUrl('https://www.youtube.com/results?search_query=a'),
           badge: (document.querySelector('#mediaBadge')||{}).innerText || '' }; }""")
-    ck('[27] 버전 28 / v1.3.8 · appVersionText “v1.3.8 · 빌드 28” · v1.3.1 훅 존재', v['code'] == 48 and v['name'] == '1.4.19' and v['text'] == 'v1.4.19 · 빌드 49' and v['hooks'], v)
+    ck('[27] 버전 28 / v1.3.8 · appVersionText “v1.3.8 · 빌드 28” · v1.3.1 훅 존재', v['code'] == 49 and v['name'] == '1.4.19' and v['text'] == 'v1.4.19 · 빌드 49' and v['hooks'], v)
     ck('[27] 로컬 파서 — “유튜브에서 ~ 찾아줘”·“~ 유튜브 검색”·“유튜브에서 그 노래 틀어줘”→open_youtube · “구글에서 ~ 검색해줘”→open_web_search · “유튜브 틀어줘”→openHome',
        v['yt'].get('app_action') == 'open_youtube' and v['yt'].get('value') == '꿈꾸던 어린이 되었나요' and v['yt2'].get('value') == '꿈꾸던 어린이 되었나요' and v['yt3'].get('app_action') == 'open_youtube'
        and v['web'].get('app_action') == 'open_web_search' and v['web'].get('value') == '부천 날씨' and v['home'].get('value', {}).get('openHome') is True, v)
@@ -3140,7 +3140,7 @@ def v132_context(br, url):
           override: W.isMediaOverrideActive(), paused: W.isMediaGuardPaused(),
           role: b.getAttribute('role'), tab: b.getAttribute('tabindex'), hidden: b.hidden }; }""")
     ck('[28] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · v1.3.2 훅 존재 · 배지 role=button tabindex=0 기본 숨김',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['override'] is False and a['paused'] is False and a['role'] == 'button' and a['tab'] == '0' and a['hidden'] is True, a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['override'] is False and a['paused'] is False and a['role'] == 'button' and a['tab'] == '0' and a['hidden'] is True, a)
 
     # B) 미디어 재생 감지 → 배지 표시 · 질문 대기 멈춤 → 마이크 발화 무시
     pg.evaluate("window.__whisper.reset(); window.__whisper.setMode('listen', true); window.__whisperNativeOnMediaActive(true)"); time.sleep(0.12)
@@ -3246,7 +3246,7 @@ def v133_context(br, url):
           prompt: W.buildQASystemPrompt().indexOf('play_music') >= 0 && W.buildQASystemPrompt().indexOf('stop_music') >= 0 };
     }""")
     ck('[29] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · v1.3.3 훅 존재 · 프롬프트 play_music/stop_music 지침',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['prompt'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['prompt'], a)
     cc = a['cmds']
     ck('[29] 로컬 파서 — “꿈꾸는 어른이 되었나요 틀어줘/노래 재생해줘/mp3 틀어줘/들려줘/노래 켜줘” → play_music + 검색어',
        all(cc[i][1] == 'play_music' and cc[i][2] == '꿈꾸는 어른이 되었나요' for i in [0, 1, 2, 3, 5]), cc[:5])
@@ -3315,7 +3315,7 @@ def v134_context(br, url):
           helpHas: ((document.querySelector('#helpModal')||{}).textContent || '').indexOf('유튜브 링크는 Brave 브라우저 우선 (v1.3.4)') >= 0 && ((document.querySelector('#helpModal')||{}).textContent || '').indexOf('Brave로 먼저 열어요') >= 0 };
     }""")
     ck('[30] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · isBraveOpened 훅 · 도움말 v1.3.4 Brave 우선 안내',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['helpHas'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['helpHas'], a)
 
     # B) 가짜 네이티브 openYoutubeSearch → openedWith:"brave" → openSearchAction 결과에 openedWith 보존
     pg.evaluate("""() => { window.__braveCalls=[]; window.__braveOpened=[]; window.__braveMode='brave';
@@ -3392,7 +3392,7 @@ def v135_context(br, url):
           hooks: !!(typeof W.isMediaStopCommandText === 'function' && typeof W.transcriptPinnedNow === 'function' && typeof W.transcriptBox === 'function' && typeof W.getTranscriptScrollLog === 'function' && document.querySelector('#transcriptList') && document.querySelector('#liveBox')),
           yes: yes.map(x => [x, W.isMediaStopCommandText(x)]), no: no.map(x => [x, W.isMediaStopCommandText(x)]), slack: W.TRANSCRIPT_BOTTOM_SLACK }; }""")
     ck('[31] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · #transcriptList/isMediaStopCommandText/transcriptPinnedNow 훅',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['slack'] == 96, a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['slack'] == 96, a)
     ck('[31] 정지 명령 판별 — “음악 정지/노래 꺼/동영상 멈춰/영상 꺼/그만 틀어/노래 멈춰” 허용 · 질문·가사·다른 명령은 거부',
        all(x[1] is True for x in a['yes']) and all(x[1] is False for x in a['no']), a)
 
@@ -3533,7 +3533,7 @@ def v136_context(br, url):
           prompt: W.buildQASystemPrompt().indexOf('next_music') >= 0 && W.buildQASystemPrompt().indexOf('__ALL__') >= 0 };
     }""")
     ck('[32] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · 전체 재생·다음 곡 훅 · 프롬프트 next_music/__ALL__',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['prompt'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and a['hooks'] and a['prompt'], a)
     cc = a['cmds']
     ck('[32] 🎵 “노래 틀어줘/음악 틀어줘/음악 켜줘/내 폰 노래 재생해줘/아무 노래나 틀어줘” → play_music(__ALL__) 전체 목록 연속 재생',
        all(cc[i][1] == 'play_music' and cc[i][2] == '__ALL__' for i in range(0, 5)), cc[:5])
@@ -3591,7 +3591,7 @@ def v137_context(br, url):
           srcStopMusicTtsSkip: html.indexOf('skipTtsStopMusic') >= 0 && html.indexOf(\"reason:'stop_music'\") >= 0,
           footer: document.querySelector('.foot').innerText, upd: document.querySelector('#updateNow').innerText }; }""")
     ck('[33] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · 지금 버전 v1.4.1 · 웹 v4.19 / 앱 1.4.19',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'], a)
     ck('[33] stop_music 경로 TTS 안내 생략(skipTtsStopMusic · musicLog tts_skipped:stop_music) 소스',
        a['srcStopMusicTtsSkip'], a)
 
@@ -3662,7 +3662,7 @@ def v138_context(br, url):
           hooks: typeof W.parseVideoRequest === 'function' && typeof W.startVideoPlayback === 'function' && typeof W.smsDirectOutcome === 'function' && typeof W.getVideoLog === 'function' && typeof W.getSmsLog === 'function' && W.VIDEO_PLAY_ALL === '__ALL_VIDEO__'
         }; }""")
     ck('[34] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · 지금 버전 v1.4.1 · 웹 v4.19 / 앱 1.4.19',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'], a)
     ck('[34] v1.3.8 소스·테스트 훅 — VIDEO_PLAY_ALL·parseVideoRequest·play_video·sendSmsDirect·✉️/🎬 카드 훅', a['src'] and a['hooks'], a)
 
     # B) 로컬 파서 — 동영상→play_video, 음악→play_music, 유튜브 명시→open_youtube
@@ -3803,7 +3803,7 @@ def v139_context(br, url):
             && W.fmtMs(84000) === '01:24' && W.fmtMs(225000) === '03:45'
         }; }""")
     ck('[35] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · 지금 버전 v1.4.1 · 웹 v4.19 / 앱 1.4.19',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'], a)
     ck('[35] v1.3.9 소스·테스트 훅 — #proMusicPlayer·pmSeek(range)·프로 플레이어 함수·음성명령·진행률 콜백·▶️ 다시 재생',
        a['src'] and a['hooks'] and pg.evaluate("document.querySelector('#proMusicPlayer').hidden === true"), a)
 
@@ -4046,7 +4046,7 @@ def v140_context(br, url):
           ls:ls, sc:html.indexOf("applyMediaActiveState(false, 'stop_command')") >= 0, pc:html.indexOf("applyMediaActiveState(false, 'pause_command')") >= 0,
           help: html.indexOf('⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)') >= 0, over: document.documentElement.scrollWidth - window.innerWidth }; }""")
     ck('[36] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · 지금 버전 v1.4.1 · 웹 v4.19 / 앱 1.4.19 · 도움말 v1.4.0 항목',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'] and a['help'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'] and a['help'], a)
     ck('[36] 정지·일시정지 4곳 즉시 applyMediaActiveState(false, \'local-stop\') · 기존 stop_command/pause_command 제거 · 가로 넘침 0',
        a['ls'] >= 4 and not a['sc'] and not a['pc'] and a['over'] <= 0, a)
 
@@ -4176,7 +4176,7 @@ def v140_context(br, url):
           help: html.indexOf('🌐 유튜브·브라우저 창이 열려 있어도 비서 화면 복귀 시 즉시 음성인식 (v1.4.1)') >= 0,
           helpOld: html.indexOf('⚡ 일시정지·정지 즉시 음성인식 복귀 (v1.4.0)') >= 0, over: document.documentElement.scrollWidth - window.innerWidth }; }""")
     ck('[37] 버전 32 / 1.4.2 · “v1.4.19 · 빌드 49” · 지금 버전 v1.4.1 · 웹 v4.19 / 앱 1.4.19 · 도움말 v1.4.1 항목(+v1.4.0 유지)',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'] and a['help'] and a['helpOld'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'] and a['help'] and a['helpOld'], a)
     ck('[37] 390×844 v1.4.1 화면 가로 넘침 0', a['over'] <= 0, a)
 
     # B) 미디어 재생(true) → 배지·질문 필터 잠금 → 비서 화면 복귀(false) 즉시 해제 · 바로 질문 처리
@@ -4255,7 +4255,7 @@ def v142_context(br, url):
           src: html.indexOf('BG_AUDIO_QA_PROMPT') >= 0 && html.indexOf('BG_AUDIO_MEMO_PROMPT') >= 0 && html.indexOf('inlineData: { mimeType: opts.audio.mimeType') >= 0 && html.indexOf('🎧 다른 앱 위에서도 백그라운드 음성 인식 (v1.4.2)') >= 0,
           over: document.documentElement.scrollWidth - window.innerWidth }; }""")
     ck('[38] 버전 32 / v1.4.2 · “v1.4.19 · 빌드 49” · 지금 버전 v1.4.2 · 웹 v4.19 / 앱 1.4.19 · 백그라운드 음성 훅',
-       a['code'] == 48 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'] and a['hook'], a)
+       a['code'] == 49 and a['name'] == '1.4.19' and a['text'] == 'v1.4.19 · 빌드 49' and 'v1.4.19' in a['upd'] and '빌드 49' in a['upd'] and '웹 v4.19 / 앱 1.4.19' in a['footer'] and a['hook'], a)
     ck('[38] 소스 계약 — __whisperNativeOnBackgroundAudio · handleBackgroundAudio · Gemini inlineData(audio/wav) · 도움말 v1.4.2 · 가로 넘침 0',
        a['src'] and a['over'] <= 0, a)
 
@@ -4577,7 +4577,7 @@ def v1411_context(br, url):
     pg.keyboard.press('Escape'); time.sleep(0.1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[41] 버전 — 1.4.19 · 빌드 49', v.get('code') == 48 and v.get('name') == '1.4.19', v)
+    ck('[41] 버전 — 1.4.19 · 빌드 49', v.get('code') == 49 and v.get('name') == '1.4.19', v)
     o = body_no_overflow(pg)
     ck('[41] 393px 가로 넘침 0 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -4641,7 +4641,7 @@ def v1412_context(br, url):
        and b1['badgeOk']['text'] == '📱 폰 마이크 고정' and 'ok' in b1['badgeOk']['cls'] and b1['badgeOk']['hidden'] is False, b1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[42] 버전 — 1.4.19 · 빌드 49', v.get('code') == 48 and v.get('name') == '1.4.19', v)
+    ck('[42] 버전 — 1.4.19 · 빌드 49', v.get('code') == 49 and v.get('name') == '1.4.19', v)
     o = body_no_overflow(pg)
     ck('[42] 393px 가로 넘침 0 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -4706,7 +4706,7 @@ def v1413_context(br, url):
     pg.keyboard.press('Escape'); time.sleep(0.1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[43] 버전 — 1.4.19 · 빌드 49', v.get('code') == 48 and v.get('name') == '1.4.19', v)
+    ck('[43] 버전 — 1.4.19 · 빌드 49', v.get('code') == 49 and v.get('name') == '1.4.19', v)
     o = body_no_overflow(pg)
     ck('[43] 393px 가로 넘침 0 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -4760,7 +4760,7 @@ def v1414_context(br, url):
     pg.keyboard.press('Escape'); time.sleep(0.1)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[44] 버전 — 1.4.19 · 빌드 49', v.get('code') == 48 and v.get('name') == '1.4.19', v)
+    ck('[44] 버전 — 1.4.19 · 빌드 49', v.get('code') == 49 and v.get('name') == '1.4.19', v)
     o = body_no_overflow(pg)
     ck('[44] 393px 가로 넘침 없음 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
@@ -4812,7 +4812,7 @@ def v1415_context(br, url):
        a2['playing'] is False and a2['paused'] is True and 'run' in a2['log'], a2)
 
     v = pg.evaluate("({ code: window.__whisper.appVersionCode(), name: window.__whisper.appVersionName() })")
-    ck('[45] 버전 — 1.4.19 · 빌드 49', v.get('code') == 48 and v.get('name') == '1.4.19', v)
+    ck('[45] 버전 — 1.4.19 · 빌드 49', v.get('code') == 49 and v.get('name') == '1.4.19', v)
     o = body_no_overflow(pg)
     ck('[45] 393px 가로 넘침 없음 · 페이지 오류 0건', o['over'] <= 0 and not o['bad'] and len(errs) == 0, (o, errs[:2]))
     ctx.close()
