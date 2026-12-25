@@ -837,7 +837,7 @@
         /* 2026-12-23 — 딥 로즈베리 캡슐 안쪽을 가로 76%·세로 78%로 꽉 채우는 순백 화살표
            하나(짧은 기둥 + 큰 삼각촉 ← / →)를 정중앙에. 진한 어두운 테두리(outline)로
            작은 원근 노트에서도 방향이 즉시 읽힌다. */
-        var aw = bw * 0.79, ah = h * 0.78;
+        var aw = bw * 0.79, ah = h * 0.74;
         var hw = aw / 2, hh = ah / 2;
         var headW = aw * 0.80;                     /* 큰 삼각촉이 화살표 길이의 80% */
         var xNeck = hw - headW;
@@ -873,7 +873,7 @@
         ctx2.fill();
         /* ⓒ 같은 흰색 얇은 덧그리기 — 작은 원근 노트에서도 끝점까지 또렷한 순백(안티에일리어싱 여유) */
         ctx2.strokeStyle = '#ffffff';
-        ctx2.lineWidth = Math.max(1.6, ah * 0.05);
+        ctx2.lineWidth = Math.max(1.2, ah * 0.05);
         ctx2.stroke();
         ctx2.restore();
       } else {
