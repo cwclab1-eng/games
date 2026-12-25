@@ -115,6 +115,9 @@ def static_checks():
     ck('app.js — 세로 화면 세로형 격자(prefGrid)', 'prefGrid' in app and 'PORTRAIT_W = 120' in app)
     ck('art.js — 덮개가 w×h 비율대로 그려진다(세로 덮개)', 'var u = Math.min(w, h) / 720;' in open(os.path.join(LAND, 'art.js'), encoding='utf-8').read())
     ck('index.html — D-패드 가운데 그리기 버튼 제거(십자키 4방향만)', '#pad' in html and 'grid-area:center' not in html and html.count('data-dir=') == 4 and 'id="padDraw"' in html)
+    ck('index.html — D-패드 2행 역티자(┴): grid-template-rows repeat(2) · areas ". up ." "left down right"',
+       'grid-template-rows:repeat(2, var(--pb))' in html and 'grid-template-areas:". up ." "left down right"' in html and 'repeat(3, var(--pb));grid-template-rows' in html and '". down ."' not in html)
+    ck('app.js — 패드 높이 2행(2*pb+6)으로 계산(줄어든 한 행만큼 게임 영역 확대)', 'pb * 2 + 6' in app and 'pb * 3' not in app)
     ck('index.html — 그리기 버튼은 자동 그리기 OFF 일 때만(#padDraw · noauto)', '#stageArea.with-pad.noauto #padDraw' in html and 'left:calc(100% + 10px)' in html)
     po = open(os.path.join(GH, 'portal_admin.js'), encoding='utf-8').read()
     ck('portal_admin.js — GAMES.land 등록', "id: 'land', name: '한판 땅따먹기'" in po)
@@ -346,10 +349,17 @@ def mobile_tests(b):
         ck('%s: 가로·세로 스크롤 0 (화면 안에)' % tag, L['sw'] <= vw + 1 and L['sh'] <= vh + 1, (L['sw'], L['sh']))
         if tag == 'portrait':
             ck('portrait: 세로형 격자(120 × 높이 동적) · 필드는 세로 비율', GD['w'] == 120 and GD['h'] > GD['w'] and abs(L['fw']['w'] / L['fw']['h'] - GD['w'] / float(GD['h'])) < 0.03, (GD, L['fw']))
-            ck('portrait: 게임 영역이 HUD 아래 ~ D-패드 바로 위까지 꽉 채움', L['fw']['l'] >= -1 and L['fw']['t'] >= -1 and L['fw']['r'] <= vw + 1 and L['fw']['b'] <= vh + 1 and 0 <= (L['pad']['t'] - L['fw']['b']) <= 16 and L['fw']['w'] >= vw - 20 and L['fw']['h'] >= 500, (L['fw'], L['pad']))
+            ck('portrait: 게임 영역이 HUD 아래 ~ D-패드 바로 위까지 꽉 채움', L['fw']['l'] >= -1 and L['fw']['t'] >= -1 and L['fw']['r'] <= vw + 1 and L['fw']['b'] <= vh + 1 and 0 <= (L['pad']['t'] - L['fw']['b']) <= 16 and L['fw']['w'] >= vw - 20 and L['fw']['h'] >= 600, (L['fw'], L['pad']))
+            PB = pg.evaluate("(function(){var r=function(s){var b=document.querySelector(s).getBoundingClientRect();return {l:b.left,t:b.top,r:b.right,b:b.bottom,w:b.width,h:b.height}};return {up:r('.pbtn.up'),down:r('.pbtn.down'),left:r('.pbtn.left'),right:r('.pbtn.right'),pad:r('#pad'),rows:getComputedStyle(document.getElementById('pad')).gridTemplateRows};})()")
+            ck('portrait: D-패드 2행 역티자(┴) — 행 2개 · 패드 높이 = 2행+간격', len(PB['rows'].split()) == 2 and PB['pad']['h'] <= PB['up']['h'] * 2 + 8, (PB['rows'], PB['pad']))
+            ck('portrait: ▲가 ◀·▼·▶ 가운데 위 · ▼가 ◀·▶ 사이 가운데(키보드 방향키 배치)',
+               abs((PB['up']['l'] + PB['up']['r']) / 2 - (PB['down']['l'] + PB['down']['r']) / 2) <= 1.5 and
+               abs((PB['down']['l'] + PB['down']['r']) / 2 - (PB['left']['r'] + PB['right']['l']) / 2) <= 1.5 and
+               PB['up']['b'] <= PB['down']['t'] + 1 and abs(PB['down']['t'] - PB['left']['t']) <= 1 and abs(PB['down']['t'] - PB['right']['t']) <= 1, PB)
+            ck('portrait: 역티자로 줄어든 만큼 세로 게임 영역 확대(격자 120×195+ · 필드 620+ · 이전 120×179/568)', GD['h'] >= 195 and L['fw']['h'] >= 620, (GD, L['fw']))
         else:
             ck('landscape: 필드가 화면 안 · 4:3 (160×120 유지)', L['fw']['l'] >= -1 and L['fw']['t'] >= -1 and L['fw']['r'] <= vw + 1 and L['fw']['b'] <= vh + 1 and abs(L['fw']['w'] / L['fw']['h'] - 4 / 3) < 0.02 and GD['w'] == 160 and GD['h'] == 120, (L['fw'], GD))
-        ck('%s: D-패드 가운데 그리기 버튼 없음(십자키 4방향만)' % tag, pg.locator('#pad .pbtn.draw').count() == 0 and pg.locator('#pad .pbtn[data-dir]').count() == 4)
+        ck('%s: D-패드 가운데 그리기 버튼 없음(2행 역티자 ┴ 방향키 4개)' % tag, pg.locator('#pad .pbtn.draw').count() == 0 and pg.locator('#pad .pbtn[data-dir]').count() == 4)
         ck('%s: 자동 그리기 ON(기본) → 별도 그리기 버튼 숨김' % tag, pg.evaluate('LAND_APP.settings().autoDraw') is True and L['padDrawShown'] is False)
         ck('%s: 홈 스테이지 10개' % tag, pg.locator('.stg').count() == 10)
         pg.screenshot(path=os.path.join(SHOT, '10-모바일-%s-홈.png' % tag))
@@ -412,7 +422,7 @@ def mobile_tests(b):
             pg.locator('#setX').tap(); pg.wait_for_timeout(300)
             pg.screenshot(path=os.path.join(SHOT, '10b-모바일-portrait-그리기버튼.png'))
             # 별도 그리기 버튼을 누른 채 D-패드 ▲ → 자동 그리기 OFF 에서도 선이 그려진다
-            pg.evaluate("(function(){var g=LAND_APP.game(); g.player.x=g.w>>1; g.player.y=g.h-1; g.player.drawing=false; return 1;})()")
+            pg.evaluate("(function(){var g=LAND_APP.game(); g.player.x=g.w-4; g.player.y=g.h-1; g.player.drawing=false; return 1;})()")
             held = pg.evaluate("(function(){var pd=document.getElementById('padDraw'); pd.dispatchEvent(new PointerEvent('pointerdown', {pointerId: 71, bubbles: true})); return pd.classList.contains('on');})()")
             box = pg.locator('.pbtn.up').bounding_box()
             pg.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2); pg.mouse.down(); pg.wait_for_timeout(420); pg.mouse.up()

@@ -88,12 +88,12 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   font-size:11.5px;font-weight:700;color:#cdd9f5;white-space:nowrap;opacity:.92;transition:opacity .4s ease}
 #hint.gone{opacity:0}
 
-/* ── 가상 D-패드 (십자키만 · 그리기 버튼은 자동 그리기 OFF 일 때만 옆에 분리) ── */
+/* ── 가상 D-패드 (2행 역티자 ┴ · 키보드 방향키 배치 · 그리기 버튼은 자동 그리기 OFF 일 때만 옆에 분리) ── */
 #padWrap{display:none;position:relative;align-items:center;justify-content:center}
 #stageArea.with-pad #padWrap{display:flex}
 #stageArea.overlay #padWrap{position:absolute;left:10px;bottom:10px;z-index:9;opacity:.93}
-#pad{display:grid;grid-template-columns:repeat(3, var(--pb));grid-template-rows:repeat(3, var(--pb));gap:6px;
-  grid-template-areas:". up ." "left . right" ". down .";user-select:none;touch-action:none}
+#pad{display:grid;grid-template-columns:repeat(3, var(--pb));grid-template-rows:repeat(2, var(--pb));gap:6px;
+  grid-template-areas:". up ." "left down right";user-select:none;touch-action:none}
 .pbtn{border-radius:16px;background:rgba(18,28,58,.82);border:1px solid rgba(255,255,255,.24);color:#eaf1ff;
   font-size:20px;font-weight:900;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.35);
   -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -318,7 +318,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
         <div class="box">
           <h3>조작</h3>
           <p><b>PC</b> — <span class="key">방향키</span><span class="key">W A S D</span> 이동, <span class="key">Space</span><span class="key">Shift</span> 그리기(자동 그리기가 켜져 있으면 덮개 쪽으로 밀기만 해도 바로 선이 그려집니다).</p>
-          <p><b>모바일</b> — 화면을 <b>드래그</b>(손가락 방향으로 이동) 또는 하단 <b>가상 D-패드</b>(설정에서 항상/숨김). 자동 그리기를 끄면 D-패드 옆에 <b>✏ 그리기</b> 버튼이 따로 나타납니다.</p>
+          <p><b>모바일</b> — 화면을 <b>드래그</b>(손가락 방향으로 이동) 또는 하단 <b>2행 역티자(┴) 가상 D-패드</b>(설정에서 항상/숨김). 자동 그리기를 끄면 D-패드 옆에 <b>✏ 그리기</b> 버튼이 따로 나타납니다.</p>
           <p><b>세로 화면</b> — 게임 영역이 상단 HUD 아래 ~ D-패드 바로 위까지 세로로 길게 커집니다(가로·PC 는 4:3 그대로).</p>
         </div>
         <div class="box">

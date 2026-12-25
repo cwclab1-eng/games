@@ -383,7 +383,7 @@
     var W = area.clientWidth, H = area.clientHeight;
     var pb = padBelow ? Math.max(46, Math.min(58, Math.floor(W * 0.142))) : 52;
     area.style.setProperty('--pb', pb + 'px');
-    var padH = padBelow ? (pb * 3 + 12) : 0;
+    var padH = padBelow ? (pb * 2 + 6) : 0;   /* 2행 역티자(┴): 줄어든 한 행 높이만큼 게임 영역이 커진다 */
     var availW = Math.max(140, W - 12);
     var availH = Math.max(100, H - (padBelow ? 28 : 12) - padH);
     var prefW = portrait ? PORTRAIT_W : E.W;
