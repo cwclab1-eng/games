@@ -660,7 +660,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.13 · 빌드 43</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.14 · 빌드 44</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -861,7 +861,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.13 / 앱 1.4.13<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.14 / 앱 1.4.14<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -929,6 +929,8 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
           <li><b>⌨️ 메인 텍스트 입력 (v1.2.3)</b> — 첫 화면 아래 <b>➤</b> 버튼 바로 위 입력창에 글로 적어 보내면 마이크를 켜지 않아도 돼요. <b>🎧 AI 비서</b>에서는 질문·지시에 AI가 양쪽 귀로 답하고, <b>🌐 번역</b>에서는 바로 번역·통역하고, <b>📝 메모</b>에서는 메모 패널에 시각과 함께 기록해요. 입력창 안내 문구는 지금 모드에 맞게 바뀌고, 키보드의 <b>전송(Enter)</b> 키나 <b>➤</b> 버튼 둘 다 돼요. 마이크로 듣는 중에 글로 보내도, 귀로 답하는 소리가 다시 질문으로 잡히지 않게 에코 가드가 똑같이 동작해요.</li>
           <li><b>🧠 장기 기억 · ⏰ 알림 · 📞 전화·문자·길찾기 · 📸 사진 · 📍 현재 위치 (v1.3.0)</b> — <b>“기억해 둬: 내 차는 파란색 쏘렌토야”</b>처럼 말하면 <b>🧠 내 기억 저장소</b>(⚙️ 설정에서 열기)에 저장되고 다음 AI 대화에 자동으로 참고돼요. <b>“내 기억 뭐 있어?” “쏘렌토 기억 지워줘”</b>도 말로 돼요. <b>“30분 뒤에 약 먹으라고 알려줘” “10분 타이머 맞춰줘” “내일 아침 7시 알람 맞춰줘”</b>라고 말하면 시계 앱에 등록하고 앱에서도 알림·음성으로 알려줘요. <b>“아내한테 전화 걸어줘” “아내한테 5분 늦는다고 문자 보내줘” “구로역 길찾기 켜줘”</b>는 폰 주소록(연락처 권한 허용 필요)에서 번호를 찾아 번호가 채워진 전화·문자·지도 화면을 열어요(자동 발신·발송은 하지 않아요). 첫 화면 로 입력 바 왼쪽의 <b>📷</b> 버튼으로 사진을 찍거나 골라 <b>“이 우편물 주소 읽어줘” “이 영수증 합계 얼마야?”</b>처럼 물으면 AI(무료 Gemini 키)가 사진을 보고 답해요. <b>“지금 여기 날씨 어때?” “근처 맛집 찾아줘”</b>는 현재 위치(위치 권한 허용 시 · 거부하면 📍 기본 지역) 기준으로 찾아요.</li>
           <li><b>🌐 유튜브 링크는 Brave 브라우저 우선 (v1.3.4)</b> — 폰에 <b>Brave 브라우저</b>가 설치되어 있으면 <b>유튜브 검색·영상 링크(유튜브 앱 광고 재생 대신)</b>를 <b>Brave로 먼저 열어요</b>. Brave가 없으면 지금처럼 유튜브 앱(없으면 기본 브라우저)으로 열려요. 구글 웹 검색·지도·전화·문자는 그대로예요.</li>
+          <li><b>🛟 VAD→인식기 busy(8) 누적 폴백 · 통화 일시정지 오판 수정 · 소리 최대값 누적 (v1.4.14)</b> — 실기기 진단 줄 <b>“상태: VAD 상시 대기 · 최근: busy(8) · 세션 0.0초 · 재시작 29회”</b>처럼 <b>busy(8)</b> 가 끝없이 반복되며 VAD 해제 폴백이 한 번도 발동하지 않던 문제를 고쳤어요. ① VAD 를 한 번이라도 쓴 상태라면 <b>busy(8) 가 누적 4연속</b>일 때 세션 유래·재시도·엔진 자동 전환(<b>일반 ↔ 온디바이스</b>)과 상관없이 <b>VAD 를 끄고 직접 인식(폴백)</b>으로 내려가요 — 진단 줄 <b>상태: 직접 인식(폴백) · 이유: vad-busy-fallback</b>. ② 진단 줄에 <b>busy 누적 N회 · 마지막 busy N.N초 전 · selfMic: 없음</b> 을 보여 줘 폴백 뒤에도 busy 가 이어질 때 다른 앱 점유인지 자기 마이크·인식기 초기화 지연인지 구분해요. ③ <b>일시정지(통화)</b> 오판 수정 — <b>AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK</b>(알림·내비 0.5초)은 무시하고, <b>AUDIOFOCUS_LOSS / LOSS_TRANSIENT</b> 는 실제 통화 모드일 때만 일시정지하며, 통화가 아니면 1.5초 뒤 포커스를 다시 요청해 계속 들어요. <b>MODE_IN_COMMUNICATION</b> 잔재는 <b>NORMAL</b> 로 되돌려 보고, 진단 줄에 사유(<b>일시정지(통화: focus)</b> · <b>call</b> · <b>ringtone</b> · <b>mode-in-comm</b>)를 그대로 찍어요. ④ VAD 소리 진단 최대값은 <b>(최대 380 · 최근 5초 120)</b> 처럼 말소리로 감지된 소리까지 누적해 보여 줘요.
+</li>
           <li><b>🎙 VAD 미감지 수정 · 실시간 소리 진단 · 직접 인식 전환 (v1.4.13)</b> — 설정 진단 줄이 <b>“상태: VAD 상시 대기 · 최근: 없음 · 세션 0.0초 · 재시작 0회”</b>로 말소리를 한 번도 못 잡던 문제를 고쳤어요. ① VAD 하한을 <b>240 → 100</b>, 소음 배수 <b>2.6 → 2.2</b>, 지속 시간 <b>180 → 80ms</b> 로 낮춰 삼성 <b>VOICE_RECOGNITION</b>(AGC 꺼짐)의 낮은 게인·약한 음량 발화도 잡아요. ② 마이크 소스는 <b>MIC 우선</b>(정상 게인) → VOICE_RECOGNITION 폴백 순서로 바꿨어요. ③ 설정 진단 줄에 <b>소리 142/100(최대 380) · 감지 0회 · 게이트: 정상 · 소스: MIC</b> 처럼 1초마다 실시간으로 보여요 — 말할 때 소리 숫자가 올라가는지, 게이트가 막혀 있는지(TTS 재생 중·잔향 가드 등) 눈으로 바로 확인해요. ④ <b>상시 대기 방식</b>을 <b>상시 대기(VAD) — 비프음 없음</b>(기본) / <b>직접 인식 — 말 바로 듣기(VAD 끔)</b> 중에서 고를 수 있어요. ⑤ 말을 끝까지 할 수 있게 침묵 대기를 <b>2500ms / 1800ms</b> 로 늘렸어요.
 </li>
           <li><b>🔁 VAD→인식기 BUSY(8) 충돌 수정 · 엔진 자동 전환 (v1.4.12)</b> — 상시 대기(VAD)에서 말소리를 감지해 인식기를 열자마자 <b>오류 8(ERROR_RECOGNIZER_BUSY)</b>로 0.0초 만에 실패하고 다시 VAD 로 돌아가던 고리를 끊었어요. ① AudioRecord.stop()+release()+캡처 스레드 종료(<b>join</b>)가 실제로 끝난 뒤 <b>450ms</b> 뒤에 인식기를 열어요(BUSY 가 나면 다음 전환은 <b>700ms → 1000ms</b> 로 더 기다리고, 성공하면 <b>450ms</b> 로 복귀). ② 설정이 <b>자동(auto)</b>일 때 0.0초 <b>BUSY(8)·AUDIO(3)</b> 가 <b>2번 연달아</b> 나면 <b>반대 엔진(일반 ↔ 온디바이스)</b>으로 즉시 자동 전환해요. ③ VAD 로 연 세션이 BUSY(8)로 <b>4번 연속</b> 실패하면 VAD 자체가 이 기기의 인식기와 충돌한다고 보고 <b>VAD 를 끄고 직접 SpeechRecognizer 모드</b>로 내려가요 — 설정의 진단 줄에 <b>상태: 직접 인식(폴백) · 이유: vad-busy-fallback</b> 으로 표시돼요. ④ 정상 대기로 돌아오면 낡은 <b>오류 8 배지</b>가 고착되지 않고, <b>onReadyForSpeech·정상 결과</b>가 오면 반대 엔진으로 전환된 뒤에도 즉시 지워져요. ⑤ 인식기를 열기 전에 AudioManager 모드가 <b>MODE_NORMAL</b> 인지도 확인해요.</li>
@@ -9949,7 +9951,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 43, name: '1.4.13' };
+var APP_VERSION_FALLBACK = { code: 44, name: '1.4.14' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
