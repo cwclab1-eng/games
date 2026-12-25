@@ -1,3 +1,4 @@
+/* v1.4.17-v1.0.16-web-patched 📺 동영상 가로모드 전체화면 */
 /* v1.4.16-v1.0.15-web-patched 🎙 명령 대기 · 🎬 동영상 확인 */
 <!doctype html>
 <html lang="ko">
@@ -783,7 +784,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.15 · 빌드 16</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.16 · 빌드 17</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -984,7 +985,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.15 / 앱 1.0.15<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.16 / 앱 1.0.16<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1056,6 +1057,7 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>📺 동영상 가로모드 전체화면 · 시간 표시 잘림 수정 (v1.0.16)</b> — 앱 안 동영상 플레이어가 <b>가로모드 전체화면</b>으로 열려요. 상태바·내비게이션바를 숨긴 <b>몰입형 전체화면</b>으로 노치·펀치홀 영역까지 꽉 채우고, 닫거나 앱을 벗어나면 <b>원래 화면 방향과 상태바</b>가 그대로 돌아와요. 하단 컨트롤 바는 시크바 한 줄 + 버튼·시간 표시 한 줄로 나눠 <b>“00:19 / 03:45”</b> 전체 시간이 잘리지 않아요.</li>
           <li><b>🎙 명령 대기 안내 · 5초 자동 재개 · 🎬 동영상 플레이어 수정 (v1.0.15)</b> — 노래를 듣다가 <b>“아르미” “명령” “비서” “잠깐만”</b> 같은 호출어를 말하면 ① 하던 노래를 <b>즉시 일시정지</b> → ② <b>“명령 대기 중입니다.”</b> 안내 → ③ <b>5초</b> 동안 명령을 들어요(배지 <b>🎙️ 명령 대기 중… (5초)</b>). 5초 안에 “다음” “이전” “일시정지” “종료”라고 말하면 안내 뒤 바로 실행하고, 없으면 <b>“계속 재생합니다.”</b> 안내 뒤 멈춘 곳부터 다시 재생해요. 가사·잡음·다른 말은 무시하고, 화면의 ✕ 닫기·⏸️·⏮️·⏭️·⏹️를 누르면 대기 타이머가 바로 취소돼요.
 </li>
           <li><b>🎙 VAD 미감지 수정 · 실시간 소리 진단 · 직접 인식 전환 (v1.0.12)</b> — 설정 진단 줄이 <b>“상태: VAD 상시 대기 · 최근: 없음 · 세션 0.0초 · 재시작 0회”</b>로 말소리를 한 번도 못 잡던 문제를 고쳤어요. ① VAD 하한을 <b>240 → 100</b>, 소음 배수 <b>2.6 → 2.2</b>, 지속 시간 <b>180 → 80ms</b> 로 낮춰 삼성 <b>VOICE_RECOGNITION</b>(AGC 꺼짐)의 낮은 게인·약한 음량 발화도 잡아요. ② 마이크 소스는 <b>MIC 우선</b>(정상 게인) → VOICE_RECOGNITION 폴백 순서로 바꿨어요. ③ 설정 진단 줄에 <b>소리 142/100(최대 380) · 감지 0회 · 게이트: 정상 · 소스: MIC</b> 처럼 1초마다 실시간으로 보여요 — 말할 때 소리 숫자가 올라가는지, 게이트가 막혀 있는지(TTS 재생 중·잔향 가드 등) 눈으로 바로 확인해요. ④ <b>상시 대기 방식</b>을 <b>상시 대기(VAD) — 비프음 없음</b>(기본) / <b>직접 인식 — 말 바로 듣기(VAD 끔)</b> 중에서 고를 수 있어요. ⑤ 말을 끝까지 할 수 있게 침묵 대기를 <b>2500ms / 1800ms</b> 로 늘렸어요.
@@ -10332,7 +10334,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 16, name: '1.0.15' };
+var APP_VERSION_FALLBACK = { code: 17, name: '1.0.16' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
