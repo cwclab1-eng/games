@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>gameZONE — 한판 리듬 · 한판 1945 · 한판 맞고 · 한판 장기 · 한판 7포커 · 블록 듀얼 · Match3(낙하형·스왑형) · 한판 직소 · 한판 사다리 · 한판 오목 · 한판 편지지 · 달빛그대 OST</title>
-<meta name="description" content="한판 리듬(12레인 3D 리듬게임 · 달빛그대 OST · 내 음악으로 플레이), 한판 1945(한국 상공 40 스테이지 슈팅), 한판 맞고, 한판 7포커, 블록 듀얼, Match3 낙하형·스왑형, 한판 직소, 한판 사다리, 한판 오목(22×22 · 5목이면 1승 · 3판 2선승), 한판 장기(9×10 정통 장기 · 상차림 4종 · 초 선공 · 한 덤 1.5점 · AI·한 폰·온라인 1:1), 한판 편지지, 달빛그대 OST — 누가 접속 중이고 누가 대전 중인지 한눈에 보이는 웹 게임 모음">
+<title>gameZONE — 한판 상하이 · 한판 리듬 · 한판 1945 · 한판 맞고 · 한판 장기 · 한판 7포커 · 블록 듀얼 · Match3(낙하형·스왑형) · 한판 직소 · 한판 사다리 · 한판 오목 · 한판 편지지 · 달빛그대 OST</title>
+<meta name="description" content="한판 상하이(1988 오락실 마작 짝맞추기 · 12 스테이지 동양화 배경 · 144패 · 힌트·되돌리기·섞기), 한판 리듬(12레인 3D 리듬게임 · 달빛그대 OST · 내 음악으로 플레이), 한판 1945(한국 상공 40 스테이지 슈팅), 한판 맞고, 한판 7포커, 블록 듀얼, Match3 낙하형·스왑형, 한판 직소, 한판 사다리, 한판 오목(22×22 · 5목이면 1승 · 3판 2선승), 한판 장기(9×10 정통 장기 · 상차림 4종 · 초 선공 · 한 덤 1.5점 · AI·한 폰·온라인 1:1), 한판 편지지, 달빛그대 OST — 누가 접속 중이고 누가 대전 중인지 한눈에 보이는 웹 게임 모음">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
 <link rel="manifest" href="./manifest.webmanifest">
 <style>
@@ -106,6 +106,7 @@
   .card.crossword{--a:#e6b566}
   .card.slot{--a:#f2c85c}
   .card.rhythm{--a:#7ce7ff}
+  .card.shanghai{--a:#43c596}
 
   .top{display:flex;align-items:center;gap:12px}
   .icon{
@@ -288,6 +289,31 @@
   </div>
 
   <main class="grid">
+
+    <div class="card shanghai" data-gz-card="shanghai">
+      <a class="stretch" href="./shanghai/index.html" aria-label="한판 상하이 열기 — 1988 오락실 마작 짝맞추기 · 12 스테이지 동양화 배경 · 144패 마작 솔리테어 · 힌트·되돌리기·섞기"></a>
+      <div class="top">
+        <div class="icon" aria-hidden="true">🀄</div>
+        <div class="titles">
+          <div class="name">한판 상하이</div>
+          <div class="sub">1988 오락실 《상하이》 오마주 · 144패 마작 솔리테어 · 12 스테이지 동양화 배경</div>
+        </div>
+        <div class="go" aria-hidden="true">▶</div>
+      </div>
+      <div class="tags">
+        <span class="tag hot">12 스테이지</span>
+        <span class="tag hot">144패 · 100% 풀이 보장</span>
+        <span class="tag">거북이 · 벚꽃 · 청룡 · 봉황 · 만월</span>
+        <span class="tag">힌트 · 되돌리기 · 섞기</span>
+        <span class="tag">내 사진 배경</span>
+        <span class="tag">NEW</span>
+      </div>
+      <div class="gzwho" data-gz-who="shanghai" hidden></div>
+      <div class="foot">
+        <span>자유패 두 개를 딱! 차르르 · 오락실 타이머 바 · 최고 기록 저장</span>
+        <span aria-hidden="true">🀄</span>
+      </div>
+    </div>
 
     <div class="card strike" data-gz-card="strike1945">
       <a class="stretch" href="./strike1945/index.html" aria-label="한판 1945 열기 — 온라인 2인 협동 · 한국 유명 관광지 40 스테이지 종스크롤 슈팅"></a>
@@ -659,7 +685,7 @@
     <span>게임 카드에 <b>🟢 접속 중</b>으로 이름이 뜨면 그 친구는 지금 놀 수 있어요. 이름을 누르면 <b>대전 신청</b>이 가고, 상대가 <b>[참여]</b>를 누르면 둘 다 같은 방으로 들어가 바로 시작됩니다. 위쪽 접속자 목록에서 누르면 <b>게임을 골라</b> 신청할 수 있어요. <b>⚔️ 대전 중</b>인 친구는 한 판 끝날 때까지 기다려 주세요.</span>
   </div>
 
-  <footer class="pfs-hide">한판 1945 · 한판 맞고 · 한판 7포커 · 한판 777 슬롯 · 블록 듀얼 · Match3 낙하형 · Match3 스왑형 · 한판 직소 · 한판 사다리 · 한판 편지지 · 달빛그대 OST · <a href="./board/index.html" style="color:#8592b8;text-decoration:none">자유게시판</a> — 웹 게임 모음</footer>
+  <footer class="pfs-hide">한판 상하이 · 한판 1945 · 한판 맞고 · 한판 7포커 · 한판 777 슬롯 · 블록 듀얼 · Match3 낙하형 · Match3 스왑형 · 한판 직소 · 한판 사다리 · 한판 편지지 · 달빛그대 OST · <a href="./board/index.html" style="color:#8592b8;text-decoration:none">자유게시판</a> — 웹 게임 모음</footer>
 
 </div>
 <script>

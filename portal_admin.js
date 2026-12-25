@@ -55,7 +55,8 @@
     { id: 'jigsaw', name: '한판 직소', icon: '🧩', bg: 'body' },
     { id: 'ladder', name: '한판 사다리', icon: '🪜', bg: 'body' },
     { id: 'janggi', name: '한판 장기', icon: '♟️', bg: 'body' },
-    { id: 'letter', name: '한판 편지지', icon: '💌', bg: 'portal' }
+    { id: 'letter', name: '한판 편지지', icon: '💌', bg: 'portal' },
+    { id: 'shanghai', name: '한판 상하이', icon: '🀄', bg: 'cbg' }
   ];
   var GAME = {};
   GAMES.forEach(function (g) { GAME[g.id] = g; });
@@ -87,7 +88,8 @@
        letter  design:<디자인 id>
        ladder  board
        block-duel block:<I|O|T|S|Z|J|L>
-       strike1945 boss:<보스 id>(정상) / dmg:<보스 id>(파괴 후) */
+       strike1945 boss:<보스 id>(정상) / dmg:<보스 id>(파괴 후)
+       shanghai bg:<1~12>(스테이지 배경) */
   var IMG_SLOTS = (function () {
     function rng(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
     var MATGO_CARDS = ["1-gwang-0", "1-tti-1", "1-pi-2", "1-pi-3", "2-yeol-0", "2-tti-1", "2-pi-2", "2-pi-3", "3-gwang-0", "3-tti-1", "3-pi-2", "3-pi-3", "4-yeol-0", "4-tti-1", "4-pi-2", "4-pi-3", "5-yeol-0", "5-tti-1", "5-pi-2", "5-pi-3", "6-yeol-0", "6-tti-1", "6-pi-2", "6-pi-3", "7-yeol-0", "7-tti-1", "7-pi-2", "7-pi-3", "8-gwang-0", "8-yeol-1", "8-pi-2", "8-pi-3", "9-yeol-0", "9-tti-1", "9-pi-2", "9-pi-3", "10-yeol-0", "10-tti-1", "10-pi-2", "10-pi-3", "11-gwang-0", "11-ssang-3", "11-pi-1", "11-pi-2", "12-gwang-0", "12-yeol-1", "12-tti-2", "12-ssang-3", "11-ssang-b1", "12-ssang-b3", "11-ssang-b2", "12-ssang-b4"];
@@ -171,6 +173,14 @@
       cats: [
         { id: 'boss', name: '보스 40종 · 정상', slots: SB.map(function (x, i) { return { id: 'boss:' + x[0], name: sbName(i + 1, x), key: sbKey(i + 1, false), src: 'boss2/' + x[0] + '.webp' }; }) },
         { id: 'dmg', name: '보스 40종 · 파괴 후', slots: SB.map(function (x, i) { return { id: 'dmg:' + x[0], name: sbName(i + 1, x) + ' (파괴)', key: sbKey(i + 1, true), src: 'boss2/' + x[0] + '_dmg.webp' }; }) }
+      ]
+    };
+    /* 한판 상하이 — 스테이지 배경 12장 (bg:1~12). 기본은 절차적 Canvas 동양화, 여기 그림을 올리면 그 배경으로 바뀐다. */
+    var SH_BG = ['거북이 · 클래식', '안개 대나무숲', '황혼 사막 오아시스', '봄 벚꽃 정원', '청룡 밤하늘', '달빛 연꽃 연못', '가을 단풍 고궁', '라벤더 노을', '홍등 야시장', '오로라 얼음 성채', '금박 봉황 전당', '보름달 은하수'];
+    out.shanghai = {
+      name: '한판 상하이',
+      cats: [
+        { id: 'bg', name: '스테이지 배경 12장', slots: SH_BG.map(function (nm, i) { return { id: 'bg:' + (i + 1), name: (i + 1) + '. ' + nm }; }) }
       ]
     };
     return out;
@@ -382,6 +392,29 @@
           'bg:38': 'portal_sets/adult/match3-swap/38.webp',
           'bg:39': 'portal_sets/adult/match3-swap/39.webp',
           'bg:40': 'portal_sets/adult/match3-swap/40.webp'
+        }
+      }
+    },
+    /* 한판 상하이 — 일반용은 절차적 Canvas 동양화 12종(기본 그림), 성인용 셋은 화보 배경 12장.
+       성인용 셋은 관리자·성인입장 권한자에게만 적용·표시된다(portal_admin 의 seeAdult 게이트). */
+    shanghai: {
+      name: '한판 상하이',
+      general: { label: '동양화 배경 12종', desc: '지금 게임에 든 절차적 동양화 배경' },
+      adult: {
+        label: '화보 배경 12장', desc: '성인용 화보 배경 12장(관리자·성인입장 권한자에게만)', cover: 'bg:1',
+        slots: {
+          'bg:1': 'portal_sets/adult/shanghai/1.webp',
+          'bg:2': 'portal_sets/adult/shanghai/2.webp',
+          'bg:3': 'portal_sets/adult/shanghai/3.webp',
+          'bg:4': 'portal_sets/adult/shanghai/4.webp',
+          'bg:5': 'portal_sets/adult/shanghai/5.webp',
+          'bg:6': 'portal_sets/adult/shanghai/6.webp',
+          'bg:7': 'portal_sets/adult/shanghai/7.webp',
+          'bg:8': 'portal_sets/adult/shanghai/8.webp',
+          'bg:9': 'portal_sets/adult/shanghai/9.webp',
+          'bg:10': 'portal_sets/adult/shanghai/10.webp',
+          'bg:11': 'portal_sets/adult/shanghai/11.webp',
+          'bg:12': 'portal_sets/adult/shanghai/12.webp'
         }
       }
     }

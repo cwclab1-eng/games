@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06110f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<title>한판 상하이 — 1988 오락실 마작 짝맞추기 · 12 스테이지 동양화 배경</title>
+<meta name="description" content="1988년 오락실 명작 《상하이》를 오마주한 144패 마작 솔리테어. 거북이·쌍둥이 탑·황금 피라미드·벚꽃 정원·청룡·연꽃 연못·단풍 고궁·나비 날개·홍등 야시장·얼음 성채·봉황 전당·만월의 성 — 12 스테이지마다 살아 움직이는 동양화 배경, 100% 풀리는 역생성 보드, 힌트·되돌리기·섞기.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231c7a5b'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle'%3E%F0%9F%80%84%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --gold:#ffd166; --gold-2:#f7b955; --jade:#1c7a5b; --jade-2:#2a9d77;
+  --ink:#eef4ee; --dim:#9fb8ae; --line:rgba(255,255,255,.14);
+  --panel:rgba(6,14,12,.62);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#06110f}
+body{
+  color:var(--ink);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.hidden{display:none !important}
+#app{
+  position:fixed;inset:0;width:100%;height:100%;height:100dvh;height:var(--app-h,100%);
+  max-width:1180px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;
+}
+.screen{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative}
+
+/* ─────────── 스테이지 선택 화면 ─────────── */
+#scrSelect{background:radial-gradient(900px 520px at 12% -8%, rgba(42,157,119,.22), transparent 60%),radial-gradient(820px 520px at 100% 0%, rgba(255,209,102,.12), transparent 55%),linear-gradient(180deg,#081814 0%,#050d0b 100%)}
+.sel-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) 14px 6px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}
+.brand .logo{width:44px;height:44px;flex:0 0 44px;border-radius:13px;display:grid;place-items:center;font-size:24px;background:linear-gradient(160deg,#2a9d77,#0e4c3a);border:1px solid rgba(255,255,255,.2);box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 18px rgba(255,255,255,.12)}
+.brand h1{margin:0;font-size:20px;font-weight:900;letter-spacing:-.02em;line-height:1.1}
+.brand p{margin:3px 0 0;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:inline-flex;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:999px;padding:3px;flex:0 0 auto}
+.seg button{border:0;background:transparent;color:#cfe0d8;font:800 12px/1 inherit;padding:7px 11px;border-radius:999px;white-space:nowrap}
+.seg button.on{background:linear-gradient(140deg,var(--gold),var(--gold-2));color:#1a1405}
+.ic-btn{width:36px;height:36px;flex:0 0 36px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:900 16px/1 inherit;display:grid;place-items:center;padding:0}
+.ic-btn:active{transform:scale(.95);background:rgba(255,255,255,.16)}
+.sel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 12px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.sel-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--dim);padding:4px 4px 10px}
+.sel-summary b{color:var(--gold)}
+.stage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:720px){ .stage-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px} }
+@media (min-width:1020px){ .stage-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px} }
+.stage-card{
+  position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);
+  background:#0a1a16;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.4);
+  transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.stage-card:hover{border-color:rgba(255,209,102,.55);box-shadow:0 14px 30px rgba(0,0,0,.5)}
+.stage-card:active{transform:scale(.982)}
+.stage-card canvas{display:block;width:100%;aspect-ratio:16/10;height:auto}
+.stage-card .info{position:absolute;left:0;right:0;bottom:0;padding:26px 10px 8px;background:linear-gradient(180deg,rgba(4,10,8,0),rgba(4,10,8,.9) 58%);pointer-events:none}
+.stage-card .no{position:absolute;left:8px;top:8px;font-size:10px;font-weight:900;letter-spacing:.06em;color:#1a1405;background:linear-gradient(140deg,var(--gold),var(--gold-2));border-radius:999px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.stage-card .name{display:block;font-size:15px;font-weight:900;letter-spacing:-.02em;line-height:1.2;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.stage-card .sub{display:block;font-size:10.5px;font-weight:700;color:#cfe0d8;margin-top:1px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.stage-card .best{display:block;font-size:10px;font-weight:800;color:#ffe9a8;margin-top:3px;min-height:12px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.stage-card.cleared{border-color:rgba(110,235,170,.55)}
+.stage-card .done{position:absolute;right:8px;top:8px;font-size:10.5px;font-weight:900;color:#08251a;background:linear-gradient(140deg,#7ff0b8,#3fd692);border-radius:999px;padding:4px 8px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.sel-foot{font-size:11px;color:var(--dim);text-align:center;line-height:1.55;padding:14px 8px 4px}
+
+/* ─────────── 플레이 화면 ─────────── */
+#scrPlay{background:#04100d}
+.hud{
+  flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:5px 7px;
+  padding:calc(5px + env(safe-area-inset-top)) 8px 5px;
+  background:var(--panel);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-bottom:1px solid rgba(255,255,255,.09);
+}
+.hud-btn{
+  width:34px;height:34px;flex:0 0 34px;border-radius:11px;border:1px solid rgba(255,255,255,.17);
+  background:rgba(255,255,255,.07);color:var(--ink);font:800 15px/1 inherit;
+  display:grid;place-items:center;padding:0;
+}
+.hud-btn:active{transform:scale(.95);background:rgba(255,255,255,.16)}
+.hud-btn.on{border-color:rgba(255,209,102,.7);background:rgba(255,209,102,.18);color:#ffe9a8}
+.hud-stage{display:flex;flex-direction:column;min-width:0;line-height:1.12;margin-right:auto}
+.hud-stage b{font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44vw}
+.hud-stage span{font-size:10px;font-weight:700;color:var(--dim);white-space:nowrap}
+.hud-btns{display:flex;gap:5px;flex:0 0 auto}
+.hud-stats{display:flex;align-items:center;gap:10px;flex:1 1 280px;min-width:0;order:3}
+@media (min-width:640px){ .hud-stage{flex:0 1 auto;margin-right:6px} .hud-stats{order:0;flex:1 1 auto} }
+.hud-stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;flex:0 0 auto}
+.hud-stat .lb{font-size:9.5px;color:var(--dim);font-weight:800;letter-spacing:.02em}
+.hud-stat b{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums;color:#ffe9a8}
+.hud-stat.left b{color:#dff5e8}
+.hud-stat.pairs b{color:#8ff0c0}
+.hud-timer{flex:1 1 auto;min-width:64px}
+.timer-top{display:flex;justify-content:space-between;gap:4px;font-size:10px;font-weight:800;color:#cfe0d8;font-variant-numeric:tabular-nums}
+.timer-top #hudPar{color:var(--dim)}
+.timer-bar{height:8px;margin-top:2px;border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+#timerFill{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#43e0a0,#ffd166)}
+#timerFill.warn{background:linear-gradient(90deg,#ffb14a,#ff7a4a)}
+#timerFill.low{background:linear-gradient(90deg,#ff5a5a,#ff9a6a)}
+
+.stage-wrap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+#scene,#board{position:absolute;inset:0;width:100%;height:100%;display:block}
+#board{touch-action:none}
+.banner{
+  position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:5;
+  max-width:92%;text-align:center;padding:8px 14px;border-radius:999px;
+  background:rgba(10,18,14,.86);border:1px solid rgba(255,209,102,.6);color:#ffe9a8;
+  font-size:12.5px;font-weight:900;letter-spacing:-.01em;box-shadow:0 6px 18px rgba(0,0,0,.5);
+  pointer-events:none;animation:pop .25s ease;
+}
+@keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(-6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+.toolbar{
+  flex:0 0 auto;display:flex;gap:4px;padding:5px 6px calc(6px + env(safe-area-inset-bottom));
+  background:var(--panel);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-top:1px solid rgba(255,255,255,.09);
+}
+.tool{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:5px 2px;border-radius:12px;border:1px solid rgba(255,255,255,.13);
+  background:rgba(255,255,255,.06);color:var(--ink);font:800 10.5px/1.1 inherit;
+  transition:transform .08s ease,background .15s ease,border-color .15s ease;
+}
+.tool span{font-size:16px;line-height:1}
+.tool em{font-style:normal;white-space:nowrap}
+.tool:active{transform:scale(.96);background:rgba(255,255,255,.16)}
+.tool.on{border-color:rgba(255,209,102,.72);background:rgba(255,209,102,.17);color:#ffe9a8}
+.tool.pulse{border-color:rgba(255,209,102,.95);background:rgba(255,209,102,.26);animation:pulse .8s ease-in-out infinite}
+.tool:disabled{opacity:.42}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.55)}50%{box-shadow:0 0 0 7px rgba(255,209,102,0)}}
+@media (max-height:470px){
+  .hud{padding-top:calc(3px + env(safe-area-inset-top));padding-bottom:3px;gap:3px 6px}
+  .hud-btn{width:30px;height:30px;flex-basis:30px;font-size:13px}
+  .hud-stage b{font-size:12px}
+  .hud-stat b{font-size:13px}
+  .tool{padding:3px 2px;font-size:9.5px}
+  .tool span{font-size:13px}
+}
+
+/* ─────────── 모달 ─────────── */
+.modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;background:rgba(2,6,8,.74);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);padding:14px}
+.sheet{
+  width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;
+  border-radius:20px;background:linear-gradient(180deg,#14291f,#0a1714);
+  border:1px solid rgba(255,255,255,.17);padding:16px 16px 18px;
+  box-shadow:0 24px 70px rgba(0,0,0,.65);
+}
+.sheet h2{margin:0 0 4px;font-size:19px;font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.sheet h3{margin:12px 0 6px;font-size:13.5px;font-weight:900;color:var(--gold)}
+.sheet p,.sheet li{font-size:12.5px;line-height:1.62;color:#dbeae2;margin:0 0 6px}
+.sheet ul{margin:0 0 6px;padding-left:18px}
+.sheet .x{float:right;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);font:900 14px/1 inherit;display:grid;place-items:center;padding:0;margin-left:8px}
+.sheet .commas{color:var(--dim);font-size:11.5px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px dashed rgba(255,255,255,.12);font-size:13px;font-weight:800}
+.row:last-of-type{border-bottom:0}
+.switch{position:relative;width:46px;height:26px;flex:0 0 46px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid var(--line);transition:background .15s ease}
+.switch::after{content:"";position:absolute;left:3px;top:2.5px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s ease}
+.switch.on{background:linear-gradient(140deg,var(--jade-2),#43c596)}
+.switch.on::after{transform:translateX(20px)}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{
+  flex:1 1 auto;min-width:110px;padding:11px 14px;border-radius:13px;border:1px solid var(--line);
+  background:rgba(255,255,255,.08);color:var(--ink);font:900 13.5px/1.1 inherit;text-align:center;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(140deg,var(--gold),var(--gold-2));border-color:transparent;color:#1a1405}
+.btn.small{flex:0 0 auto;min-width:0;padding:8px 12px;font-size:12px}
+
+/* 보상/클리어 */
+.clear-hero{text-align:center;padding:4px 0 6px}
+.clear-hero .big{font-size:34px;line-height:1}
+.clear-hero h2{justify-content:center;font-size:22px;margin-top:6px}
+.clear-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}
+.clear-stats div{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:13px;padding:9px 6px;text-align:center}
+.clear-stats .lb{display:block;font-size:10.5px;color:var(--dim);font-weight:800}
+.clear-stats b{display:block;font-size:17px;font-weight:900;color:#ffe9a8;font-variant-numeric:tabular-nums;margin-top:2px}
+.newbest{display:inline-block;margin-top:6px;font-size:11px;font-weight:900;color:#08251a;background:linear-gradient(140deg,#7ff0b8,#3fd692);border-radius:999px;padding:4px 10px}
+
+/* 배경 고르기 */
+.bg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.bg-item{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0a1a16;padding:0;text-align:left}
+.bg-item canvas{display:block;width:100%;aspect-ratio:16/10;height:auto}
+.bg-item b{display:block;font-size:10.5px;font-weight:800;padding:5px 6px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bg-item.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,209,102,.35)}
+.bg-item .tick{position:absolute;right:5px;top:5px;font-size:10px;font-weight:900;color:#1a1405;background:var(--gold);border-radius:999px;padding:2px 6px}
+.bg-item img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.adult-box{margin-top:12px;border:1px solid rgba(200,150,255,.45);border-radius:14px;padding:10px 11px;background:rgba(120,70,180,.14)}
+.adult-box h3{color:#d9b8ff;margin:0 0 4px}
+.adult-box p{font-size:11.5px;color:#cbb8e8}
+.adult-thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+.adult-thumbs img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:9px;border:1px solid rgba(200,150,255,.4)}
+.toast{
+  position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));z-index:1200;transform:translateX(-50%) translateY(8px);
+  padding:8px 15px;border-radius:999px;background:rgba(8,16,14,.92);border:1px solid rgba(255,209,102,.5);
+  color:#ffe9a8;font-size:12.5px;font-weight:900;opacity:0;pointer-events:none;transition:opacity .18s ease,transform .18s ease;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ── 스테이지 선택 ── -->
+  <section id="scrSelect" class="screen">
+    <div class="sel-head">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🀄</div>
+        <div style="min-width:0">
+          <h1>한판 상하이</h1>
+          <p>1988 오락실 명작 상하이 · 12 스테이지 동양화 배경 · 144패</p>
+        </div>
+      </div>
+      <div class="seg" id="modeSeg" role="tablist" aria-label="패 수">
+        <button type="button" data-mode="full" class="on">정통 144패</button>
+        <button type="button" data-mode="light">가볍게 72패</button>
+      </div>
+      <button class="ic-btn" id="btnHelpSel" aria-label="도움말" title="도움말">?</button>
+      <button class="ic-btn" id="btnPfsSel" data-pfs-own aria-label="전체화면 해제" title="전체화면 해제">⤡</button>
+    </div>
+    <div class="sel-scroll">
+      <div class="sel-summary"><span id="selSummary">스테이지 12 · 클리어 0</span><span>누르면 바로 시작!</span></div>
+      <div class="stage-grid" id="stageGrid"></div>
+      <div class="sel-foot">자유패(위에 덮이지 않고 좌우 한쪽이 비어 있는 패) 두 개를 잇달아 누르면 사라집니다.<br>모든 보드는 거꾸로 풀어 만든 <b>100% 풀이 보장</b> 배열 · 힌트·되돌리기·섞기 지원</div>
+    </div>
+  </section>
+
+  <!-- ── 플레이 ── -->
+  <section id="scrPlay" class="screen hidden">
+    <header class="hud">
+      <button class="hud-btn" id="btnBack" aria-label="스테이지 선택으로" title="스테이지 선택">◀</button>
+      <div class="hud-stage"><b id="hudStage">1. 거북이</b><span id="hudMode">정통 144패 · 클래식</span></div>
+      <div class="hud-btns">
+        <button class="hud-btn" id="btnHelp" aria-label="도움말" title="도움말">?</button>
+        <button class="hud-btn" id="btnSettings" aria-label="설정" title="설정">⚙</button>
+        <button class="hud-btn" id="btnPfs" data-pfs-own aria-label="전체화면 해제" title="전체화면 해제">⤡</button>
+      </div>
+      <div class="hud-stats">
+        <div class="hud-stat"><span class="lb">점수</span><b id="hudScore">0</b></div>
+        <div class="hud-stat left"><span class="lb">남은 패</span><b id="hudLeft">144</b></div>
+        <div class="hud-stat pairs"><span class="lb">짝 가능</span><b id="hudPairs">0</b></div>
+        <div class="hud-timer">
+          <div class="timer-top"><span id="hudTime">00:00</span><span id="hudPar">/ 08:00</span></div>
+          <div class="timer-bar"><div id="timerFill"></div></div>
+        </div>
+      </div>
+    </header>
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <canvas id="board" aria-label="한판 상하이 마작패 판"></canvas>
+      <div id="banner" class="banner hidden" role="status"></div>
+    </div>
+    <footer class="toolbar">
+      <button class="tool" id="btnHint" title="힌트 (-50점)"><span>💡</span><em>힌트</em></button>
+      <button class="tool" id="btnUndo" title="되돌리기 (-30점)"><span>↩️</span><em>되돌리기</em></button>
+      <button class="tool" id="btnShuffle" title="남은 패를 다시 섞기 (-100점)"><span>🔀</span><em>섞기</em></button>
+      <button class="tool" id="btnRestart" title="같은 스테이지 새 판"><span>🔄</span><em>새 판</em></button>
+      <button class="tool" id="btnBg" title="배경 바꾸기"><span>🖼️</span><em>배경</em></button>
+      <button class="tool on" id="btnHilite" aria-pressed="true" title="자유패 강조 켜기/끄기"><span>✨</span><em>자유패 강조</em></button>
+    </footer>
+  </section>
+</div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast" role="status"></div>
+<input type="file" id="photoInput" accept="image/*" class="hidden">
+
+<script src="../portal_fullscreen.js"></script>
+<script src="layouts.js"></script>
+<script src="engine.js"></script>
+<script src="scenes.js"></script>
+<script src="renderer.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+<script>window.GZ_CFG = Object.assign(window.GZ_CFG || {}, { game: 'shanghai', quiet: 1 });</script>
+<script src="../portal_presence.js"></script>
+<script src="../portal_monitor.js"></script>
+<script src="../portal_admin.js"></script>
+</body>
+</html>

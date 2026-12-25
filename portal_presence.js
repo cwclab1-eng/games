@@ -37,6 +37,7 @@
     'match3-swap': { name: 'Match3 스왑형', icon: '💠', host: true },
     'slot777': { name: '한판 777 슬롯', icon: '🎰', solo: true },
     strike1945: { name: '한판 1945', icon: '✈️', host: true },
+    shanghai: { name: '한판 상하이', icon: '🀄', solo: true },
     monitor: { name: '접속 모니터', icon: '📊', solo: true }
   };
 
