@@ -1059,6 +1059,19 @@
     return 3.0 / (0.5 + 0.42 * clamp(speed, 1, 12));
   }
 
+  /* 가로모드 상단 HUD 오른쪽 위 앨범 표지 썸네일(#hudCover) — 2026-12-25.
+     표지가 있으면 그림을, 없으면 곡 테마 그라데이션+아이콘을 보여 준다.
+     캔버스 가운데 자켓은 세로(엄지)모드에만 남기고, 가로모드는 이 썸네일이 표지를 맡는다(render.js jacketRect). */
+  function setHudCover(meta) {
+    var el = $('hudCover');
+    if (!el) return;
+    var cov = (meta && meta.cover) || '';
+    var th = (meta && meta.theme) || {};
+    el.style.backgroundImage = cov ? ('url("' + cov + '")')
+      : ('linear-gradient(135deg,' + (th.a || '#22306b') + ',' + (th.b || '#6a35c8') + ')');
+    el.textContent = cov ? '' : ((meta && meta.icon) || '🎵');
+  }
+
   function startPlay(song, opt) {
     /* v5 — 곡마다 채보 하나. 두 번째 인자는 예전 호출 호환을 위해 난이도 문자열도 받는다.
        2026-12-23 — opt.mode(또는 현재 고른 모드)의 채보가 없으면 지금 바로 만들어 저장하고 시작한다. */
@@ -1105,6 +1118,7 @@
 
     var R = App.renderer;
     R.setChart({ theme: song.theme, icon: song.icon, title: song.title, cover: song.cover || '' });
+    setHudCover({ theme: song.theme, icon: song.icon, cover: song.cover || '' });
     R.clearFx();
     if (R.clearSkill) R.clearSkill();
     skillEdge(false);
@@ -3416,6 +3430,7 @@
     if (App.renderer) {
       App.renderer.clearFx(); if (App.renderer.clearSkill) App.renderer.clearSkill();
       App.renderer.setChart({ theme: THEMES[0], icon: '👀', title: '관전 연결 중…', cover: '' });
+      setHudCover({ theme: THEMES[0], icon: '👀', cover: '' });
       App.renderer.resize();
     }
     $('hudTitle').textContent = '관전 연결 중…';
@@ -3558,6 +3573,11 @@
         theme: (song && song.theme) || THEMES[0],
         icon: (song && song.icon) || (useLocal ? '🎵' : '📡'),
         title: d.title || '', cover: useLocal ? (song.cover || '') : ''
+      });
+      setHudCover({
+        theme: (song && song.theme) || THEMES[0],
+        icon: (song && song.icon) || (useLocal ? '🎵' : '📡'),
+        cover: useLocal ? (song.cover || '') : ''
       });
       App.renderer.resize();
     }

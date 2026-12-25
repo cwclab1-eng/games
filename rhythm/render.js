@@ -150,11 +150,12 @@
 
     /* y 높이에서의 사다리꼴 반 폭 — 레일은 소실점을 향하는 직선이라
        판정선 아래(터치 패드)도 같은 식으로 이어진다. */
-    /* 앨범 자켓 자리 — 트랙 위, 상단 HUD 아래(가로에서는 작게) */
+    /* 앨범 자켓 자리 — 세로(엄지) 모드에서는 트랙 위 가운데(상단 HUD 아래).
+       2026-12-25 — 가로모드에서는 레일 소실점 위(화면 가운데) 시야를 비우려고 캔버스 자켓을
+       그리지 않는다(자리 없음 s:0). 표지는 상단 HUD 오른쪽 썸네일(#hudCover, DOM)이 대신한다. */
     function jacketRect(L) {
-      var js = L.wide
-        ? Math.max(30, Math.min(L.W * 0.075, (L.yF - L.topPad) * 0.72, 74))
-        : Math.max(72, Math.min(L.W * (L.portrait ? 0.30 : 0.295), (L.yF - L.topPad) * 0.94, 146));
+      if (L.wide) return { x: L.cx, y: L.topPad, s: 0 };
+      var js = Math.max(72, Math.min(L.W * (L.portrait ? 0.30 : 0.295), (L.yF - L.topPad) * 0.94, 146));
       return { x: L.cx - js / 2, y: L.topPad + (L.yF - L.topPad - js) * 0.5, s: js };
     }
 
@@ -256,55 +257,57 @@
       }
       ctx2.restore();
 
-      /* 중앙 앨범 자켓(무대) */
+      /* 중앙 앨범 자켓(무대) — 세로(엄지)만. 가로모드는 js===0 이라 자켓 없이 지평선 조명만 그린다 */
       var jr = jacketRect(L);
       var js = jr.s, jx = jr.x, jy = jr.y;
       ctx2.save();
-      ctx2.globalAlpha = 0.9;
-      var halo = ctx2.createRadialGradient(cx, jy + js / 2, js * 0.25, cx, jy + js / 2, js * 1.4);
-      halo.addColorStop(0, rgba(R.theme.c || '#7ce7ff', 0.28));
-      halo.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx2.fillStyle = halo;
-      ctx2.fillRect(cx - js * 2, jy - js, js * 4, js * 3);
+      if (js > 0) {
+        ctx2.globalAlpha = 0.9;
+        var halo = ctx2.createRadialGradient(cx, jy + js / 2, js * 0.25, cx, jy + js / 2, js * 1.4);
+        halo.addColorStop(0, rgba(R.theme.c || '#7ce7ff', 0.28));
+        halo.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx2.fillStyle = halo;
+        ctx2.fillRect(cx - js * 2, jy - js, js * 4, js * 3);
 
-      var jg = ctx2.createLinearGradient(jx, jy, jx + js, jy + js);
-      jg.addColorStop(0, R.theme.a || '#22306b');
-      jg.addColorStop(1, R.theme.b || '#6a35c8');
-      ctx2.fillStyle = jg;
-      rr(ctx2, jx, jy, js, js, js * 0.16); ctx2.fill();
-      /* 표지 그림 */
-      var cov = R.coverImg;
-      if (cov && cov.complete && cov.naturalWidth) {
-        ctx2.save();
-        rr(ctx2, jx, jy, js, js, js * 0.16); ctx2.clip();
-        var iw = cov.naturalWidth, ih = cov.naturalHeight;
-        var sc = Math.max(js / iw, js / ih);
-        ctx2.drawImage(cov, jx + (js - iw * sc) / 2, jy + (js - ih * sc) / 2, iw * sc, ih * sc);
-        var sh = ctx2.createLinearGradient(0, jy, 0, jy + js);
-        sh.addColorStop(0, 'rgba(255,255,255,.10)');
-        sh.addColorStop(.5, 'rgba(0,0,0,0)');
-        sh.addColorStop(1, 'rgba(0,0,0,.32)');
-        ctx2.fillStyle = sh; ctx2.fillRect(jx, jy, js, js);
-        ctx2.restore();
-      }
-      ctx2.strokeStyle = rgba(R.theme.c || '#7ce7ff', 0.65);
-      ctx2.lineWidth = 2.5; rr(ctx2, jx + 1, jy + 1, js - 2, js - 2, js * 0.15); ctx2.stroke();
-      ctx2.globalAlpha = 0.22;
-      ctx2.fillStyle = '#ffffff';
-      ctx2.beginPath();
-      ctx2.moveTo(jx, jy + js * 0.82);
-      ctx2.lineTo(jx + js, jy + js * 0.66);
-      ctx2.lineTo(jx + js, jy + js);
-      ctx2.lineTo(jx, jy + js);
-      ctx2.closePath(); ctx2.fill();
-      if (!(cov && cov.complete && cov.naturalWidth)) {
-        ctx2.globalAlpha = 1;
-        ctx2.shadowColor = 'rgba(0,0,0,.5)';
-        ctx2.shadowBlur = 10;
-        ctx2.font = Math.round(js * 0.5) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
-        ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
-        ctx2.fillText(R.icon, cx, jy + js * 0.52);
-        ctx2.shadowBlur = 0;
+        var jg = ctx2.createLinearGradient(jx, jy, jx + js, jy + js);
+        jg.addColorStop(0, R.theme.a || '#22306b');
+        jg.addColorStop(1, R.theme.b || '#6a35c8');
+        ctx2.fillStyle = jg;
+        rr(ctx2, jx, jy, js, js, js * 0.16); ctx2.fill();
+        /* 표지 그림 */
+        var cov = R.coverImg;
+        if (cov && cov.complete && cov.naturalWidth) {
+          ctx2.save();
+          rr(ctx2, jx, jy, js, js, js * 0.16); ctx2.clip();
+          var iw = cov.naturalWidth, ih = cov.naturalHeight;
+          var sc = Math.max(js / iw, js / ih);
+          ctx2.drawImage(cov, jx + (js - iw * sc) / 2, jy + (js - ih * sc) / 2, iw * sc, ih * sc);
+          var sh = ctx2.createLinearGradient(0, jy, 0, jy + js);
+          sh.addColorStop(0, 'rgba(255,255,255,.10)');
+          sh.addColorStop(.5, 'rgba(0,0,0,0)');
+          sh.addColorStop(1, 'rgba(0,0,0,.32)');
+          ctx2.fillStyle = sh; ctx2.fillRect(jx, jy, js, js);
+          ctx2.restore();
+        }
+        ctx2.strokeStyle = rgba(R.theme.c || '#7ce7ff', 0.65);
+        ctx2.lineWidth = 2.5; rr(ctx2, jx + 1, jy + 1, js - 2, js - 2, js * 0.15); ctx2.stroke();
+        ctx2.globalAlpha = 0.22;
+        ctx2.fillStyle = '#ffffff';
+        ctx2.beginPath();
+        ctx2.moveTo(jx, jy + js * 0.82);
+        ctx2.lineTo(jx + js, jy + js * 0.66);
+        ctx2.lineTo(jx + js, jy + js);
+        ctx2.lineTo(jx, jy + js);
+        ctx2.closePath(); ctx2.fill();
+        if (!(cov && cov.complete && cov.naturalWidth)) {
+          ctx2.globalAlpha = 1;
+          ctx2.shadowColor = 'rgba(0,0,0,.5)';
+          ctx2.shadowBlur = 10;
+          ctx2.font = Math.round(js * 0.5) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+          ctx2.textAlign = 'center'; ctx2.textBaseline = 'middle';
+          ctx2.fillText(R.icon, cx, jy + js * 0.52);
+          ctx2.shadowBlur = 0;
+        }
       }
       /* 지평선 무대 조명 */
       var hg = ctx2.createRadialGradient(cx, yF, 0, cx, yF, L.wN * 2.6);

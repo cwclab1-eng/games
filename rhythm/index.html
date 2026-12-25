@@ -253,7 +253,10 @@ button{font-family:inherit}
 #app.thumbapp .hud-top{gap:6px;padding:max(6px,calc(var(--safe-t) * .5)) 10px 0}
 #app.thumbapp .hud-score{min-width:74px}
 #app.thumbapp .hud-score b{font-size:21px}
+/* 엄지 세로모드는 예전 HUD 그대로 — SCORE 왼쪽 / 제목 가운데 / LIFE·전체화면 오른쪽, 표지 썸네일은 숨김(캔버스 자켓) */
+#app.thumbapp .hud-mid{flex:1;text-align:center;max-width:none}
 #app.thumbapp .hud-mid .t{font-size:11.5px}
+#app.thumbapp .hud-cover{display:none}
 #app.thumbapp .hud-life{width:82px}
 #app.thumbapp .hud-pause{width:44px;height:44px;border-radius:14px;font-size:17px;right:9px;top:max(48px,calc(var(--safe-t) * .5 + 42px))}
 #app.thumbapp .hud-combo{top:32%;right:12px}
@@ -530,17 +533,34 @@ button{font-family:inherit}
 .hud-prog{position:absolute;left:0;right:0;top:0;height:2.5px;background:rgba(255,255,255,.08);overflow:hidden}
 .hud-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5ad1ff,#b18cff,#ff8ac4);transition:width .2s linear}
 .hud-top{
-  position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:10px;
+  position:absolute;left:0;right:0;top:0;display:flex;align-items:flex-start;gap:8px;
   padding:max(4px,calc(var(--safe-t) * .5)) 12px 0;
 }
-.hud-score{display:flex;flex-direction:column;gap:0;min-width:92px}
+.hud-score{display:flex;flex-direction:column;gap:0;min-width:92px;flex:0 0 auto}
 .hud-score .lb{font-size:8px;letter-spacing:.18em;color:#8fa0c8;font-weight:800}
 .hud-score b{font-size:19px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
   text-shadow:0 2px 12px rgba(90,209,255,.5);line-height:1.05}
-.hud-mid{flex:1;text-align:center;min-width:0;padding-top:0}
+/* 곡 제목·LV — 2026-12-25 정석호 님 "타이틀과 제목은 왼쪽 오른쪽으로".
+   가로모드에서는 SCORE 바로 오른쪽(왼쪽 정렬)에 두어 가운데 레일 위(소실점)를 비운다.
+   긴 제목은 말줄임(…)으로 잘라 오른쪽 묶음(표지·LIFE·전체화면)과 겹치지 않는다.
+   엄지 세로모드는 아래 #app.thumbapp 규칙에서 예전처럼 가운데 정렬·flex:1 로 되돌린다. */
+.hud-mid{flex:0 1 auto;text-align:left;min-width:0;max-width:min(36%,calc(var(--cw) * .30));padding-top:0}
 .hud-mid .t{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   text-shadow:0 2px 10px rgba(0,0,0,.65)}
-.hud-mid .d{font-size:9px;font-weight:900;letter-spacing:.14em;color:#9fd8ff;margin-top:1px}
+.hud-mid .d{font-size:9px;font-weight:900;letter-spacing:.14em;color:#9fd8ff;margin-top:1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 앨범 표지 썸네일 — 가로모드에서는 오른쪽 위(LIFE 바 왼쪽). margin-left:auto 로 오른쪽 묶음을 민다.
+   엄지 세로모드에서는 숨기고 캔버스 가운데 자켓(render.js)을 그대로 쓴다. */
+.hud-cover{
+  margin-left:auto;flex:0 0 auto;align-self:flex-start;
+  width:clamp(32px,calc(var(--ch) * .105),46px);height:clamp(32px,calc(var(--ch) * .105),46px);
+  border-radius:22%;background:linear-gradient(135deg,#22306b,#6a35c8);
+  background-size:cover;background-position:center;
+  border:1.5px solid rgba(124,231,255,.55);
+  box-shadow:0 6px 16px rgba(0,0,0,.45),inset 0 0 12px rgba(255,255,255,.14);
+  display:grid;place-items:center;overflow:hidden;box-sizing:border-box;
+  font-size:clamp(14px,calc(var(--ch) * .05),22px);line-height:1;
+}
 .hud-life{width:102px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding-right:2px}
 .lifewrap{width:100%;height:8px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;
   border:1px solid rgba(255,255,255,.18);box-shadow:0 0 12px rgba(90,209,255,.2) inset}
@@ -1201,6 +1221,7 @@ body.watch #scr-play .pause-hint{display:none}
       <div class="hud-top">
         <div class="hud-score"><span class="lb">SCORE</span><b id="hudScore">0</b></div>
         <div class="hud-mid"><div class="t" id="hudTitle">-</div><div class="d" id="hudDiff">NORMAL</div></div>
+        <div class="hud-cover" id="hudCover" aria-hidden="true"></div>
         <div class="hud-life"><div class="lifewrap" id="hudLifeWrap"><i id="hudLife"></i></div><span class="lt" id="hudLifeTxt">LIFE 100</span></div>
         <button class="iconbtn pfsown hud-pfs" data-pfs-own aria-label="전체화면" title="전체화면">⤡</button>
       </div>

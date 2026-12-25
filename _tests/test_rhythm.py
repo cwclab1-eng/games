@@ -1763,15 +1763,44 @@ def run_landscape(br):
        round(clay['halfB'] * 2 / clay['W'], 3))
     ck('가로 — 판정선·패드 어느 높이든 12레인 역투영 정확',
        all(v == 12 for v in clay['rows'].values()), clay['rows'])
+    # 2026-12-25 — 가로모드 HUD 좌우 배치: 왼쪽 SCORE+곡 제목·LV / 오른쪽 앨범 표지 썸네일·LIFE·전체화면,
+    #   가운데 상단(레일 소실점)은 비운다. 캔버스 중앙 자켓은 가로모드에서 그리지 않는다(jacketSize 0).
     hov = pg.evaluate("""() => {
+      const loc = (el) => { if (!el) return null; const r = el.getBoundingClientRect();
+        return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, cx: (r.left + r.right) / 2 }; };
+      const q = (s) => document.querySelector(s);
       const g = RHYTHM_APP.renderer.geom();
-      const t = document.getElementById('hudTitle').getBoundingClientRect();
-      const p = document.getElementById('btnPause').getBoundingClientRect();
-      return { yF: g.yF, jacketTop: g.jacketTop, jacketBottom: g.jacketBottom,
-               titleBottom: t.bottom, pauseBottom: p.bottom };
+      const covEl = document.getElementById('hudCover');
+      return { W: innerWidth, H: innerHeight, cx: g.cx, yF: g.yF, jacketSize: g.jacketSize,
+        score: loc(q('.hud-score')), title: loc(q('.hud-mid')), cover: loc(covEl),
+        life: loc(q('.hud-life')), pfs: loc(q('.hud-pfs')), pause: loc(document.getElementById('btnPause')),
+        titleAlign: getComputedStyle(q('.hud-mid')).textAlign,
+        coverDisplay: getComputedStyle(covEl).display,
+        coverBg: getComputedStyle(covEl).backgroundImage || '',
+        titleTxt: document.getElementById('hudTitle').textContent };
     }""")
-    ck('가로 — 트랙·앨범 아트가 상단 HUD와 안 겹침',
-       hov['jacketTop'] >= hov['titleBottom'] - 1 and hov['jacketBottom'] <= hov['yF'] and hov['yF'] >= hov['pauseBottom'], hov)
+
+    def _ov(a, b):
+        return not (a['r'] <= b['l'] + 0.6 or b['r'] <= a['l'] + 0.6 or a['b'] <= b['t'] + 0.6 or b['b'] <= a['t'] + 0.6)
+
+    ck('가로 HUD 왼쪽 — SCORE 옆에 곡 제목·LV (왼쪽 정렬)',
+       hov['titleAlign'] == 'left' and hov['title']['l'] >= hov['score']['r'] - 0.5
+       and hov['title']['cx'] < hov['W'] * 0.35 and hov['title']['b'] <= hov['yF'] and hov['titleTxt'] == '그림자',
+       {k: hov[k] for k in ('score', 'title', 'titleAlign', 'titleTxt', 'W')})
+    ck('가로 HUD 오른쪽 — 앨범 표지 썸네일·LIFE·전체화면 버튼',
+       hov['coverDisplay'] != 'none' and abs(hov['cover']['w'] - hov['cover']['h']) < 1 and hov['cover']['w'] >= 28
+       and 'url(' in hov['coverBg'] and hov['cover']['l'] > hov['W'] * 0.6
+       and hov['life']['l'] >= hov['cover']['r'] - 0.5 and hov['pfs']['l'] >= hov['life']['r'] - 0.5,
+       {k: hov[k] for k in ('cover', 'coverDisplay', 'coverBg', 'life', 'pfs', 'W')})
+    ck('가로 — 화면 가운데 상단 비어 있음(제목·표지 양옆, 캔버스 중앙 자켓 없음)',
+       hov['title']['r'] < hov['cx'] - 20 and hov['cover']['l'] > hov['cx'] + 20
+       and hov['jacketSize'] == 0 and hov['yF'] >= hov['pause']['b'],
+       {k: hov[k] for k in ('title', 'cover', 'cx', 'yF', 'jacketSize', 'pause')})
+    ck('가로 HUD — 요소끼리 겹침 0건 · 화면 안',
+       not any(_ov(hov[a], hov[b]) for a, b in (('score', 'title'), ('title', 'cover'), ('cover', 'life'),
+                                                ('life', 'pfs'), ('pfs', 'pause')))
+       and all(hov[k]['l'] >= -0.5 and hov[k]['r'] <= hov['W'] + 0.5 for k in ('score', 'title', 'cover', 'life', 'pfs', 'pause')),
+       {k: hov[k] for k in ('score', 'title', 'cover', 'life', 'pfs', 'pause')})
     pg.evaluate('RHYTHM_APP.api.quit()')
     time.sleep(0.4)
     pg.screenshot(path=os.path.join(SHOTS, '17-가로-곡선택2.png'))
@@ -2695,6 +2724,20 @@ def run_thumb(br):
     d = pg.evaluate(MEAS)
     g = d['play']['geom']
     ck('세로모드 플레이 시작', ok and d['play']['cv']['w'] > 0)
+    # 2026-12-25 — 가로모드 HUD 좌우 배치 뒤에도 엄지 세로 HUD 는 예전 그대로(제목 가운데·가운데 자켓)
+    hudt = pg.evaluate("""() => {
+      const loc = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+      const q = (s) => document.querySelector(s);
+      const cov = document.getElementById('hudCover');
+      return { score: loc(q('.hud-score')), title: loc(q('.hud-mid')), life: loc(q('.hud-life')), pfs: loc(q('.hud-pfs')),
+        align: getComputedStyle(q('.hud-mid')).textAlign, cov: getComputedStyle(cov).display,
+        jacket: RHYTHM_APP.renderer.geom().jacketSize, W: innerWidth };
+    }""")
+    ck('엄지 세로 HUD — 제목 가운데 정렬·표지 썸네일 숨김·캔버스 가운데 자켓 유지(회귀 없음)',
+       hudt['align'] == 'center' and hudt['cov'] == 'none' and hudt['jacket'] > 0
+       and hudt['title']['l'] >= hudt['score']['r'] - 0.5 and hudt['life']['l'] >= hudt['title']['r'] - 0.5
+       and hudt['pfs']['l'] >= hudt['life']['r'] - 0.5 and hudt['pfs']['r'] <= hudt['W'] + 0.5
+       and abs((hudt['title']['l'] + hudt['title']['r']) / 2 - (hudt['score']['r'] + hudt['life']['l']) / 2) < 20, hudt)
     # 2026-12-23 — 왼쪽 아래 관전 알약과 하단 안내 문구가 겹치지 않게 안내를 알약 위로 올렸다
     ovl = pg.evaluate("""() => {
       const p = document.getElementById('watchPill'); p.classList.remove('hidden');
