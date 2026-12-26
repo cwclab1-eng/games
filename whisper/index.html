@@ -866,6 +866,119 @@ body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
   body.music-dock-on .mediabadge, body.music-mini .mediabadge{margin:2px auto 0;min-height:26px;padding:3px 10px;font-size:10.5px}
 }
 </style>
+<style id="ui1424">
+/* ============================================================================
+   v1.4.24 / v1.0.23 — 🎬🎵 통합 전체화면 미디어 플레이어 (음악 MP3 = 전체화면 가사 · 동영상 = 전체화면 영상)
+   · #mediaFull: 초기엔 콘텐츠(가사/앨범아트)만 · body.media-full-controls 이면 컨트롤러 표시(터치 토글 · 3.5초 자동 숨김)
+   · 컨트롤러 색·모양은 네이티브 InAppVideoPlayer 와 같은 스타일(반투명 원형 벡터 버튼 · 보라 링 · 보라 시크바)
+   ============================================================================ */
+#mediaFull{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 90% at 50% 0%,#2b1b60 0%,#140f2e 46%,#05040c 100%);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;box-sizing:border-box}
+#mediaFull[hidden]{display:none}
+body.media-full-on #mediaFull{display:flex}
+body.media-full-on{overflow:hidden}
+body.media-full-on .toast{display:none}
+#mediaFull *{box-sizing:border-box}
+
+/* 스크림 · 상/하단 페이드 — 컨트롤이 보일 때만 */
+.mf-scrim{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:linear-gradient(180deg,rgba(0,0,0,.80) 0%,rgba(0,0,0,.46) 24%,rgba(0,0,0,.46) 72%,rgba(0,0,0,.86) 100%)}
+body.media-full-controls .mf-scrim{opacity:1}
+
+/* ── 콘텐츠: 전체화면 가사(싱크 하이라이트·자동 스크롤) / 가사 없음 → 앨범아트 ── */
+.mf-content{position:relative;z-index:2;flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+.mf-lyrics{flex:1 1 0;min-height:0;display:flex;flex-direction:column;transition:padding .2s;padding:10px 0 6px}
+.mf-lyrics[hidden]{display:none}
+body.media-full-controls .mf-lyrics{padding-top:74px;padding-bottom:62px}
+.mf-lylist{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;list-style:none;margin:0;
+  padding:44vh 22px;display:flex;flex-direction:column;gap:14px;scroll-behavior:smooth;scrollbar-width:none}
+.mf-lylist::-webkit-scrollbar{display:none}
+.mf-ly{font-size:19px;font-weight:700;line-height:1.42;letter-spacing:-.3px;color:rgba(222,228,255,.44);text-align:center;
+  word-break:keep-all;overflow-wrap:anywhere;transition:color .2s,font-size .2s,transform .2s}
+.mf-ly.on{color:#fff;font-size:25px;font-weight:900;text-shadow:0 0 26px rgba(139,92,246,.80)}
+.mf-ly.plain{color:rgba(228,233,255,.88);font-size:20px;font-weight:800}
+.mf-lynote{font-size:13px;color:#c7d2fe;text-align:center;padding:12px 16px}
+.mf-art{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:76px 26px 66px;text-align:center}
+.mf-art[hidden]{display:none}
+.mf-artbox{position:relative;width:min(60vw,56vh,236px);aspect-ratio:1/1;border-radius:30px;overflow:hidden;display:grid;place-items:center;
+  background:conic-gradient(from 210deg,#7c6cff,#3ea8ff,#31d6c4,#7c6cff);box-shadow:0 24px 64px rgba(86,74,236,.48)}
+.mf-artbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mf-artbox img[hidden]{display:none}
+.mf-vinyl{display:block;width:58%;height:58%;border-radius:50%;animation:pmSpin 7s linear infinite;
+  background:radial-gradient(circle at 50% 50%,#0b0f1a 0 16%,#33406b 17% 31%,#0b0f1a 32% 44%,#33406b 45% 59%,#0b0f1a 60% 100%);
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.14)}
+.mf-artbox.has-art .mf-vinyl{display:none}
+.mf-eq{position:absolute;inset:0;margin:auto;display:inline-flex;align-items:flex-end;justify-content:center;gap:5px;height:44px}
+.mf-eq i{display:block;width:7px;border-radius:4px;background:linear-gradient(180deg,#9be7ff,#7c6cff);animation:pmEq .9s ease-in-out infinite;box-shadow:0 0 14px rgba(124,108,255,.7)}
+.mf-eq i:nth-child(1){height:38%;animation-delay:-.2s}.mf-eq i:nth-child(2){height:86%;animation-delay:-.55s}
+.mf-eq i:nth-child(3){height:58%;animation-delay:-.1s}.mf-eq i:nth-child(4){height:100%;animation-delay:-.4s}
+#mediaFull[data-playing="0"] .mf-vinyl,#mediaFull[data-playing="0"] .mf-eq i{animation-play-state:paused}
+.mf-arttitle{font-size:26px;font-weight:900;letter-spacing:-.5px;color:#fff;text-shadow:0 0 24px rgba(139,92,246,.6);max-width:100%;word-break:keep-all;overflow-wrap:anywhere}
+.mf-artsub{font-size:15px;font-weight:800;color:#c7d2fe;max-width:100%}
+
+/* ── 컨트롤러(터치 시 표시) — 네이티브 InAppVideoPlayer 와 같은 스타일 ── */
+.mf-top{position:absolute;left:0;right:0;top:0;z-index:4;display:none;align-items:center;gap:8px;
+  padding:calc(12px + env(safe-area-inset-top)) 14px 10px 18px}
+.mf-center{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);z-index:4;display:none;align-items:center;justify-content:center;gap:40px;pointer-events:none}
+.mf-bottom{position:absolute;left:0;right:0;bottom:0;z-index:4;display:none;align-items:center;gap:10px;
+  padding:8px 20px calc(16px + env(safe-area-inset-bottom))}
+body.media-full-controls .mf-top{display:flex}
+body.media-full-controls .mf-center{display:flex}
+body.media-full-controls .mf-bottom{display:flex}
+.mf-meta{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
+.mf-kicker{font-size:10.5px;font-weight:800;color:#a5b4fc;letter-spacing:.2px;white-space:nowrap}
+.mf-title{font-size:15px;font-weight:900;letter-spacing:-.2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.mf-sub{font-size:12px;font-weight:700;color:#c7d2fe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-chip{flex:none;font-size:10.5px;font-weight:900;padding:4px 9px;border-radius:999px;white-space:nowrap;
+  background:rgba(49,214,196,.18);border:1px solid rgba(49,214,196,.48);color:#8ff3e8}
+.mf-chip.pause{background:rgba(255,176,32,.14);border-color:rgba(255,176,32,.46);color:#ffe1a6}
+.mf-chip.wait{background:rgba(255,93,122,.16);border-color:rgba(255,93,122,.52);color:#ffb3c0}
+.mf-pill{flex:none;height:34px;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);
+  background:rgba(18,20,30,.34);color:#fff;font-size:12px;font-weight:800;line-height:1;letter-spacing:-.1px}
+.mf-round{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;border:0;background:rgba(18,20,30,.34);color:#fff;display:grid;place-items:center;padding:0}
+.mf-round svg{display:block}
+.mf-cbtn{pointer-events:auto;width:58px;height:58px;min-height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
+  background:rgba(18,20,30,.40);color:#fff;display:grid;place-items:center;padding:0}
+.mf-cbtn svg{display:block}
+.mf-cbtn:active{background:rgba(255,255,255,.53)}
+.mf-cbtn.mf-play{width:78px;height:78px;min-height:78px;background:rgba(22,25,38,.53);border:2px solid #A78BFA;box-shadow:0 0 30px rgba(167,139,250,.42)}
+.mf-play .ico-pause{display:none}
+.mf-play[data-state="playing"] .ico-pause{display:block}
+.mf-play[data-state="playing"] .ico-play{display:none}
+.mf-time{flex:none;width:44px;font-size:12px;font-weight:700;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mf-time.end{text-align:right}
+#mediaFull #mfSeek{flex:1 1 0;min-width:0;width:auto;height:28px;margin:0;background:transparent;accent-color:#8B5CF6}
+#mediaFull #mfSeek::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:linear-gradient(90deg,#8B5CF6 var(--mf-p,0%),rgba(255,255,255,.30) var(--mf-p,0%))}
+#mediaFull #mfSeek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #8B5CF6;margin-top:-5px;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#mediaFull #mfSeek::-moz-range-track{height:4px;border-radius:2px;background:rgba(255,255,255,.30)}
+#mediaFull #mfSeek::-moz-range-progress{height:4px;border-radius:2px;background:#8B5CF6}
+#mediaFull #mfSeek::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid #8B5CF6}
+
+/* 도킹 플레이어 [전체화면] 버튼(#pmFull) — pm-close 모양 그대로, 살짝 보라 포인트 */
+.pm-close.pm-full{color:#dcd6ff;border-color:rgba(150,130,255,.42);background:rgba(124,108,255,.14)}
+
+/* 가로(852×393) — 가사 크기 살짝 줄이고 남는 높이 전체 사용 */
+@media (orientation:landscape), (max-height:480px){
+  .mf-lylist{padding:40vh 40px;gap:10px}
+  .mf-ly{font-size:17px}
+  .mf-ly.on{font-size:22px}
+  .mf-ly.plain{font-size:17.5px}
+  body.media-full-controls .mf-lyrics{padding-top:56px;padding-bottom:50px}
+  .mf-top{padding:calc(6px + env(safe-area-inset-top)) 14px 6px 22px}
+  .mf-bottom{padding:4px 24px calc(8px + env(safe-area-inset-bottom))}
+  .mf-kicker{display:none}
+  .mf-title{font-size:14px}
+  .mf-cbtn.mf-play{width:66px;height:66px;min-height:66px}
+  .mf-cbtn{width:50px;height:50px;min-height:50px}
+  .mf-center{gap:34px}
+  .mf-artbox{width:min(40vw,50vh,170px);border-radius:22px}
+  .mf-arttitle{font-size:21px}
+  .mf-art{gap:10px;padding:56px 30px 48px;flex-direction:row;flex-wrap:wrap}
+}
+@media (prefers-reduced-motion:reduce){.mf-vinyl,.mf-eq i{animation:none!important}}
+</style>
 </head>
 <body>
 
@@ -890,6 +1003,42 @@ body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
   <div id="btMicBadge" class="btmicbadge" data-testid="bt-mic-badge" hidden></div>
 </header>
 
+<!-- v1.4.24 / v1.0.23 🎬🎵 통합 전체화면 미디어 플레이어 — 음악(MP3)=전체화면 가사 · 동영상과 같은 스타일의 컨트롤러 -->
+<div id="mediaFull" data-testid="media-full" hidden aria-hidden="true" role="dialog" aria-label="전체화면 미디어 플레이어">
+  <div class="mf-scrim" id="mfScrim" data-testid="mf-scrim"></div>
+  <div class="mf-content" id="mfContent" data-testid="mf-content">
+    <div class="mf-lyrics" id="mfLyrics" data-testid="mf-lyrics">
+      <ol class="mf-lylist" id="mfLyricsList" data-testid="mf-lyrics-list"></ol>
+      <div class="mf-lynote" id="mfLyricsNote" data-testid="mf-lyrics-note" hidden></div>
+    </div>
+    <div class="mf-art" id="mfArt" data-testid="mf-art" hidden>
+      <div class="mf-artbox" id="mfArtBox"><img id="mfArtImg" alt="" hidden><span class="mf-vinyl"></span><span class="mf-eq"><i></i><i></i><i></i><i></i></span></div>
+      <b class="mf-arttitle" id="mfArtTitle" data-testid="mf-art-title">—</b>
+      <span class="mf-artsub" id="mfArtSub" data-testid="mf-art-sub"></span>
+    </div>
+  </div>
+  <div class="mf-top" id="mfTop" data-testid="mf-top">
+    <div class="mf-meta">
+      <span class="mf-kicker" id="mfKicker">🎵 전체화면 가사</span>
+      <b class="mf-title" id="mfTitle" data-testid="mf-title">—</b>
+      <span class="mf-sub" id="mfSub" data-testid="mf-sub"></span>
+    </div>
+    <span class="mf-chip" id="mfChip" data-testid="mf-chip">재생 중</span>
+    <button type="button" class="mf-pill" id="mfFullMin" data-testid="mf-min" aria-label="전체화면 축소" title="전체화면 축소 — 도킹 플레이어로">축소</button>
+    <button type="button" class="mf-round" id="mfClose" data-testid="mf-close" aria-label="전체화면 종료" title="전체화면 종료"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="mf-center" id="mfCenter" data-testid="mf-center">
+    <button type="button" class="mf-cbtn" id="mfPrev" data-testid="mf-prev" aria-label="이전 곡" title="이전 곡"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M19 5.6v12.8a.5.5 0 0 1-.8.4L8 12.4a.5.5 0 0 1 0-.8L18.2 5.2a.5.5 0 0 1 .8.4z"/><rect x="5" y="5" width="2.4" height="14" rx="1.1"/></svg></button>
+    <button type="button" class="mf-cbtn mf-play" id="mfPlay" data-testid="mf-play" data-state="stopped" aria-label="일시정지" title="재생/일시정지"><svg class="ico-pause" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="4.2" height="14" rx="1.3"/><rect x="13.3" y="5" width="4.2" height="14" rx="1.3"/></svg><svg class="ico-play" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5.4v13.2a.6.6 0 0 0 .93.5l10.2-6.6a.6.6 0 0 0 0-1L8.93 4.9a.6.6 0 0 0-.93.5z"/></svg></button>
+    <button type="button" class="mf-cbtn" id="mfNext" data-testid="mf-next" aria-label="다음 곡" title="다음 곡"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 5.6v12.8a.5.5 0 0 0 .8.4L16 12.4a.5.5 0 0 0 0-.8L5.8 5.2a.5.5 0 0 0-.8.4z"/><rect x="16.6" y="5" width="2.4" height="14" rx="1.1"/></svg></button>
+  </div>
+  <div class="mf-bottom" id="mfBottom" data-testid="mf-bottom">
+    <span class="mf-time" id="mfCur" data-testid="mf-cur">00:00</span>
+    <input type="range" id="mfSeek" data-testid="mf-seek" min="0" max="1000" value="0" step="1000" aria-label="재생 위치 탐색">
+    <span class="mf-time end" id="mfDur" data-testid="mf-dur">00:00</span>
+  </div>
+</div>
+
 <main class="wrap">
 
   <!-- v1.4.21 🎵 채팅 상단 도킹 뮤직 플레이어 + 접기/펼치기 실시간 싱크 가사 -->
@@ -902,6 +1051,7 @@ body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
           <span class="pm-sub" id="pmSub" data-testid="pm-sub"></span>
         </div>
         <span class="pm-chip on" id="pmStatus" data-testid="pm-status">재생 중</span>
+        <button type="button" class="pm-close pm-full" id="pmFull" data-testid="pm-full" aria-label="전체화면" title="전체화면으로 보기 — 큰 가사"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
         <button type="button" class="pm-close" id="pmMin" data-testid="pm-min" aria-label="플레이어 최소화" title="최소화 — 채팅으로 돌아가기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
         <button type="button" class="pm-close" id="pmClose" data-testid="pm-close" aria-label="플레이어 닫기" title="플레이어 닫기">✕</button>
       </div>
@@ -1033,7 +1183,7 @@ body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.23 · 빌드 53</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.24 · 빌드 54</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1234,7 +1384,7 @@ body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.23 / 앱 1.4.23<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.24 / 앱 1.4.24<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1306,6 +1456,7 @@ body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.4.15)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🎬🎵 통합 전체화면 미디어 플레이어 · 차량 블루투스 컨트롤러 (v1.4.24)</b> — 노래(MP3)를 재생하면 <b>전체화면 가사</b>로 바로 열리고, 화면을 한 번 터치하면 <b>이전 · 재생/일시정지 · 다음</b> 원형 컨트롤러와 보라 시크바가 나타나요(처음엔 가사만 · 3.5초 무조작 시 자동 숨김 · 일시정지 중엔 유지). <b>축소(✕)</b>하면 지금의 도킹 뮤직 플레이어 + 가사창 + 채팅 화면으로 재생 끊김 없이 돌아오고, 도킹 플레이어의 <b>⤢ 전체화면</b> 버튼으로 언제든 다시 열 수 있어요. 가사가 없는 곡은 앨범아트·곡 제목·아티스트를 크게 보여 줘요. 동영상은 같은 컨트롤러 스타일의 전체화면 영상으로 재생돼요. <b>차량 블루투스(핸들 리모컨·내비 버튼·이어폰 버튼)</b>로 재생·일시정지·다음·이전·정지·탐색이 동작하고 차량 화면에 곡 제목·가수·길이가 표시돼요.</li>
           <li><b>🩹 미디어 배지 겹침 수정 · 🎵 세로 가사창 전체 확장 (v1.4.23)</b> — 노래를 재생하면 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b> 배지가 곡 제목·<b>재생 중</b> 칩·접기 버튼 위를 덮던 문제를 고쳤어요(도킹 플레이어가 떠 있으면 헤더 아래 흐름 안 슬림 칩으로 내려가 아무것도 가리지 않아요). 세로 화면에서는 플레이어 아래 빈 안내를 없애고 <b>남는 높이 전체를 가사창</b>이 채워요. 질문·답변을 보내면 <b>가사창(위) + 채팅(아래)</b>이 순서대로 함께 보이고, <b>접기</b>를 누르면 채팅창이 다시 넓어져요. 가로모드는 왼쪽 가사창이 남는 높이를 꽉 채우고 오른쪽에 채팅·입력 바가 그대로 보여요. <b>🎵 재생 중 명령</b>이 다시 되도록 이전에 바꿨던 비프 가드 변경은 성공했던 마이크 설정으로 되돌렸어요.</li>
           <li><b>🧹 메인 화면 정리 · 가로모드 · 가끔 새던 띠딩 비프음 수정 (v1.4.22)</b> — 메인 화면에서 <b>실시간 인식 자막 박스</b>·<b>메모 녹취 패널</b>·<b>음악 재생 로그 카드</b>를 없앴어요. 실시간 인식 자막은 <b>🌐 번역</b>(또는 🔄 자동 통역이 켜졌을 때)에서만 보이고, 아래 상태줄(듣는 중… (ko-KR))은 그대로예요. <b>📝 메모</b> 패널은 ＋ 빠른 메뉴에서 📝 메모를 열었을 때만 보이고(음악 재생 중에는 숨김), 메모 모드는 앱을 다시 켜면 🎧 AI 비서(메인)로 시작해요. <b>음악을 틀거나 곡을 넘겨도</b> 채팅에 재생 카드가 쌓이지 않고 위 <b>도킹 뮤직 플레이어</b>가 현재 곡을 보여 줘요(에러·유튜브 폴백·질문 답변 카드는 그대로). <b>📱 가로모드</b>로 돌려도 상태가 그대로 유지되고, 가로에서는 채팅창이 좌우로 넓어지며 음악 재생 중에는 <b>왼쪽 플레이어·가사 / 오른쪽 채팅·입력창</b>으로 나뉘어요. <b>가끔 새던 띠딩 소리</b>는 인식기가 준비된 뒤(onReadyForSpeech) 다시 덮고, 말이 끝난 순간(onEndOfSpeech)·결과·에러 직후에도 알림·시스템·접근성 스트림만 잠깐(0.8초) 덮어 막았어요(미디어·벨소리·알람·볼륨은 절대 건드리지 않아요).</li>
           <li><b>✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (v1.4.21)</b> — 화면을 아르미처럼 넓찍한 채팅창 하나로 정리했어요. 위쪽은 슬림 1줄 헤더(앱 이름 · 스피커/이어폰 · ⚙ 설정 · ? 도움말 · ⏻ 종료)만 두고, 상시 배너·언어 바·실시간 자막 박스·판독기 배너는 모두 없앴어요. 아래는 <b>＋ 빠른 메뉴</b>(🎧 AI 비서 · 🔄 자동 · 🌐 번역 · 📝 메모 · 📷 사진 · 📋 대화 요약 · 📮 판독기) + 입력창 + <b>🎤 비서 시작</b> 한 줄이에요. <b>동영상만</b> 가로 전체화면으로 열리고, 나머지 명령은 채팅 안에서 반응해요. <b>음악</b>을 틀면 채팅 상단에 도킹 플레이어(앨범 아트 · 곡명·가수 · 시크바 · 이전/재생/다음 · 반복/셔플 · 최소화/닫기)가 올라오고, 바로 아래 <b>실시간 싱크 가사</b>(로컬 .lrc 우선 → 무료 공개 <b>LRCLIB</b> 자동 검색 → 기기 캐시 · 현재 줄 강조·자동 스크롤 · 접기/펼치기)가 보여요. <b>번역·자동</b>은 ＋ 메뉴 또는 “번역”이라고 말할 때만 채팅 위에 언어 쌍(탭하면 설정)과 자동/번역 토글이 나타나요.</li>
@@ -4101,6 +4252,7 @@ function finishMusicLocalResult(res, query, opts){
     out = youtubeFallbackOutcome(wantedAll ? '' : q, { by: opts.by || 'local', groundingLinks: opts.groundingLinks, reason: reason });
   }
   if(!opts.quiet) renderMusicOutcome(out, opts);
+  state.mediaFullAutoOpen = false;   /* v1.4.24 🎵 재생 시작 콜백(proMusicOnStarted)에서 이미 전체화면을 열었으면 플래그만 정리 */
   return out;
 }
 /* 음악 재생 요청 진입점 — ① 폰 저장소 음악 먼저(광고 없는 내장 재생) ② 없으면 유튜브.
@@ -4113,8 +4265,10 @@ function startMusicPlayback(query, opts){
   var q = all ? MUSIC_PLAY_ALL : raw;
   if(!raw) return { ok:false, local:false, kind:'empty', reply:'어떤 노래를 틀어 드릴까요? 제목이나 가수를 말해 주세요.' };
   state.lastMusicQuery = all ? '' : q;
+  state.mediaFullAutoOpen = true;   /* v1.4.24 🎵 음악 재생 명령 → 전체화면 가사로 열기 */
   var nativeRes = nativeSearchAndPlayLocalAudio(q);
   if(!nativeRes){
+    state.mediaFullAutoOpen = false;
     /* v1.4.3 🎬 웹(네이티브 없음) — window.__webLocalMusic 이 있으면 <audio>/<video> 혼합 재생(확장자에 따라 자동 전환) */
     var webRes = (typeof webMixedSearchAndPlay === 'function') ? webMixedSearchAndPlay(q, all) : null;
     if(webRes){
@@ -4334,6 +4488,7 @@ function proMusicRender(){
   try{ updateMusicDockUI(); }catch(e){}
   try{ updatePmStatusChip(); }catch(e){}
   try{ lyricsSyncToPlayer(); }catch(e){}
+  try{ mediaFullRender(); }catch(e){}
 }
 function proMusicShow(){ var P = state.proMusic; if(!P) return; if(P.title) P.visible = true; P.hidden = false; proMusicRender(); }
 function proMusicApplyNativeState(o){
@@ -4371,6 +4526,7 @@ function proMusicOnStarted(it){
   P.playing = true; P.paused = false; P.stopped = false; P.active = true;
   P.visible = true; P.hidden = false; P.dragging = false;
   proMusicRender();
+  try{ if(state.mediaFullAutoOpen){ state.mediaFullAutoOpen = false; if(!(typeof mediaTypeOfItem === 'function' && mediaTypeOfItem(it) === 'video')) mediaFullOpen('music'); } }catch(e){}   /* v1.4.24 🎵 음악 재생 명령 → 전체화면 가사 */
   proMusicLog({ op:'started', title: P.title, artist: P.artist, index: P.index, total: P.total });
 }
 function proMusicMarkStopped(force){
@@ -4378,6 +4534,7 @@ function proMusicMarkStopped(force){
   if(!P.title && !force) return;
   P.playing = false; P.paused = false; P.stopped = true; P.positionMs = 0;
   if(P.title) P.visible = true;
+  try{ if(state.mediaFull && state.mediaFull.open) mediaFullClose('stopped'); }catch(e){}   /* v1.4.24 🎵 멈추면 전체화면도 닫고 도킹으로 */
   proMusicRender();
   proMusicLog({ op:'stopped', title: P.title });
 }
@@ -10454,7 +10611,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 53, name: '1.4.23' };
+var APP_VERSION_FALLBACK = { code: 54, name: '1.4.24' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -10977,11 +11134,13 @@ function lyricsReset(){
   var n = document.getElementById('lyricsNote'); if(n){ n.hidden = true; n.textContent = ''; n.className = 'ly-note'; }
   var r = document.getElementById('lyricsRetry'); if(r) r.hidden = true;
   var s = document.getElementById('lyricsSrc'); if(s) s.textContent = 'LRCLIB';
+  try{ mediaFullOnLyricsChanged(); }catch(e){}
 }
 function lyricsUpdateAt(ms, force){
   var listEl = document.getElementById('lyricsList'); if(!listEl) return;
   var lines = lyricsState.lines || [];
   if(!lines.length) return;
+  try{ if(state.mediaFull && state.mediaFull.open) mediaFullLyricsUpdate(ms); }catch(e){}
   if(!lyricsState.synced){
     /* v1.4.22 🎵 일반 가사(싱크 없음) — 재생 진행률에 맞춰 부드럽게 따라 스크롤(사용자가 직접 스크롤해도 막지 않는다) */
     var P0 = state.proMusic || {};
@@ -11045,11 +11204,13 @@ function lyricsApplyResult(seq, key, d, tr, fromCache){
     }
     lyricsUpdateAt(currentLyricsPosMs(), true);
     window.__lyricsLog.push({ op:'loaded', key:key, source:(d.source || ''), synced:synced, lines:plain.length, cache:!!fromCache, at:Date.now() });
+    try{ mediaFullOnLyricsChanged(); }catch(e){}
   } else {
     if(srcEl) srcEl.textContent = '가사 없음';
     if(noteEl){ noteEl.hidden = false; noteEl.className = 'ly-note'; noteEl.textContent = (d && d.error) ? '가사를 불러오지 못했어요. 인터넷을 확인해 주세요.' : '가사를 찾지 못했어요'; }
     if(retryEl) retryEl.hidden = false;
     window.__lyricsLog.push({ op:'not_found', key:key, error:(d && d.error) || '', at:Date.now() });
+    try{ mediaFullOnLyricsChanged(); }catch(e){}
   }
 }
 function lyricsTitleCore(t){
@@ -11249,9 +11410,255 @@ if($('#lyricsToggle')) $('#lyricsToggle').addEventListener('click', function(){
 if($('#lyricsRetry')) $('#lyricsRetry').addEventListener('click', function(){ try{ lyricsLoadForTrack(true); }catch(e){} });
 try{ updateChatModeUI(); }catch(e){}
 
+/* ============================================================================
+   v1.4.24 / v1.0.23 — 🎬🎵 통합 전체화면 미디어 플레이어 (음악 MP3 = 전체화면 가사 · 동영상 = 전체화면 영상)
+   · 음악(MP3) 재생 명령 → 전체화면 가사로 열림(body.media-full-on) · 처음엔 가사만(컨트롤 숨김)
+   · 화면 1회 터치 → 중앙 원형 컨트롤러(이전·재생/일시정지·다음) + 상단 제목·축소·✕ + 하단 보라 시크바/시간
+   · 3.5초 무조작 자동 숨김(일시정지·시크바 드래그 중에는 숨기지 않음)
+   · 전체화면 종료(축소/✕) → 지금의 도킹 뮤직 플레이어 + 가사창 + 채팅 화면으로 재생 끊김 없이 복귀
+   · 도킹 플레이어의 ⤢ 전체화면 버튼(#pmFull)으로 언제든 전체화면 ↔ 도킹 왕복
+   · 미디어 조작은 mediaUnifiedControl(op) 한 곳으로 모인다(음악·동영상 공통 = WhisperNative LocalAudio 브리지)
+   ============================================================================ */
+var MEDIA_FULL_AUTO_HIDE_MS = 3500;
+window.__mediaFullLog = window.__mediaFullLog || [];
+if(!state.mediaFull) state.mediaFull = { open:false, mode:'music', controls:false, dragging:false, autoHideTimer:0, lyricSig:'', lyricIdx:-2, plainIdx:-1 };
+if(typeof state.mediaFullAutoOpen === 'undefined') state.mediaFullAutoOpen = false;
+
+function mediaFullEl(id){ try{ return document.getElementById(id); }catch(e){ return null; } }
+function mediaFullIsOpen(){ return !!(state.mediaFull && state.mediaFull.open); }
+function mediaFullState(){ return state.mediaFull; }
+function mediaFullLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__mediaFullLog.push(o); if(window.__mediaFullLog.length > 200) window.__mediaFullLog.splice(0, 80); }catch(e){} }
+function getMediaFullLog(){ return window.__mediaFullLog || []; }
+/* 통합 상태 모델 — 지금 활성 미디어(음악 전체화면 가사 / 동영상 전체화면)의 공통 상태 */
+function mediaUnifiedState(){
+  var P = state.proMusic || {}, F = state.mediaFull || {}, item = state.musicItem || {};
+  var isVideo = false;
+  try{ isVideo = (typeof mediaTypeOfItem === 'function') && mediaTypeOfItem(item) === 'video'; }catch(e){}
+  return { mode: F.open ? (F.mode || 'music') : (isVideo ? 'video' : 'music'), fullscreen: !!F.open, controlsVisible: !!F.controls,
+           playing: !!P.playing, paused: !!P.paused, stopped: !!P.stopped, title: P.title || '', artist: P.artist || '',
+           positionMs: P.positionMs || 0, durationMs: P.durationMs || 0, index: P.index || 0, total: P.total || 0 };
+}
+function mediaFullShowControls(){
+  var F = state.mediaFull; if(!F || !F.open) return;
+  F.controls = true; document.body.classList.add('media-full-controls');
+  mediaFullLog({ op:'controls', visible:true });
+  try{ mediaFullResetAutoHide(); }catch(e){}
+}
+function mediaFullHideControls(){
+  var F = state.mediaFull; if(!F) return;
+  F.controls = false; document.body.classList.remove('media-full-controls');
+  if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
+  mediaFullLog({ op:'controls', visible:false });
+}
+function mediaFullToggleControls(){
+  var F = state.mediaFull; if(!F || !F.open) return false;
+  if(F.controls) mediaFullHideControls(); else mediaFullShowControls();
+  return !!F.controls;
+}
+function mediaFullResetAutoHide(){
+  var F = state.mediaFull; if(!F) return;
+  if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
+  if(!F.open || !F.controls || F.dragging) return;
+  var P = state.proMusic || {};
+  if(!P.playing) return;   /* 일시정지 중에는 컨트롤을 숨기지 않는다 */
+  F.autoHideTimer = setTimeout(function(){
+    var G = state.mediaFull; if(!G) return; G.autoHideTimer = 0;
+    if(!G.open || !G.controls || G.dragging) return;
+    if(state.proMusic && !state.proMusic.playing) return;
+    mediaFullHideControls();
+  }, MEDIA_FULL_AUTO_HIDE_MS);
+}
+function mediaFullOpen(mode){
+  var F = state.mediaFull; if(!F) return false;
+  var box = mediaFullEl('mediaFull'); if(!box) return false;
+  F.mode = mode || 'music'; F.open = true; F.controls = false; F.dragging = false; F.lyricSig = ''; F.lyricIdx = -2; F.plainIdx = -1;
+  if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
+  box.hidden = false; box.removeAttribute('aria-hidden');
+  document.body.classList.add('media-full-on');
+  document.body.classList.remove('media-full-controls');
+  try{ mediaFullOnLyricsChanged(); }catch(e){}
+  mediaFullLog({ op:'open', mode:F.mode });
+  return true;
+}
+/* 전체화면 종료(축소) — 음악은 지금의 도킹 플레이어 + 가사창 + 채팅 화면으로 재생 끊김 없이 복귀 */
+function mediaFullClose(by){
+  var F = state.mediaFull; if(!F) return false;
+  var wasOpen = !!F.open;
+  F.open = false; F.controls = false; F.dragging = false;
+  if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
+  var box = mediaFullEl('mediaFull'); if(box){ box.hidden = true; box.setAttribute('aria-hidden','true'); }
+  document.body.classList.remove('media-full-on');
+  document.body.classList.remove('media-full-controls');
+  var P = state.proMusic;
+  if(P && P.visible){ P.hidden = false; try{ proMusicRender(); }catch(e){} }   /* 축소 → 도킹 플레이어(가사창)로 복귀 */
+  mediaFullLog({ op:'close', by: by || 'user', wasOpen: wasOpen });
+  return wasOpen;
+}
+/* 통합 컨트롤 브리지 — 음악·동영상 모두 같은 조작 이름(op)으로 현재 활성 미디어를 제어한다 */
+function mediaUnifiedControl(op, arg){
+  switch(String(op || '')){
+    case 'toggle': return proMusicTogglePlay();
+    case 'play': return (state.proMusic && state.proMusic.playing) ? true : proMusicResume('fullscreen');
+    case 'pause': return proMusicPause();
+    case 'prev': return proMusicPrev();
+    case 'next': return proMusicNext();
+    case 'seek': return proMusicSeek(arg);
+    case 'close': return mediaFullClose('control');
+    case 'stop': return stopLocalMusicFromCard(null, null);
+    default: return false;
+  }
+}
+function mediaFullControl(op, arg){ return mediaUnifiedControl(op, arg); }
+function mediaFullRender(){
+  var F = state.mediaFull; if(!F || !F.open) return;
+  var P = state.proMusic || {};
+  var box = mediaFullEl('mediaFull'); if(!box) return;
+  box.setAttribute('data-playing', P.playing ? '1' : '0');
+  var t = mediaFullEl('mfTitle'); if(t) t.textContent = P.title || '—';
+  var sub = mediaFullEl('mfSub');
+  if(sub){ var parts = []; if(P.artist) parts.push(P.artist); if(P.total > 1) parts.push((P.index || 1) + '/' + P.total); sub.textContent = parts.join(' · '); }
+  var chip = mediaFullEl('mfChip');
+  if(chip){
+    var bi = state.bargeIn || {};
+    var txt = '재생 중', cls = 'mf-chip on';
+    if(bi.commandWait){ txt = '명령 대기 중'; cls = 'mf-chip wait'; }
+    else if(bi.active){ txt = '명령 듣는 중'; cls = 'mf-chip wait'; }
+    else if(!P.playing && P.paused){ txt = '일시정지'; cls = 'mf-chip pause'; }
+    else if(!P.playing){ txt = '다시 재생 대기'; cls = 'mf-chip pause'; }
+    chip.textContent = txt; chip.className = cls;
+  }
+  var cur = mediaFullEl('mfCur'); if(cur) cur.textContent = fmtMs(P.positionMs);
+  var dur = mediaFullEl('mfDur'); if(dur) dur.textContent = fmtMs(P.durationMs);
+  var seek = mediaFullEl('mfSeek');
+  if(seek){
+    var maxMs = Math.max(1000, P.durationMs || 0);
+    if(+seek.max !== maxMs) seek.max = String(maxMs);
+    if(!F.dragging){
+      var v = Math.max(0, Math.min(maxMs, P.positionMs || 0));
+      if(Math.abs((+seek.value || 0) - v) >= 500 || v === 0 || v >= maxMs) seek.value = String(v);
+    }
+    try{ seek.style.setProperty('--mf-p', Math.round(Math.max(0, Math.min(1, (+seek.value || 0) / maxMs)) * 100) + '%'); }catch(e){}
+  }
+  var play = mediaFullEl('mfPlay');
+  if(play){
+    var st = P.playing ? 'playing' : (P.paused ? 'paused' : 'stopped');
+    var plabel = P.playing ? '일시정지' : (P.paused ? '재생' : '다시 재생');
+    play.setAttribute('data-state', st); play.setAttribute('aria-label', plabel); play.title = plabel;
+  }
+  /* 가사 없음(검색 중·못 찾음) → 앨범아트/바이닐·큰 곡 제목·아티스트 */
+  var noLyr = !(lyricsState && lyricsState.lines && lyricsState.lines.length);
+  var lyrBox = mediaFullEl('mfLyrics'), artBox = mediaFullEl('mfArt');
+  if(lyrBox) lyrBox.hidden = noLyr;
+  if(artBox){
+    artBox.hidden = !noLyr;
+    if(noLyr){
+      var at = mediaFullEl('mfArtTitle'); if(at) at.textContent = P.title || '—';
+      var as = mediaFullEl('mfArtSub'); if(as) as.textContent = [P.artist || '', P.total > 1 ? ((P.index || 1) + ' / ' + P.total) : ''].filter(function(x){ return !!x; }).join(' · ');
+      var ai = mediaFullEl('mfArtImg'), ab = mediaFullEl('mfArtBox');
+      if(ai && ab){
+        if(P.artUrl && ai.getAttribute('src') !== P.artUrl){ ai.src = P.artUrl; ai.hidden = false; ab.classList.add('has-art'); }
+        else if(!P.artUrl && !ai.hidden){ ai.hidden = true; ai.removeAttribute('src'); ab.classList.remove('has-art'); }
+      }
+    }
+  }
+}
+function mediaFullLyricsRender(){
+  var F = state.mediaFull; if(!F) return;
+  var list = mediaFullEl('mfLyricsList'); if(!list) return;
+  var lines = (lyricsState && lyricsState.lines) || [];
+  var synced = !!(lyricsState && lyricsState.synced);
+  var sig = (lyricsState && lyricsState.key ? lyricsState.key : '') + '|' + lines.length + '|' + (synced ? '1' : '0');
+  if(F.lyricSig === sig) return;
+  F.lyricSig = sig; F.lyricIdx = -2; F.plainIdx = -1;
+  list.innerHTML = '';
+  if(!lines.length) return;
+  var frag = document.createDocumentFragment();
+  for(var i = 0; i < lines.length; i++){
+    var li = document.createElement('li');
+    li.className = 'mf-ly' + (synced ? '' : ' plain');
+    li.setAttribute('data-idx', String(i));
+    if(synced && lines[i].t >= 0) li.setAttribute('data-t', String(lines[i].t));
+    li.textContent = lines[i].text || '♪';
+    frag.appendChild(li);
+  }
+  list.appendChild(frag);
+}
+function mediaFullLyricsUpdate(ms){
+  var F = state.mediaFull; if(!F || !F.open) return;
+  var list = mediaFullEl('mfLyricsList'); if(!list) return;
+  var lines = (lyricsState && lyricsState.lines) || [];
+  if(!lines.length) return;
+  var pos = Math.max(0, +ms || 0);
+  if(!lyricsState.synced){
+    var P0 = state.proMusic || {}, dur0 = +P0.durationMs || 0;
+    if(dur0 <= 0) return;
+    var ratio = Math.max(0, Math.min(1, pos / dur0));
+    var pidx = Math.min(lines.length - 1, Math.floor(lines.length * ratio));
+    if(pidx !== F.plainIdx){
+      F.plainIdx = pidx;
+      var pel = list.children[pidx];
+      if(pel){ var ptarget = pel.offsetTop - list.clientHeight / 2 + pel.offsetHeight / 2; try{ list.scrollTo({ top: Math.max(0, ptarget), behavior:'smooth' }); }catch(e){ list.scrollTop = Math.max(0, ptarget); } }
+    }
+    return;
+  }
+  var idx = -1;
+  for(var i = 0; i < lines.length; i++){ if(lines[i].t <= pos) idx = i; else break; }
+  if(idx === F.lyricIdx) return;
+  F.lyricIdx = idx;
+  var els = list.children;
+  for(var j = 0; j < els.length; j++) els[j].classList.toggle('on', j === idx);
+  if(idx >= 0 && els[idx]){
+    var el = els[idx], target = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
+    try{ list.scrollTo({ top: Math.max(0, target), behavior:'smooth' }); }catch(e){ list.scrollTop = Math.max(0, target); }
+  }
+}
+function mediaFullOnLyricsChanged(){
+  var F = state.mediaFull; if(!F || !F.open) return;
+  try{ mediaFullLyricsRender(); }catch(e){}
+  try{ mediaFullLyricsUpdate(currentLyricsPosMs()); }catch(e){}
+  try{ mediaFullRender(); }catch(e){}
+}
+/* 전체화면 터치 — 화면 1회 터치로 컨트롤러 표시/토글 (버튼·바 안쪽 터치는 토글하지 않고 타이머만 다시 센다) */
+(function bindMediaFull(){
+  var box = mediaFullEl('mediaFull'); if(!box) return;
+  box.addEventListener('click', function(ev){
+    var F = state.mediaFull; if(!F || !F.open) return;
+    var tg = ev && ev.target;
+    if(tg && tg.closest && tg.closest('button, input, .mf-top, .mf-bottom, .mf-center')){ try{ mediaFullResetAutoHide(); }catch(e){} return; }
+    mediaFullToggleControls();
+  });
+  var acts = [ ['mfPrev', function(){ mediaUnifiedControl('prev'); }], ['mfPlay', function(){ mediaUnifiedControl('toggle'); }],
+               ['mfNext', function(){ mediaUnifiedControl('next'); }], ['mfClose', function(){ mediaFullClose('close'); }], ['mfFullMin', function(){ mediaFullClose('min'); }] ];
+  for(var i = 0; i < acts.length; i++){
+    (function(id, fn){ var b = mediaFullEl(id); if(b) b.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); fn(); try{ mediaFullResetAutoHide(); }catch(e){} }); })(acts[i][0], acts[i][1]);
+  }
+  var seek = mediaFullEl('mfSeek');
+  if(seek){
+    seek.addEventListener('input', function(){
+      var F = state.mediaFull; if(!F) return; F.dragging = true;
+      var P = state.proMusic; P.positionMs = Math.max(0, +seek.value || 0);
+      var c = mediaFullEl('mfCur'); if(c) c.textContent = fmtMs(P.positionMs);
+      try{ seek.style.setProperty('--mf-p', Math.round(Math.max(0, Math.min(1, (+seek.value || 0) / Math.max(1000, +seek.max || 1000))) * 100) + '%'); }catch(e){}
+      if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
+    });
+    seek.addEventListener('change', function(){
+      var F = state.mediaFull; if(!F) return; F.dragging = false;
+      mediaUnifiedControl('seek', seek.value);
+      try{ mediaFullResetAutoHide(); }catch(e){}
+    });
+  }
+  var pf = document.getElementById('pmFull');
+  if(pf) pf.addEventListener('click', function(){ mediaFullOpen('music'); });
+})();
+
 window.__whisper = {
   /* v1.4.21 ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 싱크 가사(LRCLIB) */
   qmOpen: qmOpen, qmClose: qmClose, updateChatModeUI: updateChatModeUI, updateMusicDockUI: updateMusicDockUI, updateMusicChatClass: updateMusicChatClass, transcriptHasChat: transcriptHasChat, updatePmStatusChip: updatePmStatusChip,
+  /* v1.4.24 / v1.0.23 🎬🎵 통합 전체화면 미디어 플레이어 */
+  mediaFullOpen: mediaFullOpen, mediaFullClose: mediaFullClose, mediaFullIsOpen: mediaFullIsOpen, mediaFullState: mediaFullState,
+  mediaFullToggleControls: mediaFullToggleControls, mediaFullShowControls: mediaFullShowControls, mediaFullHideControls: mediaFullHideControls,
+  mediaFullControl: mediaFullControl, mediaFullRender: mediaFullRender, mediaFullLyricsRender: mediaFullLyricsRender, mediaFullLyricsUpdate: mediaFullLyricsUpdate,
+  mediaUnifiedState: mediaUnifiedState, mediaUnifiedControl: mediaUnifiedControl, MEDIA_FULL_AUTO_HIDE_MS: MEDIA_FULL_AUTO_HIDE_MS, getMediaFullLog: getMediaFullLog,
   LYRICS_CACHE_KEY: LYRICS_CACHE_KEY, LYRICS_API_BASE: LYRICS_API_BASE,
   lyricsNormKey: lyricsNormKey, lyricsStripNoise: lyricsStripNoise, lyricsCleanQuery: lyricsCleanQuery, lyricsParseLrc: lyricsParseLrc,
   lyricsCacheKey: lyricsCacheKey, lyricsPickBest: lyricsPickBest, lyricsLoadForTrack: lyricsLoadForTrack, lyricsUpdateAt: lyricsUpdateAt,
