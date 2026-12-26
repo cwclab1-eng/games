@@ -1155,6 +1155,21 @@ body.media-full-controls .mf-always{max-width:calc(100% - 268px - max(18px,calc(
 }
 body.media-full-on .del-overlay{z-index:9500}
 </style>
+<style id="ui1027">
+/* ============================================================================
+   v1.0.27 🔤 전체화면 가사 — 긴 줄도 줄바꿈 없이 한 줄, 가용 폭에 딱 맞는 최대 크기로 자동 맞춤
+   · .mf-ly 한 줄 고정(white-space:nowrap · 말줄임표 없음) — 넘치면 JS mfFitLyricsLines() 가 font-size 를 비율 축소
+   · 컨테이너는 안전영역(.mf-content) 안에서 가로 폭을 최대한 쓴다 (max-width:min(96vw,960px) · 좌우 여백 10px)
+   · font-size 는 transition 에서 뺀다(크기 전환이 폭을 넘겨 잘리는 순간을 만들지 않게)
+   ============================================================================ */
+.mf-lylist{max-width:min(96vw,960px);overflow-x:hidden;
+  padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.mf-ly{white-space:nowrap;word-break:normal;overflow-wrap:normal;text-overflow:clip;transition:color .2s,transform .2s}
+@media (orientation:landscape), (max-height:480px){
+  .mf-lylist{max-width:min(96vw,960px);
+    padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+}
+</style>
 </head>
 <body>
 
@@ -1371,7 +1386,7 @@ body.media-full-on .del-overlay{z-index:9500}
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.26 · 빌드 27</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.27 · 빌드 28</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1572,7 +1587,7 @@ body.media-full-on .del-overlay{z-index:9500}
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.26 / 앱 1.0.26<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.27 / 앱 1.0.27<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1644,6 +1659,7 @@ body.media-full-on .del-overlay{z-index:9500}
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🔤 긴 가사 한 줄 자동 맞춤 (v1.0.27)</b> — 전체화면 가사에서 긴 가사 줄이 다음 줄로 넘어가지 않고 <b>한 줄로</b> 표시돼요. 줄이 화면 폭보다 길면 그 줄만 딱 화면 폭에 맞는 <b>최대 크기로 자동으로 작게</b> 줄이고(말줄임표 없이 모든 글자가 한 줄에 다 보임), 짧은 줄은 원래의 큰 크기 그대로예요. 지금 부르는 강조 줄은 더 크게(가장 큰 크기에서 시작), 화면을 돌리거나 창 크기가 바뀌면 바로 다시 맞춰요.</li>
           <li><b>🎯 로컬 음악 검색 90% 일치 기준 · 🗑 전체화면 삭제 버튼 (v1.0.26)</b> — 노래를 틀어 달라고 하면 폰에 저장된 곡 중 <b>제목이 90% 이상 맞는 곡</b>만 틀어요. “변진섭의 홀로된다는거”라고 했는데 “홀로”가 틀리는 식의 짧은 부분 일치는 이제 <b>틀지 않고</b>, 90% 이상 맞는 곡이 없으면 바로 <b>유튜브(외부 앱)에서 재생</b>해요. 가수까지 말했으면 <b>가수도 맞아야</b> 하고(다른 가수의 같은 제목은 안 틀어요), 괄호 부가정보((Live)·[Remastered] 등)와 “된다는거/된다는것” 정도의 끝말 차이는 허용해요. “변진섭 노래 틀어줘”처럼 가수만 말하면 그 가수 곡 전체를 이어서 틀어요. 또 전체화면 가사 화면 오른쪽 위에 <b>🗑 삭제 버튼</b>이 생겨서, 바로 지우지 않고 음성 “삭제”와 같은 <b>확인 팝업([삭제]/[취소], 음성 “삭제”)</b>을 거쳐 이 곡을 지우고 다음 곡으로 넘어가요.</li>
           <li><b>📺 노래 틀면 바로 전체화면 가사 · 왼쪽 위 제목·가수 항상 표시 · 펀치홀 끝까지 꽉 채우기 (v1.0.25)</b> — 노래를 틀어 달라고 하면 <b>처음부터 바로 전체화면 가사</b>로 열려요(따로 전체화면 버튼을 누를 필요 없음). 전체화면 왼쪽 위에는 <b>곡 제목과 가수 이름</b>이 컨트롤러를 숨겨 둔 상태에서도 항상 은은하게 보여요. 왼쪽 펀치홀(컷아웃) 자리의 검은 띠를 없애고 화면 끝까지 꽉 채웠어요. <b>축소(✕)</b>로 도킹 플레이어로 내려 두면 다음 곡으로 넘어가도 전체화면이 저절로 튀어나오지 않고, 다시 “노래 틀어 줘”라고 하거나 도킹 플레이어의 <b>⤢</b> 버튼을 누르면 또 전체화면으로 열려요.</li>
           <li><b>🔇 재생 중 컨트롤 단어만 반응 · 📺 전체화면 가사 꽉 채우기 · 🎯 가사 싱크 자동 보정 (v1.0.24)</b> — 노래·동영상을 재생하는 중에는 <b>아무 소리에도 볼륨을 줄이지 않고</b> 100% 그대로 두고, <b>일시정지 · 정지 · 멈춰 · 잠깐 · 재생 · 계속 · 다시 틀어 · 다음 · 다음곡 · 스킵 · 이전 · 이전곡 · 앞곡 · 이름변경 · 이름 바꿔 · 제목 바꿔 · 삭제 · 지워 · 파일 삭제 · 종료 · 종료해줘 · 꺼 · 닫아 · 아르미</b> 같은 <b>컨트롤 단어가 실제로 들렸을 때에만</b> 그때 재생을 멈추고 안내 음성 뒤에 실행해요(가사·잡담·문장·잡음은 완전히 무시). 전체화면 가사는 왼쪽 펀치홀(컷아웃) 자리까지 배경이 꽉 차고 가사 글씨가 훨씬 크고 선명해졌어요(현재 줄 큼직하게 · 가장자리 부드러운 페이드). 싱크가 밀리는 가사는 <b>실제 곡 길이와 가장 가까운 가사 판을 자동으로 고르고</b>, 컨트롤러의 <b>−0.5s / 0.0s / +0.5s</b> 버튼으로 곡별 싱크를 0.5초씩 맞춰 기억해 둘 수 있어요(0.0s를 누르면 초기화).</li>
@@ -10985,7 +11001,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 27, name: '1.0.26' };
+var APP_VERSION_FALLBACK = { code: 28, name: '1.0.27' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -14098,6 +14114,55 @@ function mediaFullRender(){
     }
   }
 }
+/* v1.0.27 🔤 긴 가사 한 줄 자동 맞춤 — 줄마다 CSS 기본(최대) 크기에서 시작해 넘칠 때만 가용 폭에 딱 맞는 크기로 비율 축소 */
+var MF_LY_FIT_MIN_PX = 13;         /* 가독 하한 — 보통 긴 줄은 여기서 멈춘다 */
+var MF_LY_FIT_HARD_MIN_PX = 8;    /* 13px 로도 넘치는 아주 긴 줄만 더 줄여서라도 잘림 없이 한 줄에 전문 표시 */
+function mfLyTextWidth(el){
+  try{
+    var r = document.createRange(); r.selectNodeContents(el);
+    var w = r.getBoundingClientRect().width;
+    if(r.detach) r.detach();
+    return w || 0;
+  }catch(e){ return el.scrollWidth || 0; }
+}
+function mfFitLyricsLine(el){
+  if(!el) return;
+  el.style.fontSize = '';                       /* CSS 기본(최대) 크기에서 다시 시작 */
+  var avail = el.clientWidth; if(!(avail > 0)) return;
+  var base = parseFloat(getComputedStyle(el).fontSize) || 0; if(!(base > 0)) return;
+  var limit = avail - 1;                        /* 1px 여유 — 글꼴 반올림으로 딱 걸치지 않게 */
+  var w = mfLyTextWidth(el);
+  if(w <= limit) return;                        /* 짧은 줄은 원래 크기 그대로 */
+  var floor = (base * limit / w < MF_LY_FIT_MIN_PX) ? MF_LY_FIT_HARD_MIN_PX : MF_LY_FIT_MIN_PX;
+  var size = Math.max(floor, base * limit / w);
+  el.style.fontSize = size.toFixed(2) + 'px';
+  for(var k = 0; k < 4; k++){                   /* 글꼴 렌더링 반올림·자간(-.3px 고정분) 미세 조정 */
+    if(size <= floor + 0.01) break;
+    w = mfLyTextWidth(el);
+    if(w <= limit) break;
+    size = Math.max(floor, size * limit / w);
+    el.style.fontSize = size.toFixed(2) + 'px';
+  }
+}
+function mfFitLyricsLines(){
+  if(!(state.mediaFull && state.mediaFull.open)) return;
+  var list = mediaFullEl('mfLyricsList'); if(!list) return;
+  var els = list.children; if(!els || !els.length) return;
+  for(var i = 0; i < els.length; i++){ if(els[i] && String(els[i].className || '').indexOf('mf-ly') >= 0) mfFitLyricsLine(els[i]); }
+}
+var mfFitRaf = 0;
+function mfScheduleFitLyrics(){
+  if(!(state.mediaFull && state.mediaFull.open)) return;
+  try{ mfFitLyricsLines(); }catch(e){}
+  try{
+    if(mfFitRaf) cancelAnimationFrame(mfFitRaf);
+    mfFitRaf = requestAnimationFrame(function(){ mfFitRaf = 0; try{ mfFitLyricsLines(); }catch(e){} });
+  }catch(e){ mfFitRaf = 0; }
+}
+try{
+  window.addEventListener('resize', function(){ if(state.mediaFull && state.mediaFull.open) mfScheduleFitLyrics(); });
+  window.addEventListener('orientationchange', function(){ if(state.mediaFull && state.mediaFull.open) mfScheduleFitLyrics(); setTimeout(function(){ if(state.mediaFull && state.mediaFull.open) mfScheduleFitLyrics(); }, 220); });
+}catch(e){}
 function mediaFullLyricsRender(){
   var F = state.mediaFull; if(!F) return;
   var list = mediaFullEl('mfLyricsList'); if(!list) return;
@@ -14118,6 +14183,7 @@ function mediaFullLyricsRender(){
     frag.appendChild(li);
   }
   list.appendChild(frag);
+  try{ mfFitLyricsLines(); }catch(e){}
 }
 function mediaFullLyricsUpdate(ms){
   var F = state.mediaFull; if(!F || !F.open) return;
@@ -14144,6 +14210,7 @@ function mediaFullLyricsUpdate(ms){
   F.lyricIdx = idx;
   var els = list.children;
   for(var j = 0; j < els.length; j++) els[j].classList.toggle('on', j === idx);
+  try{ mfFitLyricsLines(); }catch(e){}   /* v1.0.27 🔤 강조 줄이 바뀌면 새 강조 줄·이전 줄을 최대 한 줄 크기로 다시 맞춤 */
   if(idx >= 0 && els[idx]){
     var el = els[idx], target = el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2;
     try{ list.scrollTo({ top: Math.max(0, target), behavior:'smooth' }); }catch(e){ list.scrollTop = Math.max(0, target); }
@@ -14205,6 +14272,7 @@ window.__whisper = {
   mediaFullOpen: mediaFullOpen, mediaFullClose: mediaFullClose, mediaFullIsOpen: mediaFullIsOpen, mediaFullState: mediaFullState,
   mediaFullToggleControls: mediaFullToggleControls, mediaFullShowControls: mediaFullShowControls, mediaFullHideControls: mediaFullHideControls,
   mediaFullControl: mediaFullControl, mediaFullRender: mediaFullRender, mediaFullLyricsRender: mediaFullLyricsRender, mediaFullLyricsUpdate: mediaFullLyricsUpdate,
+  mfFitLyricsLines: mfFitLyricsLines, mfFitLyricsLine: mfFitLyricsLine, MF_LY_FIT_MIN_PX: MF_LY_FIT_MIN_PX, MF_LY_FIT_HARD_MIN_PX: MF_LY_FIT_HARD_MIN_PX,
   mediaFullRequestDelete: mediaFullRequestDelete,
   mediaUnifiedState: mediaUnifiedState, mediaUnifiedControl: mediaUnifiedControl, MEDIA_FULL_AUTO_HIDE_MS: MEDIA_FULL_AUTO_HIDE_MS, getMediaFullLog: getMediaFullLog,
   LYRICS_CACHE_KEY: LYRICS_CACHE_KEY, LYRICS_API_BASE: LYRICS_API_BASE,
