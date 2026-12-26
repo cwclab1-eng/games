@@ -14116,7 +14116,7 @@ function mediaFullRender(){
 }
 /* v1.0.27 🔤 긴 가사 한 줄 자동 맞춤 — 줄마다 CSS 기본(최대) 크기에서 시작해 넘칠 때만 가용 폭에 딱 맞는 크기로 비율 축소 */
 var MF_LY_FIT_MIN_PX = 13;         /* 가독 하한 — 보통 긴 줄은 여기서 멈춘다 */
-var MF_LY_FIT_HARD_MIN_PX = 8;    /* 13px 로도 넘치는 아주 긴 줄만 더 줄여서라도 잘림 없이 한 줄에 전문 표시 */
+var MF_LY_FIT_HARD_MIN_PX = 6;    /* 13px 로도 넘치는 아주 긴 줄만 더 줄여서라도 잘림 없이 한 줄에 전문 표시 */
 function mfLyTextWidth(el){
   try{
     var r = document.createRange(); r.selectNodeContents(el);
@@ -14125,30 +14125,48 @@ function mfLyTextWidth(el){
     return w || 0;
   }catch(e){ return el.scrollWidth || 0; }
 }
-function mfFitLyricsLine(el){
+function mfLyFitKey(el){ return (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) + '|' + (el.classList.contains('on') ? '1' : '0'); }
+function mfFitLyricsLine(el, noReset){
   if(!el) return;
-  el.style.fontSize = '';                       /* CSS 기본(최대) 크기에서 다시 시작 */
   var avail = el.clientWidth; if(!(avail > 0)) return;
+  var key = mfLyFitKey(el);
+  if(el._mfFitKey === key){ el.style.fontSize = el._mfFitFs || ''; return; }   /* 같은 화면·같은 줄 상태면 지난 계산 재사용(레이아웃 0) */
+  if(!noReset) el.style.fontSize = '';          /* CSS 기본(최대) 크기에서 다시 시작 */
   var base = parseFloat(getComputedStyle(el).fontSize) || 0; if(!(base > 0)) return;
   var limit = avail - 1;                        /* 1px 여유 — 글꼴 반올림으로 딱 걸치지 않게 */
   var w = mfLyTextWidth(el);
-  if(w <= limit) return;                        /* 짧은 줄은 원래 크기 그대로 */
-  var floor = (base * limit / w < MF_LY_FIT_MIN_PX) ? MF_LY_FIT_HARD_MIN_PX : MF_LY_FIT_MIN_PX;
-  var size = Math.max(floor, base * limit / w);
+  if(w <= limit){ el._mfFitKey = key; el._mfFitFs = ''; return; }                        /* 짧은 줄은 원래 크기 그대로 */
+  /* v1.0.27 글자 폭은 글꼴 힌팅 때문에 크기에 정비례로 꼭 줄지 않는다 → 한 줄에 들어가는 '가장 큰 크기'를 이분 탐색으로 찾는다(넘치는 줄만) */
+  var lo = MF_LY_FIT_HARD_MIN_PX, hi = base;
+  var est = base * limit / w;                   /* 비율 추정치로 탐색 구간을 먼저 좁힘 */
+  if(est > lo && est < hi){
+    el.style.fontSize = est.toFixed(2) + 'px';
+    if(mfLyTextWidth(el) <= limit) lo = est; else hi = est;
+  }
+  for(var k = 0; k < 9 && hi - lo > 0.04; k++){
+    var mid = (lo + hi) / 2;
+    el.style.fontSize = mid.toFixed(2) + 'px';
+    if(mfLyTextWidth(el) <= limit) lo = mid; else hi = mid;
+  }
+  var size = Math.max(lo, MF_LY_FIT_HARD_MIN_PX);
   el.style.fontSize = size.toFixed(2) + 'px';
-  for(var k = 0; k < 4; k++){                   /* 글꼴 렌더링 반올림·자간(-.3px 고정분) 미세 조정 */
-    if(size <= floor + 0.01) break;
-    w = mfLyTextWidth(el);
-    if(w <= limit) break;
-    size = Math.max(floor, size * limit / w);
+  for(var g = 0; g < 4 && mfLyTextWidth(el) > limit && size > MF_LY_FIT_HARD_MIN_PX; g++){   /* 소수 반올림으로 딱 걸친 경우만 아주 조금 더 */
+    size = Math.max(MF_LY_FIT_HARD_MIN_PX, size - 0.05);
     el.style.fontSize = size.toFixed(2) + 'px';
   }
+  el._mfFitKey = key; el._mfFitFs = el.style.fontSize || '';
 }
 function mfFitLyricsLines(){
   if(!(state.mediaFull && state.mediaFull.open)) return;
   var list = mediaFullEl('mfLyricsList'); if(!list) return;
   var els = list.children; if(!els || !els.length) return;
-  for(var i = 0; i < els.length; i++){ if(els[i] && String(els[i].className || '').indexOf('mf-ly') >= 0) mfFitLyricsLine(els[i]); }
+  var i, el, pending = [];
+  for(i = 0; i < els.length; i++){
+    el = els[i]; if(!el || String(el.className || '').indexOf('mf-ly') < 0) continue;
+    if(el._mfFitKey === mfLyFitKey(el)){ el.style.fontSize = el._mfFitFs || ''; }   /* ① 바뀐 줄(강조 전환·리사이즈·새 가사)만 다시 계산 — 나머지는 캐시로 바로 */
+    else { el.style.fontSize = ''; pending.push(el); }
+  }
+  for(i = 0; i < pending.length; i++){ try{ mfFitLyricsLine(pending[i], true); }catch(e){} }   /* ② 넘치는 줄만 이분 탐색 */
 }
 var mfFitRaf = 0;
 function mfScheduleFitLyrics(){
