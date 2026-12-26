@@ -14607,7 +14607,7 @@ window.__whisperNativeOnAudioPermissionResult = function(granted, resultJson){
     var opts = (pm && pm.opts) ? pm.opts : { by:'local', quiet:false };
     musicLog({ op:'permission_result', granted: !!granted, query: query, reason: (res && res.reason) || '' });
     if(!query) return;
-    if(granted && res) finishMusicLocalResult(res, query, opts);
+    if(granted && res){ if(state.mediaFullAutoOpen) state.mediaFullAutoOpenAt = Date.now(); finishMusicLocalResult(res, query, opts); }   /* v1.0.25 📺 권한 창을 오래 보고 허용해도 전체화면 가사로 열리게 시각 갱신 */
     else finishMusicLocalResult({ found:false, reason:'no_permission' }, query, opts);
   }catch(e){}
 };
