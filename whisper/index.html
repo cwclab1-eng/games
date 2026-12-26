@@ -819,6 +819,53 @@ body.music-dock-on #memoPanel{display:none}   /* v1.4.22 🧹 음악 도킹 플�
   .sheet{max-height:92dvh}
 }
 </style>
+<style id="ui1423">
+/* ============================================================================
+   v1.4.23 / v1.0.22 — 🩹 미디어 배지 겹침 수정 · 🎵 세로 가사창 전체 확장 · 채팅 순서 공존
+   ============================================================================ */
+
+/* ── ① 🎵 미디어 배지 겹침 수정 — 도킹 플레이어(또는 미니 바)가 떠 있으면
+   position:absolute 로 곡 제목·‘재생 중’ 칩·접기 버튼 위를 덮지 않고
+   헤더 바로 아래 ‘흐름 안’ 슬림 칩으로 내려간다(헤더 높이에 포함 → 겹침 0). ── */
+body.music-dock-on .mediabadge,
+body.music-mini .mediabadge{
+  position:static;left:auto;top:auto;transform:none;z-index:auto;
+  margin:6px auto 0;width:fit-content;max-width:100%;
+  min-height:30px;padding:5px 12px;font-size:11.5px;border-radius:999px;box-shadow:none;
+}
+body.music-dock-on .mediabadge:not([hidden]) ~ #updateBadge,
+body.music-mini .mediabadge:not([hidden]) ~ #updateBadge{margin-top:6px}
+
+/* ── ② 세로: 음악 재생 중 빈 안내(“말을 걸거나…”) 숨김 + 남는 높이 전체를 가사창으로 ── */
+body.music-dock-on #tlEmpty{display:none}
+body.music-dock-on .musicdock{flex:1 1 0;min-height:0}
+body.music-dock-on .lyrics{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+body.music-dock-on .ly-body{flex:1 1 0;min-height:0;max-height:none}
+body.music-dock-on .stage{display:none}     /* 채팅이 비면 빈 stage 대신 가사창이 전체를 채운다 */
+body.music-dock-on.music-chat-on .musicdock{flex:3 1 0}
+body.music-dock-on.music-chat-on .stage{display:flex;flex:2 1 0;min-height:0;margin-top:6px}
+/* 번역·자동 통역 자막은 음악 중에도 그대로 */
+body.music-dock-on.auto-interp .stage,
+body.music-dock-on[data-mode="interp"] .stage{display:flex;flex:2 1 0;min-height:0;margin-top:6px}
+/* 가사 접기 → 채팅창 전체가 넓어진다 */
+body.music-dock-on.music-lyrics-off .musicdock{flex:0 0 auto}
+body.music-dock-on.music-lyrics-off .lyrics{flex:0 0 auto}
+body.music-dock-on.music-lyrics-off .stage{display:flex;flex:1 1 0;min-height:0;margin-top:6px}
+body.music-dock-on.music-lyrics-off:not(.music-chat-on) #tlEmpty{display:block}
+
+/* ── ③ 가로(852×393): 좌 = 플레이어 + 남는 높이 전체 가사창(flex:1) · 우 = 채팅 + 입력 바 ── */
+@media (orientation: landscape) and (max-height: 520px){
+  body.music-dock-on .stage{display:flex;flex:1 1 0;min-height:0;margin-top:0}
+  body.music-dock-on.music-chat-on .stage{margin-top:0}
+  body.music-dock-on .musicdock{flex:none}
+  body.music-dock-on .lyrics{flex:1 1 0;min-height:0}
+  body.music-dock-on.music-lyrics-off .lyrics{flex:1 1 0}
+  body.music-dock-on .ly-body{flex:1 1 0;min-height:0;max-height:none}
+  body.music-dock-on #tlEmpty{display:block}
+  body.music-dock-on.music-chat-on #tlEmpty{display:none}
+  body.music-dock-on .mediabadge, body.music-mini .mediabadge{margin:2px auto 0;min-height:26px;padding:3px 10px;font-size:10.5px}
+}
+</style>
 </head>
 <body>
 
@@ -986,7 +1033,7 @@ body.music-dock-on #memoPanel{display:none}   /* v1.4.22 🧹 음악 도킹 플�
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.22 · 빌드 52</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.4.23 · 빌드 53</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1187,7 +1234,7 @@ body.music-dock-on #memoPanel{display:none}   /* v1.4.22 🧹 음악 도킹 플�
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.22 / 앱 1.4.22<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 이어폰 AI 비서 · 웹 v4.23 / 앱 1.4.23<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1259,6 +1306,7 @@ body.music-dock-on #memoPanel{display:none}   /* v1.4.22 🧹 음악 도킹 플�
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.4.15)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🩹 미디어 배지 겹침 수정 · 🎵 세로 가사창 전체 확장 (v1.4.23)</b> — 노래를 재생하면 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b> 배지가 곡 제목·<b>재생 중</b> 칩·접기 버튼 위를 덮던 문제를 고쳤어요(도킹 플레이어가 떠 있으면 헤더 아래 흐름 안 슬림 칩으로 내려가 아무것도 가리지 않아요). 세로 화면에서는 플레이어 아래 빈 안내를 없애고 <b>남는 높이 전체를 가사창</b>이 채워요. 질문·답변을 보내면 <b>가사창(위) + 채팅(아래)</b>이 순서대로 함께 보이고, <b>접기</b>를 누르면 채팅창이 다시 넓어져요. 가로모드는 왼쪽 가사창이 남는 높이를 꽉 채우고 오른쪽에 채팅·입력 바가 그대로 보여요. <b>🎵 재생 중 명령</b>이 다시 되도록 이전에 바꿨던 비프 가드 변경은 성공했던 마이크 설정으로 되돌렸어요.</li>
           <li><b>🧹 메인 화면 정리 · 가로모드 · 가끔 새던 띠딩 비프음 수정 (v1.4.22)</b> — 메인 화면에서 <b>실시간 인식 자막 박스</b>·<b>메모 녹취 패널</b>·<b>음악 재생 로그 카드</b>를 없앴어요. 실시간 인식 자막은 <b>🌐 번역</b>(또는 🔄 자동 통역이 켜졌을 때)에서만 보이고, 아래 상태줄(듣는 중… (ko-KR))은 그대로예요. <b>📝 메모</b> 패널은 ＋ 빠른 메뉴에서 📝 메모를 열었을 때만 보이고(음악 재생 중에는 숨김), 메모 모드는 앱을 다시 켜면 🎧 AI 비서(메인)로 시작해요. <b>음악을 틀거나 곡을 넘겨도</b> 채팅에 재생 카드가 쌓이지 않고 위 <b>도킹 뮤직 플레이어</b>가 현재 곡을 보여 줘요(에러·유튜브 폴백·질문 답변 카드는 그대로). <b>📱 가로모드</b>로 돌려도 상태가 그대로 유지되고, 가로에서는 채팅창이 좌우로 넓어지며 음악 재생 중에는 <b>왼쪽 플레이어·가사 / 오른쪽 채팅·입력창</b>으로 나뉘어요. <b>가끔 새던 띠딩 소리</b>는 인식기가 준비된 뒤(onReadyForSpeech) 다시 덮고, 말이 끝난 순간(onEndOfSpeech)·결과·에러 직후에도 알림·시스템·접근성 스트림만 잠깐(0.8초) 덮어 막았어요(미디어·벨소리·알람·볼륨은 절대 건드리지 않아요).</li>
           <li><b>✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 가사 (v1.4.21)</b> — 화면을 아르미처럼 넓찍한 채팅창 하나로 정리했어요. 위쪽은 슬림 1줄 헤더(앱 이름 · 스피커/이어폰 · ⚙ 설정 · ? 도움말 · ⏻ 종료)만 두고, 상시 배너·언어 바·실시간 자막 박스·판독기 배너는 모두 없앴어요. 아래는 <b>＋ 빠른 메뉴</b>(🎧 AI 비서 · 🔄 자동 · 🌐 번역 · 📝 메모 · 📷 사진 · 📋 대화 요약 · 📮 판독기) + 입력창 + <b>🎤 비서 시작</b> 한 줄이에요. <b>동영상만</b> 가로 전체화면으로 열리고, 나머지 명령은 채팅 안에서 반응해요. <b>음악</b>을 틀면 채팅 상단에 도킹 플레이어(앨범 아트 · 곡명·가수 · 시크바 · 이전/재생/다음 · 반복/셔플 · 최소화/닫기)가 올라오고, 바로 아래 <b>실시간 싱크 가사</b>(로컬 .lrc 우선 → 무료 공개 <b>LRCLIB</b> 자동 검색 → 기기 캐시 · 현재 줄 강조·자동 스크롤 · 접기/펼치기)가 보여요. <b>번역·자동</b>은 ＋ 메뉴 또는 “번역”이라고 말할 때만 채팅 위에 언어 쌍(탭하면 설정)과 자동/번역 토글이 나타나요.</li>
           <li><b>🧹 화면 맨 위 개발용 주석 글자 제거 (v1.4.20)</b> — 앱·웹 화면 맨 위에 개발 기록 주석(<code>/* … */</code>)이 글자로 그대로 보이던 문제를 고쳤어요. 이제 헤더 위에 아무 글자도 나오지 않아요.</li>
@@ -10406,7 +10454,7 @@ var APP_UPDATE_FILE_ID = '1vKHLTnLWngG8wy7TF8aOUCrxwWv-iBUP';
 var APP_UPDATE_APK_FILE_ID = '1ccFZajfZl5G1IBc5OjBupQW_qlB4zXxq';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 52, name: '1.4.22' };
+var APP_VERSION_FALLBACK = { code: 53, name: '1.4.23' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -10683,6 +10731,35 @@ function updatePmStatusChip(){
   else if(!P.playing){ txt = '다시 재생 대기'; cls = 'pm-chip pause'; }
   el.textContent = txt; el.className = cls;
 }
+/* ============ v1.4.23 💬 음악 도킹 중 채팅 공존(가사창 위 · 채팅 아래) ============
+   #transcriptList 안에 질문·답변 카드(#actionList · #resultCard · #timeline …)가 하나라도 있으면
+   body.music-chat-on — 가사창이 60% 안팎으로 줄고 아래 채팅이 순서대로 함께 보인다.
+   아무것도 없으면 body.music-chat-on 이 빠지고, 세로에서는 가사창이 남는 높이 전체를 채운다. */
+function transcriptHasChat(){
+  try{
+    var al = document.getElementById('actionList'); if(al && al.children.length) return true;
+    var tl = document.getElementById('timeline'); if(tl && tl.children.length) return true;
+    var rc = document.getElementById('resultCard'); if(rc && !rc.hidden) return true;
+    var cr = document.getElementById('coachRow'); if(cr && !cr.hidden && cr.children.length) return true;
+    var cp = document.getElementById('codeProgress'); if(cp && !cp.hidden) return true;
+    var mp = document.getElementById('memoPanel'); if(mp && !mp.hidden) return true;
+  }catch(e){}
+  return false;
+}
+function updateMusicChatClass(){
+  try{ document.body.classList.toggle('music-chat-on', transcriptHasChat()); }catch(e){}
+}
+(function(){
+  try{
+    var host = document.getElementById('transcriptList');
+    if(host && window.MutationObserver){
+      var mo = new MutationObserver(function(){ updateMusicChatClass(); });
+      mo.observe(host, { childList:true, subtree:true, attributes:true, attributeFilter:['hidden'] });
+    }
+    updateMusicChatClass();
+  }catch(e){}
+})();
+
 function updateMusicDockUI(){
   var P = state.proMusic; var dock = document.getElementById('musicDock'); if(!dock || !P) return;
   var show = !!P.visible;
@@ -10693,6 +10770,10 @@ function updateMusicDockUI(){
     var full = show && !P.hidden;
     document.body.classList.toggle('music-dock-on', full);
     document.body.classList.toggle('music-mini', !!(show && P.hidden));
+    /* v1.4.23 🎵 가사 접힘 — 접으면 채팅창이 다시 넓어진다 */
+    document.body.classList.toggle('music-lyrics-off', !!(full && P.lyricsOpen === false));
+    /* v1.4.23 💬 채팅(질문·답변)이 있으면 가사창(위)+채팅(아래) 공존, 없으면 가사창이 남는 높이 전체 */
+    updateMusicChatClass();
   }catch(e){}
   var box = document.getElementById('proMusicPlayer'); if(box) box.hidden = !(show && !P.hidden);
   var mini = document.getElementById('miniMusicBar'); if(mini) mini.hidden = !(show && P.hidden);
@@ -11170,7 +11251,7 @@ try{ updateChatModeUI(); }catch(e){}
 
 window.__whisper = {
   /* v1.4.21 ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 싱크 가사(LRCLIB) */
-  qmOpen: qmOpen, qmClose: qmClose, updateChatModeUI: updateChatModeUI, updateMusicDockUI: updateMusicDockUI, updatePmStatusChip: updatePmStatusChip,
+  qmOpen: qmOpen, qmClose: qmClose, updateChatModeUI: updateChatModeUI, updateMusicDockUI: updateMusicDockUI, updateMusicChatClass: updateMusicChatClass, transcriptHasChat: transcriptHasChat, updatePmStatusChip: updatePmStatusChip,
   LYRICS_CACHE_KEY: LYRICS_CACHE_KEY, LYRICS_API_BASE: LYRICS_API_BASE,
   lyricsNormKey: lyricsNormKey, lyricsStripNoise: lyricsStripNoise, lyricsCleanQuery: lyricsCleanQuery, lyricsParseLrc: lyricsParseLrc,
   lyricsCacheKey: lyricsCacheKey, lyricsPickBest: lyricsPickBest, lyricsLoadForTrack: lyricsLoadForTrack, lyricsUpdateAt: lyricsUpdateAt,
