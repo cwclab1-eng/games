@@ -1116,6 +1116,30 @@ body.media-full-controls .mf-bottom{display:flex}
 }
 @media (prefers-reduced-motion:reduce){.mf-vinyl,.mf-eq i{animation:none!important}}
 </style>
+<style id="ui1025">
+/* ============================================================================
+   v1.0.25 📺 전체화면 가사 왼쪽 위 — 곡 제목·가수 항상 표시 (컨트롤러가 숨겨진 상태에서도)
+   · 컷아웃/펀치홀 안전영역(env(safe-area-inset-left/top))만큼 띄워 가리지 않게 한다
+   · 컨트롤러가 열리면 오른쪽 상태 칩·축소·✕ 버튼 자리만 비워 두어 겹치지 않는다
+   ============================================================================ */
+.mf-always{position:absolute;left:0;top:0;z-index:5;display:flex;flex-direction:column;gap:1px;pointer-events:none;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 0 0 max(18px,calc(env(safe-area-inset-left,0px) + 14px));
+  max-width:calc(100% - 120px - max(18px,calc(env(safe-area-inset-left,0px) + 14px)))}
+body.media-full-controls .mf-always{max-width:calc(100% - 212px - max(18px,calc(env(safe-area-inset-left,0px) + 14px)))}
+.mf-always-title{font-size:15px;font-weight:800;letter-spacing:-.2px;color:#f3f0ff;opacity:.94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 10px rgba(0,0,0,.68),0 0 18px rgba(10,6,30,.5)}
+.mf-always-sub{font-size:12px;font-weight:700;color:#c7d2fe;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.mf-always-sub:empty{display:none}
+#mfTop{justify-content:flex-end}
+@media (orientation:landscape) and (max-height:520px){
+  .mf-always{padding:calc(6px + env(safe-area-inset-top,0px)) 0 0 max(20px,calc(env(safe-area-inset-left,0px) + 16px));
+    max-width:calc(100% - 110px - max(20px,calc(env(safe-area-inset-left,0px) + 16px)))}
+  body.media-full-controls .mf-always{max-width:calc(100% - 200px - max(20px,calc(env(safe-area-inset-left,0px) + 16px)))}
+  .mf-always-title{font-size:13.5px}
+  .mf-always-sub{font-size:11px}
+}
+</style>
 </head>
 <body>
 
@@ -1143,6 +1167,11 @@ body.media-full-controls .mf-bottom{display:flex}
 <!-- v1.4.24 / v1.0.23 🎬🎵 통합 전체화면 미디어 플레이어 — 음악(MP3)=전체화면 가사 · 동영상과 같은 스타일의 컨트롤러 -->
 <div id="mediaFull" data-testid="media-full" hidden aria-hidden="true" role="dialog" aria-label="전체화면 미디어 플레이어">
   <div class="mf-scrim" id="mfScrim" data-testid="mf-scrim"></div>
+  <!-- v1.0.25 📺 왼쪽 위 — 곡 제목·가수 항상 표시(컨트롤러가 숨겨져 있어도) · 컷아웃 안전영역 패딩 -->
+  <div class="mf-always" id="mfAlwaysMeta" data-testid="mf-always-meta" aria-hidden="true">
+    <b class="mf-always-title" id="mfTitle" data-testid="mf-title">—</b>
+    <span class="mf-always-sub" id="mfSub" data-testid="mf-sub"></span>
+  </div>
   <div class="mf-content" id="mfContent" data-testid="mf-content">
     <div class="mf-lyrics" id="mfLyrics" data-testid="mf-lyrics">
       <ol class="mf-lylist" id="mfLyricsList" data-testid="mf-lyrics-list"></ol>
@@ -1155,11 +1184,7 @@ body.media-full-controls .mf-bottom{display:flex}
     </div>
   </div>
   <div class="mf-top" id="mfTop" data-testid="mf-top">
-    <div class="mf-meta">
-      <span class="mf-kicker" id="mfKicker">🎵 전체화면 가사</span>
-      <b class="mf-title" id="mfTitle" data-testid="mf-title">—</b>
-      <span class="mf-sub" id="mfSub" data-testid="mf-sub"></span>
-    </div>
+    <!-- v1.0.25 📺 제목·가수는 왼쪽 위 .mf-always 로 옮겨 컨트롤러가 숨겨져 있어도 항상 보인다 (여기엔 상태 칩·버튼만) -->
     <span class="mf-chip" id="mfChip" data-testid="mf-chip">재생 중</span>
     <button type="button" class="mf-pill" id="mfFullMin" data-testid="mf-min" aria-label="전체화면 축소" title="전체화면 축소 — 도킹 플레이어로">축소</button>
     <button type="button" class="mf-round" id="mfClose" data-testid="mf-close" aria-label="전체화면 종료" title="전체화면 종료"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
@@ -1329,7 +1354,7 @@ body.media-full-controls .mf-bottom{display:flex}
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.24 · 빌드 25</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.25 · 빌드 26</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1530,7 +1555,7 @@ body.media-full-controls .mf-bottom{display:flex}
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.24 / 앱 1.0.24<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.25 / 앱 1.0.25<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1602,6 +1627,7 @@ body.media-full-controls .mf-bottom{display:flex}
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>📺 노래 틀면 바로 전체화면 가사 · 왼쪽 위 제목·가수 항상 표시 · 펀치홀 끝까지 꽉 채우기 (v1.0.25)</b> — 노래를 틀어 달라고 하면 <b>처음부터 바로 전체화면 가사</b>로 열려요(따로 전체화면 버튼을 누를 필요 없음). 전체화면 왼쪽 위에는 <b>곡 제목과 가수 이름</b>이 컨트롤러를 숨겨 둔 상태에서도 항상 은은하게 보여요. 왼쪽 펀치홀(컷아웃) 자리의 검은 띠를 없애고 화면 끝까지 꽉 채웠어요. <b>축소(✕)</b>로 도킹 플레이어로 내려 두면 다음 곡으로 넘어가도 전체화면이 저절로 튀어나오지 않고, 다시 “노래 틀어 줘”라고 하거나 도킹 플레이어의 <b>⤢</b> 버튼을 누르면 또 전체화면으로 열려요.</li>
           <li><b>🔇 재생 중 컨트롤 단어만 반응 · 📺 전체화면 가사 꽉 채우기 · 🎯 가사 싱크 자동 보정 (v1.0.24)</b> — 노래·동영상을 재생하는 중에는 <b>아무 소리에도 볼륨을 줄이지 않고</b> 100% 그대로 두고, <b>일시정지 · 정지 · 멈춰 · 잠깐 · 재생 · 계속 · 다시 틀어 · 다음 · 다음곡 · 스킵 · 이전 · 이전곡 · 앞곡 · 이름변경 · 이름 바꿔 · 제목 바꿔 · 삭제 · 지워 · 파일 삭제 · 종료 · 종료해줘 · 꺼 · 닫아 · 아르미</b> 같은 <b>컨트롤 단어가 실제로 들렸을 때에만</b> 그때 재생을 멈추고 안내 음성 뒤에 실행해요(가사·잡담·문장·잡음은 완전히 무시). 전체화면 가사는 왼쪽 펀치홀(컷아웃) 자리까지 배경이 꽉 차고 가사 글씨가 훨씬 크고 선명해졌어요(현재 줄 큼직하게 · 가장자리 부드러운 페이드). 싱크가 밀리는 가사는 <b>실제 곡 길이와 가장 가까운 가사 판을 자동으로 고르고</b>, 컨트롤러의 <b>−0.5s / 0.0s / +0.5s</b> 버튼으로 곡별 싱크를 0.5초씩 맞춰 기억해 둘 수 있어요(0.0s를 누르면 초기화).</li>
           <li><b>🎬🎵 통합 전체화면 미디어 플레이어 · 차량 블루투스 컨트롤러 (v1.0.23)</b> — 노래(MP3)를 재생하면 <b>전체화면 가사</b>로 바로 열리고, 화면을 한 번 터치하면 <b>이전 · 재생/일시정지 · 다음</b> 원형 컨트롤러와 보라 시크바가 나타나요(처음엔 가사만 · 3.5초 무조작 시 자동 숨김 · 일시정지 중엔 유지). <b>축소(✕)</b>하면 지금의 도킹 뮤직 플레이어 + 가사창 + 채팅 화면으로 재생 끊김 없이 돌아오고, 도킹 플레이어의 <b>⤢ 전체화면</b> 버튼으로 언제든 다시 열 수 있어요. 가사가 없는 곡은 앨범아트·곡 제목·아티스트를 크게 보여 줘요. 동영상은 같은 컨트롤러 스타일의 전체화면 영상으로 재생돼요. <b>차량 블루투스(핸들 리모컨·내비 버튼·이어폰 버튼)</b>로 재생·일시정지·다음·이전·정지·탐색이 동작하고 차량 화면에 곡 제목·가수·길이가 표시돼요.</li>
           <li><b>🩹 미디어 배지 겹침 수정 · 🎵 세로 가사창 전체 확장 (v1.0.22)</b> — 노래를 재생하면 <b>🎵 미디어 재생 중 · 질문 대기 멈춤</b> 배지가 곡 제목·<b>재생 중</b> 칩·접기 버튼 위를 덮던 문제를 고쳤어요(도킹 플레이어가 떠 있으면 헤더 아래 흐름 안 슬림 칩으로 내려가 아무것도 가리지 않아요). 세로 화면에서는 플레이어 아래 빈 안내를 없애고 <b>남는 높이 전체를 가사창</b>이 채워요. 질문·답변을 보내면 <b>가사창(위) + 채팅(아래)</b>이 순서대로 함께 보이고, <b>접기</b>를 누르면 채팅창이 다시 넓어져요. 가로모드는 왼쪽 가사창이 남는 높이를 꽉 채우고 오른쪽에 채팅·입력 바가 그대로 보여요. <b>🎵 재생 중 명령</b>이 다시 되도록 이전에 바꿨던 비프 가드 변경은 성공했던 마이크 설정으로 되돌렸어요.</li>
@@ -4561,7 +4587,10 @@ function finishMusicLocalResult(res, query, opts){
     out = youtubeFallbackOutcome(wantedAll ? '' : q, { by: opts.by || 'local', groundingLinks: opts.groundingLinks, reason: reason });
   }
   if(!opts.quiet) renderMusicOutcome(out, opts);
-  state.mediaFullAutoOpen = false;   /* v1.4.24 🎵 재생 시작 콜백(proMusicOnStarted)에서 이미 전체화면을 열었으면 플래그만 정리 */
+  /* v1.0.25 📺 새 재생이 실제로 시작됐으면 플래그를 남겨 둔다 — 네이티브 재생 시작 콜백(proMusicOnStarted)은 비동기라
+     여기서 바로 지워 버리면(v1.0.24) 전체화면 가사가 열리지 않는다. 시작하지 못했을 때만 지운다. */
+  var v1025Started = !!(res && res.found && res.playing !== false);
+  if(!v1025Started) state.mediaFullAutoOpen = false;
   return out;
 }
 /* 음악 재생 요청 진입점 — ① 폰 저장소 음악 먼저(광고 없는 내장 재생) ② 없으면 유튜브.
@@ -4574,16 +4603,18 @@ function startMusicPlayback(query, opts){
   var q = all ? MUSIC_PLAY_ALL : raw;
   if(!raw) return { ok:false, local:false, kind:'empty', reply:'어떤 노래를 틀어 드릴까요? 제목이나 가수를 말해 주세요.' };
   state.lastMusicQuery = all ? '' : q;
-  state.mediaFullAutoOpen = true;   /* v1.4.24 🎵 음악 재생 명령 → 전체화면 가사로 열기 */
+  state.mediaFullAutoOpen = true;   /* v1.0.25 📺 음악 재생 명령 → 처음부터 전체화면 가사로 열기 */
+  state.mediaFullAutoOpenAt = Date.now();
+  try{ if(state.mediaFull) state.mediaFull.userMinimized = false; }catch(e){}   /* “노래 틀어 줘”를 다시 말하면 축소해 둔 도킹에서도 다시 전체화면으로 */
   var nativeRes = nativeSearchAndPlayLocalAudio(q);
   if(!nativeRes){
-    state.mediaFullAutoOpen = false;
     /* v1.4.3 🎬 웹(네이티브 없음) — window.__webLocalMusic 이 있으면 <audio>/<video> 혼합 재생(확장자에 따라 자동 전환) */
     var webRes = (typeof webMixedSearchAndPlay === 'function') ? webMixedSearchAndPlay(q, all) : null;
     if(webRes){
       musicLog({ op:'web_mixed', query:q, queueTotal:webRes.queueTotal, all:all, by: opts.by || 'local' });
       return finishMusicLocalResult(webRes, q, opts);
     }
+    state.mediaFullAutoOpen = false;
     /* 웹 브라우저(네이티브 브릿지 없음) → 유튜브 폴백 */
     musicLog({ op:'no_native', query:q, by: opts.by || 'local' });
     return finishMusicLocalResult({ found:false, reason:'no_native' }, q, { by: opts.by || 'local', quiet: opts.quiet, ai: opts.ai, all: all, groundingLinks: opts.groundingLinks, source: opts.source });
@@ -4835,7 +4866,7 @@ function proMusicOnStarted(it){
   P.playing = true; P.paused = false; P.stopped = false; P.active = true;
   P.visible = true; P.hidden = false; P.dragging = false;
   proMusicRender();
-  try{ if(state.mediaFullAutoOpen){ state.mediaFullAutoOpen = false; if(!(typeof mediaTypeOfItem === 'function' && mediaTypeOfItem(it) === 'video')) mediaFullOpen('music'); } }catch(e){}   /* v1.4.24 🎵 음악 재생 명령 → 전체화면 가사 */
+  try{ mediaFullAutoOpenIfPending(it); }catch(e){}   /* v1.0.25 📺 음악 재생이 시작되면 처음부터 전체화면 가사 */
   proMusicLog({ op:'started', title: P.title, artist: P.artist, index: P.index, total: P.total });
 }
 function proMusicMarkStopped(force){
@@ -5277,6 +5308,7 @@ function webMixedPlayAt(i){
   state.musicQueue = (q.length > 0) ? { index: i + 1, total: q.length, label: label, all: !!webMixed.all } : null;
   if(q.length > 1){ try{ applyQueueItemToUI(item, { queueIndex: i + 1, queueTotal: q.length, mediaType: type }); }catch(e){} }
   try{ proMusicApplyNativeState({ title: item.title || '', artist: item.artist || '', index: i + 1, total: q.length, playing: true, paused: false, stopped: false, active: true, mediaType: type }); }catch(e){}
+  try{ if(type !== 'video' && state.mediaFullAutoOpen) mediaFullAutoOpenIfPending(item); }catch(e){}   /* v1.0.25 📺 웹 재생 시작 → 전체화면 가사 */
   mixedMediaLog({ op:'play', index: i + 1, total: q.length, mediaType: type, title: (item && item.title) || '', uri: url });
   return { ok:true, playing:true, item: item, queueIndex: i + 1, queueTotal: q.length, mediaType: type };
 }
@@ -10935,7 +10967,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 25, name: '1.0.24' };
+var APP_VERSION_FALLBACK = { code: 26, name: '1.0.25' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -13863,11 +13895,28 @@ try{ updateChatModeUI(); }catch(e){}
    ============================================================================ */
 var MEDIA_FULL_AUTO_HIDE_MS = 3500;
 window.__mediaFullLog = window.__mediaFullLog || [];
-if(!state.mediaFull) state.mediaFull = { open:false, mode:'music', controls:false, dragging:false, autoHideTimer:0, lyricSig:'', lyricIdx:-2, plainIdx:-1 };
+if(!state.mediaFull) state.mediaFull = { open:false, mode:'music', controls:false, dragging:false, autoHideTimer:0, lyricSig:'', lyricIdx:-2, plainIdx:-1, userMinimized:false };
+if(typeof state.mediaFull.userMinimized === 'undefined') state.mediaFull.userMinimized = false;
 if(typeof state.mediaFullAutoOpen === 'undefined') state.mediaFullAutoOpen = false;
+if(typeof state.mediaFullAutoOpenAt === 'undefined') state.mediaFullAutoOpenAt = 0;
 
 function mediaFullEl(id){ try{ return document.getElementById(id); }catch(e){ return null; } }
 function mediaFullIsOpen(){ return !!(state.mediaFull && state.mediaFull.open); }
+/* v1.0.25 📺 새 음악 재생이 시작되면 처음부터 전체화면 가사로 (재생 시작 콜백 proMusicOnStarted · webMixedPlayAt 에서 부른다)
+   · 동영상은 열지 않는다 — 동영상은 기존 전체화면 영상이 따로 연다
+   · 사용자가 축소(✕·축소)해 둔 도킹 상태에서 곡이 저절로 넘어갈 때는 플래그가 없으므로 다시 튀어나오지 않는다
+   · “노래 틀어 줘”를 다시 말하면 startMusicPlayback 이 플래그를 다시 켜고 userMinimized 도 풀어 전체화면으로 연다 */
+function mediaFullAutoOpenIfPending(item){
+  if(!state.mediaFullAutoOpen) return false;
+  state.mediaFullAutoOpen = false;
+  var age = Date.now() - (+state.mediaFullAutoOpenAt || 0);
+  if(age > 12000) return false;   /* 시작 요청이 너무 오래된 경우는 무시 */
+  var isVid = false;
+  try{ isVid = (typeof mediaTypeOfItem === 'function') && mediaTypeOfItem(item) === 'video'; }catch(e){}
+  if(isVid) return false;
+  if(state.mediaFull && state.mediaFull.userMinimized) return false;
+  return mediaFullOpen('music');
+}
 function mediaFullState(){ return state.mediaFull; }
 function mediaFullLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__mediaFullLog.push(o); if(window.__mediaFullLog.length > 200) window.__mediaFullLog.splice(0, 80); }catch(e){} }
 function getMediaFullLog(){ return window.__mediaFullLog || []; }
@@ -13914,6 +13963,7 @@ function mediaFullOpen(mode){
   var F = state.mediaFull; if(!F) return false;
   var box = mediaFullEl('mediaFull'); if(!box) return false;
   F.mode = mode || 'music'; F.open = true; F.controls = false; F.dragging = false; F.lyricSig = ''; F.lyricIdx = -2; F.plainIdx = -1;
+  F.userMinimized = false;   /* v1.0.25 📺 전체화면을 열면 축소 상태 해제 */
   if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
   box.hidden = false; box.removeAttribute('aria-hidden');
   document.body.classList.add('media-full-on');
@@ -13929,6 +13979,8 @@ function mediaFullClose(by){
   var F = state.mediaFull; if(!F) return false;
   var wasOpen = !!F.open;
   F.open = false; F.controls = false; F.dragging = false;
+  if(by === 'min' || by === 'close' || by === 'control') F.userMinimized = true;   /* v1.0.25 📺 사용자가 축소/✕ → 곡이 저절로 넘어가도 다시 튀어나오지 않는다 */
+  else if(by === 'stopped') F.userMinimized = false;   /* 정지·종료 → 처음 상태로 */
   if(F.autoHideTimer){ clearTimeout(F.autoHideTimer); F.autoHideTimer = 0; }
   var box = mediaFullEl('mediaFull'); if(box){ box.hidden = true; box.setAttribute('aria-hidden','true'); }
   document.body.classList.remove('media-full-on');
