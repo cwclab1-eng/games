@@ -1623,7 +1623,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.36 · 빌드 37</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.37 · 빌드 38</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1824,7 +1824,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.36 / 앱 1.0.36<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.37 / 앱 1.0.37<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1896,6 +1896,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🔇 “또동” 종료음 차단 (v1.0.37)</b> — 음악을 들으며 음성 인식이 끝날 때 스피커로 새던 시스템 종료음(“또동”)이 안 나오게 했어요. 인식이 끝나는 순간(말이 끝났을 때·결과·오류·인식기 정리)에 알림·시스템·접근성 스트림만 0.45초 짧게 덮고 저절로 원복돼요. 마이크·대기(VAD)·인식 흐름과 음악(STREAM_MUSIC)·벨소리·알람은 그대로이고, ⏹️ 중지·전화 수신·권한 거부·앱 종료 때는 예전처럼 바로 원복해요.</li>
           <li><b>🎼 음길이 막대 복귀 · 가사 3줄 · 상단 여백 정리 (v1.0.36)</b> — ① 8분음표를 연결선(빔)으로 묶지 않고, 이전처럼 음표마다 실제 지속 시간만큼 오른쪽으로 뻗는 <b>가로 음길이 막대</b>로 보여 줘요. 현재 부르는 음표만 밝게 빛나고 나머지는 차분한 색이라 연결 부분이 그룹째 번쩍이던 불편이 없어요(8분음표는 저마다 깃발로 표시). ② 오선지 위 빈 공간을 줄여 <b>악보를 위로 바짝</b> 올리고, 악보 영역을 63%로 조금 줄였어요. ③ 악보 화면 아래 가사를 <b>딱 3줄 — 이전 줄 · 현재 줄 · 다음 줄</b>로 보여 줘요(첫 줄일 땐 현재+다음, 마지막 줄일 땐 이전+현재). 악보 접기 → 기존 전체 가사·5곡 미니 리스트 그대로.</li>
           <li><b>🎼 악보 음높이 클램프 제거 · 실제 높이 그대로 (v1.0.35)</b> — 음역이 넓은 곡에서 낮은 음·높은 음이 오선지 아래/위 한 줄에 납작하게 뭉쳐 서로 다른 음인데도 같은 높이로 보이던 문제를 고쳤어요. ① ±3덧줄 강제 클램프를 완전히 없애 <b>서로 다른 음은 언제나 서로 다른 높이</b>로 그려요. ② 곡의 실제 최저~최고 음역과 오선지 5줄 전체가 화면 안에 100% 들어가도록 <b>오선지 간격·음표 크기·기둥·덧줄·높은음자리표·조표·박자표를 한 번에 비례 축소</b>해요(음역이 넓을수록 조금 작아질 뿐 높이는 정직). ③ 조표에 없는 반음은 음표 머리 왼쪽에 작은 <b>♯ 임시표</b>로 표시해요.</li>
           <li><b>🎼 진짜 악보 사보 · 가사 2줄 (v1.0.34)</b> — 악보를 진짜 악보처럼 다시 그렸어요. ① 왼쪽에 <b>높은음자리표(𝄞 벡터)</b> · <b>조표(♯/♭)</b> · <b>4/4 박자표</b>가 고정으로 서고, 추정 BPM 기준 <b>4박자 마디선과 마디 번호</b>가 흘러가요. ② 곡 전체 음역의 중앙값을 <b>오선지 가운데(제3선 B4)</b>에 자동으로 맞춰(8va/8vb 표기 · 실제 음 이름은 그대로) 고음 곡도 오선지 위로 붕 뜨지 않아요. ③ 음가에 따라 <b>온음표 · 2분음표 · 4분음표 · 8분음표(깃발 · 연속 8분 빔)</b>를 구분해 그리고 기둥 방향도 표준 사보법대로예요. ④ 악보 영역을 <b>71%</b>로 키우고 아래 가사는 <b>현재 줄 + 다음 줄 1줄</b>, 딱 2줄만 보여요(악보 접기 → 기존 전체 가사로 복귀). ⑤ 하단 파형은 10~16px 얇은 바로 줄였어요.</li>
@@ -11312,7 +11313,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 37, name: '1.0.36' };
+var APP_VERSION_FALLBACK = { code: 38, name: '1.0.37' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
