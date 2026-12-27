@@ -1059,6 +1059,12 @@ body.media-full-controls .mf-lyrics{padding-top:74px;padding-bottom:62px}
   background:rgba(18,20,30,.44);color:#e9e6ff;font-size:12px;font-weight:800;letter-spacing:-.1px;line-height:1}
 .mf-syncval{min-width:66px;color:#fff;border-color:rgba(167,139,250,.58);background:rgba(124,108,255,.22)}
 .mf-syncbtn:active,.mf-syncval:active{background:rgba(255,255,255,.32)}
+/* v1.0.42 🎵 자동 싱크 보정 제안 — 기존 −0.5s / 0.0s / +0.5s 옆의 작은 배지 버튼(기본 숨김) */
+.mf-syncauto{height:28px;min-height:28px;padding:0 12px;border-radius:999px;border:1px solid rgba(139,92,246,.72);
+  background:rgba(124,108,255,.30);color:#f3f0ff;font-size:12px;font-weight:900;letter-spacing:-.1px;line-height:1;white-space:nowrap}
+.mf-syncauto:active{background:rgba(124,108,255,.55)}
+.mf-syncauto[data-state="applied"]{border-color:rgba(49,214,196,.62);background:rgba(49,214,196,.20);color:#a8fff3}
+.mf-syncauto[hidden]{display:none!important}
 body.media-full-controls .mf-top{display:flex}
 body.media-full-controls .mf-center{display:flex}
 body.media-full-controls .mf-bottom{display:flex}
@@ -1105,6 +1111,7 @@ body.media-full-controls .mf-bottom{display:flex}
   .mf-top{padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right,0px)) 6px max(22px,env(safe-area-inset-left,0px))}
   .mf-bottom{padding:4px max(24px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left,0px))}
   .mf-syncbtn,.mf-syncval{height:26px;min-height:26px;font-size:11.5px}
+  .mf-syncauto{height:26px;min-height:26px;font-size:11.5px}
   .mf-kicker{display:none}
   .mf-title{font-size:14px}
   .mf-cbtn.mf-play{width:66px;height:66px;min-height:66px}
@@ -1438,6 +1445,8 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
       <button type="button" class="mf-syncbtn" id="mfSyncMinus" data-testid="mf-sync-minus" aria-label="가사 싱크 0.5초 빠르게" title="가사를 0.5초 더 빠르게">−0.5s</button>
       <button type="button" class="mf-syncval" id="mfSyncVal" data-testid="mf-sync-val" aria-label="가사 싱크 초기화" title="탭하면 싱크를 0으로 초기화">0.0s</button>
       <button type="button" class="mf-syncbtn" id="mfSyncPlus" data-testid="mf-sync-plus" aria-label="가사 싱크 0.5초 느리게" title="가사를 0.5초 더 느리게">+0.5s</button>
+      <!-- v1.0.42 🎵 싱크 자동 점검 제안 — 첫 가사와 실제 첫 보컬이 ±1.5초 이상 어긋날 때만 나타나는 작은 배지 · 탭으로 적용/원복 -->
+      <button type="button" class="mf-syncauto" id="mfSyncAuto" data-testid="mf-sync-auto" aria-label="가사 싱크 자동 보정 제안" aria-pressed="false" title="가사 싱크 자동 보정" hidden>싱크 보정</button>
     </div>
     <div class="mf-seekrow" id="mfSeekRow">
       <span class="mf-time" id="mfCur" data-testid="mf-cur">00:00</span>
@@ -1623,7 +1632,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.41 · 빌드 42</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.42 · 빌드 43</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1824,7 +1833,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.41 / 앱 1.0.41<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.42 / 앱 1.0.42<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1896,6 +1905,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🎵 하이브리드 가사 · 싱크 자동 점검 · 일반 가사 자동 싱크 (v1.0.42)</b> — ① <b>로컬 .lrc</b>를 저장 캐시보다 항상 먼저 읽고, 파일(길이·수정 시각·내용)이 바뀌면 예전 캐시를 버리고 새 .lrc 를 바로 파싱해요. ② 로컬 .lrc 가 없으면 <b>인터넷 싱크 가사(LRCLIB)</b>를 쓰고, 악보 분석의 <b>첫 보컬 노트</b>와 첫 가사 시각이 <b>±1.5초 이상</b> 어긋나면 컨트롤러 오프셋 옆에 <b>싱크 보정 (+X.Xs)</b> 버튼을 제안해요(탭 한 번으로 적용 · <b>보정 원복</b> 가능 · 직접 맞춘 ±0.5s 오프셋은 덮어쓰지 않아요). ③ <b>일반 가사</b>만 있을 땐 글자(원문)는 그대로 두고 보컬 구간·온셋에 맞춰 줄 시작 시각만 자동 정렬해 기기에 영구 저장(<b>자동 싱크(원문)</b>)해요. ④ 로컬·인터넷 모두 가사가 없을 땐 정직하게 '가사를 찾지 못했어요'라고 안내해요(오프라인 Whisper 모델은 아직 앱에 넣지 않았어요 — 용량 수백 MB). 마이크·VAD·‘또동’ 가드·SwiftF0 악보·3줄 가사 UI 는 그대로예요.</li>
           <li><b>🔧 SwiftF0 폴백 원인 수정 · 악보 캐시 v6 (v1.0.41)</b> — 실기기에서 SwiftF0 대신 <b>Basic Pitch</b>로 바뀌어 있던 원인(<b>출력 버퍼가 추론할 때마다 끝까지 밀려</b> 다음 읽기에서 실패)을 고쳐, 이제 SwiftF0로 악보를 만들어요. 혹시 다른 이유로 폴백되면 악보 아래 캡션에 <b>AI 추출(Basic Pitch · 버퍼)</b>처럼 짧은 이유가 함께 표시되고(정상 SwiftF0일 땐 <b>AI 추출(SwiftF0)</b>만), 곡을 한 번 새로 분석하도록 <b>악보 캐시를 v6</b>로 올렸어요(이전 v5 캐시 자동 무효화).</li>
           <li><b>🎵 AI 음정 추출 · SwiftF0 악보 엔진 교체 (v1.0.40)</b> — 악보의 주선율·보컬 음을 기기 안 AI 모델 <b>SwiftF0</b>(MIT · 2025 · 14,386 파라미터 · 1코어 실시간 180배)로 뽑아요. 16,000Hz 모노 · 16ms 프레임마다 연속 피치(Hz)와 신뢰도를 구해 <b>중앙값 스무딩 · 신뢰도 히스테리시스</b>(시작 0.50 · 유지 0.22)로 끊김 없이 잇고, <b>60ms 이하 짧은 틈 병합 · 0.08초 미만 버림 · 1.5초 초과 분할</b>한 깔끔한 단선율 악보를 만들어요(오프라인 · 서버 전송 0). SwiftF0 알 수 없는 기기에서는 <b>Basic Pitch → 기존 DSP</b>로 조용히 자동 폴백하고, 악보 아래 캡션에 <b>AI 추출(SwiftF0)</b> / <b>AI 추출(Basic Pitch)</b> / <b>기본 추출(폴백)</b> 이라고 표시돼요. 캐시는 v5로 올렸어요(이전 캐시 자동 무효화 · 앱 용량 +약 1.1MB).</li>
           <li><b>🎹 AI 음정 추출 · Basic Pitch 악보 엔진 (v1.0.39)</b> — 악보의 음을 기기 안 AI 모델 <b>Spotify Basic Pitch</b>(Apache-2.0)로 뽑아요. 22,050Hz 모노 · 88건반(A0~C8)을 오프라인으로 분석하고 오디오는 어디로도 보내지 않아요(무료). 화음이 있어도 <b>주선율</b>을 골라 오선지에 담고, 조용한 저음 절도 음이 비지 않아요. 기존 DSP 방식은 AI 모델을 못 쓸 때 조용히 폴백하며, 악보 아래 캡션에 <b>AI 추출(Basic Pitch)</b> / <b>기본 추출(폴백)</b> 이라고 표시돼요. 악보를 새로 분석하도록 캐시는 v4로 올렸어요(이전 캐시 자동 무효화).</li>
@@ -11317,7 +11327,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 42, name: '1.0.41' };
+var APP_VERSION_FALLBACK = { code: 43, name: '1.0.42' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -13668,7 +13678,7 @@ var LYRICS_CACHE_KEY = 'whisper-lyrics-cache-v1';
 var LYRICS_API_BASE = 'https://lrclib.net/api';
 var LYRICS_CACHE_MAX = 120;
 window.__lyricsLog = window.__lyricsLog || [];
-var lyricsState = { key:'', loading:false, data:null, lines:[], activeIdx:-1, synced:false, open:true, seq:0, lastQuery:'' };
+var lyricsState = { key:'', loading:false, data:null, lines:[], activeIdx:-1, synced:false, open:true, seq:0, lastQuery:'', syncSuggest:null, syncCheckedKey:'', syncPendingProbe:'', autoPending:null };
 
 function lyricsNormKey(s){
   var t = String(s == null ? '' : s);
@@ -13834,7 +13844,8 @@ function lyricsFetchJson(url, timeoutMs){
 function lyricsCurrentTrack(){
   var P = state.proMusic || {}, it = state.musicItem || {};
   return { title: P.title || it.title || '', artist: P.artist || it.artist || '',
-           displayName: P.displayName || it.displayName || it.label || '', durationMs: P.durationMs || it.duration || 0 };
+           displayName: P.displayName || it.displayName || it.label || '', durationMs: P.durationMs || it.duration || 0,
+           uri: P.uri || it.uri || '' };
 }
 function currentLyricsPosMs(){ var P = state.proMusic || {}; return (typeof P.positionMs === 'number' && P.positionMs >= 0) ? P.positionMs : 0; }
 function lyricsFindLocal(track){
@@ -13843,7 +13854,20 @@ function lyricsFindLocal(track){
     if(N && typeof N.findLocalLyrics === 'function'){
       var raw = N.findLocalLyrics(track.title || '', track.artist || '', track.displayName || '', Math.round(+track.durationMs || 0));
       var o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
-      if(o && o.ok && o.lrc) return { syncedLyrics: o.lrc, plainLyrics: '', source: '로컬 .lrc' + (o.name ? ' · ' + o.name : '') };
+      if(o && o.ok){
+        var sig = String(o.sig || ((o.name || '') + '|' + (o.len || 0) + '|' + (o.mtime || 0) + '|' + (o.hash || '')));
+        var meta = { name: o.name || '', sig: sig, hash: o.hash || '', mtime: +o.mtime || 0, len: +o.len || 0 };
+        if(o.lrc){
+          meta.kind = 'lrc'; meta.syncedLyrics = o.lrc; meta.plainLyrics = '';
+          meta.source = '로컬 .lrc' + (o.name ? ' · ' + o.name : '');
+          return meta;
+        }
+        if(o.txt){
+          meta.kind = 'txt'; meta.syncedLyrics = ''; meta.plainLyrics = o.txt;
+          meta.source = '로컬 .txt' + (o.name ? ' · ' + o.name : '');
+          return meta;
+        }
+      }
     }
   }catch(e){}
   return null;
@@ -13851,10 +13875,12 @@ function lyricsFindLocal(track){
 function lyricsReset(){
   lyricsState.key = ''; lyricsState.loading = false; lyricsState.data = null; lyricsState.lines = []; lyricsState.activeIdx = -1;
   lyricsState.synced = false; lyricsState.seq++; lyricsState.lastQuery = ''; lyricsState.plainIdx = -1;
+  lyricsState.syncSuggest = null; lyricsState.syncCheckedKey = ''; lyricsState.syncPendingProbe = ''; lyricsState.autoPending = null;
   var l = document.getElementById('lyricsList'); if(l) l.innerHTML = '';
   var n = document.getElementById('lyricsNote'); if(n){ n.hidden = true; n.textContent = ''; n.className = 'ly-note'; }
   var r = document.getElementById('lyricsRetry'); if(r) r.hidden = true;
   var s = document.getElementById('lyricsSrc'); if(s) s.textContent = 'LRCLIB';
+  try{ lyricsRenderSyncSuggest(); }catch(e){}
   try{ mediaFullOnLyricsChanged(); }catch(e){}
 }
 function lyricsUpdateAt(ms, force){
@@ -13901,8 +13927,16 @@ function lyricsApplyResult(seq, key, d, tr, fromCache){
       retryEl = document.getElementById('lyricsRetry'), srcEl = document.getElementById('lyricsSrc');
   lyricsState.loading = false; lyricsState.data = d; lyricsState.lines = []; lyricsState.activeIdx = -1; lyricsState.synced = false; lyricsState.plainIdx = -1;
   if(listEl) listEl.innerHTML = '';
-  if(d && !d.notFound && (d.syncedLyrics || d.plainLyrics)){
+  if(d && !d.notFound && (d.syncedLyrics || d.plainLyrics || (d.autoLines && d.autoLines.length))){
     var parsed = d.syncedLyrics ? lyricsParseLrc(d.syncedLyrics) : [];
+    if(d.autoLines && d.autoLines.length){
+      parsed = [];
+      for(var ai = 0; ai < d.autoLines.length; ai++){
+        var al = d.autoLines[ai] || {};
+        parsed.push({ t: Math.max(0, Math.round(+al.t || 0)), text: String(al.text == null ? '' : al.text) });
+      }
+      parsed.sort(function(x, y){ return x.t - y.t; });
+    }
     var synced = parsed.length > 0;
     var plain = synced ? parsed : String(d.plainLyrics || '').replace(/\r\n?/g, '\n').split('\n')
       .map(function(x){ return x.replace(/\s+$/, ''); }).filter(function(x){ return !!x; })
@@ -13928,7 +13962,7 @@ function lyricsApplyResult(seq, key, d, tr, fromCache){
     try{ mediaFullOnLyricsChanged(); }catch(e){}
   } else {
     if(srcEl) srcEl.textContent = '가사 없음';
-    if(noteEl){ noteEl.hidden = false; noteEl.className = 'ly-note'; noteEl.textContent = (d && d.error) ? '가사를 불러오지 못했어요. 인터넷을 확인해 주세요.' : '가사를 찾지 못했어요'; }
+    if(noteEl){ noteEl.hidden = false; noteEl.className = 'ly-note'; noteEl.textContent = (d && d.error) ? '가사를 불러오지 못했어요. 인터넷을 확인해 주세요.' : ('가사를 찾지 못했어요' + ((d && d.whisperNone) ? ' · 기기에 Whisper 모델이 없어 자동 추출은 지원되지 않아요' : '')); }
     if(retryEl) retryEl.hidden = false;
     window.__lyricsLog.push({ op:'not_found', key:key, error:(d && d.error) || '', at:Date.now() });
     try{ mediaFullOnLyricsChanged(); }catch(e){}
@@ -13999,7 +14033,13 @@ function lyricsPickData(candidates, targetDurationSec){
 /* v1.0.24 🎯 자동 싱크 보정 ② — 곡별 가사 싱크 미세조정(offsetMs, 500ms 단위) — localStorage 에 기억 */
 var LYRICS_OFFSET_KEY = 'whisper-lyrics-offset-v1';
 var LYRICS_OFFSET_STEP_MS = 500;
+/* v1.0.42 🎵 하이브리드 가사 — 싱크 자동 점검(±1.5초 이상이면 '싱크 보정' 제안) · 일반 가사 자동 정렬(track_lyrics 영구 캐시) */
+var LYRICS_OFFSET_AUTO_KEY = 'whisper-lyrics-auto-offset-v1';
+var LYRICS_SYNC_MIN_SHIFT_MS = 1500;
+var LYRICS_AUTO_CACHE_VERSION = 1;
 function lyricsOffsetAll(){ try{ return JSON.parse(localStorage.getItem(LYRICS_OFFSET_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function lyricsOffsetAutoAll(){ try{ return JSON.parse(localStorage.getItem(LYRICS_OFFSET_AUTO_KEY) || '{}') || {}; }catch(e){ return {}; } }
+function lyricsOffsetAutoSave(a){ try{ localStorage.setItem(LYRICS_OFFSET_AUTO_KEY, JSON.stringify(a || {})); }catch(e){} }
 function lyricsOffsetKeyForCurrent(){
   var tr = lyricsCurrentTrack();
   var q = lyricsCleanQuery(tr.title, tr.artist, tr.displayName);
@@ -14011,14 +14051,16 @@ function lyricsOffsetCurrent(){
   var v = +(lyricsOffsetAll()[k] || 0);
   return isFinite(v) ? Math.round(v) : 0;
 }
-function lyricsOffsetSet(ms){
-  var k = lyricsState.key || lyricsOffsetKeyForCurrent(); if(!k) return 0;
+function lyricsOffsetWrite(ms){
+  var k = lyricsState.key || lyricsOffsetKeyForCurrent();
   var v = Math.round(+ms || 0);
   if(v > 30000) v = 30000; else if(v < -30000) v = -30000;
-  var o = lyricsOffsetAll();
-  if(v === 0) delete o[k]; else o[k] = v;
-  try{ localStorage.setItem(LYRICS_OFFSET_KEY, JSON.stringify(o)); }catch(e){}
-  try{ window.__lyricsLog.push({ op:'offset', key:k, offsetMs:v, at:Date.now() }); }catch(e){}
+  if(k){
+    var o = lyricsOffsetAll();
+    if(v === 0) delete o[k]; else o[k] = v;
+    try{ localStorage.setItem(LYRICS_OFFSET_KEY, JSON.stringify(o)); }catch(e){}
+    try{ window.__lyricsLog.push({ op:'offset', key:k, offsetMs:v, at:Date.now() }); }catch(e){}
+  }
   try{ if(state.mediaFull){ state.mediaFull.lyricIdx = -2; state.mediaFull.plainIdx = -1; } }catch(e){}
   lyricsState.activeIdx = -1;
   try{ lyricsUpdateAt(currentLyricsPosMs(), true); }catch(e){}
@@ -14026,8 +14068,317 @@ function lyricsOffsetSet(ms){
   try{ mediaFullRender(); }catch(e){}
   return v;
 }
+function lyricsOffsetSet(ms){
+  /* v1.0.42 수동 미세조정(−0.5s / +0.5s / 초기화) — 자동 보정 이력은 지우고, 수동 값은 자동 보정이 절대 덮지 않는다 */
+  var k = lyricsState.key || lyricsOffsetKeyForCurrent();
+  var a = lyricsOffsetAutoAll();
+  if(k && a[k]){ delete a[k]; lyricsOffsetAutoSave(a); }
+  if(lyricsState.syncSuggest) lyricsState.syncSuggest = null;
+  var v = lyricsOffsetWrite(ms);
+  try{ lyricsRenderSyncSuggest(); }catch(e){}
+  return v;
+}
 function lyricsOffsetDelta(deltaMs){ return lyricsOffsetSet(lyricsOffsetCurrent() + (+deltaMs || 0)); }
 function lyricsOffsetReset(){ return lyricsOffsetSet(0); }
+function lyricsFmtShiftSec(ms){ var v = Math.round((+ms || 0) / 100) / 10; return (v > 0 ? '+' : (v < 0 ? '−' : '')) + Math.abs(v).toFixed(1) + 's'; }
+function lyricsRenderSyncSuggest(){
+  var b = document.getElementById('mfSyncAuto'); if(!b) return false;
+  var sg = lyricsState.syncSuggest;
+  if(!sg || sg.key !== lyricsState.key || !(lyricsState.synced && lyricsState.lines && lyricsState.lines.length)){ b.hidden = true; return false; }
+  if(sg.applied){
+    b.textContent = '보정 원복 (' + lyricsFmtShiftSec(sg.prev) + ')';
+    b.setAttribute('data-state', 'applied');
+    b.setAttribute('aria-pressed', 'true');
+    b.title = '자동 싱크 보정을 되돌려 ' + lyricsFmtShiftSec(sg.prev) + ' 로 복원';
+  } else {
+    b.textContent = '싱크 보정 (' + lyricsFmtShiftSec(sg.deltaMs) + ')';
+    b.setAttribute('data-state', 'suggest');
+    b.setAttribute('aria-pressed', 'false');
+    b.title = '첫 가사와 실제 첫 보컬이 ' + (Math.abs(sg.deltaMs) / 1000).toFixed(1) + '초 어긋나요 — 탭하면 가사를 ' + (sg.deltaMs > 0 ? '더 빠르게' : '더 늦게') + ' 맞춰요';
+  }
+  b.hidden = false;
+  b.setAttribute('data-delta-ms', String(sg.deltaMs));
+  return true;
+}
+function lyricsSetSyncSuggest(sg){
+  lyricsState.syncSuggest = sg || null;
+  if(sg) try{ window.__lyricsLog.push({ op:'sync_suggest', key:sg.key, deltaMs:sg.deltaMs, applied:!!sg.applied, at:Date.now() }); }catch(e){}
+  try{ lyricsRenderSyncSuggest(); }catch(e){}
+  try{ mediaFullRender(); }catch(e){}
+}
+function lyricsAutoOffsetApply(deltaMs){
+  var k = lyricsState.key || lyricsOffsetKeyForCurrent(); if(!k) return 0;
+  var prev = lyricsOffsetCurrent(), want = Math.round(+deltaMs || 0);
+  if(want > 30000) want = 30000; else if(want < -30000) want = -30000;
+  var a = lyricsOffsetAutoAll(); a[k] = { ms: want, prev: prev, at: Date.now() }; lyricsOffsetAutoSave(a);
+  try{ window.__lyricsLog.push({ op:'sync_apply', key:k, deltaMs:want, prevMs:prev, at:Date.now() }); }catch(e){}
+  lyricsOffsetWrite(want);
+  return want;
+}
+function lyricsAutoOffsetUndo(){
+  var k = lyricsState.key || lyricsOffsetKeyForCurrent(); if(!k) return lyricsOffsetCurrent();
+  var a = lyricsOffsetAutoAll(), e = a[k]; if(!e) return lyricsOffsetCurrent();
+  var prev = Math.round(+e.prev || 0);
+  delete a[k]; lyricsOffsetAutoSave(a);
+  try{ window.__lyricsLog.push({ op:'sync_undo', key:k, restoredMs:prev, at:Date.now() }); }catch(e){}
+  lyricsOffsetWrite(prev);
+  return prev;
+}
+function lyricsSyncSuggestionClick(){
+  var sg = lyricsState.syncSuggest; if(!sg || sg.key !== lyricsState.key) return null;
+  if(!sg.applied){
+    lyricsAutoOffsetApply(sg.deltaMs);
+    var a = lyricsOffsetAutoAll()[sg.key];
+    sg.applied = true; sg.prev = Math.round(+((a && a.prev) || 0));
+    try{ window.__lyricsLog.push({ op:'sync_suggest_applied', key:sg.key, deltaMs:sg.deltaMs, at:Date.now() }); }catch(e){}
+  } else {
+    var restored = lyricsAutoOffsetUndo();
+    sg.applied = false; sg.prev = restored;
+    try{ window.__lyricsLog.push({ op:'sync_suggest_undone', key:sg.key, restoredMs:restored, at:Date.now() }); }catch(e){}
+  }
+  try{ lyricsRenderSyncSuggest(); }catch(e){}
+  try{ mediaFullRender(); }catch(e){}
+  return sg.applied;
+}
+function lyricsApplySyncProbe(seq, key, firstLyricMs, vocalSec, src){
+  if(seq !== lyricsState.seq || lyricsState.key !== key) return false;
+  if(!lyricsState.synced || !(vocalSec >= 0) || !(firstLyricMs >= 0)) return false;
+  var raw = (+firstLyricMs) - (+vocalSec) * 1000;
+  var delta = Math.round(raw / 100) * 100;
+  if(delta > 30000) delta = 30000; else if(delta < -30000) delta = -30000;
+  lyricsState.syncCheckedKey = key; lyricsState.syncPendingProbe = '';
+  try{ window.__lyricsLog.push({ op:'sync_check', key:key, firstLyricMs:Math.round(firstLyricMs), firstVocalMs:Math.round(vocalSec * 1000), rawDiffMs:Math.round(raw), deltaMs:delta, source:src || '', at:Date.now() }); }catch(e){}
+  if(Math.abs(raw) < LYRICS_SYNC_MIN_SHIFT_MS){ lyricsSetSyncSuggest(null); return false; }
+  var a = lyricsOffsetAutoAll(), ae = a[key], cur = lyricsOffsetCurrent();
+  if(ae && Math.round(+ae.ms || 0) === delta){
+    lyricsSetSyncSuggest({ key:key, deltaMs:delta, applied:true, prev:Math.round(+ae.prev || 0), firstLyricMs:Math.round(firstLyricMs), firstVocalSec:+vocalSec, source:src || '' });
+    return true;
+  }
+  if(cur !== 0){ lyricsSetSyncSuggest(null); return false; }   /* 사용자가 직접 맞춘 오프셋은 그대로 둔다 */
+  lyricsSetSyncSuggest({ key:key, deltaMs:delta, applied:false, prev:0, firstLyricMs:Math.round(firstLyricMs), firstVocalSec:+vocalSec, source:src || '' });
+  return true;
+}
+function lyricsCheckSync(seq, key, tr){
+  if(seq !== lyricsState.seq || lyricsState.key !== key) return false;
+  var d = lyricsState.data || {};
+  if(!lyricsState.synced || !lyricsState.lines || !lyricsState.lines.length) return false;
+  if(d.auto || (d.autoLines && d.autoLines.length) || d.kind === 'autosync' || d.kind === 'whisper'){ lyricsSetSyncSuggest(null); return false; }
+  if(lyricsState.syncCheckedKey === key) return false;
+  var first = null;
+  for(var i = 0; i < lyricsState.lines.length; i++){ var ln = lyricsState.lines[i]; if(ln && ln.t >= 0){ first = ln; break; } }
+  if(!first) return false;
+  var scoreKey = '';
+  try{ scoreKey = mfScoreTrackCacheKey({ uri: (tr && tr.uri) || '', dur: Math.max(0, Math.round(+((tr && tr.durationMs) || 0))) }); }catch(e){ scoreKey = ''; }
+  var N = window.WhisperNative;
+  var probe = null;
+  if(N && typeof N.getLyricsSyncProbe === 'function' && scoreKey){
+    try{ var raw = N.getLyricsSyncProbe(scoreKey, (tr && tr.uri) || ''); probe = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw; }catch(e){ probe = null; }
+  }
+  if(probe && probe.ok && probe.firstVocalSec >= 0){
+    return lyricsApplySyncProbe(seq, key, first.t, +probe.firstVocalSec, probe.source || '');
+  }
+  lyricsState.syncPendingProbe = key;   /* 악보 자동 분석이 끝나면 lyricsOnScoreReady 가 다시 점검 */
+  try{ window.__lyricsLog.push({ op:'sync_wait_score', key:key, reason:(probe && probe.reason) || 'no_probe', at:Date.now() }); }catch(e){}
+  return false;
+}
+function lyricsOnScoreReady(){
+  try{
+    var S = mfScoreState();
+    if(!S || S.status !== 'done' || !S.data) return false;
+    if(lyricsState.autoPending && lyricsState.autoPending.seq === lyricsState.seq){
+      var p = lyricsState.autoPending; lyricsState.autoPending = null;
+      lyricsTryAutoAlign(p.seq, p.key, p.tr, p.d, p.fromCache);
+      return true;
+    }
+    if(lyricsState.synced && lyricsState.syncPendingProbe === lyricsState.key){
+      lyricsState.syncPendingProbe = '';
+      lyricsCheckSync(lyricsState.seq, lyricsState.key, lyricsCurrentTrack());
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function lyricsPlainTextHash(s){
+  var t = String(s == null ? '' : s).replace(/\r\n?/g, '\n').trim();
+  var h = 2166136261 >>> 0;
+  for(var i = 0; i < t.length; i++){ h ^= t.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return ('00000000' + h.toString(16)).slice(-8) + '_' + t.length;
+}
+function lyricsAutoTrackKey(kind, key, plainText, tr){
+  var sc = '';
+  try{ sc = mfScoreTrackCacheKey({ uri: (tr && tr.uri) || '', dur: Math.max(0, Math.round(+((tr && tr.durationMs) || 0))) }); }catch(e){}
+  return 'v1|' + kind + '|' + key + '|' + lyricsPlainTextHash(plainText) + '|' + (sc || ('d' + Math.round(+((tr && tr.durationMs) || 0))));
+}
+function lyricsAutoCacheGet(tkey){
+  var N = window.WhisperNative;
+  if(N && typeof N.getCachedTrackLyrics === 'function'){
+    try{
+      var raw = N.getCachedTrackLyrics(tkey);
+      if(raw && typeof raw === 'string'){
+        var o = JSON.parse(raw);
+        if(o && +o.ver === LYRICS_AUTO_CACHE_VERSION && o.lines && o.lines.length) return o;
+      }
+    }catch(e){}
+  }
+  return null;
+}
+function lyricsAutoCachePut(tkey, rec){
+  try{
+    var N = window.WhisperNative;
+    if(N && typeof N.putCachedTrackLyrics === 'function') N.putCachedTrackLyrics(tkey, JSON.stringify(rec));
+  }catch(e){}
+}
+/* v1.0.42 3순위 — 일반 가사(원문 글자 100% 그대로)를 보컬 노트 활동 구간·온셋에 맞춰 줄 시작 시각만 자동 정렬 */
+function autoAlignPlainLyrics(plainLines, notes, wave, binSec, durSec){
+  var N = (plainLines || []).length;
+  if(!N) return [];
+  var BREAK_GAP = 2.5, SNAP = 0.7;
+  var ns = [], i, n;
+  for(i = 0; i < (notes || []).length; i++){
+    n = notes[i]; if(!n) continue;
+    var nt = +n.t, nd = +n.d;
+    if(!isFinite(nt) || nt < 0) continue;
+    if(!isFinite(nd) || nd < 0.08) nd = 0.08;
+    ns.push({ t: nt, e: nt + nd });
+  }
+  ns.sort(function(a, b){ return a.t - b.t; });
+  var intervals = [];
+  if(ns.length){
+    var curS = ns[0].t, curE = ns[0].e;
+    for(i = 1; i < ns.length; i++){
+      if(ns[i].t - curE > BREAK_GAP){ intervals.push([curS, curE]); curS = ns[i].t; curE = ns[i].e; }
+      else if(ns[i].e > curE){ curE = ns[i].e; }
+    }
+    intervals.push([curS, curE]);
+  }
+  if(!intervals.length && wave && wave.length){
+    var bs = +binSec > 0 ? +binSec : 0.2, mx = 0;
+    for(i = 0; i < wave.length; i++){ if(+wave[i] > mx) mx = +wave[i]; }
+    var th = Math.max(0.06, mx * 0.12), st = -1, raws = [];
+    for(i = 0; i < wave.length; i++){
+      var on = (+wave[i] >= th);
+      if(on && st < 0) st = i;
+      else if(!on && st >= 0){ if((i - st) * bs >= 0.3) raws.push([st * bs, i * bs]); st = -1; }
+    }
+    if(st >= 0 && (wave.length - st) * bs >= 0.3) raws.push([st * bs, wave.length * bs]);
+    for(i = 0; i < raws.length; i++){
+      if(intervals.length && raws[i][0] - intervals[intervals.length - 1][1] <= 2.0){ if(raws[i][1] > intervals[intervals.length - 1][1]) intervals[intervals.length - 1][1] = raws[i][1]; }
+      else intervals.push([raws[i][0], raws[i][1]]);
+    }
+  }
+  if(!intervals.length){
+    if(durSec > 0) intervals = [[0, durSec]]; else return null;
+  }
+  var iv = [];
+  for(i = 0; i < intervals.length; i++){
+    if(iv.length && intervals[i][0] - iv[iv.length - 1][1] < 0.3){ if(intervals[i][1] > iv[iv.length - 1][1]) iv[iv.length - 1][1] = intervals[i][1]; }
+    else iv.push([intervals[i][0], intervals[i][1]]);
+  }
+  var total = 0;
+  for(i = 0; i < iv.length; i++) total += Math.max(0, iv[i][1] - iv[i][0]);
+  if(!(total > 0)) return null;
+  var ws = [], totalW = 0;
+  for(i = 0; i < N; i++){
+    var s = String(plainLines[i] == null ? '' : plainLines[i]).replace(/\s+/g, '');
+    var w = Math.max(2, Math.min(60, s.length || 2));
+    ws.push(w); totalW += w;
+  }
+  function timeAt(v){
+    if(v <= 0) return iv[0][0];
+    var acc = 0;
+    for(var k = 0; k < iv.length; k++){
+      var gd = Math.max(0, iv[k][1] - iv[k][0]);
+      if(v <= acc + gd || k === iv.length - 1) return iv[k][0] + Math.min(gd, Math.max(0, v - acc));
+      acc += gd;
+    }
+    return iv[iv.length - 1][1];
+  }
+  function nearestOnset(t){
+    if(!ns.length) return t;
+    var lo = 0, hi = ns.length - 1;
+    while(lo < hi){ var mid = (lo + hi) >> 1; if(ns[mid].t < t) lo = mid + 1; else hi = mid; }
+    var best = t, bd = SNAP;
+    if(Math.abs(ns[lo].t - t) <= bd){ bd = Math.abs(ns[lo].t - t); best = ns[lo].t; }
+    if(lo > 0 && Math.abs(ns[lo - 1].t - t) <= bd){ best = ns[lo - 1].t; }
+    return best;
+  }
+  var out = [], cum = 0, prev = -1e9;
+  var minGap = Math.min(0.4, total / Math.max(1, N) * 0.5); if(minGap < 0.05) minGap = 0.05;
+  var maxT = durSec > 0 ? Math.max(0, durSec - 0.2) : Infinity;
+  for(i = 0; i < N; i++){
+    var t;
+    if(i === 0){ t = Math.round(iv[0][0] * 100) / 100; if(t > maxT) t = maxT; }
+    else {
+      t = timeAt((cum / totalW) * total);
+      t = nearestOnset(t);
+      if(t < prev + minGap){   /* 겹치면 다음 노트 온셋으로 */
+        var nxT = prev + minGap;
+        for(var oi = 0; oi < ns.length; oi++){ if(ns[oi].t >= nxT - 1e-9){ nxT = ns[oi].t; break; } }
+        t = nxT;
+      }
+      if(t < prev + minGap) t = prev + minGap;
+      if(t > maxT) t = maxT;
+      t = Math.round(t * 100) / 100;
+    }
+    if(!(t >= 0)) t = 0;
+    out.push({ t: Math.round(t * 1000), text: String(plainLines[i] == null ? '' : plainLines[i]) });
+    prev = t; cum += ws[i];
+  }
+  return out;
+}
+function lyricsTryAutoAlign(seq, key, tr, d, fromCache){
+  if(seq !== lyricsState.seq || lyricsState.key !== key) return false;
+  var S = null; try{ S = mfScoreState(); }catch(e){}
+  var data = (S && S.status === 'done' && S.data) ? S.data : null;
+  if(!data || !data.notes || !data.notes.length){
+    lyricsState.autoPending = { seq: seq, key: key, tr: tr, d: d, fromCache: !!fromCache };
+    try{ window.__lyricsLog.push({ op:'autosync_wait_score', key:key, status:(S && S.status) || '', at:Date.now() }); }catch(e){}
+    return false;
+  }
+  var text = String((d && d.plainLyrics) || '');
+  var rawLines = text.replace(/\r\n?/g, '\n').split('\n').map(function(x){ return x.replace(/\s+$/, ''); }).filter(function(x){ return !!x; });
+  if(!rawLines.length) return false;
+  var durSec = Math.max(0, (+((tr && tr.durationMs) || 0) || +(data.dur || 0) * 1000 || 0) / 1000);
+  var aligned = autoAlignPlainLyrics(rawLines, data.notes, data.wave || [], +(data.binSec || 0.2), durSec);
+  if(!aligned || !aligned.length) return false;
+  var tkey = (d && d.autoKey) || lyricsAutoTrackKey('autosync', key, text, tr);
+  var rec = { ver: LYRICS_AUTO_CACHE_VERSION, kind:'autosync', source:'자동 싱크(원문)', plainText: text, lines: aligned, key: key, tkey: tkey, at: Date.now() };
+  lyricsAutoCachePut(tkey, rec);
+  var applied = { syncedLyrics:'', plainLyrics:text, source:'자동 싱크(원문)', auto:true, autoLines: aligned, autoKey: tkey, at: Date.now() };
+  var c = lyricsCacheLoad(); c[key] = applied; lyricsCacheSave(c);
+  lyricsState.autoPending = null;
+  lyricsApplyResult(seq, key, applied, tr, fromCache);
+  try{ window.__lyricsLog.push({ op:'autosync_done', key:key, tkey:tkey, lines:aligned.length, firstT:aligned[0].t, at:Date.now() }); }catch(e){}
+  return true;
+}
+function lyricsDeliverPlain(seq, key, d, tr, fromCache){
+  if(seq !== lyricsState.seq) return;
+  var text = String((d && d.plainLyrics) || '').replace(/\r\n?/g, '\n').trim();
+  if(!text){ lyricsApplyResult(seq, key, d, tr, fromCache); return; }
+  var tkey = (d && d.autoKey) || lyricsAutoTrackKey('autosync', key, text, tr);
+  var auto = lyricsAutoCacheGet(tkey);   /* ① track_lyrics 영구 캐시(원문 그대로·보컬 기준 자동 정렬) */
+  if(auto && auto.lines && auto.lines.length){
+    var rec = { syncedLyrics:'', plainLyrics:text, source:'자동 싱크(원문)', auto:true, autoLines: auto.lines, autoKey: tkey, at: auto.at || Date.now() };
+    lyricsApplyResult(seq, key, rec, tr, true);
+    try{ window.__lyricsLog.push({ op:'autosync_cache_hit', key:key, tkey:tkey, lines:auto.lines.length, at:Date.now() }); }catch(e){}
+    return;
+  }
+  /* ② 먼저 원문 그대로 일반 가사로 즉시 표시(글자 100% 그대로) → 악보 노트가 준비되면 자동 정렬로 싱크 전환 */
+  var base = { syncedLyrics:'', plainLyrics:text, source:(d && d.source) || 'LRCLIB', autoKey: tkey, at: Date.now() };
+  lyricsApplyResult(seq, key, base, tr, fromCache);
+  lyricsTryAutoAlign(seq, key, tr, base, fromCache);
+}
+function lyricsWhisperUnavailable(){
+  try{
+    var N = window.WhisperNative;
+    if(N && typeof N.getWhisperModelStatus === 'function'){
+      var raw = N.getWhisperModelStatus();
+      var o = (typeof raw === 'string') ? JSON.parse(raw || '{}') : raw;
+      if(o && o.ok) return !o.available;
+    }
+  }catch(e){}
+  return false;
+}
 function lyricsTitleMatches(it, q){
   var tn = lyricsNormKey(it && (it.trackName || it.name) || '');
   var qt = lyricsNormKey(q && q.track || '');
@@ -14080,27 +14431,53 @@ function lyricsLoadForTrack(force){
   if(!force && lyricsState.key === key && (lyricsState.loading || lyricsState.data)){ lyricsUpdateAt(currentLyricsPosMs()); return; }
   var seq = ++lyricsState.seq;
   lyricsState.key = key; lyricsState.loading = true; lyricsState.lines = []; lyricsState.synced = false; lyricsState.activeIdx = -1; lyricsState.data = null; lyricsState.lastQuery = q.query; lyricsState.plainIdx = -1;
+  lyricsState.syncSuggest = null; lyricsState.syncCheckedKey = ''; lyricsState.syncPendingProbe = ''; lyricsState.autoPending = null;
   var listEl = document.getElementById('lyricsList'); if(listEl) listEl.innerHTML = '';
   var noteEl = document.getElementById('lyricsNote'), retryEl = document.getElementById('lyricsRetry'), srcEl = document.getElementById('lyricsSrc');
   if(noteEl){ noteEl.hidden = false; noteEl.className = 'ly-note loading'; noteEl.textContent = '🎵 가사를 찾는 중…'; }
   if(retryEl) retryEl.hidden = true;
   if(srcEl) srcEl.textContent = '검색 중';
+  try{ lyricsRenderSyncSuggest(); }catch(e){}
   window.__lyricsLog.push({ op:'search', key:key, artist:q.artist, track:q.track, query:q.query, at:Date.now() });
-  /* ① 기기 캐시 (싱크 가사·일반 가사 모두)
-     v1.0.24 🎯 캐시된 싱크 가사 판의 길이가 지금 곡과 6초 넘게 다르면 그 판은 건너뛰고 다시 찾는다 */
+  /* ① v1.0.42 1순위 — 로컬 .lrc 는 저장 캐시(localStorage)보다 항상 먼저.
+        파일 시그니처(이름|길이|수정시각|내용 해시)가 바뀌면 기존 캐시를 버리고 새 .lrc 를 즉시 파싱·적용한다 */
+  var local = lyricsFindLocal(tr);
   var cache = lyricsCacheLoad();
-  var cacheDurBad = !!(cache[key] && cache[key].syncedLyrics && cache[key].dur && tr.durationMs > 0
-      && Math.abs(+cache[key].dur - (tr.durationMs / 1000)) > 6);
-  if(!force && !cacheDurBad && cache[key] && (cache[key].syncedLyrics || cache[key].plainLyrics || cache[key].notFound)){
-    lyricsApplyResult(seq, key, cache[key], tr, true);
+  if(local && local.kind === 'lrc'){
+    var cachedL = cache[key];
+    var dLocal;
+    if(cachedL && cachedL.localSig === local.sig && cachedL.syncedLyrics === local.syncedLyrics){
+      dLocal = cachedL; dLocal.source = local.source; dLocal.at = Date.now();
+    } else {
+      dLocal = { syncedLyrics: local.syncedLyrics, plainLyrics:'', source: local.source, localSig: local.sig, localHash: local.hash, localName: local.name, at: Date.now() };
+      var c1 = lyricsCacheLoad(); c1[key] = dLocal; lyricsCacheSave(c1);
+      window.__lyricsLog.push({ op:'local_lrc_priority', key:key, name: local.name, sig: local.sig, replacedCache: !!(cachedL && (cachedL.plainLyrics || cachedL.syncedLyrics || cachedL.notFound)), prevSource:(cachedL && cachedL.source) || '', at: Date.now() });
+    }
+    lyricsApplyResult(seq, key, dLocal, tr, false);
+    try{ lyricsCheckSync(seq, key, tr); }catch(e){}
     return;
   }
-  /* ② 같은 폴더·같은 이름의 로컬 .lrc (앱 전용) */
-  var local = lyricsFindLocal(tr);
-  if(local){
-    var dLocal = { syncedLyrics: local.syncedLyrics, plainLyrics:'', source: local.source, at: Date.now() };
-    var c1 = lyricsCacheLoad(); c1[key] = dLocal; lyricsCacheSave(c1);
-    lyricsApplyResult(seq, key, dLocal, tr, false);
+  var localTxt = (local && local.kind === 'txt') ? local : null;
+  /* ② 기기 캐시 (인터넷 싱크 가사 · 일반 가사 · 자동 정렬 가사) — 단, 로컬 .txt 가 있으면 그 원문을 우선 */
+  var cacheDurBad = !!(cache[key] && cache[key].syncedLyrics && cache[key].dur && tr.durationMs > 0
+      && Math.abs(+cache[key].dur - (tr.durationMs / 1000)) > 6);
+  if(!force && !localTxt && !cacheDurBad && cache[key] && (cache[key].syncedLyrics || cache[key].plainLyrics || cache[key].notFound)){
+    var cached = cache[key];
+    if(cached.autoLines && cached.autoLines.length){ lyricsApplyResult(seq, key, cached, tr, true); return; }
+    if(cached.syncedLyrics){
+      lyricsApplyResult(seq, key, cached, tr, true);
+      try{ lyricsCheckSync(seq, key, tr); }catch(e){}
+      return;
+    }
+    if(cached.plainLyrics){ lyricsDeliverPlain(seq, key, cached, tr, true); return; }
+    lyricsApplyResult(seq, key, cached, tr, true);
+    return;
+  }
+  if(localTxt){
+    var dTxt = { syncedLyrics:'', plainLyrics: localTxt.plainLyrics, source: localTxt.source, localSig: localTxt.sig, localHash: localTxt.hash, localName: localTxt.name, at: Date.now() };
+    var c2 = lyricsCacheLoad(); c2[key] = dTxt; lyricsCacheSave(c2);
+    window.__lyricsLog.push({ op:'local_txt', key:key, name: localTxt.name, sig: localTxt.sig, at: Date.now() });
+    lyricsDeliverPlain(seq, key, dTxt, tr, false);
     return;
   }
   var done = false, plainCand = null;
@@ -14113,7 +14490,14 @@ function lyricsLoadForTrack(force){
     if(+d.duration > 0) rec.dur = +d.duration;                 /* v1.0.24 🎯 이 가사 판의 길이(초) — 캐시에서 다른 길이 판을 거른다 */
     if(d.durationDiffSec != null) rec.diffSec = d.durationDiffSec;
     var c = lyricsCacheLoad(); c[key] = rec; lyricsCacheSave(c);
-    lyricsApplyResult(seq, key, rec, tr, false);
+    if(rec.syncedLyrics){
+      lyricsApplyResult(seq, key, rec, tr, false);
+      try{ lyricsCheckSync(seq, key, tr); }catch(e){}
+    } else if(rec.plainLyrics){
+      lyricsDeliverPlain(seq, key, rec, tr, false);   /* v1.0.42 3순위 — 원문 그대로 보존 + 보컬 기준 자동 싱크 */
+    } else {
+      lyricsApplyResult(seq, key, rec, tr, false);
+    }
   }
   /* v1.0.24 🎯 싱크 가사 후보를 모아 실제 재생 길이와 가장 가까운 판을 고른다(±3초면 같은 버전으로 보고 바로 사용) */
   function offerSynced(cand){
@@ -14127,8 +14511,9 @@ function lyricsLoadForTrack(force){
   function notFound(err){
     if(done || seq !== lyricsState.seq) return;
     done = true;
-    var c4 = lyricsCacheLoad(); c4[key] = { notFound:true, at: Date.now() }; lyricsCacheSave(c4);
-    lyricsApplyResult(seq, key, { notFound:true, error: err || '' }, tr, false);
+    var wn = lyricsWhisperUnavailable();   /* v1.0.42 4순위 — Whisper 모델이 없으면 정직하게 '가사를 찾지 못했어요' + 안내 */
+    var c4 = lyricsCacheLoad(); c4[key] = { notFound:true, whisperNone: wn, at: Date.now() }; lyricsCacheSave(c4);
+    lyricsApplyResult(seq, key, { notFound:true, error: err || '', whisperNone: wn }, tr, false);
   }
   /* ③ LRCLIB 무료 공개 API — /api/get(정확) → /api/search 다단계(아티스트+제목 → 제목 → 핵심 제목)
         · 후보는 syncedLyrics 우선, 없으면 plainLyrics(일반 가사)라도 그대로 표시한다 — “못 찾았어요”로 넘기지 않는다
@@ -14592,7 +14977,7 @@ function mfScoreEnsurePrepared(force){
       var raw = N.getCachedTrackScore(tkey);
       if(raw && typeof raw === 'string'){
         var d0 = mfScoreParseData(raw);
-        if(d0){ S.data = d0; S.status = 'done'; S.progress = 100; mfScoreSetButtonState(); return S.status; }
+        if(d0){ S.data = d0; S.status = 'done'; S.progress = 100; mfScoreSetButtonState(); try{ lyricsOnScoreReady(); }catch(e){} return S.status; }
       }
     }catch(e){}
   }
@@ -14620,6 +15005,7 @@ function mfScoreOnNativeResult(tkey, json, ok, source){
         mfScoreSetButtonState();
         /* 완성 즉시 — 펼쳐 둔 상태면 곧바로 오선지로 전환 · 접어 둔 상태면 버튼 완료 점 */
         try{ if(S.on && !S.hasImg){ mfScoreResizeCanvas(); mfScoreStartViz(); mfScoreDraw(); } }catch(e){}
+        try{ lyricsOnScoreReady(); }catch(e){}   /* v1.0.42 🎵 악보 노트가 준비되면 가사 자동 정렬·싱크 점검 */
         return true;
       }
     }
@@ -15493,6 +15879,7 @@ function mediaFullRender(){
   var syncRow = mediaFullEl('mfSyncRow'), syncVal = mediaFullEl('mfSyncVal');
   if(syncRow) syncRow.hidden = noLyr || !(lyricsState && lyricsState.synced);
   if(syncVal){ var offNow = (typeof lyricsOffsetCurrent === 'function') ? lyricsOffsetCurrent() : 0; syncVal.textContent = (offNow > 0 ? '+' : '') + (offNow / 1000).toFixed(1) + 's'; }
+  try{ lyricsRenderSyncSuggest(); }catch(e){}   /* v1.0.42 🎵 '싱크 보정 (+X.Xs)' 제안/원복 버튼 표시 갱신 */
   var lyrBox = mediaFullEl('mfLyrics'), artBox = mediaFullEl('mfArt');
   if(lyrBox) lyrBox.hidden = noLyr;
   if(artBox){
@@ -15672,7 +16059,8 @@ function mediaFullOnLyricsChanged(){
      네이티브에 삭제 요청(13초 확인 타이머·음악 덕킹) → 큰 확인 팝업([삭제]/[취소] 또는 음성 “삭제/응/예/확인/지워”) → 확정 때만 실제 삭제 후 다음 곡 */
   var acts = [ ['mfPrev', function(){ mediaUnifiedControl('prev'); }], ['mfPlay', function(){ mediaUnifiedControl('toggle'); }],
                ['mfNext', function(){ mediaUnifiedControl('next'); }], ['mfRename', function(){ mediaFullRequestRename(); }], ['mfDel', function(){ mediaFullRequestDelete(); }],
-               ['mfClose', function(){ mediaFullClose('close'); }], ['mfFullMin', function(){ mediaFullClose('min'); }] ];
+               ['mfClose', function(){ mediaFullClose('close'); }], ['mfFullMin', function(){ mediaFullClose('min'); }],
+               ['mfSyncAuto', function(){ try{ lyricsSyncSuggestionClick(); }catch(e){} }] ];   /* v1.0.42 🎵 싱크 보정 제안 적용/원복 */
   for(var i = 0; i < acts.length; i++){
     (function(id, fn){ var b = mediaFullEl(id); if(b) b.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); fn(); try{ mediaFullResetAutoHide(); }catch(e){} }); })(acts[i][0], acts[i][1]);
   }
@@ -15801,6 +16189,13 @@ window.__whisper = {
   LYRICS_OFFSET_KEY: LYRICS_OFFSET_KEY, LYRICS_OFFSET_STEP_MS: LYRICS_OFFSET_STEP_MS,
   lyricsOffsetCurrent: lyricsOffsetCurrent, lyricsOffsetSet: lyricsOffsetSet, lyricsOffsetDelta: lyricsOffsetDelta, lyricsOffsetReset: lyricsOffsetReset,
   lyricsOffsetKeyForCurrent: lyricsOffsetKeyForCurrent, getLyricsOffsets: function(){ return lyricsOffsetAll(); },
+  /* v1.0.42 🎵 하이브리드 가사 — 로컬 .lrc 최우선 · 싱크 자동 점검·보정 · 일반 가사 자동 싱크 */
+  lyricsFindLocal: lyricsFindLocal, lyricsCheckSync: lyricsCheckSync, lyricsApplySyncProbe: lyricsApplySyncProbe, lyricsSyncSuggestionClick: lyricsSyncSuggestionClick,
+  lyricsRenderSyncSuggest: lyricsRenderSyncSuggest, lyricsAutoOffsetApply: lyricsAutoOffsetApply, lyricsAutoOffsetUndo: lyricsAutoOffsetUndo,
+  lyricsDeliverPlain: lyricsDeliverPlain, lyricsTryAutoAlign: lyricsTryAutoAlign, lyricsOnScoreReady: lyricsOnScoreReady, lyricsAutoTrackKey: lyricsAutoTrackKey,
+  lyricsPlainTextHash: lyricsPlainTextHash, lyricsWhisperUnavailable: lyricsWhisperUnavailable, autoAlignPlainLyrics: autoAlignPlainLyrics,
+  LYRICS_OFFSET_AUTO_KEY: LYRICS_OFFSET_AUTO_KEY, LYRICS_SYNC_MIN_SHIFT_MS: LYRICS_SYNC_MIN_SHIFT_MS, LYRICS_AUTO_CACHE_VERSION: LYRICS_AUTO_CACHE_VERSION,
+  getLyricsAutoOffsets: function(){ return lyricsOffsetAutoAll(); },
   getLyricsLog: function(){ return window.__lyricsLog || []; },
   /* v1.4.9 ⏻ 앱 완전 종료 버튼 */
   requestExitApp: requestExitApp, refreshExitButton: refreshExitButton, nativeExitAvailable: nativeExitAvailable,
