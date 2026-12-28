@@ -1523,6 +1523,39 @@ body.mf-score-on .mf-shorts-prog{display:block}
   body.mf-score-on #mfLyrics{padding:8px 14px 8px;border-radius:16px;bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 }
 </style>
+<style id="ui1051">
+/* ============================================================================
+   v1.0.51 🎚 이퀄라이저 적정 축소 · 하단 글래스 패널 상향(균형 배치) · 세로 4줄 가사
+   ① 이퀄라이저 높이: 세로 150 → 약 82px(clamp 76~88) · 가로 76 → 58px (32밴드·최소 6px·뚜껑 없음·그라데이션 그대로)
+   ② 하단 글래스 패널을 위로 끌어올려(세로 약 115px) 카드↔PLAYING 제목↔패널 간격을 고르게 배분
+   ③ 세로: 최대 4줄(이전 pv #94A3B8 · 현재 on 흰색+글로우 · 다음 nx #C4CEE8 · 다음2 nx2 은은)
+      가로: 세로 공간이 좁으니 기존 현재(on)+다음(nx) 2줄 유지
+   ============================================================================ */
+#mediaFull{
+  --mf-eq-h:clamp(76px,9.6vh,88px);
+  --mf-panel-h:clamp(268px,40.2vh,356px);
+  --mf-panel-bottom:calc(clamp(16px,6.4vh,56px) + env(safe-area-inset-bottom,0px));
+  --mf-title-half:41px;
+}
+body.mf-score-on #mfLyrics{bottom:var(--mf-panel-bottom)}
+/* ③ 중앙 제목 블록을 카드 아래~패널 위 빈 공간의 한가운데로 — 위·아래 여백을 같게 나눈다 */
+.mf-shorts-title{top:calc(var(--mf-card-top) + var(--mf-card-h) + (100% - var(--mf-card-top) - var(--mf-card-h) - var(--mf-panel-h) - var(--mf-panel-bottom) - 2 * var(--mf-title-half)) / 2)}
+/* 세로 — 최대 4줄: 이전(pv) + 현재(on) + 다음(nx) + 다음2(nx2) · 첫 줄에서는 on + nx + nx2 + nx3 */
+body.mf-score-on .mf-lylist{gap:clamp(6px,1.8vh,16px)}
+body.mf-score-on .mf-ly.pv{display:block;font-size:clamp(18px,5.0vw,28px);line-height:1.28;font-weight:700;color:#94A3B8;opacity:.92;text-shadow:none}
+body.mf-score-on .mf-ly.nx2,body.mf-score-on .mf-ly.nx3{display:block;font-size:clamp(17px,4.5vw,26px);line-height:1.28;font-weight:700;color:#C4CEE8;text-shadow:none}
+body.mf-score-on .mf-ly.nx2{opacity:.62}
+body.mf-score-on .mf-ly.nx3{opacity:.46}
+body.mf-score-on .mf-ly.plain:nth-child(-n+4){display:block}
+/* 가로(낮은 높이 852×393 등) — 2줄 유지 · 이퀄 58px · 패널을 살짝 위로 */
+@media (orientation:landscape) and (max-height:520px){
+  #mediaFull{--mf-eq-h:58px;--mf-panel-h:clamp(160px,47.8vh,188px);--mf-panel-bottom:calc(clamp(12px,5vh,20px) + env(safe-area-inset-bottom,0px));--mf-title-half:13px}
+  body.mf-score-on .mf-lylist{gap:2px}
+  body.mf-score-on .mf-ly.pv{display:none}
+  body.mf-score-on .mf-ly.nx2,body.mf-score-on .mf-ly.nx3{display:none}
+  body.mf-score-on .mf-ly.plain:nth-child(n+4){display:none}
+}
+</style>
 </head>
 <body>
 
@@ -1875,7 +1908,7 @@ body.mf-score-on .mf-shorts-prog{display:block}
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.50 · 빌드 51</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.51 · 빌드 52</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2076,7 +2109,7 @@ body.mf-score-on .mf-shorts-prog{display:block}
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.50 / 앱 1.0.50<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.51 / 앱 1.0.51<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2148,6 +2181,7 @@ body.mf-score-on .mf-shorts-prog{display:block}
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🎚 이퀄라이저 적정 축소 · 하단 패널 상향 · 세로 4줄 가사 (v1.0.51)</b> — 기본 가사·악보 화면의 <b>이퀄라이저 높이를 적당히 줄였어요</b>(세로 150 → 약 82px · 가로 76 → 58px · MV 세로 150 → 90px · 가로 76 → 60px, 32밴드 전 대역 파동·최소 6px 바닥·그라데이션은 그대로). <b>가사·이퀄라이저가 든 하단 글래스 패널을 위로 끌어올려</b> 가운데 PLAYING 제목과의 텅 빈 여백을 줄이고 상단 카드·제목·패널 사이 간격을 고르게 배분했어요(세로 약 115px 상향 · 가로도 살짝 위로). <b>세로 화면에서는 가사를 최대 4줄</b>까지 여유 있게 보여 줘요 — 이전 줄(은은한 #94A3B8) · 현재 줄(가장 크고 선명한 흰색 + 네온 글로우) · 다음 1줄(#C4CEE8 뚜렷) · 다음 2줄(조금 더 은은). 가로 화면은 기존 현재+다음 2줄 그대로예요. 악보 위 실시간 가사·캡션 없음 유지.</li>
           <li><b>🌊 전 대역 이퀄라이저 파동 · 악보 캡션 삭제 · 이퀄라이저 확대 (v1.0.50)</b> — 악보 아래 <b>AI 추출(SwiftF0) · 추정 키 · BPM · 추정 음</b> 캡션 줄을 <b>가로·세로 모두 삭제</b>했어요. 그 자리와 오선지 아래 남던 빈 공간을 활용해 <b>32밴드 네온 이퀄라이저를 오선지 바로 아래(12~20px 여유)부터 악보 카드 바닥(가사 바로 위)까지 크게</b> 키웠어요. 이퀄라이저도 <b>저음(킥·베이스 0.35~1.00) · 중음(보컬·스네어 0.25~0.92) · 고음(하이햇 0.18~0.75)</b> 32밴드 전 대역이 시간차를 두고 출렁이도록 새로 그렸고, <b>동영상 만들기(MV)</b>의 실제 오디오 스펙트럼에도 <b>고역 틸트 보정(+20dB)</b>을 넣어 왼쪽 큰북뿐 아니라 보컬·하이햇 밴드까지 역동적으로 움직여요. <b>가사만 보기</b> 화면 하단 스트립과 MV 하단 패널의 이퀄라이저도 함께 확장했어요(오선지·음표·마디선·플레이헤드·음이름 배지·가사·진행 바는 그대로, 겹침 0). <b>🌆 쇼츠형 디자인 변신 (v1.0.50)</b> — 기본 가사·악보 재생 화면을 쇼츠처럼 새로 꾸몄어요: 풀스크린 <b>네온 야경 그라데이션 + 은은한 보케 입자 + 다크 비네팅</b> 배경(외부 이미지·API 0 · 내 사진 배경이 있으면 그 위에 어둠 비네팅), 맨 위 <b>LIVE SCORE 다크 글래스 카드</b>(시안 얇은 라인 · 민트 네온 플레이헤드·현재 음표), 가운데 <b>핑크 그라데이션 PLAYING 뱃지 + 곡 제목</b>, 맨 아래 <b>다크 글래스 패널</b>(전 대역 32밴드 이퀄라이저 + 큰 2줄 가사 + 얇은 민트 진행 바). 세로·가로 모두 겹침 0·잘림 0.</li>
           <li><b>🎵 날렵한 32밴드 네온 이퀄라이저 — MV + 기본 가사/악보 화면 (v1.0.49)</b> — 이퀄라이저 막대를 쇼츠처럼 <b>얇고 날렵한 세로 라운드 막대</b>로 새로 그렸어요. 조용한 대역은 바닥에 납작한 <b>6px</b> 네온 바로, 센 대역은 바닥에서 쭉쭉 솟는 기둥으로 그려요(두껍고 동그란 알약·위쪽 뚜껑 하이라이트 제거). 색은 <b>시안(#00F5EB) → 블루 → 퍼플 → 핑크(#FF5AD2)</b> 그라데이션. 소리는 <b>60Hz~8,000Hz 로그 32밴드</b>를 <b>곡 전체 98% 기준</b>으로 맞추고(<b>^0.75</b> 곡선 · <b>0.78</b> 감쇠) 높낮이가 확실히 출렁여요. <b>동영상 만들기(MV)</b>와 <b>기본 가사·악보 화면</b> 모두에 적용했어요 — 기본 화면은 재생 중일 때만 리듬에 맞춰 움직이고, 일시정지하면 바닥 납작한 바로 내려앉아요.</li>
           <li><b>🎬 MV 쇼츠형 레이아웃 — 악보 카드 · 타이틀 · 32밴드 이퀄라이저 (v1.0.48)</b> — 뮤직비디오 화면을 쇼츠처럼 새로 꾸몄어요. 맨 위 <b>실시간 악보</b>는 다크 글래스 카드(위쪽에 <b>LIVE SCORE · 조성 · BPM</b> 라벨과 얇은 구분선)로 올리고, 그 아래 <b>핑크 뱃지 · 곡 제목 · 서브타이틀</b>, 맨 아래에는 실제 노래 소리에 맞춰 움직이는 <b>32밴드 네온 이퀄라이저</b>(시안→블루→퍼플→핑크) · <b>현재/다음 2줄 가사</b>(흰색 + 핑크 글로우 · 긴 줄은 글자 자동 축소) · <b>민트 진행 바</b>를 넣었어요. <b>악보 위에는 가사를 그리지 않아요.</b> 16:9 가로와 9:16 세로 모두 겹침 없이 배치했어요.</li>
@@ -11579,7 +11613,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 51, name: '1.0.50' };
+var APP_VERSION_FALLBACK = { code: 52, name: '1.0.51' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -16247,7 +16281,7 @@ function mfLyTextWidth(el){
     return w || 0;
   }catch(e){ return el.scrollWidth || 0; }
 }
-function mfLyFitKey(el){ return (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) + '|' + (el.classList.contains('on') ? '1' : '0') + '|' + (el.clientWidth || 0); }   /* v1.0.29 좌우 여백(안전영역)이 바뀌어 가용 폭이 달라지면 다시 맞춘다 */
+function mfLyFitKey(el){ return (window.innerWidth || 0) + 'x' + (window.innerHeight || 0) + '|' + (el.className || '') + '|' + (el.clientWidth || 0); }   /* v1.0.51 줄 상태(pv/on/nx/nx2/nx3)가 바뀌면 기본 크기가 달라지므로 다시 맞춘다 · v1.0.29 좌우 여백(안전영역)이 바뀌어 가용 폭이 달라지면 다시 맞춘다 */
 function mfFitLyricsLine(el, noReset){
   if(!el) return;
   var avail = el.clientWidth; if(!(avail > 0)) return;
@@ -16289,6 +16323,27 @@ function mfFitLyricsLines(){
     else { el.style.fontSize = ''; pending.push(el); }
   }
   for(i = 0; i < pending.length; i++){ try{ mfFitLyricsLine(pending[i], true); }catch(e){} }   /* ② 넘치는 줄만 이분 탐색 */
+  try{ mfFitLyricsHierarchy(); }catch(e){}   /* ③ v1.0.51 긴 현재 줄이 줄어도 이웃 줄이 그보다 커지지 않게 */
+}
+/* v1.0.51 🔤 현재 줄이 가장 크도록 — 긴 현재 줄이 자동 축소돼도 다음(nx)/이전(pv)/다음2(nx2·nx3) 줄이 그보다 커지지 않게 한 단계씩 낮춘다 */
+function mfFitLyricsHierarchy(){
+  try{
+    if(!(state.mediaFull && state.mediaFull.open) || !(state.mfScore && state.mfScore.on)) return;
+    var list = mediaFullEl('mfLyricsList'); if(!list) return;
+    var on = list.querySelector('.mf-ly.on'); if(!on) return;
+    if(getComputedStyle(on).display === 'none') return;
+    var onFs = parseFloat(on.style.fontSize || getComputedStyle(on).fontSize) || 0; if(!(onFs > 0)) return;
+    var kids = list.children;
+    for(var i = 0; i < kids.length; i++){
+      var el = kids[i]; if(!el || !el.classList) continue;
+      var f = el.classList.contains('nx') ? 0.90 : (el.classList.contains('pv') ? 0.80 : ((el.classList.contains('nx2') || el.classList.contains('nx3')) ? 0.72 : 0));
+      if(!f) continue;
+      if(getComputedStyle(el).display === 'none') continue;
+      var cur = parseFloat(el.style.fontSize || getComputedStyle(el).fontSize) || 0;
+      var cap = Math.max(13, onFs * f);
+      if(cur > cap) el.style.fontSize = cap.toFixed(2) + 'px';
+    }
+  }catch(e){}
 }
 var mfFitRaf = 0;
 function mfScheduleFitLyrics(){
@@ -16369,6 +16424,8 @@ function mediaFullLyricsUpdate(ms){
     els[j].classList.toggle('on', j === idx);
     els[j].classList.toggle('pv', idx > 0 && j === idx - 1);
     els[j].classList.toggle('nx', idx >= 0 && j === idx + 1);
+    els[j].classList.toggle('nx2', idx >= 0 && j === idx + 2);      /* v1.0.51 세로 4줄 — 다음 2줄(은은) */
+    els[j].classList.toggle('nx3', idx === 0 && j === idx + 3);     /* v1.0.51 첫 줄에서는 다음 3줄까지 채워 4줄 */
   }
   try{ mfFitLyricsLines(); }catch(e){}   /* v1.0.27 🔤 강조 줄이 바뀌면 새 강조 줄·이전 줄을 최대 한 줄 크기로 다시 맞춤 */
   if(idx >= 0 && els[idx]){
