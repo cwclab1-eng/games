@@ -1080,6 +1080,48 @@ body.media-full-controls .mf-bottom{display:flex}
   background:rgba(18,20,30,.34);color:#fff;font-size:12px;font-weight:800;line-height:1;letter-spacing:-.1px}
 .mf-round{flex:none;width:36px;height:36px;min-height:36px;border-radius:50%;border:0;background:rgba(18,20,30,.34);color:#fff;display:grid;place-items:center;padding:0}
 .mf-round svg{display:block}
+/* v1.0.44 🎬 자체 MV(MP4 리릭 비디오) 만들기 버튼·미니멀 모달 — 100% 폰 안에서 */
+.mf-mv{flex:none;height:34px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid rgba(167,139,250,.5);background:rgba(124,108,255,.22);color:#efeaff;font-size:12px;font-weight:900;line-height:1;letter-spacing:-.1px;white-space:nowrap}
+.mf-mv:active{background:rgba(124,108,255,.48)}
+.mv-card{max-width:400px}
+.mv-body{padding:12px 18px 4px;display:flex;flex-direction:column;gap:11px;overflow-y:auto}
+.mv-song{margin:0;font-size:13px;font-weight:800;color:#cfd7ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-row{display:flex;flex-direction:column;gap:6px}
+.mv-label{font-size:11.5px;font-weight:800;color:#9fb0d0;letter-spacing:.2px}
+.mv-ratio{display:flex;gap:8px}
+.mv-rbtn{flex:1;height:42px;border-radius:13px;border:1px solid rgba(150,170,225,.32);background:rgba(255,255,255,.05);color:#dfe6f8;font-size:13.5px;font-weight:900}
+.mv-rbtn.on{border-color:rgba(167,139,250,.85);background:rgba(124,108,255,.32);color:#fff;box-shadow:inset 0 0 0 2px rgba(139,92,246,.22)}
+.mv-photo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mv-pbtn{height:38px;padding:0 12px;border-radius:12px;border:1px solid rgba(150,170,225,.36);background:rgba(255,255,255,.06);color:#eef2ff;font-size:12.5px;font-weight:800}
+.mv-count{flex:1 1 auto;font-size:12px;font-weight:800;color:#b7c4de}
+.mv-count.on{color:#a8fff3}
+.mv-reset{height:30px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,150,160,.4);background:rgba(255,93,122,.12);color:#ffb3c0;font-size:11.5px;font-weight:800}
+.mv-reset[hidden]{display:none!important}
+.mv-prog{display:flex;flex-direction:column;gap:6px}
+.mv-prog[hidden]{display:none!important}
+.mv-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
+.mv-bar i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#8b5cf6,#4fd1c5);transition:width .18s ease}
+.mv-progrow{display:flex;align-items:center;gap:8px}
+#mvPct{flex:none;min-width:38px;font-size:12px;font-weight:900;color:#e9e6ff;font-variant-numeric:tabular-nums}
+#mvStep{flex:1 1 0;min-width:0;font-size:12px;color:#b7c4de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-cancel{flex:none;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,150,160,.45);background:rgba(255,93,122,.16);color:#ffc2cc;font-size:12px;font-weight:900}
+.mv-cancel[hidden]{display:none!important}
+.mv-msg{margin:0;font-size:12.5px;font-weight:800;line-height:1.5;color:#8df0b6;word-break:break-all}
+.mv-msg.err{color:#ffb3c0}
+.mv-msg[hidden]{display:none!important}
+.mv-note{margin:0;font-size:12.5px;font-weight:800;line-height:1.5;color:#ffd98a;background:rgba(255,176,32,.10);border:1px solid rgba(255,176,32,.34);border-radius:12px;padding:9px 11px}
+.mv-note[hidden]{display:none!important}
+.mv-actions{display:flex;gap:10px;padding:12px 18px 16px}
+.mv-actions .mf-pop-btn[hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:480px){
+  .mf-mv{height:30px;min-height:30px;font-size:11.5px;padding:0 10px}
+  .mv-card{max-width:min(520px,86vw);max-height:88vh}
+  .mv-body{padding:8px 14px 2px;gap:8px}
+  .mv-rbtn{height:36px;font-size:12.5px}
+  .mv-pbtn{height:34px;font-size:12px}
+  .mv-actions{padding:8px 14px 10px}
+  .mv-actions .mf-pop-btn{min-height:40px;font-size:14px}
+}
 .mf-cbtn{pointer-events:auto;width:58px;height:58px;min-height:58px;border-radius:50%;border:1px solid rgba(255,255,255,.25);
   background:rgba(18,20,30,.40);color:#fff;display:grid;place-items:center;padding:0}
 .mf-cbtn svg{display:block}
@@ -1427,6 +1469,8 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
   <div class="mf-top" id="mfTop" data-testid="mf-top">
     <!-- v1.0.25 📺 제목·가수는 왼쪽 위 .mf-always 로 옮겨 컨트롤러가 숨겨져 있어도 항상 보인다 (여기엔 상태 칩·버튼만) -->
     <span class="mf-chip" id="mfChip" data-testid="mf-chip">재생 중</span>
+    <!-- v1.0.44 🎬 자체 MV(MP4 리릭 비디오) 만들기 — 100% 폰 안에서 -->
+    <button type="button" class="mf-mv" id="mfMvBtn" data-testid="mf-mv-btn" aria-label="뮤직비디오 만들기" title="자체 MV(MP4) 만들기 — 폰 안에서">🎬 MV</button>
     <!-- v1.0.28 ✏️ 이 곡 이름변경 버튼 — 바로 옆(왼쪽) 휴지통 #mfDel 과 같은 원형 스타일 · 음성 “이름 변경” 과 같은 renameCurrentLocalAudio -->
     <button type="button" class="mf-round mf-ren" id="mfRename" data-testid="mf-ren" aria-label="이 곡 이름 변경" title="이 곡 이름 변경"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></svg></button>
     <!-- v1.0.26 🗑 이 곡 삭제 버튼 — 바로 지우지 않고 음성 “삭제”와 같은 큰 확인 팝업을 띄운다 -->
@@ -1479,6 +1523,43 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
       <div class="mf-pop-actions">
         <button type="button" class="mf-pop-btn ghost" id="mfRenameCancel" data-testid="mf-rename-cancel">취소</button>
         <button type="button" class="mf-pop-btn primary" id="mfRenameOk" data-testid="mf-rename-ok">변경</button>
+      </div>
+    </div>
+  </div>
+  <!-- v1.0.44 🎬 자체 MV(MP4) 제작 — 미니멀 모달: 비율 · 배경 사진(선택) · 제작 시작 · 진행률 · 취소 · 완료 -->
+  <div id="mvExportModal" class="mf-pop-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="mvTitle" data-testid="mv-export-modal">
+    <div class="mf-pop-card mv-card" role="document">
+      <div class="mf-pop-head">
+        <b class="mf-pop-title" id="mvTitle" data-testid="mv-title">🎬 뮤직비디오 만들기</b>
+        <button type="button" class="mf-pop-x" id="mvClose" data-testid="mv-close" aria-label="닫기" title="닫기">✕</button>
+      </div>
+      <div class="mv-body">
+        <p class="mv-song" id="mvSong" data-testid="mv-song">—</p>
+        <div class="mv-row">
+          <span class="mv-label">화면 비율</span>
+          <div class="mv-ratio" role="group" aria-label="화면 비율">
+            <button type="button" class="mv-rbtn on" id="mvRatio169" data-testid="mv-ratio-169" data-ratio="16:9" aria-pressed="true">16:9 유튜브</button>
+            <button type="button" class="mv-rbtn" id="mvRatio916" data-testid="mv-ratio-916" data-ratio="9:16" aria-pressed="false">9:16 쇼츠</button>
+          </div>
+        </div>
+        <div class="mv-row">
+          <span class="mv-label">배경 사진</span>
+          <div class="mv-photo">
+            <button type="button" class="mv-pbtn" id="mvPickPhotos" data-testid="mv-pick-photos">📷 사진 선택 (선택)</button>
+            <span class="mv-count" id="mvPhotoCount" data-testid="mv-photo-count">기본: 자동 감성 배경</span>
+            <button type="button" class="mv-reset" id="mvClearPhotos" data-testid="mv-clear-photos" hidden>초기화</button>
+          </div>
+        </div>
+        <div class="mv-prog" id="mvProgWrap" data-testid="mv-prog-wrap" hidden>
+          <div class="mv-bar"><i id="mvBar" data-testid="mv-bar"></i></div>
+          <div class="mv-progrow"><span id="mvPct" data-testid="mv-pct">0%</span><span id="mvStep" data-testid="mv-step">준비 중…</span><button type="button" class="mv-cancel" id="mvCancel" data-testid="mv-cancel" hidden>취소</button></div>
+        </div>
+        <p class="mv-msg" id="mvMsg" data-testid="mv-msg" hidden></p>
+        <p class="mv-note" id="mvWebNote" data-testid="mv-web-note" hidden>앱(《통합비서》)에서만 MP4 저장을 지원해요</p>
+      </div>
+      <div class="mv-actions">
+        <button type="button" class="mf-pop-btn ghost" id="mvCancelTop" data-testid="mv-cancel-top">닫기</button>
+        <button type="button" class="mf-pop-btn primary" id="mvStart" data-testid="mv-start">제작 시작</button>
       </div>
     </div>
   </div>
@@ -1632,7 +1713,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.43 · 빌드 44</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.44 · 빌드 45</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1833,7 +1914,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 통합비서 · 웹 v1.0.43 / 앱 1.0.43<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 통합비서 · 웹 v1.0.44 / 앱 1.0.44<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -1905,6 +1986,7 @@ body.mf-score-on .mf-top{padding-top:calc(48px + env(safe-area-inset-top,0px))} 
 </li>
           <li><b>🎵 재생 중 음악 명령 — 음악 중단 → 안내 음성 → 실행 (v1.0.14)</b> — 노래를 들으며 <b>“일시정지” “다음” “이전” “종료” “종료해줘”</b>라고 말하면 ① 하던 노래를 <b>즉시 멈추고(일시정지)</b> → ② <b>안내 음성</b>(다음: <b>“다음곡으로 이동합니다.”</b> · 이전: <b>“이전곡을 플레이합니다.”</b> · 종료: <b>“플레이어를 종료합니다.”</b> · 일시정지: <b>“일시정지합니다.”</b>) → ③ <b>실제 명령 실행</b>(다음 곡 재생 · 이전 곡 재생 · 재생 완전 정지 + 미니 플레이어 닫기 · 일시정지 유지) 순서로 동작해요. <b>재생 중에는 음악 명령에 해당하는 음성이 들릴 때만</b> 반응하고, 노래 가사·흡얼거림·일반 문장·질문·잡음에는 음악을 멈추거나 AI 답변을 하지 않고 조용히 원래 음량으로 돌아가요. <b>스피커 모드</b>에서는 노래가 폰 마이크로 새어 들어 명령을 못 듣던 문제를 고쳐, 청취 중에만 플레이어 내부 음량을 자동으로 낮춰(청취 레벨) 말소리를 듣고(이어폰은 100% 그대로), <b>“음 다음” “다음 해줘” “일시 정지” “종료 해 줘” “꺼” “꺼줘” “닫아” “뒤로”</b> 같은 변형·단독 단어도 잡아요. 설정 진단 줄에 <b>바지인: 청취(소리 160/250 · 게인 0.30 · AEC · 감지 2회) · 음악명령: 마지막 “다음” → 실행</b> 처럼 표시돼 실기기 확인이 한 번에 돼요.
 </li>
+          <li><b>🎬 자체 MV(MP4 뮤직비디오) 만들기 (v1.0.44)</b> — 음악 전체화면의 <b>🎬 MV</b> 버튼을 누르면 외부 서버·AI 영상 API 없이 <b>100% 폰 안에서</b> 노래와 가사를 담은 MP4 리릭 비디오를 만들어요. 화면 비율은 <b>16:9 유튜브 · 9:16 쇼츠</b> 두 가지, 배경 사진은 <b>선택</b>이에요(고르지 않으면 곡 진행에 따라 색이 변하는 감성 배경 + 떠다니는 빛 입자 + 리듬 바, 사진을 고르면 사진들이 부드럽게 크로스페이드·Ken Burns 줌으로 넘어가요). 오프닝 3.5초는 곡 제목·아티스트가 페이드 인/아웃, 가사는 지금 줄이 흰색으로 선명하게(다음 줄은 은은한 미리보기) 나와요. 완성된 파일은 갤러리의 <b>Movies/통합비서/제목_MV.mp4</b> 로 저장돼요. 저장(MP4)은 앱(《통합비서》)에서만 되고, 사진 선택은 선택이에요.</li>
           <li><b>🎵 음악 검색 버전 꼬리 제거 (v1.0.43)</b> — 폰에 있는 노래 파일 이름 끝의 버전 꼬리(<b>v1~v99 · ver1~ver99 · final · 최종 · 최종본 · 원본 · edit · master · mastered · mix · demo · fix</b>, <b>_v4_final</b> 같은 중첩도)를 검색할 때 떼어 내고 90% 일치를 비교해요. 그래서 “이름 없는 저녁”이라고 말하면 <b>이름 없는 저녁_v1.mp3</b> 도 유튜브로 넘어가지 않고 폰에서 바로 재생돼요. “홀로된다는거”에 “홀로”처럼 90% 미만인 곡은 여전히 재생하지 않고, 파일 이름이 그냥 <b>final</b> 하나뿐이면 지우지 않아요. 마이크·대기(VAD)·‘또동’ 가드·악보·가사 UI 는 그대로예요.</li>
           <li><b>🎵 하이브리드 가사 · 싱크 자동 점검 · 일반 가사 자동 싱크 (v1.0.42)</b> — ① <b>로컬 .lrc</b>를 저장 캐시보다 항상 먼저 읽고, 파일(길이·수정 시각·내용)이 바뀌면 예전 캐시를 버리고 새 .lrc 를 바로 파싱해요. ② 로컬 .lrc 가 없으면 <b>인터넷 싱크 가사(LRCLIB)</b>를 쓰고, 악보 분석의 <b>첫 보컬 노트</b>와 첫 가사 시각이 <b>±1.5초 이상</b> 어긋나면 컨트롤러 오프셋 옆에 <b>싱크 보정 (+X.Xs)</b> 버튼을 제안해요(탭 한 번으로 적용 · <b>보정 원복</b> 가능 · 직접 맞춘 ±0.5s 오프셋은 덮어쓰지 않아요). ③ <b>일반 가사</b>만 있을 땐 글자(원문)는 그대로 두고 보컬 구간·온셋에 맞춰 줄 시작 시각만 자동 정렬해 기기에 영구 저장(<b>자동 싱크(원문)</b>)해요. ④ 로컬·인터넷 모두 가사가 없을 땐 정직하게 '가사를 찾지 못했어요'라고 안내해요(오프라인 Whisper 모델은 아직 앱에 넣지 않았어요 — 용량 수백 MB). 마이크·VAD·‘또동’ 가드·SwiftF0 악보·3줄 가사 UI 는 그대로예요.</li>
           <li><b>🔧 SwiftF0 폴백 원인 수정 · 악보 캐시 v6 (v1.0.41)</b> — 실기기에서 SwiftF0 대신 <b>Basic Pitch</b>로 바뀌어 있던 원인(<b>출력 버퍼가 추론할 때마다 끝까지 밀려</b> 다음 읽기에서 실패)을 고쳐, 이제 SwiftF0로 악보를 만들어요. 혹시 다른 이유로 폴백되면 악보 아래 캡션에 <b>AI 추출(Basic Pitch · 버퍼)</b>처럼 짧은 이유가 함께 표시되고(정상 SwiftF0일 땐 <b>AI 추출(SwiftF0)</b>만), 곡을 한 번 새로 분석하도록 <b>악보 캐시를 v6</b>로 올렸어요(이전 v5 캐시 자동 무효화).</li>
@@ -11328,7 +11410,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 44, name: '1.0.43' };
+var APP_VERSION_FALLBACK = { code: 45, name: '1.0.44' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -14656,8 +14738,8 @@ function mediaFullRequestDelete(){
    ============================================================================ */
 function mfPopupOpen(){
   try{
-    var a = mediaFullEl('mfPlaylistOverlay'), b = mediaFullEl('mfRenameOverlay');
-    return !!((a && !a.hidden) || (b && !b.hidden));
+    var a = mediaFullEl('mfPlaylistOverlay'), b = mediaFullEl('mfRenameOverlay'), m = mediaFullEl('mvExportModal');
+    return !!((a && !a.hidden) || (b && !b.hidden) || (m && !m.hidden));   /* v1.0.44 🎬 MV 모달 포함 */
   }catch(e){ return false; }
 }
 /* ── 📋 플레이리스트 ── */
@@ -15810,6 +15892,7 @@ function mediaFullClose(by){
   var wasOpen = !!F.open;
   try{ mfScoreSet(false); }catch(e){}   /* v1.0.29 🎼 전체화면을 닫으면 악보 펼침도 정리 */
   try{ var _po = mediaFullEl('mfPlaylistOverlay'); if(_po) _po.hidden = true; var _ro = mediaFullEl('mfRenameOverlay'); if(_ro) _ro.hidden = true; F.popupOpen = false; }catch(e){}   /* v1.0.28 전체화면 종료 → 열려 있던 팝업도 닫는다 */
+  try{ var _mo = mediaFullEl('mvExportModal'); if(_mo) _mo.hidden = true; mvState.open = false; }catch(e){}   /* v1.0.44 🎬 MV 모달도 함께 닫기(제작은 백그라운드에서 계속) */
   F.open = false; F.controls = false; F.dragging = false;
   if(by === 'min' || by === 'close' || by === 'control') F.userMinimized = true;   /* v1.0.25 📺 사용자가 축소/✕ → 곡이 저절로 넘어가도 다시 튀어나오지 않는다 */
   else if(by === 'stopped') F.userMinimized = false;   /* 정지·종료 → 처음 상태로 */
@@ -16153,6 +16236,195 @@ function mediaFullOnLyricsChanged(){
   });
 })();
 
+/* ==================== v1.0.44 🎬 자체 MV(MP4 리릭 비디오) 제작 ====================
+   · 100% 폰 안에서: 안드로이드 MvBridge(MediaCodec H.264 + AAC + Canvas) → Movies/통합비서/*.mp4
+   · 브리지가 없는 웹에서는 "앱(《통합비서》)에서만 MP4 저장을 지원해요" 안내만 보여 준다
+   · 콜백: window.__onMvImagesSelected(count, labelsJson) · window.__onMvExportProgress(pct, msg) · window.__onMvExportDone(ok, msg, savedPath) */
+var mvState = { open:false, ratio:'16:9', photoCount:0, photoLabels:[], exporting:false, pct:0, step:'', savedPath:'', lastOk:null };
+function mvEl(id){ try{ return document.getElementById(id); }catch(e){ return null; } }
+function mvBridge(){ try{ return (window.MvBridge && typeof window.MvBridge.startMvExport === 'function') ? window.MvBridge : null; }catch(e){ return null; } }
+function mvLog(rec){ try{ var o = rec || {}; o.at = Date.now(); window.__mvLog = window.__mvLog || []; window.__mvLog.push(o); if(window.__mvLog.length > 200) window.__mvLog.splice(0, 60); }catch(e){} }
+function mvSongLabel(){
+  var tr = (typeof lyricsCurrentTrack === 'function') ? lyricsCurrentTrack() : {};
+  var P = state.proMusic || {};
+  var t = String(P.title || tr.title || '').trim(), a = String(P.artist || tr.artist || '').trim();
+  if(/^(?:<unknown>|unknown)$/i.test(a)) a = '';
+  return a ? (t + ' — ' + a) : (t || '재생 중인 곡 없음');
+}
+function mvUpdatePhotoUI(){
+  var c = mvEl('mvPhotoCount'), clr = mvEl('mvClearPhotos');
+  if(c){
+    if(mvState.photoCount > 0){ c.textContent = mvState.photoCount + '장 선택됨'; c.classList.add('on'); }
+    else { c.textContent = '기본: 자동 감성 배경'; c.classList.remove('on'); }
+  }
+  if(clr) clr.hidden = !(mvState.photoCount > 0);
+}
+function mvSetProgress(pct, step){
+  mvState.pct = Math.max(0, Math.min(100, Math.round(+pct || 0)));
+  if(step != null) mvState.step = String(step);
+  var bar = mvEl('mvBar'), p = mvEl('mvPct'), st = mvEl('mvStep');
+  if(bar) bar.style.width = mvState.pct + '%';
+  if(p) p.textContent = mvState.pct + '%';
+  if(st) st.textContent = mvState.step || '준비 중…';
+  var wrap = mvEl('mvProgWrap'); if(wrap) wrap.hidden = !(mvState.exporting || mvState.pct > 0);
+  try{ bar && bar.setAttribute('data-pct', String(mvState.pct)); }catch(e){}
+}
+function mvSetMsg(text, isErr){
+  var m = mvEl('mvMsg'); if(!m) return;
+  if(!text){ m.hidden = true; m.textContent = ''; m.className = 'mv-msg'; return; }
+  m.hidden = false; m.textContent = text; m.className = 'mv-msg' + (isErr ? ' err' : '');
+}
+function mvSetExporting(on){
+  mvState.exporting = !!on;
+  var start = mvEl('mvStart'), cancel = mvEl('mvCancel');
+  if(start){ start.hidden = !!on; start.disabled = !!on; }
+  if(cancel) cancel.hidden = !on;
+  var wrap = mvEl('mvProgWrap'); if(wrap) wrap.hidden = !(on || mvState.pct > 0);
+}
+function mvRatioSet(r, silent){
+  mvState.ratio = (String(r) === '9:16') ? '9:16' : '16:9';
+  var a = mvEl('mvRatio169'), b = mvEl('mvRatio916');
+  if(a){ var on1 = mvState.ratio === '16:9'; a.classList.toggle('on', on1); a.setAttribute('aria-pressed', on1 ? 'true' : 'false'); }
+  if(b){ var on2 = mvState.ratio === '9:16'; b.classList.toggle('on', on2); b.setAttribute('aria-pressed', on2 ? 'true' : 'false'); }
+  if(!silent) mvLog({ op:'ratio', ratio: mvState.ratio });
+}
+function mvOpenModal(){
+  var ov = mvEl('mvExportModal'); if(!ov) return false;
+  mvState.open = true;
+  ov.hidden = false;
+  var song = mvEl('mvSong'); if(song) song.textContent = '🎵 ' + mvSongLabel();
+  mvRatioSet(mvState.ratio, true);
+  mvUpdatePhotoUI();
+  mvSetMsg('', false);
+  var B = mvBridge();
+  var note = mvEl('mvWebNote'); if(note) note.hidden = !!B;
+  var start = mvEl('mvStart'); if(start) start.disabled = !B;
+  /* 브리지가 있으면 실제 사진·제작 상태를 다시 맞춘다(모달을 다시 열었을 때) */
+  try{
+    if(B && typeof B.getMvImages === 'function'){
+      var im = JSON.parse(B.getMvImages() || '{}');
+      mvState.photoCount = Math.max(0, +im.count || 0); mvState.photoLabels = im.labels || [];
+      mvUpdatePhotoUI();
+    }
+  }catch(e){}
+  try{
+    if(B && typeof B.getMvExportStatus === 'function'){
+      var st = JSON.parse(B.getMvExportStatus() || '{}');
+      if(st && st.exporting){ mvState.exporting = true; mvSetExporting(true); mvSetProgress(st.pct || 0, st.msg || '제작 중…'); }
+      else if(st && st.state === 'done' && st.savedPath){ mvState.exporting = false; mvSetExporting(false); mvSetProgress(100, '완료'); mvSetMsg('✅ ' + st.savedPath + ' 저장 완료', false); }
+    }
+  }catch(e){}
+  mvLog({ op:'open', ratio: mvState.ratio, hasBridge: !!B, photoCount: mvState.photoCount });
+  return true;
+}
+function mvCloseModal(force){
+  if(mvState.exporting && !force) return false;
+  var ov = mvEl('mvExportModal'); if(ov) ov.hidden = true;
+  mvState.open = false;
+  mvLog({ op:'close' });
+  return true;
+}
+function mvPickPhotos(){
+  var B = mvBridge();
+  if(!B){ var n = mvEl('mvWebNote'); if(n) n.hidden = false; return false; }
+  try{ mvLog({ op:'pick_photos' }); return !!B.pickMvImages(); }
+  catch(e){ mvSetMsg('사진 선택 창을 열지 못했어요: ' + (e && e.message || e), true); return false; }
+}
+function mvClearPhotos(){
+  try{ var B = mvBridge(); if(B && typeof B.clearMvImages === 'function') B.clearMvImages(); }catch(e){}
+  mvState.photoCount = 0; mvState.photoLabels = [];
+  mvUpdatePhotoUI();
+  mvLog({ op:'photos_clear' });
+}
+function mvBuildConfig(){
+  var tr = (typeof lyricsCurrentTrack === 'function') ? lyricsCurrentTrack() : {};
+  var P = state.proMusic || {};
+  var lines = (lyricsState && lyricsState.lines) ? lyricsState.lines : [];
+  var arr = [];
+  for(var i = 0; i < lines.length; i++){
+    var ln = lines[i] || {};
+    arr.push({ t: Math.max(-1, Math.round(+ln.t || -1)), text: String(ln.text == null ? '' : ln.text) });
+  }
+  var off = 0; try{ off = (typeof lyricsOffsetCurrent === 'function') ? Math.round(+lyricsOffsetCurrent() || 0) : 0; }catch(e){}
+  return JSON.stringify({
+    mediaUri: String(P.uri || tr.uri || ''),
+    audioPath: String(tr.uri || P.uri || ''),
+    title: String(P.title || tr.title || ''),
+    artist: String(P.artist || tr.artist || ''),
+    ratio: mvState.ratio,
+    durationMs: Math.max(0, Math.round(+P.durationMs || +tr.durationMs || 0)),
+    lyricsJson: JSON.stringify({ synced: !!(lyricsState && lyricsState.synced), offsetMs: off, lines: arr })
+  });
+}
+function mvStartExport(){
+  var B = mvBridge();
+  if(!B){ var n = mvEl('mvWebNote'); if(n) n.hidden = false; return false; }
+  if(mvState.exporting) return false;
+  var cfg = mvBuildConfig();
+  var o = null;
+  try{ o = JSON.parse(cfg); }catch(e){ o = {}; }
+  if(!o.mediaUri && !o.audioPath){ mvSetMsg('지금 재생 중인 곡이 없어요 — 먼저 노래를 틀어 주세요.', true); return false; }
+  mvSetMsg('', false);
+  mvSetProgress(0, '준비 중…');
+  var res = null;
+  try{ res = JSON.parse(B.startMvExport(cfg) || '{}'); }catch(e){ res = { ok:false, error: String(e && e.message || e) }; }
+  if(!res || !res.ok){ mvSetMsg('제작을 시작하지 못했어요: ' + ((res && res.error) || '알 수 없는 오류'), true); mvLog({ op:'start_fail', error: res && res.error }); return false; }
+  mvState.exporting = true; mvState.savedPath = ''; mvState.lastOk = null;
+  mvSetExporting(true); mvSetProgress(0, '준비 중…');
+  var nLines = 0; try{ nLines = ((JSON.parse(o.lyricsJson || '{}')).lines || []).length; }catch(e){}
+  mvLog({ op:'start', ratio: o.ratio, durationMs: o.durationMs, title: o.title, artist: o.artist, mediaUri: o.mediaUri, lyrics: nLines, photoCount: mvState.photoCount });
+  return true;
+}
+function mvCancelExport(){
+  if(!mvState.exporting) return false;
+  try{ var B = mvBridge(); if(B && typeof B.cancelMvExport === 'function') B.cancelMvExport(); }catch(e){}
+  mvLog({ op:'cancel_request' });
+  return true;
+}
+/* 네이티브 → JS 콜백 (MvBridge 가 window.__onMv* 로 부른다) */
+window.__onMvImagesSelected = function(count, labelsJson){
+  var labels = [];
+  try{ labels = JSON.parse(labelsJson || '[]') || []; }catch(e){ labels = []; }
+  if(!Array.isArray(labels)) labels = [];
+  mvState.photoCount = Math.max(0, (count == null ? labels.length : +count) || 0);
+  mvState.photoLabels = labels;
+  mvUpdatePhotoUI();
+  mvLog({ op:'images_selected', count: mvState.photoCount, labels: labels.slice(0, 20) });
+};
+window.__onMvExportProgress = function(pct, msg){
+  mvState.exporting = true;
+  mvSetExporting(true);
+  mvSetProgress(pct, msg || '제작 중…');
+  mvLog({ op:'progress', pct: mvState.pct, msg: mvState.step });
+};
+window.__onMvExportDone = function(ok, msg, savedPath){
+  mvState.exporting = false; mvState.lastOk = !!ok;
+  mvState.savedPath = savedPath ? String(savedPath) : '';
+  mvSetExporting(false);
+  if(ok){
+    mvSetProgress(100, '완료');
+    var path = mvState.savedPath || 'Movies/통합비서';
+    mvSetMsg('✅ ' + path + ' 저장 완료', false);
+  } else {
+    mvSetProgress(mvState.pct || 0, '중지');
+    mvSetMsg((msg || '제작하지 못했어요'), true);
+  }
+  mvLog({ op:'done', ok: !!ok, msg: msg || '', savedPath: mvState.savedPath });
+};
+(function bindMvModal(){
+  var btn = mvEl('mfMvBtn'); if(btn) btn.addEventListener('click', function(ev){ if(ev){ ev.stopPropagation(); ev.preventDefault(); } mvOpenModal(); try{ mediaFullResetAutoHide(); }catch(e){} });
+  var ov = mvEl('mvExportModal');
+  if(ov) ov.addEventListener('click', function(ev){ ev.stopPropagation(); if(ev.target === ov) mvCloseModal(); });
+  var x = mvEl('mvClose'); if(x) x.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvCloseModal(); });
+  var top = mvEl('mvCancelTop'); if(top) top.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvCloseModal(); });
+  var r1 = mvEl('mvRatio169'); if(r1) r1.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvRatioSet('16:9'); });
+  var r2 = mvEl('mvRatio916'); if(r2) r2.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvRatioSet('9:16'); });
+  var pk = mvEl('mvPickPhotos'); if(pk) pk.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvPickPhotos(); });
+  var cl = mvEl('mvClearPhotos'); if(cl) cl.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvClearPhotos(); });
+  var st = mvEl('mvStart'); if(st) st.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvStartExport(); });
+  var cn = mvEl('mvCancel'); if(cn) cn.addEventListener('click', function(ev){ if(ev) ev.stopPropagation(); mvCancelExport(); });
+})();
+
 window.__whisper = {
   /* v1.4.21 ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 싱크 가사(LRCLIB) */
   qmOpen: qmOpen, qmClose: qmClose, updateChatModeUI: updateChatModeUI, updateMusicDockUI: updateMusicDockUI, updateMusicChatClass: updateMusicChatClass, transcriptHasChat: transcriptHasChat, updatePmStatusChip: updatePmStatusChip,
@@ -16198,6 +16470,10 @@ window.__whisper = {
   LYRICS_OFFSET_AUTO_KEY: LYRICS_OFFSET_AUTO_KEY, LYRICS_SYNC_MIN_SHIFT_MS: LYRICS_SYNC_MIN_SHIFT_MS, LYRICS_AUTO_CACHE_VERSION: LYRICS_AUTO_CACHE_VERSION,
   getLyricsAutoOffsets: function(){ return lyricsOffsetAutoAll(); },
   getLyricsLog: function(){ return window.__lyricsLog || []; },
+  /* v1.0.44 🎬 자체 MV(MP4 리릭 비디오) 제작 */
+  mvOpenModal: mvOpenModal, mvCloseModal: mvCloseModal, mvRatioSet: mvRatioSet, mvPickPhotos: mvPickPhotos, mvClearPhotos: mvClearPhotos,
+  mvStartExport: mvStartExport, mvCancelExport: mvCancelExport, mvBuildConfig: mvBuildConfig, mvState: function(){ return mvState; },
+  getMvLog: function(){ return window.__mvLog || []; },
   /* v1.4.9 ⏻ 앱 완전 종료 버튼 */
   requestExitApp: requestExitApp, refreshExitButton: refreshExitButton, nativeExitAvailable: nativeExitAvailable,
   EXIT_BUTTON_LABEL: '⏻ 앱 완전 종료', getExitLog: function(){ return window.__exitLog || []; },
