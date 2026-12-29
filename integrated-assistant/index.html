@@ -1895,7 +1895,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.59 · 빌드 60</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.60 · 빌드 61</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2104,7 +2104,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.59 / 앱 1.0.59<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.60 / 앱 1.0.60<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2119,6 +2119,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎨 아래 가사 차분하게 · 나눔스퀘어라운드 글씨체 (v1.0.60)</b> — 재생 화면의 <b>다음 줄 가사를 현재 줄보다 확 작고 은은하게</b>(현재 줄의 0.56배 이하 · 블루 그레이 #B0C4D8) 다듬어 현재 줄이 또렷하게 살아나고, EQ 막대·가사·진행 바 사이 여백을 여유롭게 재배치했어요. 가사·제목·뱃지 글씨체는 앱 안에 내장한 무료 한글 폰트 <b>나눔스퀘어라운드(NanumSquareRound, SIL OFL 1.1)</b>로 바꿨어요 — 인터넷 없이 100% 기기 안에서 그려요.</li>
           <li><b>📐 제목 살짝 작게 · 가사 자동 꽉 채우기 (v1.0.59)</b> — 재생 화면의 곡 제목과 PLAYING 뱃지를 한 단계 작게 다듬고, 가사는 가로·세로 모두 <b>하단 카드 안쪽 폭에 맞춰 자동으로 커지거나 작아지며 꽉 차게</b> 보여 줘요. 짧은 가사는 세로 높이 상한에서 멈춰 EQ 막대·진행 바와 겹치지 않고, 아주 긴 가사는 자동으로 줄어들며 좌우로 잘리지 않아요. 가로→세로로 돌려도 글씨 크기가 새 화면에 맞게 다시 계산돼요.</li>
           <li><b>🎬 네이티브 Canvas MV 재생 화면 (v1.0.58)</b> — 곡을 고르면 <b>WebView 를 거치지 않는 Android 네이티브 Canvas 재생 화면</b>이 열려요. 상단 <b>LIVE SCORE</b> 오선지 카드(높은음자리표·마디선·스크롤 음표·민트 플레이헤드·현재 음 이름), 중앙 <b>PLAYING/PAUSED</b> 뱃지와 제목, 하단 <b>32밴드 네온 이퀄라이저·가사·민트 진행 바</b> — 실제 MP3에서 뽑은 스펙트럼으로 그려 끊김이 없어요. 진행 바를 끌어 탐색하고, 화면을 한 번 탭하면 이전·재생/일시정지·다음 버튼, 우상단 <b>목록</b>을 누르면 홈 목록으로 돌아가요.</li>
           <li><b>⏪ 재생 화면을 v1.0.49 코드로 복원 (v1.0.57)</b> — 실기기에서 끊김이 해결되지 않아 <b>재생 화면(악보·이퀄라이저·가사·배경)을 쇼츠형으로 바꾸기 전인 v1.0.49의 검증된 플레이어 코드로 되돌렸어요</b>. 아래쪽 32밴드 네온 이퀄라이저와 큰 가사, 원래의 어두운 배경·보케 없는 화면으로 돌아갑니다. <b>노래 목록 20곡씩 불러오기 · 목록 타이틀 썸네일(기기에 영구 저장) · 곡 선택 시 악보 기본 펼침 · 외부 앱 재생 후 자동 귀환 · 재생 중 음성 명령 대기 멈춤</b>은 그대로예요.</li>
@@ -11924,7 +11925,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 60, name: '1.0.59' };
+var APP_VERSION_FALLBACK = { code: 61, name: '1.0.60' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
