@@ -1895,7 +1895,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.62 · 빌드 63</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.63 · 빌드 64</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2104,7 +2104,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.62 / 앱 1.0.62<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.63 / 앱 1.0.63<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2119,6 +2119,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎼 악보·목소리에 맞춘 칼박 싱크 (v1.0.63)</b> — 재생 화면의 동적 가사가 이제 <b>악보 음표와 같은 타임라인</b>으로 움직여요. 줄 뒤에 간주·반주가 길게 붙어 있어도 글자 색 채움이 그 줄의 <b>마지막 음표 끝(또는 글자 수·BPM으로 계산한 자연 가창 속도)</b>에서 깔끔하게 끝나고, 남은 간주 동안에는 완성된 색을 그대로 유지해요(예전처럼 줄 전체를 늘여 천천히 채우지 않아요). 악보 음표가 있는 구간에서는 음표가 울리는 동안에만 글자가 차오르고, 목소리가 먼저 끊긴 꼬리는 조용해지면 그 지점에서 마무리해요. LRC 자동 모드는 아주 조금 늦게 느껴지지 않도록 <b>0.16초 앞당김(리드)</b>을 넣었고, <b>.ass 가사</b>는 원래 칼박 타임스탬프 그대로 악보 플레이헤드와 정확히 같은 시각에 움직여요. 화면 디자인과 ✨ 동적 / 기본 버튼은 그대로예요.</li>
           <li><b>✨ 목소리에 맞춰 움직이는 동적 가사 · ASS 가사 (v1.0.62)</b> — 재생 화면의 현재 줄 가사가 <b>글자(음절)마다 노래 부르는 속도에 맞춰 왼쪽→오른쪽으로 색이 차오르며</b> 움직여요. 아직 안 부른 글자는 밝은 흰색, 부르는 글자는 살짝 커지며 <b>주황·민트·스카이·라벤더·코랄</b> 네온 색으로 채워지고, 음정 높낮이·목소리 에너지에 따라 글자가 부드럽게 위아래로 출렁여요(다음 줄·이퀄라이저·패널 경계를 넘지 않는 안전 범위 안). 같은 폴더에 <b>.ass 가사 파일</b>이 있으면 글자별 칼박 타이밍으로, 없으면 기존 LRC 가사로 자동으로 맞춰요. 상단 <b>✨ 동적</b> / <b>기본</b> 버튼(.ass 파일이면 <b>ASS</b> 표시)을 한 번 누르면 예전 2줄 가사와 바로 비교할 수 있어요.</li>
           <li><b>⏯️ 일시정지·이전·다음 버튼 수정 · 세로 쇼츠 구도 (v1.0.61)</b> — 재생 화면을 한 번 탭해 뜨는 가운데 컨트롤(<b>⏮ ⏸ ⏭</b>)의 <b>일시정지·이전·다음 버튼이 이제 실제로 눌러져요</b>(그동안은 버튼을 눌러도 팝업만 닫혔어요). 세로로 볼 때는 유튜브 쇼츠처럼 위 <b>LIVE SCORE 악보 → 제목 → 가사·이퀄라이저</b>를 위쪽에 차곡차곡 모으고 <b>아래 약 1/3은 도시 야경</b>으로 남겨요 — 컨트롤은 제목·부제·가사를 가리지 않고 야경 여백에 떠요. 가로 화면은 그대로예요.</li>
           <li><b>🎨 아래 가사 차분하게 · 나눔스퀘어라운드 글씨체 (v1.0.60)</b> — 재생 화면의 <b>다음 줄 가사를 현재 줄보다 확 작고 은은하게</b>(현재 줄의 0.56배 이하 · 블루 그레이 #B0C4D8) 다듬어 현재 줄이 또렷하게 살아나고, EQ 막대·가사·진행 바 사이 여백을 여유롭게 재배치했어요. 가사·제목·뱃지 글씨체는 앱 안에 내장한 무료 한글 폰트 <b>나눔스퀘어라운드(NanumSquareRound, SIL OFL 1.1)</b>로 바꿨어요 — 인터넷 없이 100% 기기 안에서 그려요.</li>
@@ -11927,7 +11928,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 63, name: '1.0.62' };
+var APP_VERSION_FALLBACK = { code: 64, name: '1.0.63' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -14318,6 +14319,13 @@ function lyricsTidyName(x){
   v = v.replace(/\s*[\(\[]\s*[^\)\]A-Za-z]*[가-힣][^\)\]]*\s*[\)\]]/g, ' ');
   return v.replace(/\s+/g, ' ').trim();
 }
+function lyricsIsOwnSong(tr){
+  /* v1.0.63 — 자작곡(가수 Odyssey · 앨범 AI K-Pop) 판별: 인터넷 가사 검색에서 다른 가수의 동명곡 가사가 붙는 것을 막는다 */
+  var a = lyricsNormKey((tr && tr.artist) || '');
+  if(!a) return false;
+  if(a === 'odyssey' || a.indexOf('odyssey ') === 0) return true;
+  return false;
+}
 function lyricsCleanQuery(title, artist, displayName){
   var disp = lyricsStripNoise(displayName || '');
   var tTitle = lyricsStripNoise(title || '');
@@ -15065,6 +15073,16 @@ function lyricsLoadForTrack(force){
     return;
   }
   var localTxt = (local && local.kind === 'txt') ? local : null;
+  /* v1.0.63 — 자작곡(가수 Odyssey)은 인터넷 가사(LRCLIB·lyrics.ovh)와 저장 캐시를 쓰지 않는다:
+     로컬 .lrc/.txt 와 네이티브 .ass 가사만 사용 — 다른 가수의 동명곡 가사가 잘못 붙지 않게.
+     (예전에 잘못 캐시된 남의 곡 가사도 여기서 건너뛴다) */
+  if(lyricsIsOwnSong(tr) && !localTxt){
+    var ownRec = { notFound:true, ownSong:true, at: Date.now() };
+    try{ var cOwn = lyricsCacheLoad(); cOwn[key] = ownRec; lyricsCacheSave(cOwn); }catch(e){}
+    try{ window.__lyricsLog.push({ op:'own_song_skip_online', key:key, artist:q.artist, track:q.track, at: Date.now() }); }catch(e){}
+    lyricsApplyResult(seq, key, { notFound:true, ownSong:true }, tr, false);
+    return;
+  }
   /* ② 기기 캐시 (인터넷 싱크 가사 · 일반 가사 · 자동 정렬 가사) — 단, 로컬 .txt 가 있으면 그 원문을 우선 */
   var cacheDurBad = !!(cache[key] && cache[key].syncedLyrics && cache[key].dur && tr.durationMs > 0
       && Math.abs(+cache[key].dur - (tr.durationMs / 1000)) > 6);
