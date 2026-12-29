@@ -1609,6 +1609,27 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
   .oh-empty{font-size:12px;padding:8px}
 }
 </style>
+<style id="ui1053">
+/* ============================================================================
+   v1.0.53 🖼️ 노래 목록 타이틀 썸네일 + 🎼 곡 선택 시 기본 악보 펼침
+   · 행 왼쪽 원형 번호 자리 → 40px 둥근 사각(10px) 미니 앨범/타이틀 썸네일
+   · 앨범 아트가 있으면 네이티브가 96×96 JPEG(가운데 크롭)를 보내 채우고, 없으면
+     곡 제목·가수 해시 기반 다크 네온 그라데이션 + 얇은 음표/파형 SVG 폴백
+   · 순번은 썸네일 오른쪽 아래 작은 배지(7.5px)로 살짝 남긴다
+   ============================================================================ */
+.oh-item .thumb{flex:none;position:relative;width:40px;height:40px;border-radius:10px;overflow:hidden;display:block;background:linear-gradient(135deg,var(--ta,#0e7490),var(--tb,#1e1b4b));box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 2px 8px rgba(0,0,0,.28)}
+.oh-item .thumb .fb{position:absolute;inset:0;display:grid;place-items:center;color:rgba(236,246,255,.86);pointer-events:none}
+.oh-item .thumb .fb svg{width:20px;height:20px;display:block;filter:drop-shadow(0 0 5px rgba(0,245,235,.35))}
+.oh-item .thumb .ti{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.oh-item .thumb .ti[hidden]{display:none}
+.oh-item .thumb.has-img .fb{display:none}
+.oh-item .thumb .n{position:absolute;right:2px;bottom:2px;z-index:2;flex:none;width:auto;min-width:11px;height:11px;padding:0 2px;border-radius:4px;display:grid;place-items:center;font-size:7.5px;font-weight:900;line-height:1;color:#eaf6ff;background:rgba(6,10,20,.74);border:1px solid rgba(255,255,255,.16);box-shadow:0 1px 3px rgba(0,0,0,.45)}
+@media (orientation: landscape) and (max-height: 520px){
+  .oh-item{min-height:48px;padding:5px 10px}
+  .oh-item .thumb{width:38px;height:38px;border-radius:9px}
+  .oh-item .thumb .fb svg{width:18px;height:18px}
+}
+</style>
 </head>
 <body class="oh-home">
 
@@ -1988,7 +2009,7 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.52 · 빌드 53</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.53 · 빌드 54</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2197,7 +2218,7 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.52 / 앱 1.0.52<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.53 / 앱 1.0.53<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2212,6 +2233,7 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🖼️ 노래 목록 타이틀 썸네일 · 🎼 곡 선택 시 기본 악보 펼침 (v1.0.53)</b> — 홈 노래 목록의 행마다 작은 <b>타이틀/앨범 썸네일</b>(둥근 사각 40px)이 붙어요. 곡에 <b>앨범 아트</b>가 박혀 있으면 그 그림을 96×96 으로 줄여 보여 주고(100% 폰 안 · 외부 전송 0), 커버가 없는 곡은 <b>곡 제목·가수에서 뽑은 다크 네온 그라데이션 + 얇은 음표/파형 아이콘</b>으로 곡마다 다른 색감을 보여 줘요(빈 회색 네모·깨진 그림 없음). 588곡이 있어도 <b>화면에 보이는 행만 한 곡씩 천천히</b> 불러오고 한 번 읽은 그림은 캐시해요. 순번은 썸네일 오른쪽 아래 <b>작은 번호 배지</b>로 남아 있어요. 그리고 노래 목록에서 <b>곡을 고르면</b> 전체화면 플레이어가 <b>악보를 펼친 상태</b>로 열려요 — <b>악보 접기</b>로 접어 둔 뒤 다른 곡을 리스트에서 새로 골라도 다시 펼쳐지고, 자동으로 다음 곡으로 넘어갈 때는 지금 펼침/접힘 그대로 유지해요.</li>
           <li><b>🎵 오디세이 플레이어 홈 · 노래 리스트 · AI 응답 공간 (v1.0.52)</b> — 앱을 열면 첫 화면이 <b>노래 리스트(플레이리스트)</b>이고 그 상태에서 <b>음성 인식 상시 대기(🎙 듣는 중)</b>예요. 리스트에서 곡을 누르면 바로 재생되고, 리스트 화면에서도 계속 듣고 있어요. AI에게 질문하면 화면을 바꾸지 않고 리스트 위 <b>🤖 AI 답변</b> 카드에 답을 보여 줘요(✕ 로 닫기 · 작은 <b>💬 대화</b> 버튼으로 기존 대화 화면도 볼 수 있어요). 폰에 노래가 없으면 빈 안내가 나와요. <b>정지·다음 곡·이전 곡·일시정지</b> 같은 제어 명령이 재생 중에도 잘 들리도록 <b>곡 재생 중 음성 인식 감도</b>를 높였어요(바지인 VAD 하한·배수·지속 시간 완화, 외부 앱 재생 중에는 그 앱 오디오를 시스템 덕킹으로 잠시 낮춤). 폰에 없는 곡을 <b>유튜브 같은 외부 앱</b>으로 넘겨 재생하면, 재생이 끝났을 때 그 창을 뒤로 내리고 <b>오디세이 플레이어로 자동으로 돌아와요</b> — 자동 귀환은 <b>⚙️ 설정 › ↩ 외부 재생 후 자동으로 돌아오기</b>에서 <b>‘다른 앱 위에 표시’</b>를 한 번만 허용하면 되고, 허용 전에는 <b>알림을 눌러 돌아오기</b>로 안내해요. <b>전화·문자 명령</b>은 “이몽순” 같은 이름이 조각조각 따로 들어와도(예: “이몽순” · “한테 전화 걸어줘”) 이어 붙여 실행하고, 발음이 비슷한 주소록 이름(이명순·이민순)을 찾으면 하나만 확실할 때 바로 다이얼·문자하고 비슷한 이름이 둘이면 <b>“이명순 님인가요, 이민순 님인가요?”</b>처럼 한 번만 되물어요(정확히 일치하는 이름이 있으면 언제나 그것이 우선 · 100% 기기 안). 곡 재생 중이 아닐 때의 상시 대기 VAD·마이크 소스·‘또동’ 차단·통화 일시정지는 그대로예요.</li>
           <li>블루투스 이어폰을 연결하세요. <b>R(오른쪽)</b>은 내 귀 — 아르미의 귓속말이, <b>L(왼쪽)</b>은 상대방 목소리 — 상대방 발화의 실시간 번역 음성이 들려줘요. <b>AI 답변과 코치·비서 안내는 양쪽 귀(L+R)</b>로 나오고, <b>번역(통역) 음성만</b> 필요할 때 좌우로 나눠 들려줘요. <b>⚙️ 설정 › 귓속말 귀</b>에서 오른쪽/왼쪽/양쪽을 바꿀 수 있어요.</li>
           <li>상대방에게 내 말을 상대 언어로 들려줄 때도 같은 <b>상대방 목소리</b> 채널로 나가요. 이어폰이 없으면 <b>폰 스피커</b>로 번갈아 통역해요.</li>
@@ -12013,7 +12035,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 53, name: '1.0.52' };
+var APP_VERSION_FALLBACK = { code: 54, name: '1.0.53' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -17572,11 +17594,12 @@ function ohRenderList(){
     var nm = it.title || it.displayName || '알 수 없는 곡';
     var ar = String(it.artist || '').replace(/^(?:<unknown>|unknown)$/i, '');
     html += '<li><button type="button" class="oh-item" data-oh-idx="' + i + '" data-testid="oh-item">'
-      + '<span class="n">' + (i + 1) + '</span>'
+      + ohThumbMarkup(it, i)
       + '<span class="t"><span class="tt">' + esc(nm) + '</span>' + (ar ? ('<span class="ar">' + esc(ar) + '</span>') : '') + '</span>'
       + '<span class="go" aria-hidden="true">▶</span></button></li>';
   }
   list.innerHTML = html;
+  try{ ohThumbBind(); }catch(e){}   /* v1.0.53 🖼️ 보이는 행만 천천히 타이틀/앨범 썸네일 요청 */
   if(cnt) cnt.textContent = items.length + '곡';
   if(empty){
     if(items.length > 0){ empty.hidden = true; empty.innerHTML = OH_EMPTY_DEFAULT; }
@@ -17590,6 +17613,177 @@ function ohRenderList(){
     }
   }
 }
+/* ============================================================================
+   v1.0.53 🖼️ 노래 목록 미니 타이틀/앨범 썸네일 — 화면에 보이는 행만 천천히(100% 기기 안 · 외부 API 0)
+   · 폴백: 곡 제목·가수 해시(FNV-1a) → 다크 네온 그라데이션 8종 + 얇은 음표/파형 SVG (빈 회색 네모 없음)
+   · 실제 커버: WhisperNative.requestAlbumThumb(reqId, uri, 96) → window.__whisperNativeOnAlbumThumb(reqId, json)
+     (앨범 아트 없는 곡은 ok:false → 폴백 유지 · 같은 세션에선 다시 요청하지 않음)
+   · 성능: IntersectionObserver(#ohList · rootMargin 160px) 로 보이는 행만 · 동시 1곡 · 24ms 간격 · uri 캐시
+   ============================================================================ */
+var OH_THUMB_PX = 40, OH_THUMB_REQ_SIZE = 96, OH_THUMB_CONCURRENCY = 1, OH_THUMB_GAP_MS = 24, OH_THUMB_TIMEOUT_MS = 6000;
+var OH_ART_PALETTES = [
+  ['#0b3b5e', '#251a5e'], ['#0f4c5c', '#3a1c71'], ['#3b1d5a', '#0e2a47'], ['#5b1b4d', '#1b2a5e'],
+  ['#0d5a56', '#16324f'], ['#4a235a', '#0f3d56'], ['#5c2a1e', '#1c1b4b'], ['#1b4d6b', '#3d1a52']
+];
+var OH_ART_SVG_NOTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18V6l10-2v12"/><circle cx="6.6" cy="18" r="2.4"/><circle cx="16.6" cy="16" r="2.4"/></svg>';
+var OH_ART_SVG_WAVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M3 12h1.6"/><path d="M7 8.5v7"/><path d="M11 5v14"/><path d="M15 8.5v7"/><path d="M19 10.5v3"/><path d="M21.4 12h-.4"/></svg>';
+var OH_ART = { cache:{}, miss:{}, queue:[], queued:{}, inflight:0, reqSeq:0, requested:0, delivered:0, fallbacks:0, observer:null, bound:0, timer:0, log:[] };
+function ohArtLog(rec){ try{ rec.at = Date.now(); OH_ART.log.push(rec); if(OH_ART.log.length > 200) OH_ART.log.splice(0, 80); }catch(e){} }
+
+/* 곡 제목·가수 → 32bit FNV-1a 해시(같은 곡은 언제나 같은 색감·아이콘) */
+function ohThumbHash(str){
+  var s = String(str == null ? '' : str);
+  var h = 0x811c9dc5;
+  for(var i = 0; i < s.length; i++){
+    h ^= s.charCodeAt(i);
+    h = (h + ((h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24))) >>> 0;
+  }
+  return h >>> 0;
+}
+function ohThumbFallback(it){
+  it = it || {};
+  var key = String(it.title || it.displayName || '') + '|' + String(it.artist || '');
+  var h = ohThumbHash(key);
+  var pi = h % OH_ART_PALETTES.length;
+  var pal = OH_ART_PALETTES[pi];
+  var icon = ((h >>> 8) % 2) === 0 ? 'note' : 'wave';
+  return { h: h, pal: pi, a: pal[0], b: pal[1], icon: icon, svg: icon === 'note' ? OH_ART_SVG_NOTE : OH_ART_SVG_WAVE };
+}
+function ohThumbMarkup(it, i){
+  var th = ohThumbFallback(it);
+  var uri = esc(String((it && it.uri) || ''));
+  return '<span class="thumb" data-oh-thumb="' + i + '" data-oh-uri="' + uri + '" data-thumb-state="fallback" data-pal="' + th.pal + '" data-icon="' + th.icon + '" style="--ta:' + th.a + ';--tb:' + th.b + '">'
+    + '<span class="fb" aria-hidden="true">' + th.svg + '</span>'
+    + '<img class="ti" alt="" decoding="async" hidden>'
+    + '<span class="n">' + (i + 1) + '</span>'
+    + '</span>';
+}
+function ohThumbApply(row, dataUrl){
+  if(!row || !row.querySelector) return false;
+  var img = row.querySelector('img.ti');
+  if(!img) return false;
+  if(!dataUrl){ row.setAttribute('data-thumb-state', 'fallback'); return false; }
+  if(img.getAttribute('src') !== dataUrl) img.src = dataUrl;
+  img.hidden = false;
+  row.classList.add('has-img');
+  row.setAttribute('data-thumb-state', 'image');
+  return true;
+}
+function ohThumbApplyUri(uri){
+  if(!uri) return 0;
+  var data = OH_ART.cache[uri] || '';
+  if(!data) return 0;
+  var list = document.getElementById('ohList'); if(!list) return 0;
+  var rows = list.querySelectorAll('.thumb[data-oh-uri]');
+  var n = 0;
+  for(var i = 0; i < rows.length; i++){
+    if(rows[i].getAttribute('data-oh-uri') === uri){ if(ohThumbApply(rows[i], data)) n++; }
+  }
+  return n;
+}
+function ohThumbHasBridge(){
+  var N = window.WhisperNative;
+  return !!(N && typeof N.requestAlbumThumb === 'function');
+}
+function ohThumbQueue(uri){
+  uri = String(uri || '');
+  if(!uri || OH_ART.cache[uri] || OH_ART.miss[uri] || OH_ART.queued[uri]) return false;
+  if(!ohThumbHasBridge()) return false;
+  OH_ART.queued[uri] = true;
+  OH_ART.queue.push(uri);
+  ohThumbPump();
+  return true;
+}
+function ohThumbNext(){
+  while(OH_ART.queue.length){
+    var uri = OH_ART.queue.shift();
+    delete OH_ART.queued[uri];
+    if(OH_ART.cache[uri] || OH_ART.miss[uri]) continue;
+    return uri;
+  }
+  return '';
+}
+function ohThumbPump(){
+  if(OH_ART.inflight >= OH_THUMB_CONCURRENCY) return;
+  if(!ohThumbHasBridge()) return;
+  var uri = ohThumbNext();
+  if(!uri) return;
+  var N = window.WhisperNative;
+  var reqId = 'th' + (++OH_ART.reqSeq);
+  OH_ART.inflight = 1;
+  OH_ART.requested++;
+  try{ if(OH_ART.timer) clearTimeout(OH_ART.timer); }catch(e){}
+  OH_ART.timer = setTimeout(function(){
+    /* 네이티브 응답이 너무 늦으면(6초) 막힌 것으로 보고 다음 곡으로 — 응답이 오면 그때 캐시된다 */
+    try{ if(OH_ART.inflight){ OH_ART.inflight = 0; ohArtLog({ op:'timeout', reqId: reqId, uri: uri }); ohThumbPump(); } }catch(e){}
+  }, OH_THUMB_TIMEOUT_MS);
+  try{
+    N.requestAlbumThumb(reqId, uri, OH_THUMB_REQ_SIZE);
+    ohArtLog({ op:'req', reqId: reqId, uri: uri, size: OH_THUMB_REQ_SIZE });
+  }catch(e){
+    OH_ART.miss[uri] = true; OH_ART.inflight = 0;
+    setTimeout(ohThumbPump, 0);
+  }
+}
+function ohThumbResolve(reqId, json){
+  try{ if(OH_ART.timer){ clearTimeout(OH_ART.timer); OH_ART.timer = 0; } }catch(e){}
+  var o = ohParseRes(json);
+  var uri = (o && o.uri) ? String(o.uri) : '';
+  var data = (o && o.data) ? String(o.data) : '';
+  if(uri && data.indexOf('data:image/') === 0){
+    OH_ART.cache[uri] = data;
+    OH_ART.delivered++;
+    var n = ohThumbApplyUri(uri);
+    ohArtLog({ op:'img', reqId: reqId, uri: uri, bytes: data.length, applied: n });
+  } else if(uri){
+    OH_ART.miss[uri] = true; OH_ART.fallbacks++;
+    ohArtLog({ op:'fallback', reqId: reqId, uri: uri });
+  }
+  OH_ART.inflight = 0;
+  setTimeout(ohThumbPump, OH_THUMB_GAP_MS);
+}
+window.__whisperNativeOnAlbumThumb = function(reqId, json){
+  try{ ohThumbResolve(reqId, json); }catch(e){ try{ OH_ART.inflight = 0; }catch(e2){} }
+};
+function ohThumbEnsureObserver(){
+  var list = document.getElementById('ohList'); if(!list) return null;
+  if(OH_ART.observer){ try{ OH_ART.observer.disconnect(); }catch(e){} OH_ART.observer = null; }
+  if(typeof IntersectionObserver === 'function'){
+    try{
+      OH_ART.observer = new IntersectionObserver(function(entries){
+        for(var i = 0; i < entries.length; i++){
+          var en = entries[i]; if(!en || !en.isIntersecting) continue;
+          var row = en.target;
+          var uri = (row && row.getAttribute) ? (row.getAttribute('data-oh-uri') || '') : '';
+          if(OH_ART.observer){ try{ OH_ART.observer.unobserve(row); }catch(e){} }
+          if(uri) ohThumbQueue(uri);
+        }
+      }, { root: list, rootMargin: '160px 0px', threshold: 0.01 });
+      return OH_ART.observer;
+    }catch(e){ OH_ART.observer = null; }
+  }
+  return null;
+}
+/* 목록을 새로 그린 뒤 — 이미 캐시된 그림은 바로 채우고, 보이는 행만 관찰 시작 */
+function ohThumbBind(){
+  var list = document.getElementById('ohList'); if(!list) return 0;
+  OH_ART.queue = []; OH_ART.queued = {};
+  var rows = list.querySelectorAll('.thumb[data-oh-uri]');
+  OH_ART.bound = rows.length;
+  for(var i = 0; i < rows.length; i++){
+    var uri = rows[i].getAttribute('data-oh-uri') || '';
+    if(uri && OH_ART.cache[uri]) ohThumbApply(rows[i], OH_ART.cache[uri]);
+  }
+  var obs = ohThumbEnsureObserver();
+  if(obs){
+    for(var j = 0; j < rows.length; j++){ if(rows[j].getAttribute('data-oh-uri')){ try{ obs.observe(rows[j]); }catch(e){} } }
+  } else {
+    /* IntersectionObserver 없는 환경 — 첫 화면에 보이는 만큼만(≈8개) */
+    for(var k = 0; k < rows.length && k < 8; k++){ var u = rows[k].getAttribute('data-oh-uri'); if(u) ohThumbQueue(u); }
+  }
+  return rows.length;
+}
+
 function ohParseRes(raw){ try{ return (typeof raw === 'string') ? JSON.parse(raw || '{}') : (raw && typeof raw === 'object' ? raw : null); }catch(e){ return null; } }
 function ohRefreshList(){
   var N = window.WhisperNative;
@@ -17629,6 +17823,11 @@ function ohPickSong(index){
   try{ res = ohParseRes(N.playLibraryIndex(index)); }catch(e){ res = null; }
   try{ window.__ohHomeLog.push({ op:'pick', index: index, ok: !!(res && res.playing), reason: (res && res.reason) || '', at: Date.now() }); }catch(e){}
   if(res && res.playing && res.item){
+    /* v1.0.53 🎼 곡 선택 시 기본 악보 펼침 — 리스트에서 곡을 새로 고르면 '악보 접기'로 접어 둔 상태도 풀고
+       전체화면 플레이어를 악보가 펼쳐진 채로 연다(자동 다음 곡은 이 플래그를 건드리지 않는다) */
+    mfScoreUserCollapsed = false;
+    state.mediaFullAutoOpen = true; state.mediaFullAutoOpenAt = Date.now();
+    try{ if(state.mediaFull) state.mediaFull.userMinimized = false; }catch(e){}
     state.musicPlaying = true; state.musicItem = res.item;
     try{ proMusicOnStarted(res.item); }catch(e){}
     try{ if(res.title || res.durationMs != null) proMusicApplyNativeState(res); }catch(e){}
@@ -17743,6 +17942,12 @@ window.__whisper = {
   ohSetChatMode: ohSetChatMode, ohSyncModeClass: ohSyncModeClass, ohAutoListenOnBoot: ohAutoListenOnBoot,
   ohSetListenUi: ohSetListenUi, ohRefreshAutoReturnCard: ohRefreshAutoReturnCard,
   ohRequestLibraryPermission: ohRequestLibraryPermission, ohState: function(){ return OH_PLAYLIST; },
+  /* v1.0.53 🖼️ 노래 목록 타이틀 썸네일 — 해시 폴백 · 점진 로딩 · 캐시 */
+  ohThumbHash: ohThumbHash, ohThumbFallback: ohThumbFallback, ohThumbMarkup: ohThumbMarkup, ohThumbBind: ohThumbBind,
+  ohThumbQueue: ohThumbQueue, ohThumbApplyUri: ohThumbApplyUri, ohArtState: function(){ return OH_ART; },
+  getOhArtLog: function(){ return OH_ART.log || []; },
+  OH_THUMB_PX: OH_THUMB_PX, OH_THUMB_REQ_SIZE: OH_THUMB_REQ_SIZE, OH_THUMB_CONCURRENCY: OH_THUMB_CONCURRENCY, OH_ART_PALETTES: OH_ART_PALETTES,
+  OH_ART_SVG_NOTE: OH_ART_SVG_NOTE, OH_ART_SVG_WAVE: OH_ART_SVG_WAVE,
   getOhHomeLog: function(){ return window.__ohHomeLog || []; },
   /* v1.4.21 ✨ 넓찍한 채팅형 메인 · ＋ 빠른 메뉴 · 도킹 뮤직 플레이어 · 실시간 싱크 가사(LRCLIB) */
   qmOpen: qmOpen, qmClose: qmClose, updateChatModeUI: updateChatModeUI, updateMusicDockUI: updateMusicDockUI, updateMusicChatClass: updateMusicChatClass, transcriptHasChat: transcriptHasChat, updatePmStatusChip: updatePmStatusChip,
