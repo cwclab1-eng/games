@@ -1895,7 +1895,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.57 · 빌드 58</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.58 · 빌드 59</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2104,7 +2104,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.57 / 앱 1.0.57<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.58 / 앱 1.0.58<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2119,6 +2119,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎬 네이티브 Canvas MV 재생 화면 (v1.0.58)</b> — 곡을 고르면 <b>WebView 를 거치지 않는 Android 네이티브 Canvas 재생 화면</b>이 열려요. 상단 <b>LIVE SCORE</b> 오선지 카드(높은음자리표·마디선·스크롤 음표·민트 플레이헤드·현재 음 이름), 중앙 <b>PLAYING/PAUSED</b> 뱃지와 제목, 하단 <b>32밴드 네온 이퀄라이저·가사·민트 진행 바</b> — 실제 MP3에서 뽑은 스펙트럼으로 그려 끊김이 없어요. 진행 바를 끌어 탐색하고, 화면을 한 번 탭하면 이전·재생/일시정지·다음 버튼, 우상단 <b>목록</b>을 누르면 홈 목록으로 돌아가요.</li>
           <li><b>⏪ 재생 화면을 v1.0.49 코드로 복원 (v1.0.57)</b> — 실기기에서 끊김이 해결되지 않아 <b>재생 화면(악보·이퀄라이저·가사·배경)을 쇼츠형으로 바꾸기 전인 v1.0.49의 검증된 플레이어 코드로 되돌렸어요</b>. 아래쪽 32밴드 네온 이퀄라이저와 큰 가사, 원래의 어두운 배경·보케 없는 화면으로 돌아갑니다. <b>노래 목록 20곡씩 불러오기 · 목록 타이틀 썸네일(기기에 영구 저장) · 곡 선택 시 악보 기본 펼침 · 외부 앱 재생 후 자동 귀환 · 재생 중 음성 명령 대기 멈춤</b>은 그대로예요.</li>
           <li><b>⏸️ 재생 중 음성 명령 대기 멈춤 · 타이틀 썸네일 영구 저장 (v1.0.56)</b> — 노래가 재생되는 동안에는 마이크·음성 명령 대기를 멈추고(⏸️ 재생 중 · 음성 대기 멈춤), <b>일시정지·정지·곡이 끝나면</b> 자동으로 다시 들어요 — 직접 ⏹️ 중지를 누른 경우에는 다시 켜지 않아요. 노래 목록의 타이틀 이미지(앨범 아트)는 한 번만 가져와 휴대폰에 영구 저장하고, 다음 실행부터는 저장된 이미지를 바로 보여 줘요.</li>
           <li><b>📜 노래 목록 20곡씩 점진 로딩 — 부드러운 스크롤 (v1.0.55)</b> — 노래 목록이 처음에 <b>20곡만</b> 그려지고, 아래로 스크롤해 바닥에 가까워지면 <b>다음 20곡씩 이어서</b> 나타나요. 곡이 아주 많아도 목록이 가벼워 스크롤이 부드러워요. 곡을 누르면 여전히 <b>전체 목록 기준</b>으로 다음 곡·이전 곡이 이어지고, 헤더의 곡 수는 전체 곡 수 그대로예요. 재생 화면이 열려 있는 동안에는 뒤쪽 목록을 아예 그리지 않아(홈으로 돌아오면 보던 위치 그대로) 재생 화면이 더 가벼워요.</li>
@@ -11922,7 +11923,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 58, name: '1.0.57' };
+var APP_VERSION_FALLBACK = { code: 59, name: '1.0.58' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -14667,6 +14668,7 @@ function lyricsOffsetWrite(ms){
   try{ lyricsUpdateAt(currentLyricsPosMs(), true); }catch(e){}
   try{ mediaFullLyricsUpdate(currentLyricsPosMs()); }catch(e){}
   try{ mediaFullRender(); }catch(e){}
+  try{ nativeMvPushLyrics(); }catch(e){}
   return v;
 }
 function lyricsOffsetSet(ms){
@@ -16373,6 +16375,17 @@ function mediaFullResetAutoHide(){
   }, MEDIA_FULL_AUTO_HIDE_MS);
 }
 function mediaFullOpen(mode){
+  /* v1.0.58 🎬 Android 앱에서는 WebView 대신 네이티브 Canvas MV 재생 화면을 연다 (일반 브라우저는 아래 기존 경로 그대로) */
+  if((mode || 'music') !== 'video'){
+    try{
+      var _nmv = window.WhisperNative;
+      if(_nmv && typeof _nmv.openNativeMv === 'function' && _nmv.openNativeMv()){
+        try{ ohThumbPauseForPlayer(); }catch(e){}
+        try{ mfScoreEnsurePrepared(); }catch(e){}
+        return true;
+      }
+    }catch(e){}
+  }
   var F = state.mediaFull; if(!F) return false;
   var box = mediaFullEl('mediaFull'); if(!box) return false;
   F.mode = mode || 'music'; F.open = true; F.controls = false; F.dragging = false; F.lyricSig = ''; F.lyricIdx = -2; F.plainIdx = -1;
@@ -16634,11 +16647,37 @@ function mediaFullLyricsUpdate(ms){
   }
 }
 function mediaFullOnLyricsChanged(){
+  try{ nativeMvPushLyrics(); }catch(e){}
   var F = state.mediaFull; if(!F || !F.open) return;
   try{ mediaFullLyricsRender(); }catch(e){}
   try{ mediaFullLyricsUpdate(currentLyricsPosMs()); }catch(e){}
   try{ mediaFullRender(); }catch(e){}
 }
+/* v1.0.58 🎵 네이티브 Canvas MV 재생 화면으로 지금 곡 가사·상태를 밀어 준다 (앱 전용 · 브라우저에선 아무 일도 안 함) */
+function nativeMvPushLyrics(){
+  var N = window.WhisperNative;
+  if(!N || typeof N.setNativeMvLyrics !== 'function') return false;
+  try{
+    var tr = lyricsCurrentTrack();
+    var lines = (lyricsState && lyricsState.lines) || [];
+    var arr = [];
+    for(var i = 0; i < lines.length; i++){ arr.push([Math.round(+lines[i].t || 0), String(lines[i].text == null ? '' : lines[i].text)]); }
+    N.setNativeMvLyrics(JSON.stringify({ uri: String(tr.uri || ''), title: String(tr.title || ''), synced: !!(lyricsState && lyricsState.synced), offsetMs: Math.round(+lyricsOffsetCurrent() || 0), lines: arr }));
+    return true;
+  }catch(e){ return false; }
+}
+window.__nativeMvPushState = function(){ try{ return nativeMvPushLyrics(); }catch(e){ return false; } };
+window.__whisperNativeOnNativeMvClosed = function(){
+  /* 네이티브 MV 화면을 닫으면 홈 목록으로 — 도킹 플레이어는 아래 미니 바로 접어 목록이 다시 보이게 */
+  try{
+    ohSetChatMode(false);
+    var P = state.proMusic; if(P){ P.hidden = true; try{ proMusicRender(); }catch(e){} }
+    try{ ohSyncModeClass(); }catch(e){}
+    try{ ohRestoreHomeScroll(); }catch(e){}
+    try{ ohThumbResumeFromPlayer(); }catch(e){}
+  }catch(e){}
+  return true;
+};
 /* ==================== v1.0.49 🎵 날렵한 32밴드 네온 이퀄라이저 — 기본 가사/악보 화면 ====================
    쇼츠형 MV 이퀄라이저(LyricVideoMath.eqBarRect · MvAudioSpectrum)와 같은 수식:
    · 32밴드 · 로그 60Hz~8,000Hz · 곡 전체 98백분위 기준 클립(0..1) → ^0.75 → max(cur, prev*0.78) 감쇠
