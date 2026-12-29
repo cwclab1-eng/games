@@ -1903,7 +1903,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.65 · 빌드 66</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.66 · 빌드 67</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2112,7 +2112,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.65 / 앱 1.0.65<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.66 / 앱 1.0.66<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2127,6 +2127,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎵 네이티브 재생 화면 자동 가사 검색 복구 (v1.0.66)</b> — 재생 화면이 열려 있는 동안 뒤쪽 웹 화면이 일시정지되어 있어서 <b>가사가 아직 없는 곡(예: I Miss You · 소유)</b>을 틀면 LRCLIB 에 싱크 가사가 있어도 가사 영역이 텅 비어 보였어요. 이제 <b>앱 안의 가사 로더가 직접</b> 기기 캐시 → LRCLIB(가수+제목 → 제목만·가수 겹침) → lyrics.ovh 순서로 찾아 싱크 가사를 바로 보여 줘요. 검색하는 동안에는 “가사 찾는 중…”, 정말 없을 때만 “가사 없음”이라고 작고 은은하게 알려 줘요. 다음 곡으로 저절로 넘어가도 같은 방식으로 새 곡 가사를 찾고, 자작곡(Odyssey · AI K-Pop)은 예전처럼 인터넷 가사를 찾지 않아요.</li>
           <li><b>📜 노래 목록 스크롤 맨 위 점프 수정 (v1.0.65)</b> — 홈 노래 목록을 한참 내려 둔 채 곡을 골라 재생하거나 대화 화면·모드가 바뀌어도 <b>목록 스크롤이 맨 위로 되돌아가지 않고 그대로</b> 있어요. 곡 목록이 그대로면 목록을 다시 그리지 않고, 다시 그려야 할 때도 스크롤 위치를 기억해 되돌려 놓아요. 다음 곡으로 저절로 넘어갈 때도 홈 목록을 플레이어가 덮지 않고 아래 미니 바만 유지해요.</li>
           <li><b>⚡ 노래 목록 전체 한 번에 표시 · 자동 가사·자동 싱크 복구 (v1.0.64)</b> — 노래 목록을 <b>처음부터 전체</b> 한 번에 그려요(스크롤할 때 20곡씩 이어 붙이던 방식을 없애 스크롤 버벅임을 줄였어요). 또 <b>'가수 Odyssey' 자작곡만</b> 인터넷 가사 검색을 건너뛰도록 판별을 정확히 해서 <b>이승철 'My Love' 같은 일반 곡</b>의 가사가 비어 보이던 문제를 고쳤어요 — 가사가 없으면 자동으로 검색하고 <b>자동 싱크</b>로 맞춰요. 실패했던 '가사 없음' 기억도 10분이 지나면 다시 찾아요.</li>
           <li><b>🎼 악보·목소리에 맞춘 칼박 싱크 (v1.0.63)</b> — 재생 화면의 동적 가사가 이제 <b>악보 음표와 같은 타임라인</b>으로 움직여요. 줄 뒤에 간주·반주가 길게 붙어 있어도 글자 색 채움이 그 줄의 <b>마지막 음표 끝(또는 글자 수·BPM으로 계산한 자연 가창 속도)</b>에서 깔끔하게 끝나고, 남은 간주 동안에는 완성된 색을 그대로 유지해요(예전처럼 줄 전체를 늘여 천천히 채우지 않아요). 악보 음표가 있는 구간에서는 음표가 울리는 동안에만 글자가 차오르고, 목소리가 먼저 끊긴 꼬리는 조용해지면 그 지점에서 마무리해요. LRC 자동 모드는 아주 조금 늦게 느껴지지 않도록 <b>0.16초 앞당김(리드)</b>을 넣었고, <b>.ass 가사</b>는 원래 칼박 타임스탬프 그대로 악보 플레이헤드와 정확히 같은 시각에 움직여요. 화면 디자인과 ✨ 동적 / 기본 버튼은 그대로예요.</li>
@@ -11944,7 +11945,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 66, name: '1.0.65' };
+var APP_VERSION_FALLBACK = { code: 67, name: '1.0.66' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
