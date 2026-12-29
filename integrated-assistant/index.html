@@ -1630,6 +1630,25 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
   .oh-item .thumb .fb svg{width:18px;height:18px}
 }
 </style>
+<style id="ui1054">
+/* ============================================================================
+   v1.0.54 ⚡ 재생 화면 성능 — 끊김·반응 지연 개선 (레이아웃·색은 v1.0.53 그대로, 프레임 비용만 덜어 냄)
+   ① 글래스 카드(.mf-score-panel) · 하단 패널(#mfLyrics)의 backdrop-filter 제거:
+      뒤에서 매 프레임 움직이는 보케 캔버스 때문에 합성기가 블러를 매 프레임 다시 계산했다 → 정지
+      (뒤가 이미 부드러운 네온 그라데이션이라 유리 느낌 차이는 거의 없다 · 배경색·라운드·테두리 그대로)
+   ② 홈 노래 목록 588행의 backdrop-filter 도 제거(평평한 어두운 배경 위라 시각 차이 거의 없음 · 스크롤 비용↓)
+   ③ 전체화면 플레이어가 열려 있는 동안 뒤쪽 홈·헤더·입력 바는 그리지 않는다(레이아웃은 유지 → 측정값 동일)
+   ④ 캔버스 레이어 승격 힌트
+   ============================================================================ */
+body.mf-score-on .mf-score-panel{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.mf-score-on #mfLyrics{-webkit-backdrop-filter:none;backdrop-filter:none}
+body.mf-score-on .mf-score-panel{contain:layout style paint;will-change:transform}
+body.mf-score-on #mfLyrics{contain:layout style paint}
+.oh-item{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(22,30,50,.72)}
+body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #composerBar{visibility:hidden}
+#mfScoreCanvas, #mfEqCanvas, #mfBgBokeh{display:block}
+#mfBgBokeh{will-change:transform}
+</style>
 </head>
 <body class="oh-home">
 
@@ -2009,7 +2028,7 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.53 · 빌드 54</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.54 · 빌드 55</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2218,7 +2237,7 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.53 / 앱 1.0.53<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.54 / 앱 1.0.54<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2233,6 +2252,7 @@ body.oh-home.music-dock-on #odysseyHome{display:none}
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>⚡ 재생 화면 부드러움 개선 — 악보·이퀄라이저 끊김 수정 (v1.0.54)</b> — 플레이 중 <b>실시간 오선지 악보</b>와 <b>32밴드 이퀄라이저</b>가 느리게 반응하고 뚝뚝 끊기던 문제를 고쳤어요. 악보·이퀄라이저·배경이 <b>하나의 렌더 루프</b>에서 함께 움직이게 합치고, 악보는 곡이 바뀔 때만 한 번 계산한 배치로 <b>보이는 음표만</b> 그려요. 배경 보케는 초당 15번으로 늦추고, 화면이움직일 때마다 다시 계산하던 <b>유리 흐림(블러) 효과</b>는 정지시켜 프레임을 잡아먹던 부분을 덜어 냈어요. 노래를 재생하면 <b>홈 목록의 썸네일 불러오기도 잠시 멈춰</b> 재생 화면이 끊기지 않게 했어요(재생 화면을 닫으면 이어서 불러와요). 악보에 분석 진행 막대가 다시 정상 표시돼요.</li>
           <li><b>🖼️ 노래 목록 타이틀 썸네일 · 🎼 곡 선택 시 기본 악보 펼침 (v1.0.53)</b> — 홈 노래 목록의 행마다 작은 <b>타이틀/앨범 썸네일</b>(둥근 사각 40px)이 붙어요. 곡에 <b>앨범 아트</b>가 박혀 있으면 그 그림을 96×96 으로 줄여 보여 주고(100% 폰 안 · 외부 전송 0), 커버가 없는 곡은 <b>곡 제목·가수에서 뽑은 다크 네온 그라데이션 + 얇은 음표/파형 아이콘</b>으로 곡마다 다른 색감을 보여 줘요(빈 회색 네모·깨진 그림 없음). 588곡이 있어도 <b>화면에 보이는 행만 한 곡씩 천천히</b> 불러오고 한 번 읽은 그림은 캐시해요. 순번은 썸네일 오른쪽 아래 <b>작은 번호 배지</b>로 남아 있어요. 그리고 노래 목록에서 <b>곡을 고르면</b> 전체화면 플레이어가 <b>악보를 펼친 상태</b>로 열려요 — <b>악보 접기</b>로 접어 둔 뒤 다른 곡을 리스트에서 새로 골라도 다시 펼쳐지고, 자동으로 다음 곡으로 넘어갈 때는 지금 펼침/접힘 그대로 유지해요.</li>
           <li><b>🎵 오디세이 플레이어 홈 · 노래 리스트 · AI 응답 공간 (v1.0.52)</b> — 앱을 열면 첫 화면이 <b>노래 리스트(플레이리스트)</b>이고 그 상태에서 <b>음성 인식 상시 대기(🎙 듣는 중)</b>예요. 리스트에서 곡을 누르면 바로 재생되고, 리스트 화면에서도 계속 듣고 있어요. AI에게 질문하면 화면을 바꾸지 않고 리스트 위 <b>🤖 AI 답변</b> 카드에 답을 보여 줘요(✕ 로 닫기 · 작은 <b>💬 대화</b> 버튼으로 기존 대화 화면도 볼 수 있어요). 폰에 노래가 없으면 빈 안내가 나와요. <b>정지·다음 곡·이전 곡·일시정지</b> 같은 제어 명령이 재생 중에도 잘 들리도록 <b>곡 재생 중 음성 인식 감도</b>를 높였어요(바지인 VAD 하한·배수·지속 시간 완화, 외부 앱 재생 중에는 그 앱 오디오를 시스템 덕킹으로 잠시 낮춤). 폰에 없는 곡을 <b>유튜브 같은 외부 앱</b>으로 넘겨 재생하면, 재생이 끝났을 때 그 창을 뒤로 내리고 <b>오디세이 플레이어로 자동으로 돌아와요</b> — 자동 귀환은 <b>⚙️ 설정 › ↩ 외부 재생 후 자동으로 돌아오기</b>에서 <b>‘다른 앱 위에 표시’</b>를 한 번만 허용하면 되고, 허용 전에는 <b>알림을 눌러 돌아오기</b>로 안내해요. <b>전화·문자 명령</b>은 “이몽순” 같은 이름이 조각조각 따로 들어와도(예: “이몽순” · “한테 전화 걸어줘”) 이어 붙여 실행하고, 발음이 비슷한 주소록 이름(이명순·이민순)을 찾으면 하나만 확실할 때 바로 다이얼·문자하고 비슷한 이름이 둘이면 <b>“이명순 님인가요, 이민순 님인가요?”</b>처럼 한 번만 되물어요(정확히 일치하는 이름이 있으면 언제나 그것이 우선 · 100% 기기 안). 곡 재생 중이 아닐 때의 상시 대기 VAD·마이크 소스·‘또동’ 차단·통화 일시정지는 그대로예요.</li>
           <li>블루투스 이어폰을 연결하세요. <b>R(오른쪽)</b>은 내 귀 — 아르미의 귓속말이, <b>L(왼쪽)</b>은 상대방 목소리 — 상대방 발화의 실시간 번역 음성이 들려줘요. <b>AI 답변과 코치·비서 안내는 양쪽 귀(L+R)</b>로 나오고, <b>번역(통역) 음성만</b> 필요할 때 좌우로 나눠 들려줘요. <b>⚙️ 설정 › 귓속말 귀</b>에서 오른쪽/왼쪽/양쪽을 바꿀 수 있어요.</li>
@@ -12035,7 +12055,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 54, name: '1.0.53' };
+var APP_VERSION_FALLBACK = { code: 55, name: '1.0.54' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -15813,26 +15833,78 @@ function mfScoreDrawFlat(ctx, cx, cy, g, col){
 }
 /* v1.0.41 — SwiftF0 폴백 사유 코드(JSON fallbackErr · ASCII ≤24자) → 캡션에 붙는 아주 짧은 한글 이유 */
 var MF_FALLBACK_ERR = { buf: '버퍼', op: '모델 op', load: '모델 로드', sig: '시그니처', io: '디코딩', run: '추론', empty: '음표 없음', oom: '메모리', arg: '인자', err: '오류' };
-function mfScoreDraw(ts){
-  /* v1.0.35 — 강제 클램프 삭제: 실제 음역 + 오선지 5줄 전체가 usableH 안에 들어가도록 halfStep(gap)을 동적 계산 */
-  var c = mediaFullEl('mfScoreCanvas'); if(!c) return;
-  if(!c._mfW) mfScoreResizeCanvas();
-  var W = c._mfW || 0, H = c._mfH || 0; if(!(W > 0 && H > 0)) return;
-  var ctx = c.getContext('2d'); if(!ctx) return;
-  var dpr = c._mfDpr || 1;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  var S = mfScoreState();
-  var data = S.data;
-  var status = S.status || 'idle';
-  var dia0 = 30;                                  /* E4 — 맨 아래 줄(표시 기준) */
-
-  /* ① v1.0.50 쇼츠형 LIVE SCORE 카드 — 오선지가 카드 안을 가득 채운다(이퀄라이저는 아래 다크 글래스 패널로 이동).
-        캡션 줄(AI 추출 …)은 없앴다 — 카드 맨 위 LIVE SCORE 라벨 · 아래는 오선지/음표/마디선/민트 플레이헤드 */
+/* ============================================================================
+   v1.0.54 ⚡ 악보 렌더 캐시 + 단일 렌더 루프 (그리는 내용·좌표·data-* 속성은 v1.0.53 과 동일)
+   · mfScoreGeo()   — 곡별 상수(음역 시프트·gap·스크롤 폭·음표 배치)를 data·W·H 가 바뀔 때만 한 번 계산
+                      (예전에는 매 프레임 전체 음표 origDias·diffs 를 sort 하고 전체 음표를 순회했다)
+   · mfScoreBase()  — 오선지 5줄·높은음자리표·조표·박자표·8va/8vb 는 정적 레이어 → 오프스크린 캔버스에 한 번 그려 매 프레임 drawImage
+   · mfScoreDraw()  — 보이는 음표만 이분 탐색(findStart)으로 찾아 그리고, data-* 속성은 값이 바뀔 때만 쓴다
+   · mfScoreFrame() — 단일 루프(mfAnimStep)에서 부르는 프레임 진입점. 일시정지 중에는 바뀐 게 없으면 다시 그리지 않는다
+   · mfAnimStep()   — 악보·이퀄라이저·보케를 한 프레임 콜백에서 갱신 (각자 requestAnimationFrame 을 걸지 않는다 · 루프 중복 0)
+   ============================================================================ */
+var MF_BOKEH_FPS_MS = 66;      /* v1.0.54 보케 배경 갱신 간격(≈15fps) — 은은하게 떠다니는 배경이라 충분 */
+var mfAnim = { raf:0, frame:0, tick:0, lastTs:0, lastBokeh:0, eq:false, score:false, bokeh:false,
+               eqFftFrame:-99, fftTarget:null, drawMs:{ bokeh:0, eq:0, score:0 }, samples:{ bokeh:0, eq:0, score:0 } };
+function mfAnimNow(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+function mfAnimAny(){ return mfAnim.eq || mfAnim.score || mfAnim.bokeh; }
+function mfAnimEnsure(){
+  if(mfAnim.raf) return;
+  mfAnim.lastTs = 0;
+  mfAnim.raf = requestAnimationFrame(mfAnimStep);
+}
+function mfAnimCancelIfIdle(){
+  if(mfAnimAny()) return;
+  if(mfAnim.raf){ try{ cancelAnimationFrame(mfAnim.raf); }catch(e){} mfAnim.raf = 0; }
+}
+function mfAnimStep(ts){
+  mfAnim.raf = 0;
+  var F = state.mediaFull;
+  if(!F || !F.open){
+    mfAnim.eq = false; mfAnim.score = false; mfAnim.bokeh = false;
+    if(mfEq && mfEq.mode !== 'idle') mfEq.mode = 'idle';
+    mfScoreRaf = 0; mfBokeh.raf = 0; mfEq.raf = 0;
+    return;
+  }
+  var now = (typeof ts === 'number' && ts > 0) ? ts : mfAnimNow();
+  mfAnim.frame++; mfAnim.tick++;
+  mfAnim.lastTs = now;
+  /* ① 보케 배경 — 15fps(≈66ms) · dpr 1 · 그라데이션 캐시 */
+  if(mfAnim.bokeh && (now - mfAnim.lastBokeh) >= MF_BOKEH_FPS_MS){
+    mfAnim.lastBokeh = now;
+    var tb = mfAnimNow();
+    try{ mfBokehDraw(now); }catch(e){}
+    mfAnim.drawMs.bokeh = mfAnimNow() - tb; mfAnim.samples.bokeh++;
+  }
+  /* ② 이퀄라이저 — 매 프레임 그리기 · FFT 읽기는 2프레임에 1번(30fps) */
+  if(mfAnim.eq){
+    var te = mfAnimNow();
+    try{ mfEqTick(now); }catch(e){}
+    mfAnim.drawMs.eq = mfAnimNow() - te; mfAnim.samples.eq++;
+  }
+  /* ③ 악보 — 매 프레임(재생 중) · 일시정지 중 변화 없으면 생략 */
+  if(mfAnim.score){
+    var Gs = mfScoreState();
+    if(Gs.on && !Gs.hasImg){
+      var ts0 = mfAnimNow();
+      try{ mfScoreFrame(now); }catch(e){}
+      mfAnim.drawMs.score = mfAnimNow() - ts0; mfAnim.samples.score++;
+    }
+  }
+  if(mfAnimAny() && mfAnim.raf === 0){ mfAnim.raf = requestAnimationFrame(mfAnimStep); }
+}
+function mfScoreSetAttr(c, name, val){
+  val = String(val == null ? '' : val);
+  if(c.getAttribute(name) !== val){ try{ c.setAttribute(name, val); }catch(e){} }
+}
+/* 곡별 상수 캐시 — data·ready·W·H 가 그대로면 계산을 건너뛴다 */
+function mfScoreGeo(S, W, H){
+  var data = S.data, status = S.status || 'idle';
+  var readyData = !!(data && status === 'done' && data.notes && data.notes.length);
+  var Gc = S.geo;
+  if(Gc && Gc.data === data && Gc.ready === readyData && Gc.W === W && Gc.H === H) return Gc;
+  var dia0 = 30;
   var areaTop = 4, areaBottom = H - 2;
   var usableH = Math.max(40, areaBottom - areaTop);
-
-  var readyData = !!(data && status === 'done' && data.notes && data.notes.length);
   var shiftDia = 0, p10 = dia0, p90 = dia0 + 8, medDia = 34, dispLo = p10, dispHi = p90;
   var loDia = dia0, hiDia = dia0 + 8;
   if(readyData){
@@ -15841,8 +15913,6 @@ function mfScoreDraw(ts){
     origDias.sort(function(a, b){ return a - b; });
     var qAt = function(p){ return origDias[Math.max(0, Math.min(origDias.length - 1, Math.floor(p * (origDias.length - 1))))]; };
     medDia = qAt(0.5); p10 = qAt(0.10); p90 = qAt(0.90);
-    /* ② 자동 옥타브 맞춤 — 7의 배수(한 옥타브) 후보 중 중앙값을 오선지 가운데(B4 = 34)에 가장 가깝게,
-          p10~p90 이 5선 ±2덧줄([26,42]) 안에 가장 많이 들어오는 시프트를 고른다 */
     var bestCost = 1e12, bestK = 0;
     var ks = [0, -1, 1, -2, 2, -3, 3];
     for(var ki = 0; ki < ks.length; ki++){
@@ -15859,30 +15929,22 @@ function mfScoreDraw(ts){
     }
     shiftDia = 7 * bestK;
     dispLo = p10 + shiftDia; dispHi = p90 + shiftDia;
-    /* ③ v1.0.35 클램프 완전 제거 — 곡의 실제 음역(loDia~hiDia)을 자르지 않고 그대로 둔다.
-          서로 다른 온음계 dia 는 반드시 서로 다른 y (d1 > d2  ⇒  y(d1) < y(d2)) */
     loDia = origDias[0] + shiftDia; hiDia = origDias[origDias.length - 1] + shiftDia;
   }
-  /* ③ v1.0.50 동적 오선지 간격 — 실제 음역(loDia~hiDia) + 오선지 5줄(30~38) + 위/아래 여백이
-        이퀄라이저 자리(eqGap + 최소~최대 높이)를 남기고 100% 들어가도록 halfStep 을 계산한다.
-        넓은 음역 곡은 v1.0.49 처럼 음표가 작아져도 제 높이를 정직하게 유지하고,
-        세로에서 음역이 좁은 곡은 오선지를 조금 키워(growCap) 이퀄라이저가 최대 높이를 넘지 않게 한다 */
   var spanTop = Math.max(dia0 + 8, hiDia), spanBot = Math.min(dia0, loDia);
   var totalSteps = spanTop - spanBot;
-  var padTop = 2.0, padBot = 1.5, padSteps = padTop + padBot;   /* v1.0.36 위: 기둥·마디번호·8va 여유 최소(3.0→2.0) / 아래: 음표 머리·덧줄 여유 */
-  var gapCap = Math.max(8, Math.min(24, W * 0.06));              /* 좁은 음역 곡에서 오선지가 과대해지지 않게 상한 */
+  var padTop = 2.0, padBot = 1.5, padSteps = padTop + padBot;
+  var gapCap = Math.max(8, Math.min(24, W * 0.06));
   var halfStep = Math.min(usableH / (totalSteps + padSteps), gapCap / 2);
-  if(halfStep < 2.2) halfStep = 2.2;                            /* 최소 간격 하한 — 과도하게 찌그러지지 않게 */
-  var gap = halfStep * 2;                                       /* 오선지 한 칸(lineGap) — 음표·기둥·덧줄·머리 모두 이에 비례 */
+  if(halfStep < 2.2) halfStep = 2.2;
+  var gap = halfStep * 2;
   var staffH = gap * 4;
   var usedH = (totalSteps + padSteps) * halfStep;
   var topSlack = Math.max(0, usableH - usedH);
-  var ySpanTop = areaTop + padTop * halfStep;                   /* v1.0.36 상단 정렬 — 가운데 정렬 대신 위 여백 최소(padTop)만 남기고 악보를 위로 바짝 올린다 */
-  function yOfDia(d){ return ySpanTop + (spanTop - d) * halfStep; }
+  var ySpanTop = areaTop + padTop * halfStep;
+  var yOfDia = function(d){ return ySpanTop + (spanTop - d) * halfStep; };
   var topY = yOfDia(dia0 + 8);
   var dMin = spanBot, dMax = spanTop;
-
-  /* ③ 왼쪽 고정 악보 머리 — 높은음자리표 · 조표 · 4/4 박자표 (스크롤 안 됨) */
   var keySig = readyData ? mfScoreKeySig(data.key, data.tonic, data.minor) : { type:'#', n:0 };
   var xL = Math.max(8, Math.round(W * 0.012));
   var clefW = (MF_CLEF_W / MF_CLEF_UNIT) * gap;
@@ -15893,12 +15955,18 @@ function mfScoreDraw(ts){
   var timeLeft = sigLeft + sigW + gap * 0.10;
   var timeW = gap * 1.02, timeX = timeLeft + timeW * 0.5;
   var headEnd = timeLeft + timeW + gap * 0.16;
-  var x0 = headEnd + Math.max(4, gap * 0.36);      /* 스크롤 시작 */
+  var x0 = headEnd + Math.max(4, gap * 0.36);
   var x1 = W - Math.max(8, Math.round(W * 0.012));
   var spanW = Math.max(10, x1 - x0);
   var shiftTag = shiftDia > 0 ? '8vb' : (shiftDia < 0 ? '8va' : '');
-
-  S.layout = { W: W, H: H, xL: xL, x0: x0, x1: x1, headEnd: headEnd, topY: topY, gap: gap, staffH: staffH,
+  Gc = { data:data, ready:readyData, W:W, H:H, dia0:dia0, areaTop:areaTop, areaBottom:areaBottom, usableH:usableH,
+    shiftDia:shiftDia, p10:p10, p90:p90, medDia:medDia, dispLo:dispLo, dispHi:dispHi, loDia:loDia, hiDia:hiDia,
+    spanTop:spanTop, spanBot:spanBot, totalSteps:totalSteps, halfStep:halfStep, gap:gap, staffH:staffH, usedH:usedH, topSlack:topSlack,
+    ySpanTop:ySpanTop, topY:topY, dMin:dMin, dMax:dMax, padTop:padTop, padBot:padBot, topGap:topY - areaTop,
+    keySig:keySig, xL:xL, clefW:clefW, clefX:clefX, sigLeft:sigLeft, sigStep:sigStep, sigW:sigW, timeLeft:timeLeft, timeW:timeW, timeX:timeX,
+    headEnd:headEnd, x0:x0, x1:x1, spanW:spanW, shiftTag:shiftTag, yOfDia:yOfDia,
+    bpm:0, beatSec:0, barSec:0, spanSec:0, curX:x0, lead:0.34, pn:[], maxDur:0, base:null, baseDpr:0, layout:null };
+  Gc.layout = { W: W, H: H, xL: xL, x0: x0, x1: x1, headEnd: headEnd, topY: topY, gap: gap, staffH: staffH,
     areaTop: areaTop, areaBottom: areaBottom, staffBottom: areaTop + usedH,
     dia0: dia0, shiftDia: shiftDia, shiftTag: shiftTag, keySig: keySig, timeSig: '4/4',
     clefX: clefX, clefW: clefW, sigLeft: sigLeft, sigW: sigW, sigStep: sigStep, timeX: timeX, timeW: timeW, beamList: [], sustainList: [], sustains: 0,
@@ -15907,46 +15975,148 @@ function mfScoreDraw(ts){
     ySpanTop: ySpanTop, topSlack: topSlack, topGap: topY - areaTop,
     curX: x0, spanSec: 0, tLeft: 0, nowSec: 0, bpm: 0, barXs: [], barNums: [], noteTypes: { whole:0, half:0, quarter:0, eighth:0 },
     notesDrawn: 0, beams: 0, notes: [], lastLabel: null };
-  c.setAttribute('data-shift', shiftTag);
-  c.setAttribute('data-key-sig', keySig.n ? (keySig.type + keySig.n) : '0');
-  c.setAttribute('data-half-step', halfStep.toFixed(2));
-
-  /* 오선지 5줄 */
-  ctx.lineWidth = 1;
-  for(var li = 0; li < 5; li++){
-    var ly = topY + gap * li;
-    ctx.strokeStyle = 'rgba(214,220,255,' + ((li === 0 || li === 4) ? '0.42' : '0.30') + ')';
-    ctx.beginPath(); ctx.moveTo(xL, ly); ctx.lineTo(x1, ly); ctx.stroke();
+  if(readyData){
+    var notes = data.notes;
+    var bpm = +data.bpm || 120;
+    if(!(bpm > 0)) bpm = 120;
+    var beatSec = 60 / bpm, barSec = beatSec * 4;
+    /* 스크롤 시간 — 화면 폭에 맞춘 값(원본과 같은 식)을 곡마다 한 번만 계산 */
+    var diffs = [];
+    for(var dti = 1; dti < notes.length; dti++){ var dtv = notes[dti].t - notes[dti - 1].t; if(dtv > 0.05) diffs.push(dtv); }
+    diffs.sort(function(a, b){ return a - b; });
+    var p25dt = diffs.length ? diffs[Math.max(0, Math.floor(diffs.length * 0.25))] : beatSec;
+    var spanSec = Math.max(spanW < 420 ? 2.0 : 2.8, Math.min(10.0, p25dt * spanW / (1.35 * gap)));
+    if(spanW >= 520) spanSec = Math.max(spanSec, Math.min(6.0, barSec));
+    /* 임시표 — 조표에 없는 반음(#)은 음표 머리 왼쪽에 작은 ♯ (원본과 같다) */
+    var keyPcs = {};
+    (function(){
+      var natP = [0, 2, 4, 5, 7, 9, 11], shOrd = [5, 0, 7, 2, 9, 4, 11], flOrd = [11, 4, 9, 2, 7, 0, 5];
+      for(var q = 0; q < 7; q++) keyPcs[natP[q]] = 1;
+      if(keySig && keySig.n > 0){
+        var ord = keySig.type === '#' ? shOrd : flOrd, dir = keySig.type === '#' ? 1 : -1;
+        for(var q2 = 0; q2 < keySig.n && q2 < 7; q2++){ var p0 = ord[q2]; delete keyPcs[p0]; keyPcs[((p0 + dir) % 12 + 12) % 12] = 1; }
+      }
+    })();
+    var mfAccOf = function(midi){
+      var pc = ((midi % 12) + 12) % 12;
+      if(keyPcs[pc]) return '';
+      var letter = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc];
+      var natPc = [0, 2, 4, 5, 7, 9, 11][letter];
+      return (pc === (natPc + 1) % 12) ? '#' : '';
+    };
+    var pn = [], maxDur = 0;
+    for(var i = 0; i < notes.length; i++){
+      var n = notes[i];
+      var dia = mfScoreDiatonic(n.midi) + shiftDia;
+      var beats = n.d / beatSec;
+      var type = beats >= 3.4 ? 'whole' : (beats >= 1.7 ? 'half' : (beats >= 0.72 ? 'quarter' : 'eighth'));
+      pn.push({ t: n.t, d: n.d, midi: n.midi, dia: dia, ny: yOfDia(dia), type: type, stemUp: dia < dia0 + 4, acc: mfAccOf(n.midi), beats: beats });
+      if(n.d > maxDur) maxDur = n.d;
+    }
+    Gc.bpm = bpm; Gc.beatSec = beatSec; Gc.barSec = barSec; Gc.spanSec = spanSec; Gc.curX = x0 + spanW * 0.34;
+    Gc.pn = pn; Gc.maxDur = maxDur;
+    Gc.layout.bpm = bpm; Gc.layout.spanSec = spanSec; Gc.layout.curX = Gc.curX;
   }
-  /* 왼쪽 고정 머리: 높은음자리표 (벡터 outline · 실제 Bezier 곡선 → 폰트 없이도 안 깨짐) */
-  var p2 = mfScoreClefPath();
-  if(p2){
-    var sc = gap / MF_CLEF_UNIT;
-    ctx.save();
-    ctx.translate(clefX, topY);
-    ctx.scale(sc, sc);
-    ctx.translate(0, -MF_CLEF_TOP);
-    ctx.fillStyle = 'rgba(236,232,255,.93)';
-    ctx.fill(p2);
-    ctx.restore();
-  }
-  /* 조표(♯/♭ 표준 자리) */
-  for(var ka = 0; ka < keySig.n; ka++){
-    var kdia = (keySig.type === '#' ? MF_KEY_SHARP_POS : MF_KEY_FLAT_POS)[ka];
-    var kx = sigLeft + gap * 0.35 + ka * sigStep;
-    var ky = yOfDia(kdia);
-    if(keySig.type === '#') mfScoreDrawSharp(ctx, kx, ky, gap, 'rgba(236,232,255,.93)');
-    else mfScoreDrawFlat(ctx, kx, ky, gap, 'rgba(236,232,255,.93)');
-  }
-  /* 박자표 4/4 (세로로 쌓은 4 · 4 — 위 숫자는 위 두 칸, 아래 숫자는 아래 두 칸) */
+  S.geo = Gc;
+  return Gc;
+}
+/* 정적 레이어(오선지 5줄 · 높은음자리표 · 조표 · 4/4 · 8va/8vb) — 한 번만 그려 두고 매 프레임 drawImage */
+function mfScoreBase(Gc, W, H, dpr){
+  if(Gc.base && Gc.baseDpr === dpr) return Gc.base;
   try{
-    var tfs = Math.max(12, Math.round(gap * 1.98));
-    ctx.font = '900 ' + tfs + 'px Georgia, "Times New Roman", serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(236,232,255,.93)';
-    ctx.fillText('4', timeX, topY + gap * 1.02);
-    ctx.fillText('4', timeX, topY + gap * 3.02);
-  }catch(e){}
+    var bcv = document.createElement('canvas');
+    bcv.width = Math.round(W * dpr); bcv.height = Math.round(H * dpr);
+    var bctx = bcv.getContext('2d'); if(!bctx) return null;
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    bctx.clearRect(0, 0, W, H);
+    var gap = Gc.gap, topY = Gc.topY, staffH = Gc.staffH, xL = Gc.xL, x1 = Gc.x1, x0 = Gc.x0, areaTop = Gc.areaTop;
+    bctx.lineWidth = 1;
+    for(var li = 0; li < 5; li++){
+      var ly = topY + gap * li;
+      bctx.strokeStyle = 'rgba(214,220,255,' + ((li === 0 || li === 4) ? '0.42' : '0.30') + ')';
+      bctx.beginPath(); bctx.moveTo(xL, ly); bctx.lineTo(x1, ly); bctx.stroke();
+    }
+    var p2 = mfScoreClefPath();
+    if(p2){
+      var sc = gap / MF_CLEF_UNIT;
+      bctx.save();
+      bctx.translate(Gc.clefX, topY);
+      bctx.scale(sc, sc);
+      bctx.translate(0, -MF_CLEF_TOP);
+      bctx.fillStyle = 'rgba(236,232,255,.93)';
+      bctx.fill(p2);
+      bctx.restore();
+    }
+    var keySig = Gc.keySig;
+    for(var ka = 0; ka < keySig.n; ka++){
+      var kdia = (keySig.type === '#' ? MF_KEY_SHARP_POS : MF_KEY_FLAT_POS)[ka];
+      var kx = Gc.sigLeft + gap * 0.35 + ka * Gc.sigStep;
+      var ky = Gc.yOfDia(kdia);
+      if(keySig.type === '#') mfScoreDrawSharp(bctx, kx, ky, gap, 'rgba(236,232,255,.93)');
+      else mfScoreDrawFlat(bctx, kx, ky, gap, 'rgba(236,232,255,.93)');
+    }
+    try{
+      var tfs = Math.max(12, Math.round(gap * 1.98));
+      bctx.font = '900 ' + tfs + 'px Georgia, "Times New Roman", serif';
+      bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+      bctx.fillStyle = 'rgba(236,232,255,.93)';
+      bctx.fillText('4', Gc.timeX, topY + gap * 1.02);
+      bctx.fillText('4', Gc.timeX, topY + gap * 3.02);
+    }catch(e){}
+    if(Gc.shiftTag){
+      try{
+        var tfs2 = Math.max(9, Math.min(12, Math.round(gap * 0.5)));
+        bctx.fillStyle = 'rgba(196,181,253,.92)';
+        bctx.font = 'italic 800 ' + tfs2 + 'px sans-serif';
+        bctx.textAlign = 'left'; bctx.textBaseline = 'bottom';
+        bctx.fillText(Gc.shiftTag, x0 + 1, Math.max(areaTop + tfs2, topY - gap * 0.22));
+      }catch(e){}
+    }
+    Gc.base = bcv; Gc.baseDpr = dpr;
+    return bcv;
+  }catch(e){ Gc.base = null; return null; }
+}
+/* 보이는 첫 음표 인덱스 — 이분 탐색(전체 음표 순회 제거). xOfTime(t+d) ≥ x0-12 를 만족할 수 있는 가장 이른 t 부터 */
+function mfScoreFirstIdx(Gc, tLeft){
+  var pn = Gc.pn, n = pn.length; if(!n) return 0;
+  var lo = 0, hi = n;
+  var need = tLeft - (12 / Math.max(1, Gc.spanW)) * Gc.spanSec - Gc.maxDur;
+  while(lo < hi){ var mid = (lo + hi) >> 1; if(pn[mid].t < need) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+function mfScoreDraw(ts){
+  var c = mediaFullEl('mfScoreCanvas'); if(!c) return;
+  if(!c._mfW) mfScoreResizeCanvas();
+  var W = c._mfW || 0, H = c._mfH || 0; if(!(W > 0 && H > 0)) return;
+  var ctx = c.getContext('2d'); if(!ctx) return;
+  var dpr = c._mfDpr || 1;
+  var S = mfScoreState();
+  var data = S.data, status = S.status || 'idle';
+  var Gc = mfScoreGeo(S, W, H);
+  var readyData = Gc.ready;
+  var dia0 = Gc.dia0, areaTop = Gc.areaTop, areaBottom = Gc.areaBottom;
+  var gap = Gc.gap, staffH = Gc.staffH, topY = Gc.topY, xL = Gc.xL, x0 = Gc.x0, x1 = Gc.x1, spanW = Gc.spanW;
+  var keySig = Gc.keySig, shiftTag = Gc.shiftTag, shiftDia = Gc.shiftDia;
+  var L = Gc.layout;
+  L.barXs = []; L.barNums = []; L.sustainList = []; L.sustains = 0; L.beamList = []; L.beams = 0; L.notes = []; L.lastLabel = null;
+  L.noteTypes = { whole:0, half:0, quarter:0, eighth:0 };
+  L.notesDrawn = 0;
+  S.layout = L;
+
+  /* v1.0.54 정적 레이어 blit — 오선지·머리(변하지 않는 것)는 한 번만 그린 오프스크린 캔버스를 깐다 */
+  var base = mfScoreBase(Gc, W, H, dpr);
+  if(base){
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, c.width, c.height);
+    try{ ctx.drawImage(base, 0, 0); }catch(e){ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  } else {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+  }
+  mfScoreSetAttr(c, 'data-shift', shiftTag);
+  mfScoreSetAttr(c, 'data-key-sig', keySig.n ? (keySig.type + keySig.n) : '0');
+  mfScoreSetAttr(c, 'data-half-step', Gc.halfStep.toFixed(2));
 
   if(!readyData){
     /* 분석 전·중 — 가짜 음표/가짜 파형 없음. 오선지와 진행 상태만 정직하게 */
@@ -15958,46 +16128,40 @@ function mfScoreDraw(ts){
       ctx.fillText(msg, (x0 + x1) / 2, topY + staffH / 2);
     }catch(e){}
     if(status === 'analyzing'){
-      var pw = Math.max(60, spanW * 0.5), px0 = (x0 + x1) / 2 - pw / 2, py = waveBottom - 2;
-      ctx.fillStyle = 'rgba(124,108,255,.22)'; ctx.fillRect(px0, py - 2.5, pw, 5);
-      var pct = Math.max(0, Math.min(100, +S.progress || 0)) / 100;
-      ctx.fillStyle = 'rgba(196,181,253,.9)'; ctx.fillRect(px0, py - 2.5, Math.max(3, pw * pct), 5);
+      /* v1.0.54 🐞 수정 — v1.0.53 에서는 없는 변수 waveBottom 을 참조해 매 프레임 ReferenceError(진행 바 안 보이고 예외 비용만 냄) */
+      var pw = Math.max(60, spanW * 0.5), px0 = (x0 + x1) / 2 - pw / 2, py = areaBottom - 6;
+      try{
+        ctx.fillStyle = 'rgba(124,108,255,.22)'; ctx.fillRect(px0, py - 2.5, pw, 5);
+        var pct = Math.max(0, Math.min(100, +S.progress || 0)) / 100;
+        ctx.fillStyle = 'rgba(196,181,253,.9)'; ctx.fillRect(px0, py - 2.5, Math.max(3, pw * pct), 5);
+      }catch(e){}
     }
     S.curNote = ''; S.curMidi = 0;
-    c.setAttribute('data-cur-note', '');
-    c.setAttribute('data-score-state', status);
+    mfScoreSetAttr(c, 'data-cur-note', '');
+    mfScoreSetAttr(c, 'data-score-state', status);
     mfScoreSetNote(status === 'analyzing' ? MF_SCORE_ANALYZING_TXT : MF_SCORE_WAIT_TXT);
+    L.curX = x0; L.spanSec = 0; L.tLeft = 0; L.nowSec = 0; L.notesDrawn = 0;
     return;
   }
 
   var durSec = +data.dur > 0 ? +data.dur : ((+((state.proMusic || {}).durationMs) || 0) / 1000 || 0);
   var nowSec = mfScoreNowMs() / 1000;
   if(durSec > 0) nowSec = Math.min(nowSec, durSec);
-  var bpm = +data.bpm || 120;
-  if(!(bpm > 0)) bpm = 120;
-  var beatSec = 60 / bpm, barSec = beatSec * 4;
-  var notes = data.notes || [];
-  /* v1.0.34 화면 폭에 맞춘 스크롤 시간 — 짧은 음(25% 분위 음 간격)이 음표 머리 폭의 1.35칸 이상으로 벌어지게 (좁은 세로 화면에서도 음표가 뭉치지 않게) */
-  var diffs = [];
-  for(var dti = 1; dti < notes.length; dti++){ var dtv = notes[dti].t - notes[dti - 1].t; if(dtv > 0.05) diffs.push(dtv); }
-  diffs.sort(function(a, b){ return a - b; });
-  var p25dt = diffs.length ? diffs[Math.max(0, Math.floor(diffs.length * 0.25))] : beatSec;
-  var spanSec = Math.max(spanW < 420 ? 2.0 : 2.8, Math.min(10.0, p25dt * spanW / (1.35 * gap)));
-  if(spanW >= 520) spanSec = Math.max(spanSec, Math.min(6.0, barSec));   /* 넓은 화면은 최소 한 마디 이상 */
-  var lead = 0.34;
+  var bpm = Gc.bpm, beatSec = Gc.beatSec, barSec = Gc.barSec;
+  var spanSec = Gc.spanSec, lead = Gc.lead;
   var tLeft = nowSec - spanSec * lead;
-  function xOfTime(t){ return x0 + ((t - tLeft) / spanSec) * spanW; }
-  var curX = x0 + spanW * lead;
-  S.layout.curX = curX; S.layout.spanSec = spanSec; S.layout.tLeft = tLeft; S.layout.nowSec = nowSec; S.layout.bpm = bpm;
+  var kX = spanW / spanSec;                    /* xOfTime(t) = x0 + (t - tLeft) * kX */
+  var curX = Gc.curX;
+  L.curX = curX; L.spanSec = spanSec; L.tLeft = tLeft; L.nowSec = nowSec; L.bpm = bpm;
 
   /* ④ 마디선 — 추정 BPM 기준 4박자마다 얇은 세로선 + 위에 작은 마디 번호(1, 2, 3…) */
-  var barXs = [], barNums = [];
+  var barXs = L.barXs, barNums = L.barNums;
   var numFs = Math.max(8, Math.min(11, Math.round(gap * 0.46)));
   var kb = Math.max(0, Math.floor(tLeft / barSec));
   for(var bi = kb; bi < kb + 60; bi++){
     var bt = bi * barSec;
     if(bt > tLeft + spanSec + 0.02) break;
-    var bx = xOfTime(bt);
+    var bx = x0 + (bt - tLeft) * kX;
     if(bx < x0 - 0.5 || bx > x1 + 0.5) continue;
     barXs.push(+bx.toFixed(1)); barNums.push(bi + 1);
     ctx.strokeStyle = 'rgba(214,220,255,.60)'; ctx.lineWidth = Math.max(1.1, gap * 0.06);
@@ -16012,55 +16176,23 @@ function mfScoreDraw(ts){
       }
     }catch(e){}
   }
-  /* 곡별 옥타브 시프트 표기 — 왼쪽 위 작은 8va(높은 곡을 한 옥타브 내려 표기) / 8vb(낮은 곡을 올려 표기) */
-  if(shiftTag){
-    try{
-      var tfs2 = Math.max(9, Math.min(12, Math.round(gap * 0.5)));
-      ctx.fillStyle = 'rgba(196,181,253,.92)';
-      ctx.font = 'italic 800 ' + tfs2 + 'px sans-serif';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-      ctx.fillText(shiftTag, x0 + 1, Math.max(areaTop + tfs2, topY - gap * 0.22));
-    }catch(e){}
-  }
 
-  /* ⑤ 음표 목록 — 음가 분류 + 기둥 방향(오선지 가운데 줄 B4 기준: 아래는 위로, 위는 아래로) */
-  var types = { whole:0, half:0, quarter:0, eighth:0 };
+  /* ⑤ 음표 목록 — 캐시된 배치(Gc.pn)에서 보이는 구간만 이분 탐색으로 시작 */
+  var types = L.noteTypes;
   var vis = [], active = null, activeVis = null, drawn = 0;
-  /* v1.0.35 임시표 — 조표에 없는 반음(#)은 음표 머리 왼쪽에 작은 ♯ 를 정직하게 (조표와 중복되는 음은 생략) */
-  var keyPcs = {};
-  (function(){
-    var natP = [0, 2, 4, 5, 7, 9, 11], shOrd = [5, 0, 7, 2, 9, 4, 11], flOrd = [11, 4, 9, 2, 7, 0, 5];
-    for(var q = 0; q < 7; q++) keyPcs[natP[q]] = 1;
-    if(keySig && keySig.n > 0){
-      var ord = keySig.type === '#' ? shOrd : flOrd, dir = keySig.type === '#' ? 1 : -1;
-      for(var q2 = 0; q2 < keySig.n && q2 < 7; q2++){ var p0 = ord[q2]; delete keyPcs[p0]; keyPcs[((p0 + dir) % 12 + 12) % 12] = 1; }
-    }
-  })();
-  function mfAccOf(midi){
-    var pc = ((midi % 12) + 12) % 12;
-    if(keyPcs[pc]) return '';
-    var letter = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][pc];
-    var natPc = [0, 2, 4, 5, 7, 9, 11][letter];
-    return (pc === (natPc + 1) % 12) ? '#' : '';
-  }
-  for(var i = 0; i < notes.length; i++){
-    var n = notes[i];
-    var nx = xOfTime(n.t), nxEnd = xOfTime(n.t + n.d);
-    if(nxEnd < x0 - 12 || nx > x1 + 12) continue;
+  var pn = Gc.pn, i0 = mfScoreFirstIdx(Gc, tLeft);
+  for(var i = i0; i < pn.length; i++){
+    var p = pn[i];
+    var nx = x0 + (p.t - tLeft) * kX, nxEnd = x0 + (p.t + p.d - tLeft) * kX;
+    if(nxEnd < x0 - 12 || nx > x1 + 12){ if(nx > x1 + 12) break; continue; }
     if(nx < x0 - 6 || nx > x1 + 6) continue;
-    var dia = mfScoreDiatonic(n.midi) + shiftDia;   /* v1.0.35 — 클램프 없음: 실제 온음계 높이 그대로 */
-    var ny = yOfDia(dia);
-    var isAct = (n.t <= nowSec && nowSec <= n.t + n.d);
-    var beats = n.d / beatSec;
-    var type = beats >= 3.4 ? 'whole' : (beats >= 1.7 ? 'half' : (beats >= 0.72 ? 'quarter' : 'eighth'));
-    var vnote = { n: n, nx: nx, nxEnd: nxEnd, dia: dia, ny: ny, isAct: isAct, type: type, beats: beats, stemUp: dia < dia0 + 4, acc: mfAccOf(n.midi) };   /* v1.0.36 빔 없음 */
-    vis.push(vnote); drawn++; types[type]++;
-    if(isAct && (!active || n.t >= active.t)){ active = n; activeVis = vnote; }
+    var isAct = (p.t <= nowSec && nowSec <= p.t + p.d);
+    var vnote = { n: p, nx: nx, nxEnd: nxEnd, dia: p.dia, ny: p.ny, isAct: isAct, type: p.type, beats: p.beats, stemUp: p.stemUp, acc: p.acc };
+    vis.push(vnote); drawn++; types[p.type]++;
+    if(isAct && (!active || p.t >= active.t)){ active = p; activeVis = vnote; }
   }
 
-  /* ⑥ v1.0.36 음길이 막대(sustain bar) — 빔(연속 8분음표 연결선) 완전 제거.
-        음표마다 실제 지속 시간(n.d)만큼 음표 머리 오른쪽으로 뻗는 가로 막대를 그린다(이전 방식 그대로).
-        현재 재생 중인 음표만 밝게 강조하고 나머지는 차분한 색 — 그룹 단위로 번쩍이지 않는다 */
+  /* ⑥ v1.0.36 음길이 막대(sustain bar) — 음표마다 실제 지속 시간(n.d)만큼 음표 머리 오른쪽으로 뻗는 가로 막대 */
   var stemLen = gap * 3.05;
   var rx = Math.max(4.2, gap * 0.56), ry = Math.max(3.0, gap * 0.41);
   var sustainList = [];
@@ -16071,7 +16203,7 @@ function mfScoreDraw(ts){
     var srx = openS ? rx * 1.12 : rx;
     var sbx0 = vs.nx + srx * 0.78;
     var sbx1 = Math.max(sbx0 + gap * 0.45, vs.nxEnd - gap * 0.10);
-    var sCol = vs.isAct ? 'rgba(0,245,235,.86)' : (vs.nx < curX ? 'rgba(134,120,255,.34)' : 'rgba(134,120,255,.21)');   /* v1.0.50 현재 음길이 막대는 민트(#00F5EB) 네온 */
+    var sCol = vs.isAct ? 'rgba(0,245,235,.86)' : (vs.nx < curX ? 'rgba(134,120,255,.34)' : 'rgba(134,120,255,.21)');
     ctx.fillStyle = sCol;
     if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(sbx0, vs.ny - barH / 2, sbx1 - sbx0, barH, barH / 2); ctx.fill(); }
     else ctx.fillRect(sbx0, vs.ny - barH / 2, sbx1 - sbx0, barH);
@@ -16088,12 +16220,12 @@ function mfScoreDraw(ts){
     var lw2 = Math.max(5, gap * 0.44);
     if(v2.dia < dia0){
       for(var dl = dia0 - 2; dl >= v2.dia; dl -= 2){
-        var ly2 = yOfDia(dl);
+        var ly2 = Gc.yOfDia(dl);
         ctx.beginPath(); ctx.moveTo(v2.nx - lw2, ly2); ctx.lineTo(v2.nx + lw2, ly2); ctx.stroke();
       }
     } else if(v2.dia > dia0 + 8){
       for(var du = dia0 + 10; du <= v2.dia; du += 2){
-        var uy2 = yOfDia(du);
+        var uy2 = Gc.yOfDia(du);
         ctx.beginPath(); ctx.moveTo(v2.nx - lw2, uy2); ctx.lineTo(v2.nx + lw2, uy2); ctx.stroke();
       }
     }
@@ -16104,7 +16236,7 @@ function mfScoreDraw(ts){
     var v3 = vis[vi3];
     var isAct3 = v3.isAct;
     var alpha = isAct3 ? 1 : (v3.nx < curX ? 0.72 : 0.58);
-    var col = isAct3 ? '#c8fff6' : '#d8d2ff';   /* v1.0.50 현재 음표는 밝은 민트(#00F5EB 계열) 네온 */
+    var col = isAct3 ? '#c8fff6' : '#d8d2ff';
     var open = (v3.type === 'whole' || v3.type === 'half');
     var hrx = open ? rx * 1.12 : rx, hry = open ? ry * 1.04 : ry;
     ctx.save();
@@ -16119,13 +16251,12 @@ function mfScoreDraw(ts){
     ctx.restore();
     if(v3.type !== 'whole'){
       var sx = v3.nx + (v3.stemUp ? hrx * 0.92 : -hrx * 0.92);
-      var stemEndY = v3.stemUp ? v3.ny - stemLen : v3.ny + stemLen;   /* v1.0.36 빔 없음 — 모든 기둥은 같은 길이의 개별 기둥 */
+      var stemEndY = v3.stemUp ? v3.ny - stemLen : v3.ny + stemLen;
       ctx.shadowBlur = 0;
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.2, gap * 0.105); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx, v3.ny); ctx.lineTo(sx, stemEndY); ctx.stroke();
       if(v3.type === 'eighth'){
-        /* 깃발 — 기둥 끝에서 바깥쪽으로 부드럽게 휘어 내려오는 8분음표 깃발 */
         var fdir = v3.stemUp ? 1 : -1;
         ctx.fillStyle = col;
         ctx.beginPath();
@@ -16137,10 +16268,10 @@ function mfScoreDraw(ts){
     }
     ctx.restore();
   }
-  /* ⑨ v1.0.36 빔(연속 8분음표 연결 막대) 제거 — 연결 그룹이 함께 번쩍이던 깜박임 없이, 음길이 막대가 지속 시간을 그대로 보여 준다 */
+  /* ⑨ 빔(연속 8분음표 연결 막대) 제거 — v1.0.36 그대로 */
   ctx.globalAlpha = 1;
 
-  /* ⑩ 현재 재생 중인 음 — 밝은 보라/흰색 글로우 + 반투명 필 음이름(실제 음높이 그대로 · 겹침 방지) */
+  /* ⑩ 현재 재생 중인 음 — 밝은 민트 글로우 + 반투명 필 음이름 */
   if(active && activeVis){
     var av = activeVis;
     var label = mfScoreMidiLabel(active.midi);
@@ -16150,19 +16281,19 @@ function mfScoreDraw(ts){
     var lw = ctx.measureText(label).width;
     var pillW = lw + 12, pillH = lfs + 4.5;
     var lx = Math.max(x0 + pillW / 2 + 2, Math.min(x1 - pillW / 2 - 2, av.nx + (av.stemUp ? -2 : 2)));
-    var lyy = av.ny - gap * 0.82;                       /* 먼저 음표 위쪽 */
-    if(lyy - pillH < areaTop + 2) lyy = av.ny + gap * 0.9 + pillH;   /* 위 자리가 없으면 아래쪽 */
+    var lyy = av.ny - gap * 0.82;
+    if(lyy - pillH < areaTop + 2) lyy = av.ny + gap * 0.9 + pillH;
     var pillX = lx - pillW / 2, pillY = lyy - pillH;
     if(pillY < areaTop + 1){ pillY = areaTop + 1; lyy = pillY + pillH; }
     if(pillY + pillH > areaBottom - 1){ pillY = Math.max(areaTop + 1, areaBottom - 1 - pillH); lyy = pillY + pillH; }
-    S.layout.lastLabel = { text: label, x: lx, y: lyy, pillX: pillX, pillY: pillY, pillW: pillW, pillH: pillH, nx: av.nx, ny: av.ny, dia: av.dia, stemUp: av.stemUp };
+    L.lastLabel = { text: label, x: lx, y: lyy, pillX: pillX, pillY: pillY, pillW: pillW, pillH: pillH, nx: av.nx, ny: av.ny, dia: av.dia, stemUp: av.stemUp };
     ctx.save();
     ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6;
     ctx.fillStyle = 'rgba(6,16,26,.86)';
     if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(pillX, pillY, pillW, pillH, 8); ctx.fill(); }
     else ctx.fillRect(pillX, pillY, pillW, pillH);
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = 'rgba(0,245,235,.62)'; ctx.lineWidth = 1;   /* v1.0.50 민트 네온 테두리 */
+    ctx.strokeStyle = 'rgba(0,245,235,.62)'; ctx.lineWidth = 1;
     if(ctx.roundRect){ ctx.beginPath(); ctx.roundRect(pillX + 0.5, pillY + 0.5, pillW - 1, pillH - 1, 8); ctx.stroke(); }
     else ctx.strokeRect(pillX + 0.5, pillY + 0.5, pillW - 1, pillH - 1);
     ctx.fillStyle = '#eafffb';
@@ -16171,7 +16302,7 @@ function mfScoreDraw(ts){
     ctx.restore();
   }
 
-  /* ⑪ v1.0.50 민트(#00F5EB) 네온 플레이헤드(현재 재생 시각) — 쇼츠 카드의 포인트 */
+  /* ⑪ v1.0.50 민트(#00F5EB) 네온 플레이헤드(현재 재생 시각) */
   var curTopY = Math.max(areaTop, topY - gap * 0.35), curBotY = Math.min(areaBottom, topY + staffH + gap * 0.35);
   ctx.save();
   ctx.shadowColor = 'rgba(0,245,235,.9)'; ctx.shadowBlur = 8;
@@ -16179,46 +16310,55 @@ function mfScoreDraw(ts){
   ctx.beginPath(); ctx.moveTo(curX, curTopY); ctx.lineTo(curX, curBotY); ctx.stroke();
   ctx.beginPath(); ctx.arc(curX, curBotY, 2.8, 0, Math.PI * 2); ctx.fillStyle = '#00F5EB'; ctx.fill();
   ctx.restore();
-  /* ⑫ v1.0.50 이퀄라이저는 악보 카드가 아니라 아래 다크 글래스 패널(#mfEqStrip > #mfEqCanvas)로 이동 — 카드에는 오선지만 */
 
-  /* v1.0.50 — 악보 아래 캡션 줄은 완전 삭제(가로·세로 공통). 현재 음 이름은 data-cur-note · 음표 배지로만 */
+  /* ⑫ 기록 · data-* 속성(값이 바뀔 때만) */
   var curLabel = active ? mfScoreMidiLabel(active.midi) : '';
   S.curNote = curLabel; S.curMidi = active ? active.midi : 0;
-  S.layout.barXs = barXs; S.layout.barNums = barNums; S.layout.noteTypes = types; S.layout.notesDrawn = drawn; S.layout.beams = 0;   /* v1.0.36 빔 0건 */
-  S.layout.beamList = [];
-  S.layout.sustainList = sustainList; S.layout.sustains = sustainList.length;
-  S.layout.notes = vis.map(function(v){ return { t: +v.n.t.toFixed(2), midi: v.n.midi, dia: v.dia, x: +v.nx.toFixed(1), y: +v.ny.toFixed(1), yy: +v.ny.toFixed(3), type: v.type, act: v.isAct, stemUp: v.stemUp, beam: false, acc: v.acc || '', barX0: +(v.barX0 || 0).toFixed(1), barX1: +(v.barX1 || 0).toFixed(1), sx: +(v.nx + (v.stemUp ? 1 : -1) * (v.type === 'half' ? rx * 1.12 : rx) * 0.92).toFixed(1), rx: +rx.toFixed(1) }; });
-  c.setAttribute('data-cur-note', curLabel);
-  c.setAttribute('data-score-state', 'done');
-  c.setAttribute('data-engine', String(data.engine || ''));
-  c.setAttribute('data-now-sec', nowSec.toFixed(2));
-  c.setAttribute('data-bar-count', String(barXs.length));
-  c.setAttribute('data-notes-drawn', String(drawn));
+  L.barXs = barXs; L.barNums = barNums; L.noteTypes = types; L.notesDrawn = drawn; L.beams = 0;
+  L.beamList = [];
+  L.sustainList = sustainList; L.sustains = sustainList.length;
+  L.notes = vis.map(function(v){ return { t: +v.n.t.toFixed(2), midi: v.n.midi, dia: v.dia, x: +v.nx.toFixed(1), y: +v.ny.toFixed(1), yy: +v.ny.toFixed(3), type: v.type, act: v.isAct, stemUp: v.stemUp, beam: false, acc: v.acc || '', barX0: +(v.barX0 || 0).toFixed(1), barX1: +(v.barX1 || 0).toFixed(1), sx: +(v.nx + (v.stemUp ? 1 : -1) * (v.type === 'half' ? rx * 1.12 : rx) * 0.92).toFixed(1), rx: +rx.toFixed(1) }; });
+  mfScoreSetAttr(c, 'data-cur-note', curLabel);
+  mfScoreSetAttr(c, 'data-score-state', 'done');
+  mfScoreSetAttr(c, 'data-engine', String(data.engine || ''));
+  mfScoreSetAttr(c, 'data-now-sec', nowSec.toFixed(2));
+  mfScoreSetAttr(c, 'data-bar-count', String(barXs.length));
+  mfScoreSetAttr(c, 'data-notes-drawn', String(drawn));
   var keyTxt = data.key || '—';
   var bpmTxt = bpm > 0 ? (bpm + ' BPM') : '— BPM';
-  /* v1.0.41 — 폴백일 때만 짧은 사유 코드(fallbackErr · ASCII ≤24자)를 괄호 안에 붙인다 · 정상 SwiftF0 은 'AI 추출(SwiftF0)' 그대로 */
   var fbCode = (data.engine === 'swift_f0') ? '' : String(data.fallbackErr || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24);
   var fbKo = fbCode ? (MF_FALLBACK_ERR[fbCode] || fbCode) : '';
-  c.setAttribute('data-fallback-err', fbCode);
+  mfScoreSetAttr(c, 'data-fallback-err', fbCode);
   var engTag = (data.engine === 'swift_f0') ? 'AI 추출(SwiftF0)' : ((data.engine === 'basic_pitch') ? ('AI 추출(Basic Pitch' + (fbKo ? ' · ' + fbKo : '') + ')') : ('기본 추출(폴백' + (fbKo ? ' · ' + fbKo : '') + ')'));
-  c.setAttribute('data-engine-tag', engTag); c.setAttribute('data-score-key', keyTxt); c.setAttribute('data-score-bpm-txt', bpmTxt);
-  try{ mfLiveLabelUpdate(); }catch(e){}   /* v1.0.50 상단 LIVE SCORE 라벨 — 키·BPM 간결 표시 */
+  mfScoreSetAttr(c, 'data-engine-tag', engTag); mfScoreSetAttr(c, 'data-score-key', keyTxt); mfScoreSetAttr(c, 'data-score-bpm-txt', bpmTxt);
+  try{ mfLiveLabelUpdate(); }catch(e){}
+}
+/* 단일 루프에서 부르는 프레임 진입점 — 재생 중이면 매 프레임, 일시정지 중에는 바뀐 게 있을 때만 다시 그린다 */
+function mfScoreFrame(ts){
+  var S = mfScoreState();
+  if(!S.on || S.hasImg) return;
+  var P = state.proMusic || {};
+  var c = mediaFullEl('mfScoreCanvas'); if(!c) return;
+  if(!P.playing){
+    var sig = (S.status || '') + '|' + (S.progress | 0) + '|' + (+P.positionMs | 0) + '|' + (c._mfW || 0) + 'x' + (c._mfH || 0) + 'x' + (c._mfDpr || 1);
+    if(sig === S._frameSig && S._frameData === S.data) return;
+    S._frameSig = sig; S._frameData = S.data;
+  } else if(S._frameSig){ S._frameSig = ''; }
+  mfScoreDraw(ts);
 }
 function mfScoreStartViz(){
   var S = mfScoreState(); if(!S.on || S.hasImg) return;
   mfScoreResizeCanvas();
+  S._frameSig = '';
   try{ mfScoreDraw(); }catch(e){}
-  if(mfScoreRaf) return;
-  var step = function(ts){
-    mfScoreRaf = 0;
-    var G = mfScoreState();
-    if(!G.on || G.hasImg) return;
-    try{ mfScoreDraw(ts); }catch(e){}
-    mfScoreRaf = requestAnimationFrame(step);
-  };
-  mfScoreRaf = requestAnimationFrame(step);
+  if(mfAnim.score) return;
+  mfAnim.score = true; mfScoreRaf = 1;
+  mfAnimEnsure();
 }
-function mfScoreStopViz(){ if(mfScoreRaf){ try{ cancelAnimationFrame(mfScoreRaf); }catch(e){} mfScoreRaf = 0; } }
+function mfScoreStopViz(){
+  mfAnim.score = false; mfScoreRaf = 0;
+  mfAnimCancelIfIdle();
+}
 function mfScoreShowViz(){
   var S = mfScoreState();
   S.hasImg = false;
@@ -16495,7 +16635,7 @@ function mfShortsState(){
 function mfBokehResize(){
   var cv = mediaFullEl('mfBgBokeh'); if(!cv) return;
   var w = Math.max(1, window.innerWidth || 393), h = Math.max(1, window.innerHeight || 852);
-  var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+  var dpr = 1;   /* v1.0.54 — 은은한 글로우 배경이라 1배 해상도로 충분(가로×세로 면적 1/4 → 프레임 비용↓) */
   if(mfBokeh.w !== w || mfBokeh.h !== h || mfBokeh.dpr !== dpr){ mfBokeh.w = w; mfBokeh.h = h; mfBokeh.dpr = dpr; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
 }
 function mfBokehInit(){
@@ -16520,27 +16660,31 @@ function mfBokehDraw(ts){
     var y = ((d.y - t * d.sp) % 1 + 1) % 1;
     var x = ((d.x + Math.sin(t * 0.3 + d.ph) * 0.02 + t * d.dr) % 1 + 1) % 1;
     var tw = 0.72 + 0.28 * Math.sin(t * 0.9 + d.ph);
-    var g = ctx.createRadialGradient(x * W, y * H, 0, x * W, y * H, d.r);
-    g.addColorStop(0, 'rgba(' + d.c + ',' + (d.a * tw).toFixed(3) + ')');
-    g.addColorStop(0.55, 'rgba(' + d.c + ',' + (d.a * tw * 0.45).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(' + d.c + ',0)');
+    var g = d.g;
+    if(!g){
+      /* v1.0.54 — 점마다 방사형 그라데이션을 매 프레임 새로 만들지 않고 한 번 만들어 재사용(반짝임은 globalAlpha 로) */
+      g = ctx.createRadialGradient(0, 0, 0, 0, 0, d.r);
+      g.addColorStop(0, 'rgba(' + d.c + ',' + d.a.toFixed(3) + ')');
+      g.addColorStop(0.55, 'rgba(' + d.c + ',' + (d.a * 0.45).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + d.c + ',0)');
+      d.g = g;
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, x * W * dpr, y * H * dpr);   /* 점 중심으로 이동 — 캐시한 그라데이션(0,0 중심)을 그 점에 그린다 */
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x * W, y * H, d.r, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = tw;
+    ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill();
   }
-}
-function mfBokehFrame(ts){
-  mfBokeh.raf = 0;
-  var F = state.mediaFull; if(!F || !F.open) return;
-  try{ mfBokehDraw(ts); }catch(e){}
-  mfBokeh.raf = requestAnimationFrame(mfBokehFrame);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalAlpha = 1;
 }
 function mfBokehStart(){
-  if(mfBokeh.raf) return;
+  if(mfAnim.bokeh) return;
   mfBokehInit(); mfBokehResize();
-  try{ mfBokehDraw((window.performance && performance.now) ? performance.now() : 0); }catch(e){}
-  mfBokeh.raf = requestAnimationFrame(mfBokehFrame);
+  try{ mfBokehDraw(mfAnimNow()); }catch(e){}
+  mfAnim.bokeh = true; mfBokeh.raf = 1; mfAnim.lastBokeh = mfAnimNow();
+  mfAnimEnsure();
 }
-function mfBokehStop(){ if(mfBokeh.raf){ try{ cancelAnimationFrame(mfBokeh.raf); }catch(e){} mfBokeh.raf = 0; } }
+function mfBokehStop(){ mfAnim.bokeh = false; mfBokeh.raf = 0; mfAnimCancelIfIdle(); }
 function mediaFullShowControls(){
   var F = state.mediaFull; if(!F || !F.open) return;
   F.controls = true; document.body.classList.add('media-full-controls');
@@ -16587,6 +16731,7 @@ function mediaFullOpen(mode){
   try{ if(F.mode === 'video' || mfScoreUserCollapsed) mfScoreSet(false); else mfScoreSet(true); }catch(e){}
   try{ mfEqStart(); }catch(e){}   /* v1.0.49 🎵 날렵한 32밴드 네온 이퀄라이저 시작 */
   try{ mfBokehStart(); }catch(e){}   /* v1.0.50 🌆 쇼츠형 감성 배경 — 보케 입자 시작 */
+  try{ ohThumbPauseForPlayer(); }catch(e){}   /* v1.0.54 🖼️ 재생 화면이 열려 있는 동안 홈 썸네일 큐 정지(배경 디코딩·DOM 갱신이 프레임을 잡아먹지 않게) */
   /* v1.0.24 📺 앱에서는 창을 컷아웃(펀치홀) 끝까지 늘리고 시스템 바를 숨긴 몰입형 전체화면으로 */
   try{ if(window.WhisperNative && typeof window.WhisperNative.setMediaFullscreen === 'function') window.WhisperNative.setMediaFullscreen(true); }catch(e){}
   try{ mediaFullOnLyricsChanged(); }catch(e){}
@@ -16600,6 +16745,7 @@ function mediaFullClose(by){
   try{ mfScoreSet(false); }catch(e){}   /* v1.0.29 🎼 전체화면을 닫으면 악보 펼침도 정리 */
   try{ mfEqStop(); }catch(e){}   /* v1.0.49 🎵 이퀄라이저 정지 */
   try{ mfBokehStop(); }catch(e){}   /* v1.0.50 🌆 쇼츠형 감성 배경 — 보케 입자 정지 */
+  try{ ohThumbResumeFromPlayer(); }catch(e){}   /* v1.0.54 🖼️ 전체화면을 닫으면 보이던 행부터 썸네일 재개 */
   try{ var _po = mediaFullEl('mfPlaylistOverlay'); if(_po) _po.hidden = true; var _ro = mediaFullEl('mfRenameOverlay'); if(_ro) _ro.hidden = true; F.popupOpen = false; }catch(e){}   /* v1.0.28 전체화면 종료 → 열려 있던 팝업도 닫는다 */
   try{ var _mo = mediaFullEl('mvExportModal'); if(_mo) _mo.hidden = true; mvState.open = false; }catch(e){}   /* v1.0.44 🎬 MV 모달도 함께 닫기(제작은 백그라운드에서 계속) */
   F.open = false; F.controls = false; F.dragging = false;
@@ -16876,7 +17022,9 @@ var MF_EQ_BANDS = 32, MF_EQ_MIN_H = 6, MF_EQ_DECAY = 0.78, MF_EQ_EXP = 0.75, MF_
 /* v1.0.50 고역 틸트 보정(실제 FFT 경로) — 밴드 2→31 까지 +20dB 완만한 상승 · p98 의 0.4% 미만은 노이즈로 보고 0 */
 var MF_EQ_TILT_DB = 20, MF_EQ_TILT_START = 2, MF_EQ_NOISE_FLOOR = 0.004;
 var MF_EQ_GRADIENT = [[0x00, 0xF5, 0xEB], [0x3B, 0x82, 0xF6], [0x8B, 0x5C, 0xF6], [0xFF, 0x5A, 0xD2]];
-var mfEq = { raf:0, prev:[], levels:[], heights:[], mode:'idle', draws:0, maxBand:-1, analyser:null, freq:null, actx:null, srcNode:null, log:[] };
+var mfEq = { raf:0, prev:[], levels:[], heights:[], mode:'idle', draws:0, maxBand:-1, analyser:null, freq:null, actx:null, srcNode:null, log:[],
+  /* v1.0.54 — 캔버스 크기는 ResizeObserver 때만 측정(매 프레임 getBoundingClientRect 제거) · 색 문자열 캐시 */
+  cw:0, ch:0, cdpr:0, dirty:true, gapW:0, bw:0, rad:0, minH:0, cols:null, fftOk:false };
 
 function mfEqColor(i){
   var n = MF_EQ_BANDS - 1;
@@ -17011,28 +17159,39 @@ function mfEqRoundRect(ctx, x, y, w, h, r){
   ctx.lineTo(x, y + rr); ctx.arcTo(x, y, x + rr, y, rr);
   ctx.closePath(); ctx.fill();
 }
-function mfEqDraw(levels){
-  var cv = mediaFullEl('mfEqCanvas'); if(!cv) return null;
+/* v1.0.54 — 캔버스 크기·간격·색을 캐시(매 프레임 getBoundingClientRect·mfEqColor 32회 제거). 크기가 바뀌면 ResizeObserver 가 dirty 로 표시 */
+function mfEqMeasure(){
+  var cv = mediaFullEl('mfEqCanvas'); if(!cv) return false;
   var rect = cv.getBoundingClientRect();
-  if(!(rect.width > 4 && rect.height > 4)) return null;
+  if(!(rect.width > 4 && rect.height > 4)){ mfEq.cw = 0; mfEq.ch = 0; mfEq.cdpr = 0; return false; }
   var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
   var W = Math.round(rect.width), H = Math.round(rect.height);
+  mfEq.cw = W; mfEq.ch = H; mfEq.cdpr = dpr;
+  mfEq.gapW = Math.min(6, W * 0.0088);
+  mfEq.bw = (W - mfEq.gapW * (MF_EQ_BANDS - 1)) / MF_EQ_BANDS;
+  mfEq.rad = Math.max(2, Math.min(4, mfEq.bw * 0.38));
+  mfEq.minH = Math.min(MF_EQ_MIN_H, H);
+  mfEq.dirty = false;
+  return true;
+}
+function mfEqDraw(levels){
+  var cv = mediaFullEl('mfEqCanvas'); if(!cv) return null;
+  if(mfEq.dirty || !mfEq.cdpr){ if(!mfEqMeasure()) return null; }
+  var dpr = mfEq.cdpr, W = mfEq.cw, H = mfEq.ch;
   if(cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)){ cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   var ctx = cv.getContext('2d'); if(!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  var gap = Math.min(6, W * 0.0088);
-  var bw = (W - gap * (MF_EQ_BANDS - 1)) / MF_EQ_BANDS;
-  var rad = Math.max(2, Math.min(4, bw * 0.38));
-  var minH = Math.min(MF_EQ_MIN_H, H);
+  var gap = mfEq.gapW, bw = mfEq.bw, rad = mfEq.rad, minH = mfEq.minH;
+  var cols = mfEq.cols;
+  if(!cols || cols.length !== MF_EQ_BANDS){ cols = []; for(var ci = 0; ci < MF_EQ_BANDS; ci++) cols.push(mfEqColor(ci)); mfEq.cols = cols; }
   var heights = [], maxH = 0, maxB = -1;
   for(var i = 0; i < MF_EQ_BANDS; i++){
     var lv = Math.max(0, Math.min(1, (levels && levels[i]) || 0));
     var h = Math.max(minH, H * lv);
     if(h > H) h = H;
-    var x = i * (bw + gap), y = H - h;
-    ctx.fillStyle = mfEqColor(i);
-    mfEqRoundRect(ctx, x, y, bw, h, rad);
+    ctx.fillStyle = cols[i];
+    mfEqRoundRect(ctx, i * (bw + gap), H - h, bw, h, rad);
     heights.push(Math.round(h * 100) / 100);
     if(h > maxH){ maxH = h; maxB = i; }
   }
@@ -17044,7 +17203,6 @@ function mfEqDrawFlat(){
   mfEq.levels = z; mfEq.mode = 'idle';
   return mfEqDraw(z);
 }
-/* 악보 캔버스 하단(옛 평평한 보라색 미니 막대 자리)에 같은 32밴드 네온 이퀄라이저를 그린다 — mfScoreDraw 가 매 프레임 호출 */
 function mfEqDrawOnCanvas(ctx, x0, x1, top, bottom, levels){
   var W = x1 - x0, H = bottom - top;
   if(!(W > 40 && H > 6)) return null;
@@ -17068,7 +17226,6 @@ function mfEqDrawOnCanvas(ctx, x0, x1, top, bottom, levels){
   mfEq.scoreHeights = heights; mfEq.scoreMaxBand = maxB;
   return heights;
 }
-/* 악보 캔버스용 최신 32밴드 레벨 — mfEq 루프가 채운 값(없으면 재생 중 합성 · 정지면 0) */
 function mfEqNowLevels(){
   if(mfEq.levels && mfEq.levels.length === MF_EQ_BANDS) return mfEq.levels;
   var P = state.proMusic || {};
@@ -17079,18 +17236,23 @@ function mfEqNowLevels(){
   var z = []; for(var i = 0; i < MF_EQ_BANDS; i++) z.push(0);
   return z;
 }
-function mfEqFrame(){
-  mfEq.raf = 0;
-  var F = state.mediaFull;
-  if(!F || !F.open){ mfEqStop(); return; }
+/* v1.0.54 — 단일 루프(mfAnimStep)에서 매 프레임 부른다. 예전 mfEqFrame(자체 rAF) 대체.
+   실제 오디오(Web Audio AnalyserNode) FFT 읽기는 2프레임에 1번(30fps)만 하고, 그 사이 프레임은 직전 값을 감쇠로 이어 그린다.
+   앱(네이티브 MediaPlayer)처럼 AnalyserNode 가 없으면 재생 중일 때만 합성 리듬 파형(같은 수식 그대로)을 쓴다. */
+function mfEqTick(now){
   var P = state.proMusic || {};
   var playing = !!P.playing;
   var target = null, mode = 'idle';
   if(playing){
-    target = new Array(MF_EQ_BANDS);
-    var nowMs = (window.performance && performance.now) ? performance.now() : Date.now();
-    if(mfEq.analyser && mfEq.freq && mfEqReadFft(target)) mode = 'fft';
-    else { target = mfEqSynthLevels(nowMs, mfEqBpm()); mode = 'synth'; }
+    if(mfEq.analyser && mfEq.freq){
+      if(!mfAnim.fftTarget || mfAnim.fftTarget.length !== MF_EQ_BANDS) mfAnim.fftTarget = new Array(MF_EQ_BANDS);
+      if((mfAnim.frame - mfAnim.eqFftFrame) >= 2){
+        mfAnim.eqFftFrame = mfAnim.frame;
+        mfEq.fftOk = mfEqReadFft(mfAnim.fftTarget);
+      }
+      if(mfEq.fftOk){ target = mfAnim.fftTarget; mode = 'fft'; }
+    }
+    if(!target){ target = mfEqSynthLevels(now, mfEqBpm()); mode = 'synth'; }
   }
   var prev = mfEq.prev, lv = [], settled = true;
   if(!prev || prev.length !== MF_EQ_BANDS){ prev = []; for(var z = 0; z < MF_EQ_BANDS; z++) prev.push(0); }
@@ -17102,40 +17264,55 @@ function mfEqFrame(){
   }
   mfEq.prev = prev; mfEq.levels = lv; mfEq.mode = mode;
   try{ mfEqDraw(lv); }catch(e){}
-  if(!playing && settled){ mfEq.mode = 'idle'; return; }    /* 일시정지·정지 → 바닥 납작한 정지 바(6px)에서 멈춤 */
-  mfEq.raf = requestAnimationFrame(mfEqFrame);
+  if(!playing && settled){    /* 일시정지·정지 → 바닥 납작한 정지 바(6px)에서 멈춤(예전처럼 이퀄라이저만 멈춘다) */
+    mfEq.mode = 'idle';
+    mfAnim.eq = false; mfEq.raf = 0;
+    mfAnimCancelIfIdle();
+  }
+  return true;
 }
 function mfEqStart(){
   var F = state.mediaFull; if(!F || !F.open) return false;
-  if(mfEq.raf) return true;
+  if(mfAnim.eq && mfAnim.raf) return true;
   if(!mfEq.prev || mfEq.prev.length !== MF_EQ_BANDS){ mfEq.prev = []; for(var i = 0; i < MF_EQ_BANDS; i++) mfEq.prev.push(0); }
-  mfEq.raf = requestAnimationFrame(mfEqFrame);
+  mfEqMeasure();
+  mfAnim.eq = true; mfEq.raf = 1;   /* mfEq.raf 는 '실행 중' 표시 — 실제 rAF 는 단일 루프 mfAnim.raf 하나뿐 */
+  mfAnimEnsure();
   return true;
 }
 function mfEqStop(){
-  if(mfEq.raf){ try{ cancelAnimationFrame(mfEq.raf); }catch(e){} mfEq.raf = 0; }
+  mfAnim.eq = false; mfEq.raf = 0;
   for(var i = 0; i < (mfEq.prev || []).length; i++) mfEq.prev[i] = 0;
   mfEq.mode = 'idle';
+  mfAnimCancelIfIdle();
   return true;
 }
 function mfEqKick(){
   var F = state.mediaFull; if(!F || !F.open) return false;
   var P = state.proMusic || {};
-  if(P.playing && !mfEq.raf) return mfEqStart();
+  if(P.playing && !mfAnim.eq) return mfEqStart();
   return false;
 }
 function mfEqOnResize(){
+  mfEq.dirty = true;
   if(!(state.mediaFull && state.mediaFull.open)) return;
   var P = state.proMusic || {};
-  if(P.playing){ if(!mfEq.raf) mfEqStart(); } else { try{ mfEqDrawFlat(); }catch(e){} }
+  if(P.playing){ if(!mfAnim.eq) mfEqStart(); } else { try{ mfEqDrawFlat(); }catch(e){} }
+}
+function mfAnimState(){
+  return { raf: mfAnim.raf, frame: mfAnim.frame, tick: mfAnim.tick, eq: mfAnim.eq, score: mfAnim.score, bokeh: mfAnim.bokeh,
+           bokehMs: MF_BOKEH_FPS_MS, eqFftFrame: mfAnim.eqFftFrame, lastBokeh: mfAnim.lastBokeh,
+           drawMs: { eq: mfAnim.drawMs.eq, score: mfAnim.drawMs.score, bokeh: mfAnim.drawMs.bokeh },
+           samples: { eq: mfAnim.samples.eq, score: mfAnim.samples.score, bokeh: mfAnim.samples.bokeh },
+           scoreRaf: mfScoreRaf, eqRaf: mfEq.raf, bokehRaf: mfBokeh.raf };
 }
 function mfEqState(){
   var sz = null;
   try{ var cv = mediaFullEl('mfEqCanvas'); if(cv){ var r = cv.getBoundingClientRect(); sz = { w: Math.round(r.width), h: Math.round(r.height), pw: cv.width, ph: cv.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom }; } }catch(e){}
-  return { on: !!(state.mediaFull && state.mediaFull.open), running: !!mfEq.raf, mode: mfEq.mode, bands: MF_EQ_BANDS, minH: MF_EQ_MIN_H,
+  return { on: !!(state.mediaFull && state.mediaFull.open), running: !!mfAnim.eq, mode: mfEq.mode, bands: MF_EQ_BANDS, minH: MF_EQ_MIN_H,
            decay: MF_EQ_DECAY, exponent: MF_EQ_EXP, percentile: MF_EQ_P98, fmin: MF_EQ_FMIN, fmax: MF_EQ_FMAX, gradient: MF_EQ_GRADIENT,
            levels: (mfEq.levels || []).slice(), heights: (mfEq.heights || []).slice(), maxBand: (mfEq.maxBand === undefined ? -1 : mfEq.maxBand),
-           canvas: sz, draws: mfEq.draws, attachLog: (mfEq.log || []).slice(-5) };
+           canvas: sz, draws: mfEq.draws, attachLog: (mfEq.log || []).slice(-5), anim: mfAnimState() };
 }
 try{
   if(window.ResizeObserver){
@@ -17673,13 +17850,42 @@ function ohThumbApplyUri(uri){
   if(!uri) return 0;
   var data = OH_ART.cache[uri] || '';
   if(!data) return 0;
-  var list = document.getElementById('ohList'); if(!list) return 0;
-  var rows = list.querySelectorAll('.thumb[data-oh-uri]');
-  var n = 0;
-  for(var i = 0; i < rows.length; i++){
-    if(rows[i].getAttribute('data-oh-uri') === uri){ if(ohThumbApply(rows[i], data)) n++; }
+  /* v1.0.54 — 588행 전체 querySelectorAll 대신 ohThumbBind 가 만들어 둔 uri→요소 인덱스를 쓴다(없으면 옛 방식) */
+  var rows = OH_ART.els && OH_ART.els[uri];
+  if(!rows){
+    var list = document.getElementById('ohList'); if(!list) return 0;
+    var all = list.querySelectorAll('.thumb[data-oh-uri]'), tmp = [];
+    for(var k = 0; k < all.length; k++){ if(all[k].getAttribute('data-oh-uri') === uri) tmp.push(all[k]); }
+    rows = tmp;
   }
+  var n = 0;
+  for(var i = 0; i < rows.length; i++){ if(ohThumbApply(rows[i], data)) n++; }
   return n;
+}
+/* v1.0.54 ⚡ 홈 목록이 화면에 없을 때(전체화면 플레이어·대화 화면)는 썸네일 큐를 멈춘다 —
+   재생 중 악보·이퀄라이저 프레임을 잡아먹던 배경 디코딩·data URL 전달·DOM 갱신을 끊는다(재생 화면을 닫으면 이어서) */
+var OH_ART_PAUSED = false;
+function ohThumbHiddenNow(){
+  try{
+    if(state.mediaFull && state.mediaFull.open) return true;
+    if(!document.body.classList.contains('oh-home')) return true;
+    var home = document.getElementById('odysseyHome');
+    if(home && (home.hidden || home.offsetParent === null)) return true;
+  }catch(e){}
+  return false;
+}
+function ohThumbPaused(){ return !!OH_ART_PAUSED || ohThumbHiddenNow(); }
+function ohThumbPauseForPlayer(){
+  OH_ART_PAUSED = true;
+  try{ if(OH_ART.observer){ OH_ART.observer.disconnect(); } }catch(e){}
+  ohArtLog({ op:'pause', inflight: OH_ART.inflight, queue: OH_ART.queue.length });
+  return true;
+}
+function ohThumbResumeFromPlayer(){
+  OH_ART_PAUSED = false;
+  ohArtLog({ op:'resume', queue: OH_ART.queue.length });
+  try{ ohThumbBind(); }catch(e){}
+  return true;
 }
 function ohThumbHasBridge(){
   var N = window.WhisperNative;
@@ -17706,6 +17912,7 @@ function ohThumbNext(){
 function ohThumbPump(){
   if(OH_ART.inflight >= OH_THUMB_CONCURRENCY) return;
   if(!ohThumbHasBridge()) return;
+  if(ohThumbPaused()){ OH_ART.pausedSkips = (OH_ART.pausedSkips || 0) + 1; return; }   /* v1.0.54 — 홈이 안 보이면(재생 화면·대화 화면) 큐 정지 */
   var uri = ohThumbNext();
   if(!uri) return;
   var N = window.WhisperNative;
@@ -17753,6 +17960,7 @@ function ohThumbEnsureObserver(){
       OH_ART.observer = new IntersectionObserver(function(entries){
         for(var i = 0; i < entries.length; i++){
           var en = entries[i]; if(!en || !en.isIntersecting) continue;
+          if(ohThumbPaused()) continue;   /* v1.0.54 — 재생 화면·대화 화면에서는 관찰만 유지(큐 적재 안 함) */
           var row = en.target;
           var uri = (row && row.getAttribute) ? (row.getAttribute('data-oh-uri') || '') : '';
           if(OH_ART.observer){ try{ OH_ART.observer.unobserve(row); }catch(e){} }
@@ -17768,10 +17976,12 @@ function ohThumbEnsureObserver(){
 function ohThumbBind(){
   var list = document.getElementById('ohList'); if(!list) return 0;
   OH_ART.queue = []; OH_ART.queued = {};
+  OH_ART.els = {};   /* v1.0.54 — uri → 행 요소 인덱스 */
   var rows = list.querySelectorAll('.thumb[data-oh-uri]');
   OH_ART.bound = rows.length;
   for(var i = 0; i < rows.length; i++){
     var uri = rows[i].getAttribute('data-oh-uri') || '';
+    if(uri){ (OH_ART.els[uri] || (OH_ART.els[uri] = [])).push(rows[i]); }
     if(uri && OH_ART.cache[uri]) ohThumbApply(rows[i], OH_ART.cache[uri]);
   }
   var obs = ohThumbEnsureObserver();
@@ -17963,6 +18173,7 @@ window.__whisper = {
   mediaFullRenderMiniPlaylist: mediaFullRenderMiniPlaylist, MF_MINI_COUNT: MF_MINI_COUNT,
   /* v1.0.29 🎼 악보(접기/펼치기) · 실시간 오선지 시각화 */
   mfScoreSet: mfScoreSet, mfScoreState: mfScoreState, mfScoreKey: mfScoreKey, mfScoreRefresh: mfScoreRefresh, mfScoreDraw: mfScoreDraw,
+  mfScoreStartViz: mfScoreStartViz, mfScoreStopViz: mfScoreStopViz,   /* v1.0.54 단일 렌더 루프 진단·검증용 */
   mfScoreNoteName: mfScoreNoteName, mfScoreZoomBy: mfScoreZoomBy, mfScoreApplyZoom: mfScoreApplyZoom, mfScoreDelete: mfScoreDelete,
   /* v1.0.30 🎼 실제 오디오 자동 악보 · 영구 캐시 */
   mfScoreEnsurePrepared: mfScoreEnsurePrepared, mfScoreTrackInfo: mfScoreTrackInfo, mfScoreTrackCacheKey: mfScoreTrackCacheKey,
@@ -17973,6 +18184,9 @@ window.__whisper = {
   mfScoreIsUserCollapsed: function(){ return mfScoreUserCollapsed; },   /* v1.0.32 자동 펼침 기준 상태 */
   /* v1.0.49 🎵 날렵한 32밴드 네온 이퀄라이저 — 기본 가사/악보 화면 */
   mfEqState: mfEqState, mfEqStart: mfEqStart, mfEqStop: mfEqStop, mfEqKick: mfEqKick, mfEqDraw: mfEqDraw, mfEqDrawFlat: mfEqDrawFlat,
+  /* v1.0.54 ⚡ 단일 렌더 루프 · 악보 캐시 · 썸네일 큐 정지 */
+  mfAnimState: mfAnimState, mfScoreFrame: mfScoreFrame, mfScoreGeo: mfScoreGeo, MF_BOKEH_FPS_MS: MF_BOKEH_FPS_MS,
+  ohThumbPaused: ohThumbPaused, ohThumbPauseForPlayer: ohThumbPauseForPlayer, ohThumbResumeFromPlayer: ohThumbResumeFromPlayer,
   mfEqSynthLevels: mfEqSynthLevels, mfEqColor: mfEqColor, mfEqBandIndexForFreq: mfEqBandIndexForFreq, mfEqAttachMedia: mfEqAttachMedia,
   mfEqReadFft: mfEqReadFft, mfEqBpm: mfEqBpm, mfEqDrawOnCanvas: mfEqDrawOnCanvas, mfEqNowLevels: mfEqNowLevels,
   mfEqTiltGain: mfEqTiltGain,
