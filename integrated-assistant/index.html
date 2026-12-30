@@ -1945,7 +1945,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.82 · 빌드 83</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.83 · 빌드 84</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2161,7 +2161,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.82 / 앱 1.0.82<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.83 / 앱 1.0.83<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2222,6 +2222,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎼 v1.0.83 — 악보를 클래식 사보로 바꿨어요</b> — 재생 화면 악보가 흰색/연보라의 깔끔한 사보로 바뀌어요. 높은음자리표 옆에 <b>조표(♯/♭)와 4/4 박자표</b>, 위쪽에 <b>마디 번호</b>, 지금 우는 음표 바로 위에 <b>C#5 (도#)</b> 같은 둥근 배지가 떠요. 이퀄라이저·가사·제목·버튼은 그대로예요.</li>
           <li><b>🎵🎬 v1.0.82 — v1.0.61 깔끔한 기본 가사·악보 화면 복귀 + 메인 MP3/동영상 탭 + 이름 변경·삭제</b> — 재생 화면은 v1.0.61 의 깔끔한 화면 그대로예요. <b>.ass 동적 가사 · Whisper 자동 가사 · ↻ 가사·악보 새로만들기 · − 0.0s + 수동 싱크 · ✨ ASS 배지</b>를 모두 걷어내고 <b>기본 2줄 가사와 원본 악보</b>만 보여 줘요. 메인 화면 위에 <b>🎵 MP3 | 🎬 동영상</b> 탭이 생겼고 처음에는 <b>MP3 목록</b>이 기본이에요 — “동영상 보여줘”·“비디오”·“뮤비 목록”이라고 말하거나 “MP3 보여줘”·“노래 목록”·“엠피쓰리”라고 말해도 탭이 바뀌어요. 각 항목 오른쪽 <b>⋮</b> 버튼을 누르면 <b>✏️ 이름 변경</b>(확장자 유지 · 금지 문자 검사)과 <b>🗑️ 삭제</b>(“정말 삭제할까요?” 한 번 확인)를 할 수 있어요.</li>
           <li><b>🎯 v1.0.81 — v1.0.77 타이밍 그대로 + 정품 가사 글자만 교체</b> — v1.0.77 에서 박자·타이밍이 딱 맞았던 건 Whisper 를 <b>자동 감지(language 빈 값)</b>로 돌려 실제 가창 구간의 <b>타이밍 슬롯</b>을 그대로 뽑았기 때문이에요. v1.0.78~80 에서 한국어 고정 + 가나·반복 환각 필터를 먼저 돌리면서 그 좋은 타이밍 슬롯(가나로 인식됐던 실제 가창 구간)을 지워 버린 것이 박자가 어긋난 원인이었어요. 이제 <b>참조 가사(1순위 휴대폰 로컬 가사 → 2순위 인터넷 정품 가사)가 있으면 Whisper 는 v1.0.77 그대로 자동 감지로 돌고, 가나·반복 필터로 슬롯을 하나도 지우지 않아요</b>. 그 원본 타임스탬프 슬롯(시작·끝·{\kf}·간주 틈)에 <b>정품 가사 글자만 1:1로 갈아 끼워요</b> — 일본어·가나·오타 0글자, 정품 가사 원문 100% 그대로, AI 싱크 줄 스냅 ±3.0초·간주 틈 보존·겹침 0. 참조 가사가 없을 때(3순위 Whisper 단독)에만 한국어 고정 + 가나·반복 환각 필터를 써요. 재생은 v1.0.80 그대로 파일 시각을 0ms 도 바꾸지 않고, 원본 SwiftF0 악보·↻ 가사·악보·수동 − 0.0s + 알약도 그대로예요.</li>
           <li><b>🧹 v1.0.80 단순화 — 중첩 자동 보정 전부 제거, .ass 자동 생성 + 악보 자동 생성만 독립 적용</b> — 재생할 때 .ass 가사 타이밍 위에 또 얹혀 타이밍을 흔들던 <b>중첩 자동 보정 3종</b>(첫 소절 글로벌 자동 이동 · 악보 음절 미세 정렬 ±0.12초 · 이퀄라이저 숨 틈·간주 가드)을 <b>모두 걷어냈어요</b>. 이제 두 축만 서로 간섭 없이 독립으로 돌아요. <b>① .ass 자동 생성</b> — 1순위 <b>휴대폰 로컬 가사</b>(.lrc·평문, 오프라인 0초) → 2순위 <b>인터넷 정품 가사</b>(LRCLIB·lyrics.ovh, 자작곡은 인터넷 요청 0) → 3순위 <b>Whisper tiny 단독</b>(한국어 고정 · 반복·가나 환각 제거). AI 싱크 줄 스냅은 ±3.0초, 글자는 가사 원문 100% 보존, 손으로 만든 외부 .ass 는 원본 그대로 보호해요. <b>② 악보 자동 생성</b> — 원본 <b>SwiftF0</b> 음표 그대로 표시하고, 선택 스위치 <b>🎼 악보 반주 잡음 숨김</b>은 악보 표시에만 작용해요(가사 타이밍은 단 1ms도 건드리지 않음). 새로 만든 .ass 든 손으로 만든 .ass 든 <b>파일에 적힌 타이밍을 100% 그대로</b> 재생해요 (첫 소절 자동 이동·음절 미세 정렬·숨 틈 가드 호출 0). 진행률 바 · 완성되면 <b>0:00 처음부터 자동 재생</b> · 3.8초 완료/실패 배지 · 수동 <b>− 0.0s +</b> 알약 · <b>↻ 가사·악보</b> 버튼은 그대로예요.</li>
@@ -12070,7 +12071,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 83, name: '1.0.82' };
+var APP_VERSION_FALLBACK = { code: 84, name: '1.0.83' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
