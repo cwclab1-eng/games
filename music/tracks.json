@@ -1,10 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T12:14:35+09:00",
+  "updatedAt": "2026-12-30T19:47:37+09:00",
   "baseUrl": "https://cwclab1-eng.github.io/games/music/",
   "artist": "Odyssey",
   "album": "AI K-Pop",
   "tracks": [
+    {
+      "id": "hello-tomorrow",
+      "title": "안녕, 내일 (Hello, Tomorrow)",
+      "artist": "Odyssey",
+      "album": "AI K-Pop",
+      "localFileName": "안녕, 내일 (Hello, Tomorrow)",
+      "mp3": "hello-tomorrow.mp3",
+      "ass": "hello-tomorrow.ass",
+      "lrc": "hello-tomorrow.lrc",
+      "cover": "hello-tomorrow.jpg",
+      "size": 3930211,
+      "sha1": "1f5f3d49cf83eacae04bcb22a16196bc44c18e4e",
+      "durationSec": 163.7,
+      "bpm": 125,
+      "hasAss": true,
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-30T19:47:37+09:00"
+    },
     {
       "id": "uh-oh",
       "title": "좋아하나 봐 (Uh-Oh)",
