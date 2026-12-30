@@ -1903,7 +1903,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.73 · 빌드 74</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.74 · 빌드 75</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1917,6 +1917,18 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <h3>☁️ 오디세이 신곡 자동 받기</h3>
         <label class="switchrow"><input type="checkbox" id="odysseyAutoSyncOn" data-testid="odyssey-auto-sync" checked> 오디세이 신곡 자동 받기 <small>GitHub 에 새로 올라온 자작곡(MP3·가사·커버)만 조용히 내려받아요</small></label>
         <p class="sect-note" id="odysseySyncNote" data-testid="odyssey-sync-note">앱을 열거나 홈의 ↻ 를 누르면 새 곡을 확인해요 — 이미 받은 곡은 건너뛰고, 받는 동안에도 재생은 그대로예요.</p>
+      </section>
+
+      <!-- v1.0.74 🎤 온디바이스 Whisper .ass 자동 생성 · 🎼 악보 반주 잡음 숨김 (앱 전용 · 일반 웹 숨김) -->
+      <section class="card" id="whisperAssCard" data-testid="whisper-ass-card" hidden style="display:none">
+        <h3>🎤 Whisper 자동 가사 (.ass)</h3>
+        <label class="switchrow"><input type="checkbox" id="whisperAssEnabledOn" data-testid="whisper-ass-enabled" checked> Whisper .ass 자동 생성 <small>.ass 가 없는 곡을 처음 틀면 백그라운드에서 가라오케 .ass 를 만들어요 (기기 안 · 서버 전송 0)</small></label>
+        <label class="switchrow"><input type="checkbox" id="whisperAssFilterOn" data-testid="whisper-ass-filter" checked> 🎼 악보 반주 잡음 숨김 <small>Whisper 발화 구간 밖(확실한 반주·간주)의 가짜 음표만 악보에서 숨겨요 — 노래 구간 음표는 그대로</small></label>
+        <div class="updbtns">
+          <button type="button" id="whisperAssDownloadBtn" class="btn ghost" data-testid="whisper-ass-download">⬇️ 모델 내려받기</button>
+          <button type="button" id="whisperAssMakeBtn" class="btn ghost" data-testid="whisper-ass-make">🎤 지금 곡 가사 만들기</button>
+        </div>
+        <p class="sect-note" id="whisperAssNote" data-testid="whisper-ass-note">⚪ 모델 없음 — 모델은 Wi-Fi 에서 약 99MB 를 한 번만 받아 앱 안에 보관해요.</p>
       </section>
 
       <section class="card" id="modeCard" data-testid="mode-card">
@@ -2119,7 +2131,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.73 / 앱 1.0.73<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.74 / 앱 1.0.74<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2134,6 +2146,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎤 온디바이스 Whisper .ass 자동 생성 + 🎼 악보 반주 잡음 숨김 (v1.0.74)</b> — v1.0.74 — .ass 가 없는 곡을 처음 틀면 앱 안(오프라인 · sherpa-onnx Whisper tiny int8)에서 가라오케 .ass 를 자동으로 만들어요. 모델(약 99MB)은 최초 1회 Wi-Fi 에서 <b>⚙️ 설정 › ⬇️ 모델 내려받기</b>로 한 번만 받아 앱 내부 저장소에 보관하고(APK 에는 넣지 않아요), 곡을 틀 때는 백그라운드 전용 스레드에서 조용히 만들기 때문에 재생·화면이 멈추지 않아요. 가사가 없으면 “🎤 Whisper 가사 만드는 중…” 안내가 보이고, 다 만들면 ✨ ASS 동적 가사로 바로 바뀌어요. 이미 있는 .ass(내 .ass · 오디세이 자작곡 .ass)는 절대 덮어쓰지 않고, Whisper 가 만든 가사는 전용 캐시에만 저장돼요. 두 번째 스위치 <b>🎼 악보 반주 잡음 숨김</b>(기본 켜짐)은 Whisper 가 확인한 발화 구간([줄 시작 − 0.2초, 줄 끝 + 0.25초]) 밖의 확실한 반주·간주 구간에 찍힌 SwiftF0 가짜 음표만 악보에서 숨겨요 — 노래 부르는 구간의 정상 음표는 하나도 건드리지 않아요. 설정의 스위치로 각각 끌 수 있고, <b>🎤 지금 곡 가사 만들기</b> 버튼으로 지금 재생 중인 곡을 다시 만들 수도 있어요.</li>
           <li><b>🎚️ 이퀄라이저 보컬 대역 숨 틈·간주 가드 + 악보 원본 SwiftF0 복원 (v1.0.73)</b> — v1.0.73 — 이퀄라이저 보컬 대역 숨 틈·간주 가드(최대 0.25초) 추가 + 악보 원본 SwiftF0 음표로 복원. 이제 재생 화면 이퀄라이저의 보컬 대역(밴드 10~25, 약 300Hz~3kHz) 에너지가 뚜렷하게 잠잠한 숨 틈·반주·간주 구간에서는 다음 가사 첫 글자가 먼저 출발하지 않도록 최대 250ms(0.25초)까지만 살짝 붙잡아요(HOLD). 보컬 대역이 올라오는 순간 즉시 해제되고, 끝까지 조용해도 250ms 상한에서 무조건 강제 해제되니 가사가 멈추거나 갇히는 일은 없어요. 앞 줄 실제 가창 끝과 다음 줄 첫 글자 사이가 300ms 이상 떨어진 경우(간주·긴 숨 틈)에만 개입하고, 숨 없이 붙어 이어지는 빠른 연속 줄(gap 300ms 미만)은 원본 그대로예요. 스펙트럼이 비어 있거나 아직 분석 전이면 가드 OFF(원본 그대로)이고, .ass 가사와 LRC 자동 가사 모두에 똑같이 적용돼요. 또한 악보는 오후 수정 이전의 <b>원본 SwiftF0 음표 그대로 복원</b>했어요 — 비브라토 병합으로 음표가 합쳐지거나 변형되는 일 없이 원본 음표를 그대로 그려요. v1.0.70 2단 정렬과 <b>− 0.0s +</b> 수동 싱크(0.1초씩·곡마다 기억)는 그대로예요.</li>
           <li><b>🎵 정상 음표 보존 · 진짜 비브라토 왕복만 병합 (v1.0.72)</b> — v1.0.72 — 정상 음표 삭제 0건 · 진짜 비브라토 왕복(A→B→A)만 병합(±1.0반음·틈 50ms·조각 140ms 이하). v1.0.71에서 짧은 정상 음표(60ms 이하)가 지워지고, 빠르게 올라가거나 내려가는 멜로디 계단(도→레→미·솔→파→미)까지 비브라토로 착각해 합쳐지던 문제를 고쳤어요. 이제는 <b>어떤 음표도 지우지 않고</b>(음표 삭제 0건), ① 연속 조각이 <b>3개 이상</b>이고 ② 음정이 <b>A→B→A처럼 왕복(방향 반전)</b>하며 ③ 앞 조각과의 틈이 <b>50ms 이하</b>이고 ④ 덩어리 가운데 음정에서 <b>±1.0반음 안</b>으로 떨리고 ⑤ 각 조각 길이가 <b>140ms 이하</b>일 때만 하나의 긴 지속음으로 합쳐요. 단조롭게 움직이는 계단(도→레→미), 2음표 이동(도→레), 온음(2반음) 이상 도약, 140ms 넘는 또렷한 음표는 아무리 짧아도 합치지 않아요. 병합은 <b>실시간 악보 화면</b>과 <b>.ass 가사 2단 정렬</b> 양쪽에 똑같이 적용돼요. v1.0.70 2단 정렬과 <b>− 0.0s +</b> 수동 싱크(0.1초씩·곡마다 기억)는 그대로예요.</li>
           <li><b>🎵 비브라토 음표 병합 · 히스테리시스 (v1.0.71)</b> — v1.0.71 — 비브라토로 쪼개진 음표를 하나의 긴 음으로 병합(±1.5반음·90ms·200ms 안정 음정). 가수가 길게 비브라토(바이브레이션)를 넣으면 목소리 높낮이가 위아래로 떨리면서 악보(SwiftF0)가 원래 한 음을 자잘한 여러 음표로 쪼개 놓곤 했어요. 이제는 ① 앞 음표와의 틈이 <b>90ms 이하</b>이고 ② 덩어리 가운데 음정(중앙값)에서 <b>±1.5반음 안</b>으로 떨리며 ③ 덩어리 전체가 그 가운데 음정 기준으로 일관될 때만 <b>하나의 긴 지속음</b>으로 합쳐요. 반대로 2반음 이상의 실제 멜로디 도약, 90ms보다 긴 무음(같은 음이라도 "아- (쉼) -아-"), <b>200ms 이상 안정되게 유지된 새 음정</b>은 절대 합치지 않아요. 60ms 이하의 외톨이 짧은 조각(글리치)은 앞뒤 안정 음표에 흡수하거나 버려요. 병합은 <b>실시간 악보 화면</b>과 <b>.ass 가사 2단 정렬</b>(첫 소절 자동 싱크의 음표 시작점 찾기 + 중간 줄 음절 맞춤) 양쪽에 똑같이 적용돼, 악보가 깔끔해지고 비브라토 가짜 시작점에 가사 싱크가 끌리지 않아요. v1.0.70 2단 정렬과 <b>− 0.0s +</b> 수동 싱크(0.1초씩·곡마다 기억)는 그대로예요.</li>
@@ -11959,7 +11972,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 74, name: '1.0.73' };
+var APP_VERSION_FALLBACK = { code: 75, name: '1.0.74' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -18032,6 +18045,107 @@ window.__whisperNativeOnOdysseySync = function(json){
   }
   return r;
 };
+/* ============================================================================
+   v1.0.74 🎤 온디바이스 Whisper .ass 자동 생성 · 🎼 악보 반주 잡음 숨김 — 설정 카드
+   · 앱 안(Whisper tiny int8 · sherpa-onnx)에서 .ass 가 없는 곡의 가라오케 .ass 를 만들어요(서버 전송 0)
+   · 모델(≈99MB)은 최초 1회만 내려받아 앱 내부 저장소에 보관 · Wi-Fi 권장
+   · 스위치 2개: 🎤 Whisper .ass 자동 생성(기본 ON) · 🎼 악보 반주 잡음 숨김(기본 ON)
+   ============================================================================ */
+var WHISPER_ASS = { status: null, busyUntil: 0, last: null, timer: null };
+function whisperAssSupported(){
+  var N = window.WhisperNative;
+  return !!(N && typeof N.getWhisperAssStatus === 'function');
+}
+function whisperAssParse(s){
+  try{ return (typeof s === 'string') ? JSON.parse(s || '{}') : (s || {}); }catch(e){ return {}; }
+}
+function whisperAssStatus(){
+  try{ WHISPER_ASS.status = whisperAssParse(window.WhisperNative.getWhisperAssStatus()); }catch(e){ WHISPER_ASS.status = null; }
+  return WHISPER_ASS.status || {};
+}
+function whisperAssNoteText(st){
+  st = st || {};
+  if(st.downloading) return '⬇️ 모델을 받는 중이에요… ' + (st.progress || 0) + '% (Wi-Fi 권장 · 잠금 화면에서도 계속 받아요)';
+  if(st.modelReady) return '✅ Whisper 모델 준비됨 · .ass 가 없는 곡을 처음 틀면 자동으로 가사를 만들어요' + ((st.cached > 0) ? (' · 저장된 자동 가사 ' + st.cached + '곡') : '');
+  var mb = Math.round((st.totalBytes || 0) / 1048576);
+  return '⚪ 모델 없음 — [⬇️ 모델 내려받기]를 누르면 Wi-Fi 에서 약 ' + mb + 'MB 를 한 번만 받아요';
+}
+function whisperAssRenderState(st){
+  st = st || {};
+  var note = document.getElementById('whisperAssNote'); if(note) note.textContent = whisperAssNoteText(st);
+  var eb = document.getElementById('whisperAssEnabledOn'); if(eb) eb.checked = (st.enabled !== false);
+  var fb = document.getElementById('whisperAssFilterOn'); if(fb) fb.checked = (st.scoreFilter !== false);
+  var db = document.getElementById('whisperAssDownloadBtn');
+  if(db){ db.hidden = !!st.modelReady; db.disabled = !!st.downloading; db.textContent = st.downloading ? ('⬇️ 받는 중… ' + (st.progress || 0) + '%') : '⬇️ 모델 내려받기'; }
+  return st;
+}
+function whisperAssRender(){
+  return whisperAssRenderState(whisperAssStatus());
+}
+function whisperAssInit(){
+  var card = document.getElementById('whisperAssCard');
+  if(!card) return false;
+  if(!whisperAssSupported()){ card.hidden = true; card.style.display = 'none'; return false; }
+  card.hidden = false; card.style.display = '';
+  var eb = document.getElementById('whisperAssEnabledOn');
+  if(eb) eb.addEventListener('change', function(){
+    try{ window.WhisperNative.setWhisperAssEnabled(!!eb.checked); }catch(e){}
+    WHISPER_ASS.status = null; whisperAssRender();
+  });
+  var fb = document.getElementById('whisperAssFilterOn');
+  if(fb) fb.addEventListener('change', function(){
+    try{ window.WhisperNative.setWhisperAssFilter(!!fb.checked); }catch(e){}
+    WHISPER_ASS.status = null; whisperAssRender();
+  });
+  var db = document.getElementById('whisperAssDownloadBtn');
+  if(db) db.addEventListener('click', function(){
+    if(Date.now() < (WHISPER_ASS.busyUntil || 0)) return;
+    try{
+      var started = !!window.WhisperNative.downloadWhisperModel();
+      WHISPER_ASS.busyUntil = started ? (Date.now() + 3000) : 0;
+    }catch(e){}
+    WHISPER_ASS.status = null; whisperAssRender();
+  });
+  var mb = document.getElementById('whisperAssMakeBtn');
+  if(mb) mb.addEventListener('click', function(){
+    var ok = false;
+    try{ ok = !!window.WhisperNative.makeWhisperAssForCurrent(); }catch(e){}
+    var note = document.getElementById('whisperAssNote');
+    if(note) note.textContent = ok ? '🎤 지금 곡의 Whisper 가사를 다시 만들어요…' : '지금 재생 중인 곡이 없거나 자동 생성이 꺼져 있어요';
+  });
+  whisperAssRender();
+  return true;
+}
+window.__whisperNativeOnWhisperAss = function(json){
+  var r = null;
+  try{ r = (typeof json === 'string') ? JSON.parse(json || '{}') : (json || null); }catch(e){ r = null; }
+  WHISPER_ASS.last = r;
+  if(r && r.phase === 'download'){
+    /* 진행률은 콜백 값 그대로 — 상태를 다시 묻지 않고 바로 그린다(0% 로 되돌아가지 않게) */
+    var st = whisperAssStatus(); st.downloading = true; st.progress = r.progress || 0; WHISPER_ASS.status = st;
+    whisperAssRenderState(st);
+    return r;
+  }
+  if(r && r.phase === 'downloaded'){
+    WHISPER_ASS.status = null;
+    if(whisperAssSupported()) whisperAssRender();
+    var note = document.getElementById('whisperAssNote');
+    if(note) note.textContent = '✅ Whisper 모델 준비됨 — .ass 가 없는 곡을 처음 틀면 자동으로 가사를 만들어요';
+    try{ toast('🎤 Whisper 가사 모델 준비 완료'); }catch(e){}
+    return r;
+  }
+  if(r && r.phase === 'done'){
+    WHISPER_ASS.status = null;
+    if(whisperAssSupported()) whisperAssRender();
+    var note2 = document.getElementById('whisperAssNote');
+    if(note2) note2.textContent = '🎤 Whisper 가사를 만들었어요 — 재생 화면에서 ✨ ASS 동적 가사로 보여요';
+    try{ toast('🎤 Whisper 가사 완성'); }catch(e){}
+    return r;
+  }
+  WHISPER_ASS.status = null;
+  if(whisperAssSupported()) whisperAssRender();
+  return r;
+};
 function ohBindUi(){
   try{ window.__ohHomeLog = window.__ohHomeLog || []; }catch(e){}
   var rf = document.getElementById('ohRefresh'); if(rf) rf.addEventListener('click', function(){ ohRefreshList({ resetScroll: true, rebuild: true }); try{ odysseySyncCheck(true); }catch(e){} });
@@ -18061,6 +18175,7 @@ function ohBindUi(){
   ohAutoListenOnBoot();
   ohRefreshAutoReturnCard();
   try{ odysseySyncInit(); }catch(e){}   /* v1.0.67 ☁️ 설정 카드 표시·스위치 복원 */
+  try{ whisperAssInit(); }catch(e){}   /* v1.0.74 🎤 Whisper .ass 설정 카드 표시·스위치 복원 */
 }
 
 window.__whisper = {
@@ -18073,6 +18188,8 @@ window.__whisper = {
   ohOnListScroll: ohOnListScroll, ohListSig: ohListSig,
   /* v1.0.67 ☁️ 오디세이 신곡 자동 받기(검증·진단용) */
   odysseySyncInit: odysseySyncInit, odysseySyncCheck: odysseySyncCheck, odysseySyncSupported: odysseySyncSupported, odysseySyncNoteText: odysseySyncNoteText, odysseySyncState: function(){ return ODYSSEY_SYNC; },
+  /* v1.0.74 🎤 Whisper .ass 자동 생성 · 🎼 악보 반주 잡음 숨김(검증·진단용) */
+  whisperAssInit: whisperAssInit, whisperAssRender: whisperAssRender, whisperAssRenderState: whisperAssRenderState, whisperAssSupported: whisperAssSupported, whisperAssNoteText: whisperAssNoteText, whisperAssState: function(){ return WHISPER_ASS; },
   ohPageState: function(){ return { rendered: OH_PLAYLIST.rendered || 0, total: (OH_PLAYLIST.items || []).length, appends: OH_PAGE.appends || 0, savedScroll: OH_PAGE.savedScroll || 0, observer: false, full: true, renders: OH_PLAYLIST.renderCount || 0 }; },
   /* v1.0.53 🖼️ 노래 목록 타이틀 썸네일 — 해시 폴백 · 점진 로딩 · 캐시 */
   ohThumbHash: ohThumbHash, ohThumbFallback: ohThumbFallback, ohThumbMarkup: ohThumbMarkup, ohThumbBind: ohThumbBind, ohThumbPrefill: ohThumbPrefill,
