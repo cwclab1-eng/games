@@ -1907,7 +1907,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.80 · 빌드 81</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.81 · 빌드 82</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2142,7 +2142,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.80 / 앱 1.0.80<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.81 / 앱 1.0.81<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2157,6 +2157,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎯 v1.0.81 — v1.0.77 타이밍 그대로 + 정품 가사 글자만 교체</b> — v1.0.77 에서 박자·타이밍이 딱 맞았던 건 Whisper 를 <b>자동 감지(language 빈 값)</b>로 돌려 실제 가창 구간의 <b>타이밍 슬롯</b>을 그대로 뽑았기 때문이에요. v1.0.78~80 에서 한국어 고정 + 가나·반복 환각 필터를 먼저 돌리면서 그 좋은 타이밍 슬롯(가나로 인식됐던 실제 가창 구간)을 지워 버린 것이 박자가 어긋난 원인이었어요. 이제 <b>참조 가사(1순위 휴대폰 로컬 가사 → 2순위 인터넷 정품 가사)가 있으면 Whisper 는 v1.0.77 그대로 자동 감지로 돌고, 가나·반복 필터로 슬롯을 하나도 지우지 않아요</b>. 그 원본 타임스탬프 슬롯(시작·끝·{\kf}·간주 틈)에 <b>정품 가사 글자만 1:1로 갈아 끼워요</b> — 일본어·가나·오타 0글자, 정품 가사 원문 100% 그대로, AI 싱크 줄 스냅 ±3.0초·간주 틈 보존·겹침 0. 참조 가사가 없을 때(3순위 Whisper 단독)에만 한국어 고정 + 가나·반복 환각 필터를 써요. 재생은 v1.0.80 그대로 파일 시각을 0ms 도 바꾸지 않고, 원본 SwiftF0 악보·↻ 가사·악보·수동 − 0.0s + 알약도 그대로예요.</li>
           <li><b>🧹 v1.0.80 단순화 — 중첩 자동 보정 전부 제거, .ass 자동 생성 + 악보 자동 생성만 독립 적용</b> — 재생할 때 .ass 가사 타이밍 위에 또 얹혀 타이밍을 흔들던 <b>중첩 자동 보정 3종</b>(첫 소절 글로벌 자동 이동 · 악보 음절 미세 정렬 ±0.12초 · 이퀄라이저 숨 틈·간주 가드)을 <b>모두 걷어냈어요</b>. 이제 두 축만 서로 간섭 없이 독립으로 돌아요. <b>① .ass 자동 생성</b> — 1순위 <b>휴대폰 로컬 가사</b>(.lrc·평문, 오프라인 0초) → 2순위 <b>인터넷 정품 가사</b>(LRCLIB·lyrics.ovh, 자작곡은 인터넷 요청 0) → 3순위 <b>Whisper tiny 단독</b>(한국어 고정 · 반복·가나 환각 제거). AI 싱크 줄 스냅은 ±3.0초, 글자는 가사 원문 100% 보존, 손으로 만든 외부 .ass 는 원본 그대로 보호해요. <b>② 악보 자동 생성</b> — 원본 <b>SwiftF0</b> 음표 그대로 표시하고, 선택 스위치 <b>🎼 악보 반주 잡음 숨김</b>은 악보 표시에만 작용해요(가사 타이밍은 단 1ms도 건드리지 않음). 새로 만든 .ass 든 손으로 만든 .ass 든 <b>파일에 적힌 타이밍을 100% 그대로</b> 재생해요 (첫 소절 자동 이동·음절 미세 정렬·숨 틈 가드 호출 0). 진행률 바 · 완성되면 <b>0:00 처음부터 자동 재생</b> · 3.8초 완료/실패 배지 · 수동 <b>− 0.0s +</b> 알약 · <b>↻ 가사·악보</b> 버튼은 그대로예요.</li>
           <li><b>🌐 인터넷 정품 가사 + AI 싱크 (v1.0.79)</b> — Whisper 가사가 박자는 잘 맞는데 발음 인식이 틀리던 문제를 고쳤어요. 이제 <b>↻ 가사·악보</b>나 자동 가사 만들기 때 가사를 먼저 찾아요 — <b>1순위 휴대폰에 있는 로컬 가사</b>(같은 이름의 <b>.lrc</b>·평문 가사, 있으면 인터넷 조회 없이 오프라인에서도 0초!) → <b>2순위 인터넷 정품 가사</b> → 둘 다 없을 때만 Whisper 단독. 글자는 가사 원문 그대로, 시각은 Whisper 가 실제로 들은 가창 타이밍으로 맞춰요 — <b>✅ 폰 가사 + AI 싱크 · 42줄 · 310음</b>(폰 가사) · <b>✅ 인터넷 가사 + AI 싱크 · 42줄 · 310음</b>(인터넷 가사) · <b>✅ AI 가사·싱크 · 42줄 · 310음</b>(Whisper 단독). 진행 표시는 <b>인터넷 가사 찾는 중…</b> → <b>악보 분석 중…</b> → <b>싱크 맞추는 중 2/7 (52%)</b>(폰·인터넷 가사가 있을 때) 또는 <b>가사 만드는 중 2/7 (52%)</b>(없을 때). 폰 .lrc·LRCLIB 싱크 가사는 줄마다 Whisper 발화 타임에 맞추고, 평문 가사는 Whisper 발화 타임라인 위에 글자 수 비례로 배치하며 긴 간주 틈은 그대로 둬요. 자작곡(Odyssey + AI K-Pop)은 예전처럼 인터넷 요청 없이 기기 안에서만 만들고, 손으로 만든 같은 이름의 .ass 는 그대로 원본을 지켜요. 실패 사유 배지(모델없음·엔진로드·디코딩·추론·빈결과·저장)·3.8초 결과·0:00 처음부터 다시 재생은 그대로예요.</li>
           <li><b>🇰🇷 가사 인식 언어 한국어 고정 · 반복 환각 제거 (v1.0.78)</b> — 실기기에서 Whisper 가사가 처음으로 성공했는데도 반주 앞에서 일본어(<b>笑いをしてみて…</b>)를 되풀이하는 환각이 나오던 문제를 고쳤어요. 이제 가사 인식 언어를 <b>한국어(기본)</b>로 고정해요 — <b>⚙️ 설정 › 🎤 Whisper 자동 가사 (.ass) › 가사 인식 언어</b>에서 <b>한국어</b> · <b>영어</b> · <b>자동</b> 중에 고를 수 있고, 기본은 <b>한국어</b>라 반주 때문에 일본어로 튀지 않아요. 같은 구절이 3번 이상 연달아 반복되는 Whisper 환각은 1번만 남기고(4번 이상이면 지우고), 한국어 모드에서는 가나가 섞인 일본어 조각도 지워요. 1~2번 자연스러운 후렴과 한·영 혼용 가사는 그대로 두며, 이미 만든 .ass 는 재생 화면의 <b>↻ 가사·악보</b>를 다시 누르면 새 설정으로 깔끔하게 덮어써요. v1.0.77 실패 사유 배지 · v1.0.76 진행률 · 0:00 처음부터 다시 재생은 그대로예요.</li>
@@ -11989,7 +11990,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 81, name: '1.0.80' };
+var APP_VERSION_FALLBACK = { code: 82, name: '1.0.81' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
