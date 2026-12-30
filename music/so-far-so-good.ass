@@ -1,0 +1,53 @@
+[Script Info]
+Title: 여기까지 (So Far So Good)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:02.82,Default,,0,0,0,,{\kf24}여{\kf24}기{\kf24}까{\kf24}지, {\kf46}여{\kf47}기{\kf47}까{\kf46}지
+Dialogue: 0,0:00:02.84,0:00:07.20,Default,,0,0,0,,{\kf45}여{\kf45}기{\kf45}까{\kf45}지 {\kf128}하{\kf128}자
+Dialogue: 0,0:00:08.74,0:00:12.48,Default,,0,0,0,,{\kf35}끝{\kf35}내{\kf35}자{\kf35}고 {\kf38}말{\kf38}한 {\kf14}건 {\kf48}나{\kf48}였{\kf48}어
+Dialogue: 0,0:00:12.48,0:00:16.48,Default,,0,0,0,,{\kf68}넌 {\kf18}잠{\kf18}깐 {\kf25}멈{\kf24}칫{\kf24}하{\kf25}다 {\kf28}알{\kf28}겠{\kf28}다{\kf28}고 {\kf43}했{\kf43}지
+Dialogue: 0,0:00:16.48,0:00:20.50,Default,,0,0,0,,{\kf32}돌{\kf31}아{\kf31}오{\kf32}는 {\kf30}길, {\kf26}예{\kf26}상{\kf26}보{\kf26}다 {\kf36}조{\kf36}용{\kf36}해{\kf36}서
+Dialogue: 0,0:00:20.50,0:00:24.40,Default,,0,0,0,,{\kf52}음{\kf52}악{\kf52}을 {\kf32}조{\kf32}금 {\kf25}크{\kf25}게 {\kf40}틀{\kf40}었{\kf40}어
+Dialogue: 0,0:00:25.44,0:00:28.35,Default,,0,0,0,,{\kf33}괜{\kf33}찮{\kf33}은 {\kf18}줄 {\kf18}알{\kf18}았{\kf18}어, {\kf40}진{\kf40}짜{\kf40}로
+Dialogue: 0,0:00:29.30,0:00:33.54,Default,,0,0,0,,{\kf37}친{\kf37}구{\kf37}들 {\kf23}보{\kf23}기{\kf24}에{\kf23}도 {\kf44}멀{\kf44}쩡{\kf44}했{\kf44}겠{\kf44}지
+Dialogue: 0,0:00:33.54,0:00:36.86,Default,,0,0,0,,{\kf29}근{\kf29}데 {\kf32}왜 {\kf25}네{\kf25}가 {\kf27}쓰{\kf27}던 {\kf34}컵 {\kf35}하{\kf35}나{\kf35}에
+Dialogue: 0,0:00:36.86,0:00:39.75,Default,,0,0,0,,{\kf28}자{\kf28}꾸 {\kf46}눈{\kf46}이 {\kf47}가{\kf47}는{\kf47}지
+Dialogue: 0,0:00:40.66,0:00:43.50,Default,,0,0,0,,{\kf22}여{\kf22}기{\kf21}까{\kf22}지, {\kf49}여{\kf50}기{\kf49}까{\kf49}지
+Dialogue: 0,0:00:43.50,0:00:47.60,Default,,0,0,0,,{\kf162}잘 {\kf25}끝{\kf25}냈{\kf25}어, {\kf41}우{\kf41}린 {\kf23}여{\kf22}기{\kf23}까{\kf23}지
+Dialogue: 0,0:00:48.74,0:00:52.07,Default,,0,0,0,,{\kf31}끝{\kf31}까{\kf31}지 {\kf27}티 {\kf27}안 {\kf28}내{\kf27}고 {\kf33}웃{\kf32}었{\kf33}잖{\kf33}아
+Dialogue: 0,0:00:53.02,0:00:56.98,Default,,0,0,0,,{\kf35}근{\kf35}데 {\kf50}하{\kf50}필 {\kf26}오{\kf26}늘{\kf22}따{\kf22}라 {\kf25}보{\kf25}고 {\kf40}싶{\kf40}다
+Dialogue: 0,0:00:56.98,0:01:01.55,Default,,0,0,0,,{\kf26}여{\kf26}기{\kf26}까{\kf26}지, {\kf88}여{\kf89}기{\kf88}까{\kf88}지
+Dialogue: 0,0:01:05.62,0:01:09.21,Default,,0,0,0,,{\kf47}요{\kf47}즘{\kf47}은 {\kf23}나{\kf23}름{\kf23}대{\kf23}로 {\kf44}잘 {\kf41}지{\kf41}내
+Dialogue: 0,0:01:09.86,0:01:13.29,Default,,0,0,0,,{\kf37}일{\kf37}찍 {\kf32}자{\kf32}고, {\kf27}아{\kf27}침{\kf27}도 {\kf31}챙{\kf31}겨 {\kf31}먹{\kf31}고
+Dialogue: 0,0:01:13.32,0:01:17.44,Default,,0,0,0,,{\kf44}네{\kf44}가 {\kf46}하{\kf46}던 {\kf60}말{\kf28}버{\kf28}릇 {\kf39}하{\kf39}나{\kf39}가
+Dialogue: 0,0:01:17.44,0:01:21.15,Default,,0,0,0,,{\kf34}아{\kf34}직 {\kf37}나{\kf37}한{\kf37}테 {\kf48}남{\kf48}아 {\kf48}있{\kf48}어
+Dialogue: 0,0:01:22.62,0:01:25.21,Default,,0,0,0,,{\kf70}다 {\kf27}잊{\kf27}은 {\kf24}줄 {\kf28}알{\kf28}았{\kf27}는{\kf28}데
+Dialogue: 0,0:01:26.14,0:01:30.46,Default,,0,0,0,,{\kf70}길 {\kf26}가{\kf26}다 {\kf26}우{\kf26}연{\kf26}히 {\kf37}들{\kf37}린 {\kf22}노{\kf22}래 {\kf47}하{\kf47}나{\kf20}에
+Dialogue: 0,0:01:30.72,0:01:33.76,Default,,0,0,0,,{\kf50}괜{\kf50}히 {\kf25}걸{\kf25}음{\kf25}을 {\kf43}멈{\kf43}췄{\kf43}어
+Dialogue: 0,0:01:33.76,0:01:37.64,Default,,0,0,0,,{\kf35}이{\kf35}거, {\kf54}네{\kf54}가 {\kf25}좋{\kf25}아{\kf25}하{\kf25}던 {\kf27}거{\kf28}였{\kf28}잖{\kf27}아
+Dialogue: 0,0:01:37.64,0:01:40.46,Default,,0,0,0,,{\kf20}여{\kf19}기{\kf19}까{\kf20}지, {\kf51}여{\kf51}기{\kf51}까{\kf51}지
+Dialogue: 0,0:01:40.46,0:01:44.49,Default,,0,0,0,,{\kf160}잘 {\kf25}끝{\kf25}냈{\kf25}어, {\kf40}우{\kf40}린 {\kf22}여{\kf22}기{\kf22}까{\kf22}지
+Dialogue: 0,0:01:45.68,0:01:49.05,Default,,0,0,0,,{\kf31}끝{\kf31}까{\kf31}지 {\kf27}티 {\kf27}안 {\kf27}내{\kf27}고 {\kf34}웃{\kf34}었{\kf34}잖{\kf34}아
+Dialogue: 0,0:01:49.96,0:01:53.88,Default,,0,0,0,,{\kf35}근{\kf35}데 {\kf49}하{\kf49}필 {\kf27}오{\kf27}늘{\kf22}따{\kf22}라 {\kf25}보{\kf25}고 {\kf38}싶{\kf38}다
+Dialogue: 0,0:01:53.88,0:01:56.53,Default,,0,0,0,,{\kf28}여{\kf28}기{\kf29}까{\kf28}지, {\kf38}여{\kf38}기{\kf38}까{\kf38}지
+Dialogue: 0,0:01:57.80,0:02:00.60,Default,,0,0,0,,{\kf30}새{\kf30}벽{\kf30}까{\kf30}지 {\kf49}잠{\kf49}이 {\kf26}안 {\kf19}와{\kf19}서
+Dialogue: 0,0:02:00.60,0:02:03.09,Default,,0,0,0,,{\kf34}휴{\kf34}대{\kf35}폰{\kf34}을 {\kf28}뒤{\kf28}적{\kf28}이{\kf28}다
+Dialogue: 0,0:02:03.30,0:02:07.16,Default,,0,0,0,,{\kf70}네 {\kf34}이{\kf34}름{\kf34}은 {\kf26}아{\kf26}니{\kf26}고, {\kf68}그{\kf68}냥
+Dialogue: 0,0:02:07.16,0:02:10.32,Default,,0,0,0,,{\kf50}사{\kf50}진{\kf50}첩{\kf50}을 {\kf21}한{\kf21}참 {\kf37}봤{\kf37}어
+Dialogue: 0,0:02:10.32,0:02:14.08,Default,,0,0,0,,{\kf16}여{\kf16}기{\kf17}까{\kf16}지, {\kf52}여{\kf52}기{\kf52}까{\kf52}지{\kf52}였{\kf52}어
+Dialogue: 0,0:02:14.08,0:02:17.10,Default,,0,0,0,,{\kf56}잘 {\kf29}끝{\kf29}낸 {\kf18}거{\kf18}야, {\kf29}우{\kf29}린 {\kf23}여{\kf24}기{\kf24}까{\kf23}지
+Dialogue: 0,0:02:18.34,0:02:21.62,Default,,0,0,0,,{\kf47}누{\kf47}굴 {\kf33}만{\kf33}나{\kf33}도 {\kf34}웃{\kf34}어{\kf33}줄{\kf34}게
+Dialogue: 0,0:02:22.70,0:02:26.46,Default,,0,0,0,,{\kf18}그{\kf18}러{\kf17}니{\kf18}까 {\kf56}오{\kf56}늘{\kf56}만 {\kf22}좀 {\kf19}보{\kf19}고 {\kf39}싶{\kf39}다
+Dialogue: 0,0:02:26.46,0:02:27.66,Default,,0,0,0,,{\kf30}여{\kf30}기{\kf30}까{\kf30}지, 
+Dialogue: 0,0:02:30.46,0:02:31.16,Default,,0,0,0,,{\kf17}여{\kf18}기{\kf18}까{\kf17}지

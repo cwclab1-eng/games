@@ -1,0 +1,56 @@
+[Script Info]
+Title: 너는 별이야 (You Are a Star)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.54,Default,,0,0,0,,{\kf31}너{\kf31}는 {\kf31}별{\kf31}이{\kf31}야
+Dialogue: 0,0:00:01.54,0:00:07.20,Default,,0,0,0,,{\kf52}내{\kf52}가 {\kf56}어{\kf56}두{\kf56}워{\kf56}야 {\kf52}보{\kf52}이{\kf52}는 {\kf82}별
+Dialogue: 0,0:00:08.62,0:00:12.00,Default,,0,0,0,,{\kf47}하{\kf47}루{\kf47}가 {\kf24}다 {\kf35}저{\kf35}물{\kf35}고{\kf35}서{\kf35}야
+Dialogue: 0,0:00:12.00,0:00:16.01,Default,,0,0,0,,{\kf96}첫 {\kf25}별{\kf25}이 {\kf39}뜨{\kf39}기 {\kf59}시{\kf59}작{\kf59}해
+Dialogue: 0,0:00:17.60,0:00:20.72,Default,,0,0,0,,{\kf35}나{\kf35}는 {\kf35}어{\kf35}두{\kf35}워{\kf35}지{\kf35}고{\kf35}서{\kf35}야
+Dialogue: 0,0:00:20.72,0:00:24.18,Default,,0,0,0,,{\kf64}너{\kf64}를 {\kf43}알{\kf43}게 {\kf44}되{\kf44}었{\kf44}어
+Dialogue: 0,0:00:25.18,0:00:28.55,Default,,0,0,0,,{\kf37}눈{\kf37}물{\kf37}이 {\kf44}나{\kf44}던 {\kf46}밤{\kf46}에{\kf46}도
+Dialogue: 0,0:00:28.56,0:00:32.77,Default,,0,0,0,,{\kf92}숨{\kf92}이 {\kf33}막{\kf33}히{\kf33}던 {\kf46}낮{\kf46}에{\kf46}도
+Dialogue: 0,0:00:32.78,0:00:37.89,Default,,0,0,0,,{\kf94}고{\kf94}개{\kf41}만 {\kf41}들{\kf41}면 {\kf100}너{\kf100}는
+Dialogue: 0,0:00:37.90,0:00:41.88,Default,,0,0,0,,{\kf55}거{\kf55}기 {\kf45}빛{\kf45}나{\kf45}고 {\kf51}있{\kf51}었{\kf51}어
+Dialogue: 0,0:00:41.88,0:00:44.41,Default,,0,0,0,,{\kf80}너{\kf80}는 {\kf31}별{\kf31}이{\kf31}야
+Dialogue: 0,0:00:44.42,0:00:47.34,Default,,0,0,0,,{\kf51}내{\kf51}가 {\kf38}어{\kf38}두{\kf38}울{\kf38}수{\kf38}록
+Dialogue: 0,0:00:47.36,0:00:50.23,Default,,0,0,0,,{\kf36}더 {\kf43}환{\kf43}하{\kf43}게 {\kf61}빛{\kf61}나
+Dialogue: 0,0:00:51.24,0:00:52.99,Default,,0,0,0,,{\kf41}너{\kf41}는 {\kf31}별{\kf31}이{\kf31}야
+Dialogue: 0,0:00:53.00,0:00:56.47,Default,,0,0,0,,{\kf63}손{\kf63}에 {\kf40}닿{\kf40}지 {\kf47}않{\kf47}아{\kf47}도
+Dialogue: 0,0:00:56.48,0:00:58.90,Default,,0,0,0,,{\kf94}내 {\kf28}밤{\kf28}을 {\kf46}비{\kf46}춰
+Dialogue: 0,0:01:00.24,0:01:03.22,Default,,0,0,0,,{\kf48}구{\kf48}름{\kf48}이 {\kf29}별{\kf29}을 {\kf32}삼{\kf32}켜{\kf32}도
+Dialogue: 0,0:01:03.22,0:01:07.12,Default,,0,0,0,,{\kf84}너{\kf84}는 {\kf38}사{\kf38}라{\kf38}지{\kf38}지 {\kf35}않{\kf35}아
+Dialogue: 0,0:01:08.96,0:01:11.76,Default,,0,0,0,,{\kf47}빗{\kf47}소{\kf47}리 {\kf28}시{\kf28}끄{\kf28}러{\kf28}워{\kf28}도
+Dialogue: 0,0:01:11.76,0:01:15.76,Default,,0,0,0,,{\kf87}너{\kf87}는 {\kf31}거{\kf31}기 {\kf82}있{\kf82}어
+Dialogue: 0,0:01:16.76,0:01:20.02,Default,,0,0,0,,{\kf37}바{\kf37}람{\kf37}이 {\kf33}아{\kf33}무{\kf33}리 {\kf39}불{\kf39}어{\kf39}도
+Dialogue: 0,0:01:20.02,0:01:24.60,Default,,0,0,0,,{\kf69}계{\kf69}절{\kf69}이 {\kf38}몇 {\kf36}번{\kf36}을 {\kf47}돌{\kf47}아{\kf47}도
+Dialogue: 0,0:01:24.60,0:01:28.36,Default,,0,0,0,,{\kf59}밤{\kf59}하{\kf59}늘 {\kf62}한{\kf46}가{\kf46}운{\kf46}데
+Dialogue: 0,0:01:28.36,0:01:33.28,Default,,0,0,0,,{\kf115}너{\kf115}는 {\kf66}그{\kf66}대{\kf66}로{\kf66}야
+Dialogue: 0,0:01:33.28,0:01:35.92,Default,,0,0,0,,{\kf81}너{\kf81}는 {\kf34}별{\kf34}이{\kf34}야
+Dialogue: 0,0:01:35.92,0:01:38.78,Default,,0,0,0,,{\kf48}내{\kf48}가 {\kf38}어{\kf38}두{\kf38}울{\kf38}수{\kf38}록
+Dialogue: 0,0:01:38.78,0:01:41.68,Default,,0,0,0,,{\kf38}더 {\kf42}환{\kf42}하{\kf42}게 {\kf63}빛{\kf63}나
+Dialogue: 0,0:01:42.68,0:01:44.40,Default,,0,0,0,,{\kf40}너{\kf40}는 {\kf31}별{\kf31}이{\kf31}야
+Dialogue: 0,0:01:44.40,0:01:47.96,Default,,0,0,0,,{\kf65}손{\kf65}에 {\kf40}닿{\kf40}지 {\kf49}않{\kf49}아{\kf49}도
+Dialogue: 0,0:01:47.96,0:01:50.30,Default,,0,0,0,,{\kf88}내 {\kf29}밤{\kf29}을 {\kf44}비{\kf44}춰
+Dialogue: 0,0:01:50.30,0:01:54.96,Default,,0,0,0,,{\kf72}언{\kf72}젠{\kf72}가 {\kf26}내{\kf26}가 {\kf47}환{\kf47}한 {\kf104}날
+Dialogue: 0,0:01:54.96,0:01:58.46,Default,,0,0,0,,{\kf140}그 {\kf42}빛{\kf42}을 {\kf42}모{\kf42}아{\kf42}서
+Dialogue: 0,0:01:59.68,0:02:02.98,Default,,0,0,0,,{\kf50}너{\kf50}의 {\kf37}어{\kf37}두{\kf37}운 {\kf40}밤{\kf40}에{\kf40}도
+Dialogue: 0,0:02:02.98,0:02:07.18,Default,,0,0,0,,{\kf99}별{\kf99}이 {\kf31}되{\kf31}어 {\kf80}줄{\kf80}게
+Dialogue: 0,0:02:08.18,0:02:10.14,Default,,0,0,0,,{\kf50}너{\kf50}는 {\kf32}별{\kf32}이{\kf32}야
+Dialogue: 0,0:02:10.14,0:02:13.14,Default,,0,0,0,,{\kf53}내{\kf53}가 {\kf39}어{\kf39}두{\kf39}울{\kf39}수{\kf39}록
+Dialogue: 0,0:02:13.14,0:02:15.96,Default,,0,0,0,,{\kf32}더 {\kf42}환{\kf42}하{\kf42}게 {\kf62}빛{\kf62}나
+Dialogue: 0,0:02:15.96,0:02:18.81,Default,,0,0,0,,{\kf90}너{\kf90}는 {\kf35}별{\kf35}이{\kf35}야
+Dialogue: 0,0:02:18.82,0:02:21.98,Default,,0,0,0,,{\kf47}내{\kf47}가 {\kf50}숨 {\kf50}쉬{\kf50}는 {\kf36}동{\kf36}안
+Dialogue: 0,0:02:21.98,0:02:26.41,Default,,0,0,0,,{\kf164}너{\kf164}는 {\kf34}내 {\kf27}별{\kf27}이{\kf27}야
+Dialogue: 0,0:02:45.94,0:02:47.34,Default,,0,0,0,,{\kf28}너{\kf28}는 {\kf28}별{\kf28}이{\kf28}야
