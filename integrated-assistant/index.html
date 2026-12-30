@@ -1903,7 +1903,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.68 · 빌드 69</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.69 · 빌드 70</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2119,7 +2119,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.68 / 앱 1.0.68<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.69 / 앱 1.0.69<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2134,6 +2134,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🔧 .ass 자동 스냅 제거 · 원본 시각 복원 (v1.0.69)</b> — v1.0.69 — .ass 자동 스냅 제거(원본 시각 복원), 곡별 수동 − 0.0s + 미세 조정 유지. v1.0.68에서 .ass 가사 줄 시작을 악보 음표·목소리에 맞춰 저절로 옮기던(±0.35초) 자동 스냅을 꺼서 노래 중간 박자가 어긋나던 문제를 되돌렸어요. 이제 .ass 가사는 파일에 적힌 원본 시각 그대로 움직여요. 재생 화면의 작은 <b>− 0.0s +</b> 알약으로 곡마다 0.1초씩 미세 조정(−3.0초 ~ +3.0초 · 가운데 누르면 0.0s 초기화)하는 기능은 그대로 유지돼요.</li>
           <li><b>🎯 .ass 자동 스냅 · 곡별 싱크 미세 조정 (v1.0.68)</b> — 가사(.ass)가 실제 노래보다 조금 늦거나 빠르게 적혀 있어도, 재생 화면이 <b>악보 음표(SwiftF0)의 시작점과 목소리(보컬 대역)가 올라오는 지점</b>을 찾아 각 줄을 <b>최대 ±0.35초 안에서 저절로 맞춰</b> 줘요. 이미 잘 맞는 줄(±0.06초 안)은 그대로 두고, 줄 안의 글자 순서·비율은 바꾸지 않으며, 줄이 서로 겹치거나 거꾸로 가지 않게 안전하게 맞춰요. 악보·파장 분석이 아직 안 끝났으면 원래 .ass 시각을 그대로 쓰다가 분석이 끝나는 순간 반영해요. 또 재생 화면의 작은 <b>− 0.0s +</b> 알약으로 노래마다 가사를 <b>0.1초씩 미세 조정</b>(−3.0초 ~ +3.0초)할 수 있어요 — <b>+</b> 는 가사를 0.1초 앞당김(빠르게), <b>−</b> 는 0.1초 늦춤이고, 가운데 숫자를 누르면 <b>0.0s</b> 로 초기화돼요. 곡마다 따로 기억해 다음에 같은 곡을 틀어도 그대로 나와요. .ass 가사와 자동 가사(✨ 동적) 모두에 적용돼요.</li>
           <li><b>☁️ 오디세이 신곡 자동 받기 (v1.0.67)</b> — 오디세이 자작곡(MP3 · .ass · .lrc · 커버)을 GitHub 에 올려 두면 앱이 <b>새 곡만 조용히 내려받아</b> 홈 노래 목록에 바로 더해 줘요. 앱을 열 때와 홈의 <b>↻</b> 버튼을 누를 때 새 곡을 확인하고, 이미 받은 곡은 크기가 같으면 건너뛰어요. 새 곡이 받아지면 “🎵 오디세이 신곡 N곡 받았어요”라고 한 줄만 은은하게 알려 주고, 받는 동안에도 재생·스크롤은 그대로예요(오프라인이거나 새 곡이 없으면 조용히 지나가요). 받은 곡은 폰 <b>Download/Odyssey</b> 폴더에 저장되고 가사(.ass · .lrc)도 함께 있어요. 설정의 <b>☁️ 오디세이 신곡 자동 받기</b> 스위치로 끄고 켤 수 있어요(기본 켜짐).</li>
           <li><b>🎵 네이티브 재생 화면 자동 가사 검색 복구 (v1.0.66)</b> — 재생 화면이 열려 있는 동안 뒤쪽 웹 화면이 일시정지되어 있어서 <b>가사가 아직 없는 곡(예: I Miss You · 소유)</b>을 틀면 LRCLIB 에 싱크 가사가 있어도 가사 영역이 텅 비어 보였어요. 이제 <b>앱 안의 가사 로더가 직접</b> 기기 캐시 → LRCLIB(가수+제목 → 제목만·가수 겹침) → lyrics.ovh 순서로 찾아 싱크 가사를 바로 보여 줘요. 검색하는 동안에는 “가사 찾는 중…”, 정말 없을 때만 “가사 없음”이라고 작고 은은하게 알려 줘요. 다음 곡으로 저절로 넘어가도 같은 방식으로 새 곡 가사를 찾고, 자작곡(Odyssey · AI K-Pop)은 예전처럼 인터넷 가사를 찾지 않아요.</li>
@@ -11954,7 +11955,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 69, name: '1.0.68' };
+var APP_VERSION_FALLBACK = { code: 70, name: '1.0.69' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
