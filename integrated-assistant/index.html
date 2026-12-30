@@ -1545,6 +1545,39 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
    ============================================================================ */
 .oh-list{overflow-anchor:none}
 </style>
+<style id="ui1082">
+/* ============================================================================
+   v1.0.82 🎵🎬 메인 MP3/동영상 탭 · 항목 ⋮ 메뉴(이름 변경·삭제)
+   ============================================================================ */
+.oh-tabs{flex:none;display:flex;gap:6px;margin:8px 0 8px}
+.oh-tab{flex:1;min-height:36px;border-radius:999px;border:1px solid var(--line);background:rgba(22,30,50,.6);color:var(--ink2);font-size:12.5px;font-weight:900;letter-spacing:-.1px;padding:0 10px}
+.oh-tab:active{transform:scale(.98)}
+.oh-tab.on{background:linear-gradient(135deg,rgba(0,245,235,.18),rgba(124,108,255,.18));border-color:rgba(0,245,235,.55);color:#eafffd;box-shadow:0 0 0 2px rgba(0,245,235,.06)}
+.oh-row{display:flex;align-items:stretch;gap:6px}
+.oh-row .oh-item{flex:1;min-width:0}
+.oh-more{flex:none;width:42px;border-radius:14px;border:1px solid var(--line);background:rgba(22,30,50,.72);color:var(--ink2);font-size:19px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0}
+.oh-more:active{transform:scale(.97);border-color:rgba(0,245,235,.5)}
+.oh-sheet-b{gap:10px}
+.oh-sheet-sub{font-size:12px;color:var(--ink3);line-height:1.5;word-break:break-all}
+.oh-sheet-btn{min-height:48px;font-size:14.5px;font-weight:900}
+.oh-sheet-row{display:flex;gap:8px}
+.oh-sheet-row .btn{flex:1;min-height:48px;font-size:14.5px;font-weight:900}
+.oh-primary{border-color:rgba(0,245,235,.55);background:rgba(0,245,235,.14);color:#eafffd}
+.oh-danger{border-color:rgba(255,90,110,.65);background:rgba(255,90,110,.16);color:#ffd9df}
+.oh-danger-ghost{color:#ffb9c3;border-color:rgba(255,90,110,.35)}
+.oh-confirm-q{font-size:16px;font-weight:900;color:#fff;letter-spacing:-.2px}
+.oh-field-label{font-size:11.5px;font-weight:800;color:var(--ink2)}
+.oh-input{width:100%;min-height:46px;border-radius:13px;border:1.5px solid var(--line);background:var(--glass2);color:var(--ink);font-size:15px;font-weight:800;padding:10px 12px}
+.oh-input:focus{outline:none;border-color:rgba(0,245,235,.6)}
+.oh-err{margin:0;font-size:12px;font-weight:800;color:#ff9fb0;line-height:1.45}
+.oh-err[hidden]{display:none}
+.oh-hint{margin:0;font-size:11.5px;color:var(--ink3);line-height:1.45}
+@media (max-height:520px){
+  .oh-tabs{margin:5px 0 5px}
+  .oh-tab{min-height:30px;font-size:11.5px}
+  .oh-more{width:36px;font-size:17px}
+}
+</style>
 </head>
 <body class="oh-home">
 
@@ -1739,12 +1772,17 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
     <div class="oh-top">
       <div class="oh-head">
         <span class="oh-eyebrow">PLAYLIST</span>
-        <b class="oh-name">노래 목록</b>
+        <b class="oh-name" id="ohName" data-testid="oh-name">노래 목록</b>
         <span class="oh-count" id="ohCount" data-testid="oh-count">0곡</span>
         <span class="oh-live" id="ohLive" data-testid="oh-live"><span class="dot" aria-hidden="true"></span><span id="ohLiveText">🎤 대기 꺼짐</span></span>
       </div>
       <button type="button" class="oh-mini" id="ohRefresh" data-testid="oh-refresh" aria-label="노래 목록 새로고침" title="노래 목록 새로고침">↻</button>
       <button type="button" class="oh-mini" id="ohChatBtn" data-testid="oh-chat-btn" aria-label="대화 화면 보기" title="대화 화면 보기">💬 대화</button>
+    </div>
+    <!-- v1.0.82 🎵🎬 메인 목록 선택 — 기본 MP3 · 한 번 탭으로 전환 -->
+    <div class="oh-tabs" role="tablist" aria-label="목록 선택" data-testid="oh-tabs">
+      <button type="button" class="oh-tab on" id="ohTabAudio" data-oh-tab="audio" data-testid="oh-tab-audio" role="tab" aria-selected="true">🎵 MP3</button>
+      <button type="button" class="oh-tab" id="ohTabVideo" data-oh-tab="video" data-testid="oh-tab-video" role="tab" aria-selected="false">🎬 동영상</button>
     </div>
     <!-- AI 응답 전용 공간 — AI 관련 질문이 나오면 리스트 화면을 유지한 채 여기에만 답을 보여 준다 -->
     <div class="oh-ai" id="ohAi" data-testid="oh-ai" hidden>
@@ -1907,7 +1945,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.81 · 빌드 82</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.82 · 빌드 83</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1921,25 +1959,6 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <h3>☁️ 오디세이 신곡 자동 받기</h3>
         <label class="switchrow"><input type="checkbox" id="odysseyAutoSyncOn" data-testid="odyssey-auto-sync" checked> 오디세이 신곡 자동 받기 <small>GitHub 에 새로 올라온 자작곡(MP3·가사·커버)만 조용히 내려받아요</small></label>
         <p class="sect-note" id="odysseySyncNote" data-testid="odyssey-sync-note">앱을 열거나 홈의 ↻ 를 누르면 새 곡을 확인해요 — 이미 받은 곡은 건너뛰고, 받는 동안에도 재생은 그대로예요.</p>
-      </section>
-
-      <!-- v1.0.74 🎤 온디바이스 Whisper .ass 자동 생성 · 🎼 악보 반주 잡음 숨김 (앱 전용 · 일반 웹 숨김) -->
-      <section class="card" id="whisperAssCard" data-testid="whisper-ass-card" hidden style="display:none">
-        <h3>🎤 Whisper 자동 가사 (.ass)</h3>
-        <label class="switchrow stack"><input type="checkbox" id="whisperAssEnabledOn" data-testid="whisper-ass-enabled" checked><span class="sw-stack"><span class="sw-title">Whisper .ass 자동 생성</span><small>.ass 가 없는 곡을 처음 틀면 백그라운드에서 가라오케 .ass 를 만들어요 (기기 안 · 서버 전송 0)</small></span></label>
-        <label class="switchrow stack"><input type="checkbox" id="whisperAssFilterOn" data-testid="whisper-ass-filter" checked><span class="sw-stack"><span class="sw-title">🎼 악보 반주 잡음 숨김</span><small>Whisper 발화 구간 밖(확실한 반주·간주)의 가짜 음표만 악보에서 숨겨요 — 노래 구간 음표는 그대로</small></span></label>
-        <label class="duallang">가사 인식 언어
-          <select id="whisperAssLang" data-testid="whisper-ass-lang">
-            <option value="ko" selected>🇰🇷 한국어 (기본)</option>
-            <option value="en">🇺🇸 영어</option>
-            <option value="auto">🔄 자동</option>
-          </select>
-        </label>
-        <div class="updbtns">
-          <button type="button" id="whisperAssDownloadBtn" class="btn ghost" data-testid="whisper-ass-download">⬇️ 모델 내려받기</button>
-        </div>
-        <p class="sect-note" id="whisperAssNote" data-testid="whisper-ass-note">⚪ 모델 없음 — 모델은 Wi-Fi 에서 약 99MB 를 한 번만 받아 앱 안에 보관해요.</p>
-        <p class="sect-note" id="whisperAssMakeHint" data-testid="whisper-ass-make-hint">🎧 지금 곡 가사·악보 다시 만들기는 <b>재생 화면</b>의 <b>↻ 가사·악보</b> 알약을 누르세요.</p>
       </section>
 
       <section class="card" id="modeCard" data-testid="mode-card">
@@ -2142,7 +2161,53 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.81 / 앱 1.0.81<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.82 / 앱 1.0.82<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+    </div>
+  </div>
+</div>
+
+<!-- v1.0.82 ⋮ 목록 항목 메뉴 · 이름 변경 · 삭제 확인 -->
+<div class="modal" id="ohItemSheet" data-testid="oh-item-sheet" hidden>
+  <div class="modal-back" id="ohSheetBack"></div>
+  <div class="sheet oh-sheet" role="dialog" aria-modal="true" aria-labelledby="ohSheetTitle">
+    <div class="sheet-h"><h2 id="ohSheetTitle" data-testid="oh-sheet-title">항목</h2><button class="sheet-x" id="ohSheetClose" data-testid="oh-sheet-close" aria-label="닫기">✕</button></div>
+    <div class="sheet-b oh-sheet-b">
+      <p class="oh-sheet-sub" id="ohSheetSub" data-testid="oh-sheet-sub"></p>
+      <button type="button" class="btn ghost oh-sheet-btn" id="ohSheetRename" data-testid="oh-sheet-rename">✏️ 이름 변경</button>
+      <button type="button" class="btn ghost oh-sheet-btn oh-danger-ghost" id="ohSheetDelete" data-testid="oh-sheet-delete">🗑️ 삭제</button>
+      <button type="button" class="btn ghost oh-sheet-btn" id="ohSheetCancel" data-testid="oh-sheet-cancel">취소</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="ohRenameModal" data-testid="oh-rename-modal" hidden>
+  <div class="modal-back" id="ohRenameBack"></div>
+  <div class="sheet oh-sheet" role="dialog" aria-modal="true" aria-labelledby="ohRenameTitle">
+    <div class="sheet-h"><h2 id="ohRenameTitle">✏️ 이름 변경</h2><button class="sheet-x" id="ohRenameClose" aria-label="닫기">✕</button></div>
+    <div class="sheet-b oh-sheet-b">
+      <label class="oh-field-label" for="ohRenameInput">새 이름</label>
+      <input type="text" id="ohRenameInput" class="oh-input" data-testid="oh-rename-input" maxlength="120" autocomplete="off" enterkeyhint="done">
+      <p class="oh-err" id="ohRenameErr" data-testid="oh-rename-err" hidden></p>
+      <p class="oh-hint" id="ohRenameHint" data-testid="oh-rename-hint">확장자(.mp3/.mp4)는 그대로 유지돼요.</p>
+      <div class="oh-sheet-row">
+        <button type="button" class="btn ghost" id="ohRenameCancel" data-testid="oh-rename-cancel">취소</button>
+        <button type="button" class="btn oh-primary" id="ohRenameSave" data-testid="oh-rename-save">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="ohDeleteModal" data-testid="oh-delete-modal" hidden>
+  <div class="modal-back" id="ohDeleteBack"></div>
+  <div class="sheet oh-sheet" role="dialog" aria-modal="true" aria-labelledby="ohDeleteTitle">
+    <div class="sheet-h"><h2 id="ohDeleteTitle">🗑️ 삭제</h2><button class="sheet-x" id="ohDeleteClose" aria-label="닫기">✕</button></div>
+    <div class="sheet-b oh-sheet-b">
+      <p class="oh-confirm-q" data-testid="oh-delete-question">정말 삭제할까요?</p>
+      <p class="oh-sheet-sub" id="ohDeleteName" data-testid="oh-delete-name"></p>
+      <div class="oh-sheet-row">
+        <button type="button" class="btn ghost" id="ohDeleteCancel" data-testid="oh-delete-cancel">취소</button>
+        <button type="button" class="btn oh-danger" id="ohDeleteConfirm" data-testid="oh-delete-confirm">삭제</button>
+      </div>
     </div>
   </div>
 </div>
@@ -2157,6 +2222,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎵🎬 v1.0.82 — v1.0.61 깔끔한 기본 가사·악보 화면 복귀 + 메인 MP3/동영상 탭 + 이름 변경·삭제</b> — 재생 화면은 v1.0.61 의 깔끔한 화면 그대로예요. <b>.ass 동적 가사 · Whisper 자동 가사 · ↻ 가사·악보 새로만들기 · − 0.0s + 수동 싱크 · ✨ ASS 배지</b>를 모두 걷어내고 <b>기본 2줄 가사와 원본 악보</b>만 보여 줘요. 메인 화면 위에 <b>🎵 MP3 | 🎬 동영상</b> 탭이 생겼고 처음에는 <b>MP3 목록</b>이 기본이에요 — “동영상 보여줘”·“비디오”·“뮤비 목록”이라고 말하거나 “MP3 보여줘”·“노래 목록”·“엠피쓰리”라고 말해도 탭이 바뀌어요. 각 항목 오른쪽 <b>⋮</b> 버튼을 누르면 <b>✏️ 이름 변경</b>(확장자 유지 · 금지 문자 검사)과 <b>🗑️ 삭제</b>(“정말 삭제할까요?” 한 번 확인)를 할 수 있어요.</li>
           <li><b>🎯 v1.0.81 — v1.0.77 타이밍 그대로 + 정품 가사 글자만 교체</b> — v1.0.77 에서 박자·타이밍이 딱 맞았던 건 Whisper 를 <b>자동 감지(language 빈 값)</b>로 돌려 실제 가창 구간의 <b>타이밍 슬롯</b>을 그대로 뽑았기 때문이에요. v1.0.78~80 에서 한국어 고정 + 가나·반복 환각 필터를 먼저 돌리면서 그 좋은 타이밍 슬롯(가나로 인식됐던 실제 가창 구간)을 지워 버린 것이 박자가 어긋난 원인이었어요. 이제 <b>참조 가사(1순위 휴대폰 로컬 가사 → 2순위 인터넷 정품 가사)가 있으면 Whisper 는 v1.0.77 그대로 자동 감지로 돌고, 가나·반복 필터로 슬롯을 하나도 지우지 않아요</b>. 그 원본 타임스탬프 슬롯(시작·끝·{\kf}·간주 틈)에 <b>정품 가사 글자만 1:1로 갈아 끼워요</b> — 일본어·가나·오타 0글자, 정품 가사 원문 100% 그대로, AI 싱크 줄 스냅 ±3.0초·간주 틈 보존·겹침 0. 참조 가사가 없을 때(3순위 Whisper 단독)에만 한국어 고정 + 가나·반복 환각 필터를 써요. 재생은 v1.0.80 그대로 파일 시각을 0ms 도 바꾸지 않고, 원본 SwiftF0 악보·↻ 가사·악보·수동 − 0.0s + 알약도 그대로예요.</li>
           <li><b>🧹 v1.0.80 단순화 — 중첩 자동 보정 전부 제거, .ass 자동 생성 + 악보 자동 생성만 독립 적용</b> — 재생할 때 .ass 가사 타이밍 위에 또 얹혀 타이밍을 흔들던 <b>중첩 자동 보정 3종</b>(첫 소절 글로벌 자동 이동 · 악보 음절 미세 정렬 ±0.12초 · 이퀄라이저 숨 틈·간주 가드)을 <b>모두 걷어냈어요</b>. 이제 두 축만 서로 간섭 없이 독립으로 돌아요. <b>① .ass 자동 생성</b> — 1순위 <b>휴대폰 로컬 가사</b>(.lrc·평문, 오프라인 0초) → 2순위 <b>인터넷 정품 가사</b>(LRCLIB·lyrics.ovh, 자작곡은 인터넷 요청 0) → 3순위 <b>Whisper tiny 단독</b>(한국어 고정 · 반복·가나 환각 제거). AI 싱크 줄 스냅은 ±3.0초, 글자는 가사 원문 100% 보존, 손으로 만든 외부 .ass 는 원본 그대로 보호해요. <b>② 악보 자동 생성</b> — 원본 <b>SwiftF0</b> 음표 그대로 표시하고, 선택 스위치 <b>🎼 악보 반주 잡음 숨김</b>은 악보 표시에만 작용해요(가사 타이밍은 단 1ms도 건드리지 않음). 새로 만든 .ass 든 손으로 만든 .ass 든 <b>파일에 적힌 타이밍을 100% 그대로</b> 재생해요 (첫 소절 자동 이동·음절 미세 정렬·숨 틈 가드 호출 0). 진행률 바 · 완성되면 <b>0:00 처음부터 자동 재생</b> · 3.8초 완료/실패 배지 · 수동 <b>− 0.0s +</b> 알약 · <b>↻ 가사·악보</b> 버튼은 그대로예요.</li>
           <li><b>🌐 인터넷 정품 가사 + AI 싱크 (v1.0.79)</b> — Whisper 가사가 박자는 잘 맞는데 발음 인식이 틀리던 문제를 고쳤어요. 이제 <b>↻ 가사·악보</b>나 자동 가사 만들기 때 가사를 먼저 찾아요 — <b>1순위 휴대폰에 있는 로컬 가사</b>(같은 이름의 <b>.lrc</b>·평문 가사, 있으면 인터넷 조회 없이 오프라인에서도 0초!) → <b>2순위 인터넷 정품 가사</b> → 둘 다 없을 때만 Whisper 단독. 글자는 가사 원문 그대로, 시각은 Whisper 가 실제로 들은 가창 타이밍으로 맞춰요 — <b>✅ 폰 가사 + AI 싱크 · 42줄 · 310음</b>(폰 가사) · <b>✅ 인터넷 가사 + AI 싱크 · 42줄 · 310음</b>(인터넷 가사) · <b>✅ AI 가사·싱크 · 42줄 · 310음</b>(Whisper 단독). 진행 표시는 <b>인터넷 가사 찾는 중…</b> → <b>악보 분석 중…</b> → <b>싱크 맞추는 중 2/7 (52%)</b>(폰·인터넷 가사가 있을 때) 또는 <b>가사 만드는 중 2/7 (52%)</b>(없을 때). 폰 .lrc·LRCLIB 싱크 가사는 줄마다 Whisper 발화 타임에 맞추고, 평문 가사는 Whisper 발화 타임라인 위에 글자 수 비례로 배치하며 긴 간주 틈은 그대로 둬요. 자작곡(Odyssey + AI K-Pop)은 예전처럼 인터넷 요청 없이 기기 안에서만 만들고, 손으로 만든 같은 이름의 .ass 는 그대로 원본을 지켜요. 실패 사유 배지(모델없음·엔진로드·디코딩·추론·빈결과·저장)·3.8초 결과·0:00 처음부터 다시 재생은 그대로예요.</li>
@@ -2171,12 +2237,12 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
           <li><b>🎯 첫 소절 자동 싱크 · 중간 악보 음절 맞춤 (v1.0.70)</b> — v1.0.70 — 첫 소절 자동 싱크(전 줄 평행 이동), 중간 줄 음절 ±0.12초 미세 맞춤. 가사(.ass)가 노래와 조금 어긋났을 때 <b>첫 소절만 곡 전체의 기준을 저절로 맞춰요</b>. 첫 가사 줄의 시작 시각과 실제 첫 목소리·음표가 시작하는 곳(악보의 첫 신뢰 음표 프레이즈 시작 또는 목소리 대역 에너지가 연속으로 올라오는 지점)의 차이를 찾아 — 탐색 ±1.5초 안에서 뚜렷한 시작점을 찾았을 때만 — 모든 가사 줄과 글자 시각을 <b>똑같이 평행 이동</b>해요(최대 ±1.0초, 이미 ±0.06초 안에 맞으면 그대로). 줄 사이 간격은 100% 그대로라 노래 중간이 통째로 밀리지 않아요. 이어서 노래 <b>중간 줄</b>은 줄 시작 시각을 절대 옮기지 않고, 줄 안의 <b>각 음절이 바뀌는 지점만</b> 악보(SwiftF0) 음표가 실제로 울리는 구간에 <b>±0.12초 안에서만</b> 살짝 맞춰요 — 음표가 없거나 반주만 있는 구간은 원본 .ass 비율을 100% 그대로 유지해요. 악보·파장 분석이 아직 안 끝났으면 원본 시각으로 두다가 분석이 끝나는 순간 반영돼요. 재생 화면의 <b>− 0.0s +</b> 알약으로 곡마다 0.1초씩 미세 조정하는 기능은 이 위에 그대로 더해져요(글로벌 자동 싱크 + 수동 오프셋).</li>
           <li><b>🔧 .ass 자동 스냅 제거 · 원본 시각 복원 (v1.0.69)</b> — v1.0.69 — .ass 자동 스냅 제거(원본 시각 복원), 곡별 수동 − 0.0s + 미세 조정 유지. v1.0.68에서 .ass 가사 줄 시작을 악보 음표·목소리에 맞춰 저절로 옮기던(±0.35초) 자동 스냅을 꺼서 노래 중간 박자가 어긋나던 문제를 되돌렸어요. 이제 .ass 가사는 파일에 적힌 원본 시각 그대로 움직여요. 재생 화면의 작은 <b>− 0.0s +</b> 알약으로 곡마다 0.1초씩 미세 조정(−3.0초 ~ +3.0초 · 가운데 누르면 0.0s 초기화)하는 기능은 그대로 유지돼요.</li>
           <li><b>🎯 .ass 자동 스냅 · 곡별 싱크 미세 조정 (v1.0.68)</b> — 가사(.ass)가 실제 노래보다 조금 늦거나 빠르게 적혀 있어도, 재생 화면이 <b>악보 음표(SwiftF0)의 시작점과 목소리(보컬 대역)가 올라오는 지점</b>을 찾아 각 줄을 <b>최대 ±0.35초 안에서 저절로 맞춰</b> 줘요. 이미 잘 맞는 줄(±0.06초 안)은 그대로 두고, 줄 안의 글자 순서·비율은 바꾸지 않으며, 줄이 서로 겹치거나 거꾸로 가지 않게 안전하게 맞춰요. 악보·파장 분석이 아직 안 끝났으면 원래 .ass 시각을 그대로 쓰다가 분석이 끝나는 순간 반영해요. 또 재생 화면의 작은 <b>− 0.0s +</b> 알약으로 노래마다 가사를 <b>0.1초씩 미세 조정</b>(−3.0초 ~ +3.0초)할 수 있어요 — <b>+</b> 는 가사를 0.1초 앞당김(빠르게), <b>−</b> 는 0.1초 늦춤이고, 가운데 숫자를 누르면 <b>0.0s</b> 로 초기화돼요. 곡마다 따로 기억해 다음에 같은 곡을 틀어도 그대로 나와요. .ass 가사와 자동 가사(✨ 동적) 모두에 적용돼요.</li>
+          <li><b>🎼 악보·목소리에 맞춘 칼박 싱크 (v1.0.63)</b> — 재생 화면의 동적 가사가 이제 <b>악보 음표와 같은 타임라인</b>으로 움직여요. 줄 뒤에 간주·반주가 길게 붙어 있어도 글자 색 채움이 그 줄의 <b>마지막 음표 끝(또는 글자 수·BPM으로 계산한 자연 가창 속도)</b>에서 깔끔하게 끝나고, 남은 간주 동안에는 완성된 색을 그대로 유지해요(예전처럼 줄 전체를 늘여 천천히 채우지 않아요). 악보 음표가 있는 구간에서는 음표가 울리는 동안에만 글자가 차오르고, 목소리가 먼저 끊긴 꼬리는 조용해지면 그 지점에서 마무리해요. LRC 자동 모드는 아주 조금 늦게 느껴지지 않도록 <b>0.16초 앞당김(리드)</b>을 넣었고, <b>.ass 가사</b>는 원래 칼박 타임스탬프 그대로 악보 플레이헤드와 정확히 같은 시각에 움직여요. 화면 디자인과 ✨ 동적 / 기본 버튼은 그대로예요.</li>
+          <li><b>✨ 목소리에 맞춰 움직이는 동적 가사 · ASS 가사 (v1.0.62)</b> — 재생 화면의 현재 줄 가사가 <b>글자(음절)마다 노래 부르는 속도에 맞춰 왼쪽→오른쪽으로 색이 차오르며</b> 움직여요. 아직 안 부른 글자는 밝은 흰색, 부르는 글자는 살짝 커지며 <b>주황·민트·스카이·라벤더·코랄</b> 네온 색으로 채워지고, 음정 높낮이·목소리 에너지에 따라 글자가 부드럽게 위아래로 출렁여요(다음 줄·이퀄라이저·패널 경계를 넘지 않는 안전 범위 안). 같은 폴더에 <b>.ass 가사 파일</b>이 있으면 글자별 칼박 타이밍으로, 없으면 기존 LRC 가사로 자동으로 맞춰요. 상단 <b>✨ 동적</b> / <b>기본</b> 버튼(.ass 파일이면 <b>ASS</b> 표시)을 한 번 누르면 예전 2줄 가사와 바로 비교할 수 있어요.</li>
           <li><b>☁️ 오디세이 신곡 자동 받기 (v1.0.67)</b> — 오디세이 자작곡(MP3 · .ass · .lrc · 커버)을 GitHub 에 올려 두면 앱이 <b>새 곡만 조용히 내려받아</b> 홈 노래 목록에 바로 더해 줘요. 앱을 열 때와 홈의 <b>↻</b> 버튼을 누를 때 새 곡을 확인하고, 이미 받은 곡은 크기가 같으면 건너뛰어요. 새 곡이 받아지면 “🎵 오디세이 신곡 N곡 받았어요”라고 한 줄만 은은하게 알려 주고, 받는 동안에도 재생·스크롤은 그대로예요(오프라인이거나 새 곡이 없으면 조용히 지나가요). 받은 곡은 폰 <b>Download/Odyssey</b> 폴더에 저장되고 가사(.ass · .lrc)도 함께 있어요. 설정의 <b>☁️ 오디세이 신곡 자동 받기</b> 스위치로 끄고 켤 수 있어요(기본 켜짐).</li>
           <li><b>🎵 네이티브 재생 화면 자동 가사 검색 복구 (v1.0.66)</b> — 재생 화면이 열려 있는 동안 뒤쪽 웹 화면이 일시정지되어 있어서 <b>가사가 아직 없는 곡(예: I Miss You · 소유)</b>을 틀면 LRCLIB 에 싱크 가사가 있어도 가사 영역이 텅 비어 보였어요. 이제 <b>앱 안의 가사 로더가 직접</b> 기기 캐시 → LRCLIB(가수+제목 → 제목만·가수 겹침) → lyrics.ovh 순서로 찾아 싱크 가사를 바로 보여 줘요. 검색하는 동안에는 “가사 찾는 중…”, 정말 없을 때만 “가사 없음”이라고 작고 은은하게 알려 줘요. 다음 곡으로 저절로 넘어가도 같은 방식으로 새 곡 가사를 찾고, 자작곡(Odyssey · AI K-Pop)은 예전처럼 인터넷 가사를 찾지 않아요.</li>
           <li><b>📜 노래 목록 스크롤 맨 위 점프 수정 (v1.0.65)</b> — 홈 노래 목록을 한참 내려 둔 채 곡을 골라 재생하거나 대화 화면·모드가 바뀌어도 <b>목록 스크롤이 맨 위로 되돌아가지 않고 그대로</b> 있어요. 곡 목록이 그대로면 목록을 다시 그리지 않고, 다시 그려야 할 때도 스크롤 위치를 기억해 되돌려 놓아요. 다음 곡으로 저절로 넘어갈 때도 홈 목록을 플레이어가 덮지 않고 아래 미니 바만 유지해요.</li>
           <li><b>⚡ 노래 목록 전체 한 번에 표시 · 자동 가사·자동 싱크 복구 (v1.0.64)</b> — 노래 목록을 <b>처음부터 전체</b> 한 번에 그려요(스크롤할 때 20곡씩 이어 붙이던 방식을 없애 스크롤 버벅임을 줄였어요). 또 <b>'가수 Odyssey' 자작곡만</b> 인터넷 가사 검색을 건너뛰도록 판별을 정확히 해서 <b>이승철 'My Love' 같은 일반 곡</b>의 가사가 비어 보이던 문제를 고쳤어요 — 가사가 없으면 자동으로 검색하고 <b>자동 싱크</b>로 맞춰요. 실패했던 '가사 없음' 기억도 10분이 지나면 다시 찾아요.</li>
-          <li><b>🎼 악보·목소리에 맞춘 칼박 싱크 (v1.0.63)</b> — 재생 화면의 동적 가사가 이제 <b>악보 음표와 같은 타임라인</b>으로 움직여요. 줄 뒤에 간주·반주가 길게 붙어 있어도 글자 색 채움이 그 줄의 <b>마지막 음표 끝(또는 글자 수·BPM으로 계산한 자연 가창 속도)</b>에서 깔끔하게 끝나고, 남은 간주 동안에는 완성된 색을 그대로 유지해요(예전처럼 줄 전체를 늘여 천천히 채우지 않아요). 악보 음표가 있는 구간에서는 음표가 울리는 동안에만 글자가 차오르고, 목소리가 먼저 끊긴 꼬리는 조용해지면 그 지점에서 마무리해요. LRC 자동 모드는 아주 조금 늦게 느껴지지 않도록 <b>0.16초 앞당김(리드)</b>을 넣었고, <b>.ass 가사</b>는 원래 칼박 타임스탬프 그대로 악보 플레이헤드와 정확히 같은 시각에 움직여요. 화면 디자인과 ✨ 동적 / 기본 버튼은 그대로예요.</li>
-          <li><b>✨ 목소리에 맞춰 움직이는 동적 가사 · ASS 가사 (v1.0.62)</b> — 재생 화면의 현재 줄 가사가 <b>글자(음절)마다 노래 부르는 속도에 맞춰 왼쪽→오른쪽으로 색이 차오르며</b> 움직여요. 아직 안 부른 글자는 밝은 흰색, 부르는 글자는 살짝 커지며 <b>주황·민트·스카이·라벤더·코랄</b> 네온 색으로 채워지고, 음정 높낮이·목소리 에너지에 따라 글자가 부드럽게 위아래로 출렁여요(다음 줄·이퀄라이저·패널 경계를 넘지 않는 안전 범위 안). 같은 폴더에 <b>.ass 가사 파일</b>이 있으면 글자별 칼박 타이밍으로, 없으면 기존 LRC 가사로 자동으로 맞춰요. 상단 <b>✨ 동적</b> / <b>기본</b> 버튼(.ass 파일이면 <b>ASS</b> 표시)을 한 번 누르면 예전 2줄 가사와 바로 비교할 수 있어요.</li>
           <li><b>⏯️ 일시정지·이전·다음 버튼 수정 · 세로 쇼츠 구도 (v1.0.61)</b> — 재생 화면을 한 번 탭해 뜨는 가운데 컨트롤(<b>⏮ ⏸ ⏭</b>)의 <b>일시정지·이전·다음 버튼이 이제 실제로 눌러져요</b>(그동안은 버튼을 눌러도 팝업만 닫혔어요). 세로로 볼 때는 유튜브 쇼츠처럼 위 <b>LIVE SCORE 악보 → 제목 → 가사·이퀄라이저</b>를 위쪽에 차곡차곡 모으고 <b>아래 약 1/3은 도시 야경</b>으로 남겨요 — 컨트롤은 제목·부제·가사를 가리지 않고 야경 여백에 떠요. 가로 화면은 그대로예요.</li>
           <li><b>🎨 아래 가사 차분하게 · 나눔스퀘어라운드 글씨체 (v1.0.60)</b> — 재생 화면의 <b>다음 줄 가사를 현재 줄보다 확 작고 은은하게</b>(현재 줄의 0.56배 이하 · 블루 그레이 #B0C4D8) 다듬어 현재 줄이 또렷하게 살아나고, EQ 막대·가사·진행 바 사이 여백을 여유롭게 재배치했어요. 가사·제목·뱃지 글씨체는 앱 안에 내장한 무료 한글 폰트 <b>나눔스퀘어라운드(NanumSquareRound, SIL OFL 1.1)</b>로 바꿨어요 — 인터넷 없이 100% 기기 안에서 그려요.</li>
           <li><b>📐 제목 살짝 작게 · 가사 자동 꽉 채우기 (v1.0.59)</b> — 재생 화면의 곡 제목과 PLAYING 뱃지를 한 단계 작게 다듬고, 가사는 가로·세로 모두 <b>하단 카드 안쪽 폭에 맞춰 자동으로 커지거나 작아지며 꽉 차게</b> 보여 줘요. 짧은 가사는 세로 높이 상한에서 멈춰 EQ 막대·진행 바와 겹치지 않고, 아주 긴 가사는 자동으로 줄어들며 좌우로 잘리지 않아요. 가로→세로로 돌려도 글씨 크기가 새 화면에 맞게 다시 계산돼요.</li>
@@ -6168,6 +6234,9 @@ function parseAppCommand(raw){
     var ytq = parseYoutubeSearch(cand);
     if(ytq) return { type:'app', app_action:'open_youtube', value: ytq, raw: raw, normalized: nt };
     if(/^(?:유튜브|youtube)\s*(?:틀어|열어|켜|시작|검색|열기)\s*(?:줘|주세요|줘요|줄래|줄래요|봐|봐요)?$/i.test(cand)) return { type:'app', app_action:'open_youtube', value:{ query:'', openHome:true }, raw: raw, normalized: nt };
+    /* v1.0.82 🎵🎬 메인 목록 MP3/동영상 탭 전환 — “동영상 보여줘”·“노래 목록” 같은 전환 명령은 재생이 아니라 탭 전환 */
+    var mtc = parseMediaTabCommand(cand);
+    if(mtc) return { type:'app', app_action:'show_media_tab', value: mtc, raw: raw, normalized: nt };
     /* v1.3.8 🎬 동영상 재생 — 폰 동영상은 폰 기본 동영상 플레이어로 (음악 play_music 과 분리) */
     var vq = parseVideoRequest(cand);
     if(vq) return { type:'app', app_action:'play_video', value: vq, raw: raw, normalized: nt };
@@ -6239,6 +6308,8 @@ function normalizeControlAction(ctrl){
   if(action === 'queueinsert' || action === 'queue_insert' || action === 'insert_next' || action === 'play_next' || action === 'add_next') action = 'queue_insert';
   if(action === 'replayhistory' || action === 'replay_history' || action === 'play_history' || action === 'previous_track_history' || action === 'play_history_prev') action = 'replay_history';
   if(action === 'othermusic' || action === 'other_music' || action === 'play_other' || action === 'another_song' || action === 'play_random_other') action = 'other_music';
+  /* v1.0.82 🎵🎬 메인 목록 탭 전환 별칭 */
+  if(action === 'showmediatab' || action === 'media_tab' || action === 'switch_media_tab' || action === 'set_media_tab' || action === 'show_tab') action = 'show_media_tab';
   /* v1.4.6 ✏️ 곡 제목 바꾸기 · 🗑️ 곡 삭제(안전 확인) 별칭 */
   if(action === 'renamemusic' || action === 'rename_music' || action === 'rename_song' || action === 'rename_current' || action === 'change_title' || action === 'set_title' || action === 'edit_title') action = 'rename_music';
   if(action === 'deletemusic' || action === 'delete_music' || action === 'delete_song' || action === 'delete_current' || action === 'delete_current_song' || action === 'delete_file') action = 'delete_music';
@@ -6733,6 +6804,15 @@ function executeAppControl(ctrl, opts){
         else { opts._cardKind = 'search'; opts._links = (mp && mp.links) || null; opts._music = null; }
       }
     }
+  /* ==================== v1.0.82 🎵🎬 메인 목록 MP3/동영상 탭 전환 ==================== */
+  } else if(act === 'show_media_tab'){
+    var tabv = (val === 'video') ? 'video' : 'audio';
+    try{ if(window.WhisperNative && typeof window.WhisperNative.closeNativeMv === 'function') window.WhisperNative.closeNativeMv(); }catch(e){}
+    try{ ohSetChatMode(false); }catch(e){}
+    ohSetMediaTab(tabv, { announce:true, by: opts.by || 'voice' });
+    ok = true;
+    reply = (tabv === 'video') ? '동영상 목록으로 바꿨어요.' : 'MP3 목록으로 바꿨어요.';
+    detail = { tab: tabv };
   } else if(act === 'play_video'){
     /* v1.3.8 🎬 동영상 재생 — 폰에 저장된 동영상을 찾아 폰의 기본 동영상 플레이어로 연다. 없으면 유튜브(Brave 우선) */
     var vqraw = '';
@@ -11990,7 +12070,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 82, name: '1.0.81' };
+var APP_VERSION_FALLBACK = { code: 83, name: '1.0.82' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -17461,7 +17541,24 @@ window.__onMvExportDone = function(ok, msg, savedPath, savedUri){
    · 0곡·권한 없음 빈 안내 · 100% 기기 안(외부 API 0)
    ============================================================================ */
 var OH_EMPTY_DEFAULT = '폰에 저장된 노래가 없어요.<br>노래 제목을 말해 보거나 “노래 틀어줘”라고 해 주세요.';
+var OH_EMPTY_VIDEO = '폰에 저장된 동영상이 없어요.<br>“동영상 보여줘”라고 하거나 🎬 동영상 탭을 눌러 보세요.';
 var OH_PLAYLIST = { items: [], needPerm: false, loaded: false, sig: '', rendered: 0, renderCount: 0 };
+/* v1.0.82 🎵🎬 메인 목록 선택 — 기본은 MP3(audio). 탭·음성 명령으로 전환한다. */
+var OH_TAB = 'audio';
+var OH_VIDEO = { items: [], needPerm: false, loaded: false, sig: '', rendered: 0, renderCount: 0 };
+function ohActiveItems(){ return OH_TAB === 'video' ? (OH_VIDEO.items || []) : (OH_PLAYLIST.items || []); }
+function ohActiveStore(){ return OH_TAB === 'video' ? OH_VIDEO : OH_PLAYLIST; }
+function ohActiveEmptyText(){ return OH_TAB === 'video' ? OH_EMPTY_VIDEO : OH_EMPTY_DEFAULT; }
+function ohTabLabel(tab){ return (tab || OH_TAB) === 'video' ? '동영상' : 'MP3'; }
+function ohUpdateHead(){
+  var nm = document.getElementById('ohName');
+  if(nm) nm.textContent = (OH_TAB === 'video') ? '동영상 목록' : '노래 목록';
+  var home = document.getElementById('odysseyHome');
+  if(home) home.setAttribute('aria-label', (OH_TAB === 'video') ? '동영상 목록' : '노래 목록');
+  var ta = document.getElementById('ohTabAudio'), tv = document.getElementById('ohTabVideo');
+  if(ta){ ta.classList.toggle('on', OH_TAB !== 'video'); ta.setAttribute('aria-selected', OH_TAB !== 'video' ? 'true' : 'false'); }
+  if(tv){ tv.classList.toggle('on', OH_TAB === 'video'); tv.setAttribute('aria-selected', OH_TAB === 'video' ? 'true' : 'false'); }
+}
 
 function ohSetListenUi(){
   var el = document.getElementById('ohLive'); if(!el) return;
@@ -17494,8 +17591,19 @@ function ohHomeHiddenForList(){
 }
 function ohEmptyUpdate(empty, items){
   if(!empty) return;
-  if(items.length > 0){ empty.hidden = true; empty.innerHTML = OH_EMPTY_DEFAULT; }
-  else if(OH_PLAYLIST.needPerm){
+  if(items.length > 0){ empty.hidden = true; empty.innerHTML = ohActiveEmptyText(); return; }
+  if(OH_TAB === 'video'){
+    if(OH_VIDEO.needPerm){
+      empty.hidden = false;
+      empty.innerHTML = '폰에 저장된 동영상을 보려면 <b>동영상 목록 권한</b>이 필요해요.<br><button type="button" class="oh-perm" id="ohPermBtn" data-testid="oh-perm-btn">🎬 동영상 목록 보기 권한 허용</button>';
+      var pv = document.getElementById('ohPermBtn');
+      if(pv) pv.addEventListener('click', function(){ ohRequestVideoLibraryPermission(); });
+    } else {
+      empty.hidden = false; empty.innerHTML = OH_EMPTY_VIDEO;
+    }
+    return;
+  }
+  if(OH_PLAYLIST.needPerm){
     empty.hidden = false;
     empty.innerHTML = '폰에 저장된 노래를 보려면 <b>음악 목록 권한</b>이 필요해요.<br><button type="button" class="oh-perm" id="ohPermBtn" data-testid="oh-perm-btn">🎵 음악 목록 보기 권한 허용</button>';
     var pb = document.getElementById('ohPermBtn');
@@ -17508,21 +17616,20 @@ function ohRenderList(opts){
   opts = opts || {};
   var list = document.getElementById('ohList'), empty = document.getElementById('ohEmpty'), cnt = document.getElementById('ohCount');
   if(!list) return false;
-  var items = OH_PLAYLIST.items || [];
-  var sig = ohListSig(items);
-  /* v1.0.65 🛑 곡 목록이 그대로면 DOM 을 다시 만들지 않는다 — list.innerHTML='' 로 통째로 다시 그리면
-     브라우저가 스크롤을 맨 위(0)로 되돌리고 썸네일 관찰자도 새로 잡아야 해서 “스크롤이 맨 위로 튀는” 원인이 됐다.
-     같은 목록이면 곡 수·빈 안내만 갱신하고 스크롤·썸네일·행 요소를 그대로 둔다. */
-  if(!opts.rebuild && !opts.resetScroll && OH_PLAYLIST.sig === sig && OH_PLAYLIST.rendered === items.length && list.firstChild){
-    if(cnt) cnt.textContent = items.length + '곡';
+  var tab = OH_TAB;
+  var STORE = ohActiveStore();
+  var items = STORE.items || [];
+  var sig = tab + '\n' + ohListSig(items);
+  ohUpdateHead();
+  /* v1.0.65 🛑 같은 목록이면 DOM 을 다시 만들지 않는다(스크롤 유지). v1.0.82 — 탭이 바뀌면 sig 가 달라져 다시 그린다. */
+  if(!opts.rebuild && !opts.resetScroll && STORE.sig === sig && STORE.rendered === items.length && list.firstChild && list.getAttribute('data-oh-tab') === tab){
+    if(cnt) cnt.textContent = items.length + (tab === 'video' ? '개' : '곡');
     ohEmptyUpdate(empty, items);
     return false;
   }
-  /* v1.0.64 ⚡ 전체 곡 목록을 처음부터 한 번에 렌더링 — v1.0.55 의 20곡 점진 로딩(스크롤 때 추가·버벅임) 제한 해제.
-     행 HTML 을 모두 만들어 DocumentFragment 에 모은 뒤 list.appendChild 한 번으로 붙인다(DOM 리플로우 1회). */
-  /* v1.0.65 💾 다시 그려야 하면 지금 스크롤 위치를 먼저 기억 → 다 그린 뒤 같은 자리로 되돌린다(↻ 새로고침 opts.resetScroll 일 때만 맨 위부터) */
   var hiddenNow = ohHomeHiddenForList();
-  var keepScroll = opts.resetScroll ? 0 : (hiddenNow ? (OH_PAGE.savedScroll || 0) : (list.scrollTop || 0));
+  var tabChanged = list.getAttribute('data-oh-tab') !== tab;
+  var keepScroll = (opts.resetScroll || tabChanged) ? 0 : (hiddenNow ? (OH_PAGE.savedScroll || 0) : (list.scrollTop || 0));
   var html = '';
   for(var i = 0; i < items.length; i++) html += ohRowHtml(items, i);
   html += '<li class="oh-sentinel" id="ohSentinel" data-testid="oh-sentinel" data-done="1" aria-hidden="true" hidden></li>';
@@ -17532,19 +17639,20 @@ function ohRenderList(opts){
   while(tmp.firstChild) frag.appendChild(tmp.firstChild);
   list.innerHTML = '';
   list.appendChild(frag);
-  OH_PLAYLIST.rendered = items.length;
-  OH_PLAYLIST.sig = sig;
-  OH_PLAYLIST.renderCount = (OH_PLAYLIST.renderCount || 0) + 1;
+  list.setAttribute('data-oh-tab', tab);
+  STORE.rendered = items.length;
+  STORE.sig = sig;
+  STORE.renderCount = (STORE.renderCount || 0) + 1;
   OH_PAGE.appends = 0; OH_PAGE.lastFrom = 0; OH_PAGE.lastTo = items.length;
   ohPageDisconnect();
-  try{ list.scrollTop = keepScroll; }catch(e){}   /* v1.0.65 💾 다시 그린 뒤엔 아까 보던 자리 그대로(↻ 새로고침만 0) */
-  if(!hiddenNow) OH_PAGE.savedScroll = keepScroll;   /* 가려진 동안이면 savedScroll 를 그대로 둔다(되돌릴 때 쓴다) */
+  try{ list.scrollTop = keepScroll; }catch(e){}
+  if(!hiddenNow) OH_PAGE.savedScroll = keepScroll;
   if(keepScroll > 0){
     try{ requestAnimationFrame(function(){ try{ if(document.getElementById('ohList') === list && !ohHomeHiddenForList() && list.scrollTop === 0 && OH_PAGE.savedScroll === keepScroll) list.scrollTop = keepScroll; }catch(e){} }); }catch(e){}
   }
   try{ ohThumbBind(); }catch(e){}   /* v1.0.53 🖼️ 보이는 행만 천천히 타이틀/앨범 썸네일 요청 */
   try{ ohPageBind(); }catch(e){}
-  if(cnt) cnt.textContent = items.length + '곡';   /* 헤더 곡 수는 전체 곡 수 그대로 */
+  if(cnt) cnt.textContent = items.length + (tab === 'video' ? '개' : '곡');
   ohEmptyUpdate(empty, items);
   return true;
 }
@@ -17556,13 +17664,17 @@ function ohRenderList(opts){
    ============================================================================ */
 var OH_PAGE = { appends: 0, savedScroll: 0, lastFrom: 0, lastTo: 0, dockHidden: false };
 function ohRowHtml(items, i){
+  var tab = OH_TAB;
   var it = items[i] || {};
-  var nm = it.title || it.displayName || '알 수 없는 곡';
+  var nm = it.title || it.displayName || (tab === 'video' ? '알 수 없는 동영상' : '알 수 없는 곡');
   var ar = String(it.artist || '').replace(/^(?:<unknown>|unknown)$/i, '');
-  return '<li><button type="button" class="oh-item" data-oh-idx="' + i + '" data-testid="oh-item">'
+  var kind = tab === 'video' ? 'video' : 'audio';
+  return '<li class="oh-row" data-oh-kind="' + kind + '">'
+    + '<button type="button" class="oh-item" data-oh-idx="' + i + '" data-testid="oh-item">'
     + ohThumbMarkup(it, i)
     + '<span class="t"><span class="tt">' + esc(nm) + '</span>' + (ar ? ('<span class="ar">' + esc(ar) + '</span>') : '') + '</span>'
-    + '<span class="go" aria-hidden="true">▶</span></button></li>';
+    + '<span class="go" aria-hidden="true">▶</span></button>'
+    + '<button type="button" class="oh-more" data-oh-more="' + i + '" data-testid="oh-more" aria-label="' + esc(nm) + ' 메뉴 — 이름 변경·삭제" title="메뉴">⋮</button></li>';
 }
 function ohPageSentinel(){ return document.getElementById('ohSentinel'); }
 function ohPageDisconnect(){ /* v1.0.64 — 점진 로딩 관찰자 없음(전체 렌더) · 옛 관찰자가 있으면 해제만 */ }
@@ -17855,6 +17967,21 @@ function ohParseRes(raw){ try{ return (typeof raw === 'string') ? JSON.parse(raw
 function ohRefreshList(opts){
   opts = opts || {};
   var N = window.WhisperNative;
+  if(OH_TAB === 'video'){
+    if(!N || typeof N.listAllLocalVideo !== 'function'){ OH_VIDEO.items = []; OH_VIDEO.needPerm = false; OH_VIDEO.loaded = true; ohRenderList(opts); return null; }
+    var vres = null;
+    try{ vres = ohParseRes(N.listAllLocalVideo()); }catch(e){ vres = null; }
+    if(vres && vres.ok){
+      OH_VIDEO.items = vres.items || []; OH_VIDEO.needPerm = false; OH_VIDEO.loaded = true;
+      ohRenderList(opts); return vres;
+    }
+    OH_VIDEO.items = [];
+    OH_VIDEO.needPerm = !!(vres && vres.reason === 'no_permission');
+    OH_VIDEO.loaded = true;
+    ohRenderList(opts);
+    try{ window.__ohHomeLog.push({ op:'refresh', tab:'video', ok:false, reason:(vres && vres.reason) || 'no_native', at: Date.now() }); }catch(e){}
+    return vres;
+  }
   if(!N || typeof N.listAllLocalAudio !== 'function'){ OH_PLAYLIST.items = []; OH_PLAYLIST.needPerm = false; OH_PLAYLIST.loaded = true; ohRenderList(opts); return null; }
   var res = null;
   try{ res = ohParseRes(N.listAllLocalAudio()); }catch(e){ res = null; }
@@ -17885,7 +18012,295 @@ window.__whisperNativeOnAudioLibrary = function(granted, json){
     try{ window.__ohHomeLog.push({ op:'permission', granted: !!granted, count: OH_PLAYLIST.items.length, at: Date.now() }); }catch(e){}
   }catch(e){}
 };
+
+/* ============================================================================
+   v1.0.82 🎵🎬 메인 MP3/동영상 탭 · ⋮ 항목 메뉴(이름 변경·삭제) · 음성 명령 전환
+   · 기본 목록 = MP3(audio) · 탭 한 번으로 즉시 전환 · 동영상은 100% 기기 안
+   ============================================================================ */
+var OH_MENU = { idx: -1, tab: 'audio', item: null };
+
+function ohRequestVideoLibraryPermission(){
+  var N = window.WhisperNative;
+  if(!N || typeof N.requestVideoLibraryPermission !== 'function') return false;
+  try{ return !!N.requestVideoLibraryPermission(); }catch(e){ return false; }
+}
+window.__whisperNativeOnVideoLibrary = function(granted, json){
+  try{
+    var res = ohParseRes(json);
+    if(res && res.ok){ OH_VIDEO.items = res.items || []; OH_VIDEO.needPerm = false; }
+    else { OH_VIDEO.items = []; OH_VIDEO.needPerm = !granted; }
+    OH_VIDEO.loaded = true;
+    if(OH_TAB === 'video') ohRenderList({ rebuild: true });
+    try{ window.__ohHomeLog.push({ op:'video_library', granted: !!granted, count: OH_VIDEO.items.length, at: Date.now() }); }catch(e){}
+  }catch(e){}
+};
+
+/* 탭 전환 — 기본 MP3(audio) · opts: { announce, by } */
+function ohSetMediaTab(tab, opts){
+  opts = opts || {};
+  var want = (tab === 'video') ? 'video' : 'audio';
+  var changed = (OH_TAB !== want);
+  OH_TAB = want;
+  if(changed){ OH_PAGE.savedScroll = 0; }
+  ohUpdateHead();
+  if(want === 'video') ohRefreshList({ rebuild: true, resetScroll: changed });
+  else ohRefreshList({ rebuild: true, resetScroll: changed });
+  if(opts.announce !== false){
+    try{ toast(want === 'video' ? '🎬 동영상 목록' : '🎵 MP3 목록'); }catch(e){}
+  }
+  try{ window.__ohHomeLog.push({ op:'tab', tab: want, by: opts.by || 'tap', changed: changed, at: Date.now() }); }catch(e){}
+  return want;
+}
+/* 네이티브가 재생 화면을 닫은 뒤 부르는 훅(음성 명령 “동영상 보여줘” 등) */
+window.__whisperNativeShowMediaTab = function(tab, announce){
+  var want = (tab === 'video') ? 'video' : 'audio';
+  try{ ohSetChatMode(false); }catch(e){}
+  ohSetMediaTab(want, { announce: true, by: 'voice' });
+  if(announce){
+    try{ speakWhisper(want === 'video' ? '동영상 목록으로 바꿨어요.' : 'MP3 목록으로 바꿨어요.', 'tab:' + want + ':' + Date.now(), { lang:'ko-KR', ear: assistantEar(), tag:'cmd', noBreath:true }); }catch(e){}
+  }
+  return want;
+};
+
+/* 🎤 음성 명령 전환 파서 — Java MediaTabCommandParser 와 같은 규칙 */
+function mediaTabNorm(raw){
+  var s = String(raw == null ? '' : raw).toLowerCase();
+  return s.replace(/[^0-9a-z가-힣]/g, '');
+}
+function parseMediaTabCommand(raw){
+  var t = mediaTabNorm(raw);
+  if(!t) return null;
+  var videoWord = t.indexOf('동영상') >= 0 || t.indexOf('비디오') >= 0 || t.indexOf('뮤비') >= 0 || t.indexOf('뮤직비디오') >= 0 || t.indexOf('영상') >= 0;
+  var audioWord = t.indexOf('mp3') >= 0 || t.indexOf('엠피쓰리') >= 0 || t.indexOf('엠피3') >= 0 || t.indexOf('음악') >= 0 || t.indexOf('노래') >= 0;
+  var showVerb = t.indexOf('보여') >= 0 || t.indexOf('목록') >= 0 || t.indexOf('리스트') >= 0 || t.indexOf('바꿔') >= 0 || t.indexOf('바꾸') >= 0 || t.indexOf('전환') >= 0 || t.indexOf('열어') >= 0 || t.indexOf('보기') >= 0 || t.indexOf('탭') >= 0;
+  var playVerb = t.indexOf('틀어') >= 0 || t.indexOf('재생') >= 0 || t.indexOf('플레이') >= 0 || t.indexOf('켜줘') >= 0 || t.indexOf('켜') >= 0;
+  if(videoWord){
+    if(playVerb && !showVerb) return null;
+    if(showVerb || t === '동영상' || t === '비디오' || t === '뮤비') return 'video';
+    return null;
+  }
+  if(audioWord){
+    if(playVerb && !showVerb) return null;
+    if(showVerb || t === 'mp3' || t === '엠피쓰리' || t === '엠피3') return 'audio';
+    return null;
+  }
+  return null;
+}
+
+/* 동영상 목록에서 고른 동영상 재생 — 앱 안 전체화면 플레이어(네이티브) */
+function ohPickVideo(index){
+  var N = window.WhisperNative;
+  if(!N || typeof N.playLibraryVideoIndex !== 'function') return false;
+  try{ ohSaveHomeScroll(); }catch(e){}
+  var res = null;
+  try{ res = ohParseRes(N.playLibraryVideoIndex(index)); }catch(e){ res = null; }
+  try{ window.__ohHomeLog.push({ op:'pick_video', index: index, ok: !!(res && res.playing), reason: (res && res.reason) || '', at: Date.now() }); }catch(e){}
+  if(res && res.playing){
+    state.videoPlaying = true; state.videoItem = res.item || null;
+    try{ toast('▶️ ' + (res.label || res.title || ('#' + (index + 1)))); }catch(e){}
+    return true;
+  }
+  var why = res && res.reason;
+  try{ toast(why === 'empty_library' ? '폰에 저장된 동영상이 없어요.' : (why === 'no_permission' ? '동영상 목록 권한이 필요해요.' : (why === 'out_of_range' ? '동영상을 찾을 수 없어요.' : '동영상을 재생하지 못했어요.'))); }catch(e){}
+  if(why === 'no_permission') ohRequestVideoLibraryPermission();
+  return false;
+}
+
+/* ---------- ⋮ 메뉴 · 이름 변경 · 삭제 ---------- */
+function ohModalUnlock(){
+  try{
+    var a = document.getElementById('ohItemSheet'), b = document.getElementById('ohRenameModal'), c = document.getElementById('ohDeleteModal');
+    if((a && !a.hidden) || (b && !b.hidden) || (c && !c.hidden)) return;
+    if(settingsModal && !settingsModal.hidden) return;
+    if(helpModal && !helpModal.hidden) return;
+    if(summaryModal && !summaryModal.hidden) return;
+    document.body.classList.remove('modal-open');
+  }catch(e){}
+}
+function ohCloseOhModals(){
+  ['ohItemSheet', 'ohRenameModal', 'ohDeleteModal'].forEach(function(id){ var el = document.getElementById(id); if(el) el.hidden = true; });
+  ohModalUnlock();
+}
+function ohOpenItemSheet(idx){
+  var items = ohActiveItems();
+  var it = items[idx];
+  if(!it) return false;
+  OH_MENU = { idx: idx, tab: OH_TAB, item: it };
+  var nm = it.title || it.displayName || '이름 없는 항목';
+  var title = document.getElementById('ohSheetTitle'); if(title) title.textContent = nm;
+  var sub = document.getElementById('ohSheetSub');
+  if(sub) sub.textContent = ohTabLabel(OH_TAB) + ' · ' + (it.displayName || it.uri || '');
+  var sh = document.getElementById('ohItemSheet'); if(sh) sh.hidden = false;
+  try{ document.body.classList.add('modal-open'); }catch(e){}
+  return true;
+}
+function ohMenuBaseName(it){
+  var base = String((it && (it.title || it.displayName)) || '').trim();
+  return base.replace(/\.(?:mp3|m4a|flac|wav|ogg|aac|opus|wma|amr|mp4|mkv|avi|mov|webm|3gp|m4v)$/i, '');
+}
+function ohMenuExt(it){
+  if(!it) return '';
+  var e = String(it.ext || '');
+  if(e) return e;
+  var m = String(it.displayName || it.uri || '').match(/\.[A-Za-z0-9]{1,6}$/);
+  return m ? m[0] : '';
+}
+function ohValidateNewTitle(t){
+  var s = String(t == null ? '' : t).trim();
+  if(!s) return { ok:false, reason:'empty', message:'바꿀 이름을 입력해 주세요.' };
+  if(s.length > 120) return { ok:false, reason:'too_long', message:'이름이 너무 길어요.' };
+  if(s === '.' || s === '..') return { ok:false, reason:'invalid_chars', message:'이름에 쓸 수 없는 문자가 있어요(/ \\ : * ? " < > |).' };
+  if(/[\/\\:*?"<>|\x00-\x1f\x7f]/.test(s)) return { ok:false, reason:'invalid_chars', message:'이름에 쓸 수 없는 문자가 있어요(/ \\ : * ? " < > |).' };
+  return { ok:true, value:s };
+}
+function ohOpenRenameModal(){
+  var it = OH_MENU.item; if(!it) return false;
+  var sh = document.getElementById('ohItemSheet'); if(sh) sh.hidden = true;
+  var inp = document.getElementById('ohRenameInput');
+  if(inp) inp.value = ohMenuBaseName(it);
+  var err = document.getElementById('ohRenameErr'); if(err){ err.hidden = true; err.textContent = ''; }
+  var hint = document.getElementById('ohRenameHint');
+  if(hint){ var ext = ohMenuExt(it); hint.textContent = '확장자(' + (ext || '없음') + ')는 그대로 유지돼요 · / \\ : * ? " < > | 문자는 쓸 수 없어요.'; }
+  var m = document.getElementById('ohRenameModal'); if(m) m.hidden = false;
+  try{ document.body.classList.add('modal-open'); }catch(e){}
+  try{ setTimeout(function(){ if(inp){ try{ inp.focus(); inp.select(); }catch(e){} } }, 40); }catch(e){}
+  return true;
+}
+function ohSubmitRename(){
+  var it = OH_MENU.item; if(!it) return false;
+  var inp = document.getElementById('ohRenameInput');
+  var v = ohValidateNewTitle(inp ? inp.value : '');
+  var err = document.getElementById('ohRenameErr');
+  if(!v.ok){ if(err){ err.hidden = false; err.textContent = v.message; } return false; }
+  var N = window.WhisperNative;
+  var res = null;
+  if(N && typeof N.renameLibraryItem === 'function'){
+    try{ res = ohParseRes(N.renameLibraryItem(String(it.uri || ''), v.value)); }catch(e){ res = null; }
+  } else {
+    res = { ok:true, os:'web', title:v.value };
+  }
+  if(!res || !res.ok){
+    var msg = (res && res.message) || '이름을 바꾸지 못했어요.';
+    if(err){ err.hidden = false; err.textContent = msg; }
+    try{ window.__ohHomeLog.push({ op:'rename_fail', uri: String(it.uri || ''), reason: (res && res.reason) || 'error', at: Date.now() }); }catch(e){}
+    return false;
+  }
+  var newTitle = res.title || v.value;
+  var lists = [OH_PLAYLIST.items || [], OH_VIDEO.items || []];
+  for(var L = 0; L < lists.length; L++){
+    var arr = lists[L];
+    for(var i = 0; i < arr.length; i++){
+      if(arr[i] && arr[i].uri === it.uri){ arr[i].title = newTitle; if(arr[i].label) arr[i].label = newTitle; }
+    }
+  }
+  OH_MENU.item.title = newTitle;
+  var rm = document.getElementById('ohRenameModal'); if(rm) rm.hidden = true;
+  ohModalUnlock();
+  try{ toast('✏️ 이름을 바꿨어요: ' + newTitle); }catch(e){}
+  try{ ohRenderList({ rebuild: true }); }catch(e){}
+  try{ window.__ohHomeLog.push({ op:'renamed', uri: String(it.uri || ''), title: newTitle, os: (res.os || ''), at: Date.now() }); }catch(e){}
+  return true;
+}
+window.__whisperNativeOnLibraryItemRenamed = function(itemJson, os){
+  try{
+    var it = null;
+    try{ it = (typeof itemJson === 'string') ? JSON.parse(itemJson || '{}') : itemJson; }catch(e){ it = null; }
+    if(!it) return;
+    if(it.os) os = it.os;
+    var lists = [OH_PLAYLIST.items || [], OH_VIDEO.items || []];
+    for(var L = 0; L < lists.length; L++){
+      var arr = lists[L];
+      for(var i = 0; i < arr.length; i++){
+        if(arr[i] && arr[i].uri === it.uri){ arr[i].title = it.title || arr[i].title; if(it.label) arr[i].label = it.label; }
+      }
+    }
+    if(OH_MENU.item && OH_MENU.item.uri === it.uri && it.title) OH_MENU.item.title = it.title;
+    try{ ohRenderList({ rebuild: true }); }catch(e){}
+    try{ window.__ohHomeLog.push({ op:'renamed_cb', uri: it.uri || '', title: it.title || '', os: os || '', at: Date.now() }); }catch(e){}
+  }catch(e){}
+};
+function ohOpenDeleteModal(){
+  var it = OH_MENU.item; if(!it) return false;
+  var sh = document.getElementById('ohItemSheet'); if(sh) sh.hidden = true;
+  var nm = document.getElementById('ohDeleteName');
+  if(nm) nm.textContent = '“' + (it.title || it.displayName || '') + '”';
+  var m = document.getElementById('ohDeleteModal'); if(m) m.hidden = false;
+  try{ document.body.classList.add('modal-open'); }catch(e){}
+  return true;
+}
+function ohApplyDeletedItem(uri){
+  [OH_PLAYLIST, OH_VIDEO].forEach(function(store){
+    var arr = store.items || [];
+    for(var i = arr.length - 1; i >= 0; i--){ if(arr[i] && arr[i].uri === uri) arr.splice(i, 1); }
+    store.sig = '';
+  });
+  try{ ohRenderList({ rebuild: true }); }catch(e){}
+}
+function ohConfirmDelete(){
+  var it = OH_MENU.item; if(!it) return false;
+  var N = window.WhisperNative;
+  var res = null;
+  if(N && typeof N.deleteLibraryItem === 'function'){
+    try{ res = ohParseRes(N.deleteLibraryItem(String(it.uri || ''))); }catch(e){ res = null; }
+  } else {
+    res = { ok:true, deleted:true, os:'web', removed:{ uri: it.uri } };
+  }
+  var m = document.getElementById('ohDeleteModal'); if(m) m.hidden = true;
+  ohModalUnlock();
+  if(!res || (!res.ok && !res.pending_os)){
+    try{ toast((res && res.message) || '삭제하지 못했어요.'); }catch(e){}
+    try{ window.__ohHomeLog.push({ op:'delete_fail', uri: String(it.uri || ''), reason: (res && res.reason) || 'error', at: Date.now() }); }catch(e){}
+    return false;
+  }
+  if(res.pending_os){
+    try{ toast('시스템 삭제 허용 창에서 허용을 눌러 주세요.'); }catch(e){}
+    try{ window.__ohHomeLog.push({ op:'delete_pending_os', uri: String(it.uri || ''), at: Date.now() }); }catch(e){}
+    return true;
+  }
+  ohApplyDeletedItem(String(it.uri || ''));
+  try{ toast('🗑️ 삭제했어요'); }catch(e){}
+  try{ window.__ohHomeLog.push({ op:'deleted', ok:true, uri: String(it.uri || ''), at: Date.now() }); }catch(e){}
+  return true;
+}
+window.__whisperNativeOnLibraryItemDeleted = function(json){
+  try{
+    var r = null;
+    try{ r = (typeof json === 'string') ? JSON.parse(json || '{}') : json; }catch(e){ r = null; }
+    if(!r) return;
+    var rm = r.removed || r.item || null;
+    if(r.deleted && rm && rm.uri) ohApplyDeletedItem(String(rm.uri));
+    else if(!r.deleted && r.reason === 'os_denied'){ try{ toast('삭제가 취소됐어요.'); }catch(e){} }
+    try{ window.__ohHomeLog.push({ op:'deleted_cb', ok: !!r.deleted, uri: (rm && rm.uri) || '', playing: !!r.playing, at: Date.now() }); }catch(e){}
+  }catch(e){}
+};
+
+/* 탭·시트·입력칸 리스너 (ohBindUi 에서 한 번 호출) */
+function ohBindUi1082(){
+  var ta = document.getElementById('ohTabAudio');
+  if(ta) ta.addEventListener('click', function(){ ohSetMediaTab('audio', { by:'tap' }); });
+  var tv = document.getElementById('ohTabVideo');
+  if(tv) tv.addEventListener('click', function(){ ohSetMediaTab('video', { by:'tap' }); });
+  function bind(id, fn){ var el = document.getElementById(id); if(el) el.addEventListener('click', fn); }
+  bind('ohSheetClose', ohCloseOhModals);
+  bind('ohSheetBack', ohCloseOhModals);
+  bind('ohSheetCancel', ohCloseOhModals);
+  bind('ohSheetRename', ohOpenRenameModal);
+  bind('ohSheetDelete', ohOpenDeleteModal);
+  bind('ohRenameClose', function(){ var m = document.getElementById('ohRenameModal'); if(m) m.hidden = true; ohModalUnlock(); });
+  bind('ohRenameBack', function(){ var m = document.getElementById('ohRenameModal'); if(m) m.hidden = true; ohModalUnlock(); });
+  bind('ohRenameCancel', function(){ var m = document.getElementById('ohRenameModal'); if(m) m.hidden = true; ohModalUnlock(); });
+  bind('ohRenameSave', ohSubmitRename);
+  bind('ohDeleteClose', function(){ var m = document.getElementById('ohDeleteModal'); if(m) m.hidden = true; ohModalUnlock(); });
+  bind('ohDeleteBack', function(){ var m = document.getElementById('ohDeleteModal'); if(m) m.hidden = true; ohModalUnlock(); });
+  bind('ohDeleteCancel', function(){ var m = document.getElementById('ohDeleteModal'); if(m) m.hidden = true; ohModalUnlock(); });
+  bind('ohDeleteConfirm', ohConfirmDelete);
+  var inp = document.getElementById('ohRenameInput');
+  if(inp) inp.addEventListener('keydown', function(ev){ if(ev.key === 'Enter'){ ev.preventDefault(); ohSubmitRename(); } });
+  ohUpdateHead();
+}
+
 function ohPickSong(index){
+  if(OH_TAB === 'video') return ohPickVideo(index);
   var N = window.WhisperNative;
   if(!N || typeof N.playLibraryIndex !== 'function') return false;
   try{ ohSaveHomeScroll(); }catch(e){}   /* v1.0.55 📜 곡을 고르며 홈이 숨기 전에 스크롤 위치 기억 */
@@ -18063,109 +18478,6 @@ window.__whisperNativeOnOdysseySync = function(json){
   }
   return r;
 };
-/* ============================================================================
-   v1.0.74 🎤 온디바이스 Whisper .ass 자동 생성 · 🎼 악보 반주 잡음 숨김 — 설정 카드
-   · 앱 안(Whisper tiny int8 · sherpa-onnx)에서 .ass 가 없는 곡의 가라오케 .ass 를 만들어요(서버 전송 0)
-   · 모델(≈99MB)은 최초 1회만 내려받아 앱 내부 저장소에 보관 · Wi-Fi 권장
-   · 스위치 2개: 🎤 Whisper .ass 자동 생성(기본 ON) · 🎼 악보 반주 잡음 숨김(기본 ON)
-   ============================================================================ */
-var WHISPER_ASS = { status: null, busyUntil: 0, last: null, timer: null };
-function whisperAssSupported(){
-  var N = window.WhisperNative;
-  return !!(N && typeof N.getWhisperAssStatus === 'function');
-}
-function whisperAssParse(s){
-  try{ return (typeof s === 'string') ? JSON.parse(s || '{}') : (s || {}); }catch(e){ return {}; }
-}
-function whisperAssStatus(){
-  try{ WHISPER_ASS.status = whisperAssParse(window.WhisperNative.getWhisperAssStatus()); }catch(e){ WHISPER_ASS.status = null; }
-  return WHISPER_ASS.status || {};
-}
-function whisperAssNoteText(st){
-  st = st || {};
-  if(st.downloading) return '⬇️ 모델을 받는 중이에요… ' + (st.progress || 0) + '% (Wi-Fi 권장 · 잠금 화면에서도 계속 받아요)';
-  if(st.modelReady){ var wnote = '✅ Whisper 모델 준비됨 · .ass 가 없는 곡을 처음 틀면 자동으로 가사를 만들어요' + ((st.cached > 0) ? (' · 저장된 자동 가사 ' + st.cached + '곡') : ''); if(st.lastFailure) wnote += ' · 최근 가사 실패: ' + st.lastFailure; return wnote; }
-  var mb = Math.round((st.totalBytes || 0) / 1048576);
-  return '⚪ 모델 없음 — [⬇️ 모델 내려받기]를 누르면 Wi-Fi 에서 약 ' + mb + 'MB 를 한 번만 받아요';
-}
-function whisperAssRenderState(st){
-  st = st || {};
-  var note = document.getElementById('whisperAssNote'); if(note) note.textContent = whisperAssNoteText(st);
-  var eb = document.getElementById('whisperAssEnabledOn'); if(eb) eb.checked = (st.enabled !== false);
-  var fb = document.getElementById('whisperAssFilterOn'); if(fb) fb.checked = (st.scoreFilter !== false);
-  /* v1.0.78 🇰🇷 가사 인식 언어 선택값 — 기본 한국어 */
-  var lb = document.getElementById('whisperAssLang'); if(lb){ var wl = String(st.lang || 'ko'); lb.value = (wl === 'en' || wl === 'auto' || wl === 'ja') ? wl : 'ko'; }
-  var db = document.getElementById('whisperAssDownloadBtn');
-  if(db){ db.hidden = !!st.modelReady; db.disabled = !!st.downloading; db.textContent = st.downloading ? ('⬇️ 받는 중… ' + (st.progress || 0) + '%') : '⬇️ 모델 내려받기'; }
-  return st;
-}
-function whisperAssRender(){
-  return whisperAssRenderState(whisperAssStatus());
-}
-function whisperAssInit(){
-  var card = document.getElementById('whisperAssCard');
-  if(!card) return false;
-  if(!whisperAssSupported()){ card.hidden = true; card.style.display = 'none'; return false; }
-  card.hidden = false; card.style.display = '';
-  var eb = document.getElementById('whisperAssEnabledOn');
-  if(eb) eb.addEventListener('change', function(){
-    try{ window.WhisperNative.setWhisperAssEnabled(!!eb.checked); }catch(e){}
-    WHISPER_ASS.status = null; whisperAssRender();
-  });
-  var fb = document.getElementById('whisperAssFilterOn');
-  if(fb) fb.addEventListener('change', function(){
-    try{ window.WhisperNative.setWhisperAssFilter(!!fb.checked); }catch(e){}
-    WHISPER_ASS.status = null; whisperAssRender();
-  });
-  /* v1.0.78 🇰🇷 가사 인식 언어 — 한국어(기본)·영어·자동 */
-  var lb = document.getElementById('whisperAssLang');
-  if(lb) lb.addEventListener('change', function(){
-    try{ window.WhisperNative.setWhisperAssLang(String(lb.value || 'ko')); }catch(e){}
-    WHISPER_ASS.status = null; whisperAssRender();
-  });
-  var db = document.getElementById('whisperAssDownloadBtn');
-  if(db) db.addEventListener('click', function(){
-    if(Date.now() < (WHISPER_ASS.busyUntil || 0)) return;
-    try{
-      var started = !!window.WhisperNative.downloadWhisperModel();
-      WHISPER_ASS.busyUntil = started ? (Date.now() + 3000) : 0;
-    }catch(e){}
-    WHISPER_ASS.status = null; whisperAssRender();
-  });
-  /* v1.0.75 — [🎤 지금 곡 가사 만들기] 버튼은 재생 화면의 ↻ 가사·악보 알약으로 옮겼다(설정 카드에서 뺐다) */
-  whisperAssRender();
-  return true;
-}
-window.__whisperNativeOnWhisperAss = function(json){
-  var r = null;
-  try{ r = (typeof json === 'string') ? JSON.parse(json || '{}') : (json || null); }catch(e){ r = null; }
-  WHISPER_ASS.last = r;
-  if(r && r.phase === 'download'){
-    /* 진행률은 콜백 값 그대로 — 상태를 다시 묻지 않고 바로 그린다(0% 로 되돌아가지 않게) */
-    var st = whisperAssStatus(); st.downloading = true; st.progress = r.progress || 0; WHISPER_ASS.status = st;
-    whisperAssRenderState(st);
-    return r;
-  }
-  if(r && r.phase === 'downloaded'){
-    WHISPER_ASS.status = null;
-    if(whisperAssSupported()) whisperAssRender();
-    var note = document.getElementById('whisperAssNote');
-    if(note) note.textContent = '✅ Whisper 모델 준비됨 — .ass 가 없는 곡을 처음 틀면 자동으로 가사를 만들어요';
-    try{ toast('🎤 Whisper 가사 모델 준비 완료'); }catch(e){}
-    return r;
-  }
-  if(r && r.phase === 'done'){
-    WHISPER_ASS.status = null;
-    if(whisperAssSupported()) whisperAssRender();
-    var note2 = document.getElementById('whisperAssNote');
-    if(note2) note2.textContent = '🎤 Whisper 가사를 만들었어요 — 재생 화면에서 ✨ ASS 동적 가사로 보여요';
-    try{ toast('🎤 Whisper 가사 완성'); }catch(e){}
-    return r;
-  }
-  WHISPER_ASS.status = null;
-  if(whisperAssSupported()) whisperAssRender();
-  return r;
-};
 function ohBindUi(){
   try{ window.__ohHomeLog = window.__ohHomeLog || []; }catch(e){}
   var rf = document.getElementById('ohRefresh'); if(rf) rf.addEventListener('click', function(){ ohRefreshList({ resetScroll: true, rebuild: true }); try{ odysseySyncCheck(true); }catch(e){} });
@@ -18180,9 +18492,12 @@ function ohBindUi(){
   });
   var list = document.getElementById('ohList');
   if(list) list.addEventListener('click', function(ev){
+    var more = ev.target && ev.target.closest ? ev.target.closest('[data-oh-more]') : null;
+    if(more){ ohOpenItemSheet(parseInt(more.getAttribute('data-oh-more'), 10)); return; }
     var t = ev.target && ev.target.closest ? ev.target.closest('[data-oh-idx]') : null;
-    if(t){ ohPickSong(parseInt(t.getAttribute('data-oh-idx'), 10)); }
+    if(t){ var idx = parseInt(t.getAttribute('data-oh-idx'), 10); if(OH_TAB === 'video') ohPickVideo(idx); else ohPickSong(idx); }
   });
+  try{ ohBindUi1082(); }catch(e){}
   if(list) list.addEventListener('scroll', function(){ try{ ohOnListScroll(); }catch(e){} }, { passive: true });   /* v1.0.64 ⚡ 스크롤은 위치만 기억(전체 곡이 이미 DOM 에 있음) */
   /* 상시 대기 중 사용자가 직접 ⏹️ 중지하면 자동 시작을 다시 하지 않는다 */
   try{
@@ -18195,7 +18510,6 @@ function ohBindUi(){
   ohAutoListenOnBoot();
   ohRefreshAutoReturnCard();
   try{ odysseySyncInit(); }catch(e){}   /* v1.0.67 ☁️ 설정 카드 표시·스위치 복원 */
-  try{ whisperAssInit(); }catch(e){}   /* v1.0.74 🎤 Whisper .ass 설정 카드 표시·스위치 복원 */
 }
 
 window.__whisper = {
@@ -18204,12 +18518,17 @@ window.__whisper = {
   ohSetChatMode: ohSetChatMode, ohSyncModeClass: ohSyncModeClass, ohAutoListenOnBoot: ohAutoListenOnBoot,
   ohSetListenUi: ohSetListenUi, ohRefreshAutoReturnCard: ohRefreshAutoReturnCard,
   ohRequestLibraryPermission: ohRequestLibraryPermission, ohState: function(){ return OH_PLAYLIST; },
+  /* v1.0.82 🎵🎬 MP3/동영상 탭 · ⋮ 항목 메뉴 · 음성 명령 전환(검증·진단용) */
+  ohSetMediaTab: ohSetMediaTab, ohPickVideo: ohPickVideo, ohRequestVideoLibraryPermission: ohRequestVideoLibraryPermission,
+  ohTab: function(){ return OH_TAB; }, ohVideoState: function(){ return OH_VIDEO; }, ohActiveItems: ohActiveItems,
+  parseMediaTabCommand: parseMediaTabCommand, mediaTabNorm: mediaTabNorm,
+  ohOpenItemSheet: ohOpenItemSheet, ohCloseOhModals: ohCloseOhModals, ohOpenRenameModal: ohOpenRenameModal, ohSubmitRename: ohSubmitRename,
+  ohOpenDeleteModal: ohOpenDeleteModal, ohConfirmDelete: ohConfirmDelete, ohValidateNewTitle: ohValidateNewTitle,
+  ohMenuState: function(){ return OH_MENU; },
   /* v1.0.65 ⚡ 노래 목록 전체 한 번에 렌더링 · 스크롤 유지(검증·진단용) */
   ohOnListScroll: ohOnListScroll, ohListSig: ohListSig,
   /* v1.0.67 ☁️ 오디세이 신곡 자동 받기(검증·진단용) */
   odysseySyncInit: odysseySyncInit, odysseySyncCheck: odysseySyncCheck, odysseySyncSupported: odysseySyncSupported, odysseySyncNoteText: odysseySyncNoteText, odysseySyncState: function(){ return ODYSSEY_SYNC; },
-  /* v1.0.74 🎤 Whisper .ass 자동 생성 · 🎼 악보 반주 잡음 숨김(검증·진단용) */
-  whisperAssInit: whisperAssInit, whisperAssRender: whisperAssRender, whisperAssRenderState: whisperAssRenderState, whisperAssSupported: whisperAssSupported, whisperAssNoteText: whisperAssNoteText, whisperAssState: function(){ return WHISPER_ASS; },
   ohPageState: function(){ return { rendered: OH_PLAYLIST.rendered || 0, total: (OH_PLAYLIST.items || []).length, appends: OH_PAGE.appends || 0, savedScroll: OH_PAGE.savedScroll || 0, observer: false, full: true, renders: OH_PLAYLIST.renderCount || 0 }; },
   /* v1.0.53 🖼️ 노래 목록 타이틀 썸네일 — 해시 폴백 · 점진 로딩 · 캐시 */
   ohThumbHash: ohThumbHash, ohThumbFallback: ohThumbFallback, ohThumbMarkup: ohThumbMarkup, ohThumbBind: ohThumbBind, ohThumbPrefill: ohThumbPrefill,
