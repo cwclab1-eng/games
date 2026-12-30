@@ -1907,7 +1907,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.76 · 빌드 77</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.77 · 빌드 78</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2135,7 +2135,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.76 / 앱 1.0.76<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.77 / 앱 1.0.77<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2150,6 +2150,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🛠 가사 실패 원인 수정 · 실패 사유 배지 (v1.0.77)</b> — 재생 화면의 <b>↻ 가사·악보</b>로 가사를 만들 때 늘 <b>⚠️ 가사 실패 · 악보만 적용</b>으로 끝나던 원인을 고쳤어요. 앱 안 sherpa-onnx 가 Whisper 모델을 APK assets 안에서만 찾던 것을 기기 안 실제 파일(filesDir/whisper_tiny)에서 직접 읽게 바꿨습니다(<b>new OfflineRecognizer(null, config)</b>). 이제 가사가 실패하면 사유를 배지에 함께 보여요 — <b>⚠️ 가사 실패 (모델없음)</b>·<b>(엔진로드)</b>·<b>(디코딩)</b>·<b>(추론)</b>·<b>(빈결과)</b>·<b>(저장)</b> · 악보만 적용. 상세 원인은 설정 진단(lastFailure)에 남고, v1.0.76 진행률·3.8초 결과·0:00 처음부터 다시 재생은 그대로예요.</li>
           <li><b>📊 재생 화면 다시 만들기 진행률 · 완성되면 0:00 처음부터 재생 (v1.0.76)</b> — 재생 화면의 <b>↻ 가사·악보</b> 알약을 누르면 알약이 넓어지며 <b>얇은 민트 진행 바</b>와 단계·퍼센트가 보여요 — <b>악보 분석 중… 12%</b> → <b>가사 만드는 중 2/8 (50%)</b> → <b>새 가사·악보 적용 중…</b>. 다 만들면 <b>✅ 새 가사·악보 완성 · 가사 42줄 · 악보 310음</b> 처럼 결과를 3.8초 보여 주고(가사 실패·악보 실패·전부 실패도 솔직하게 알려요), <b>0:00 처음부터 자동으로 다시 재생</b>해 새 가사와 새 악보가 맞물리는 걸 바로 들려줘요. 만드는 동안 다른 곡으로 바꿨으면 그 곡은 건드리지 않고, 둘 다 실패하면 원래 위치·가사를 그대로 둬요.</li>
           <li><b>↻ 재생 화면 가사·악보 새로만들기 · 설정 정리 (v1.0.75)</b> — 재생 화면의 수동 싱크 알약(− 0.0s +) 옆에 작은 반투명 알약 <b>↻ 가사·악보</b>(세로 화면은 <b>↻ 가사·악보 새로만들기</b>)를 두었어요. 한 번 누르면 지금 곡의 Whisper 가사(.ass)와 SwiftF0 악보를 <b>둘 다 지우고 새로 만들어요</b> — 새로 만든 발화 구간으로 <b>악보 반주 잡음 숨김</b>이 곧바로 다시 적용돼요. 만드는 동안 알약은 <b>↻ 만드는 중…</b> 으로 바뀌고, 여러 번 눌러도 한 번만 돌아요. 모델이 아직 없으면 Wi-Fi 에서 자동으로 받고, 과금망에서는 “Wi-Fi에서 모델 받기” 안내만 보여요. 새 악보 분석이 실패하면 <b>예전 악보를 그대로 되돌려 놓고</b>, 내가 만든 .ass 파일은 절대 지우거나 덮어쓰지 않아요(그 곡은 악보만 새로 만들고 그 사실을 알려요). ⚙️ 설정에서는 <b>🎤 지금 곡 가사 만들기</b> 버튼을 뺐고, 스위치 두 개는 설명을 아래 줄로 내려 한 글자씩 세로로 꺾이던 줄바꿈을 고쳤어요.</li>
           <li><b>🎤 온디바이스 Whisper .ass 자동 생성 + 🎼 악보 반주 잡음 숨김 (v1.0.74)</b> — v1.0.74 — .ass 가 없는 곡을 처음 틀면 앱 안(오프라인 · sherpa-onnx Whisper tiny int8)에서 가라오케 .ass 를 자동으로 만들어요. 모델(약 99MB)은 최초 1회 Wi-Fi 에서 <b>⚙️ 설정 › ⬇️ 모델 내려받기</b>로 한 번만 받아 앱 내부 저장소에 보관하고(APK 에는 넣지 않아요), 곡을 틀 때는 백그라운드 전용 스레드에서 조용히 만들기 때문에 재생·화면이 멈추지 않아요. 가사가 없으면 “🎤 Whisper 가사 만드는 중…” 안내가 보이고, 다 만들면 ✨ ASS 동적 가사로 바로 바뀌어요. 이미 있는 .ass(내 .ass · 오디세이 자작곡 .ass)는 절대 덮어쓰지 않고, Whisper 가 만든 가사는 전용 캐시에만 저장돼요. 두 번째 스위치 <b>🎼 악보 반주 잡음 숨김</b>(기본 켜짐)은 Whisper 가 확인한 발화 구간([줄 시작 − 0.2초, 줄 끝 + 0.25초]) 밖의 확실한 반주·간주 구간에 찍힌 SwiftF0 가짜 음표만 악보에서 숨겨요 — 노래 부르는 구간의 정상 음표는 하나도 건드리지 않아요. 설정의 스위치로 각각 끌 수 있어요. (v1.0.75 부터 <b>지금 곡 다시 만들기</b>는 ⚙️ 설정이 아니라 재생 화면의 <b>↻ 가사·악보</b> 알약으로 옮겼어요.)</li>
@@ -11978,7 +11979,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 77, name: '1.0.76' };
+var APP_VERSION_FALLBACK = { code: 78, name: '1.0.77' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -18072,7 +18073,7 @@ function whisperAssStatus(){
 function whisperAssNoteText(st){
   st = st || {};
   if(st.downloading) return '⬇️ 모델을 받는 중이에요… ' + (st.progress || 0) + '% (Wi-Fi 권장 · 잠금 화면에서도 계속 받아요)';
-  if(st.modelReady) return '✅ Whisper 모델 준비됨 · .ass 가 없는 곡을 처음 틀면 자동으로 가사를 만들어요' + ((st.cached > 0) ? (' · 저장된 자동 가사 ' + st.cached + '곡') : '');
+  if(st.modelReady){ var wnote = '✅ Whisper 모델 준비됨 · .ass 가 없는 곡을 처음 틀면 자동으로 가사를 만들어요' + ((st.cached > 0) ? (' · 저장된 자동 가사 ' + st.cached + '곡') : ''); if(st.lastFailure) wnote += ' · 최근 가사 실패: ' + st.lastFailure; return wnote; }
   var mb = Math.round((st.totalBytes || 0) / 1048576);
   return '⚪ 모델 없음 — [⬇️ 모델 내려받기]를 누르면 Wi-Fi 에서 약 ' + mb + 'MB 를 한 번만 받아요';
 }
