@@ -1903,13 +1903,20 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.66 · 빌드 67</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.67 · 빌드 68</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
           <button type="button" id="updateCheckBtn" class="btn ghost" data-testid="update-check">🔄 업데이트 확인</button>
           <button type="button" id="updateDownloadBtn" class="btn ghost" data-testid="update-download" hidden>⬇️ 바로 업데이트</button>
         </div>
+      </section>
+
+      <!-- v1.0.67 ☁️ 오디세이 신곡 자동 받기 — GitHub music/tracks.json 의 새 자작곡만 조용히 내려받기 (앱 전용 · 일반 웹 숨김) -->
+      <section class="card" id="odysseySyncCard" data-testid="odyssey-sync-card" hidden style="display:none">
+        <h3>☁️ 오디세이 신곡 자동 받기</h3>
+        <label class="switchrow"><input type="checkbox" id="odysseyAutoSyncOn" data-testid="odyssey-auto-sync" checked> 오디세이 신곡 자동 받기 <small>GitHub 에 새로 올라온 자작곡(MP3·가사·커버)만 조용히 내려받아요</small></label>
+        <p class="sect-note" id="odysseySyncNote" data-testid="odyssey-sync-note">앱을 열거나 홈의 ↻ 를 누르면 새 곡을 확인해요 — 이미 받은 곡은 건너뛰고, 받는 동안에도 재생은 그대로예요.</p>
       </section>
 
       <section class="card" id="modeCard" data-testid="mode-card">
@@ -2112,7 +2119,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.66 / 앱 1.0.66<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.67 / 앱 1.0.67<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2127,6 +2134,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>☁️ 오디세이 신곡 자동 받기 (v1.0.67)</b> — 오디세이 자작곡(MP3 · .ass · .lrc · 커버)을 GitHub 에 올려 두면 앱이 <b>새 곡만 조용히 내려받아</b> 홈 노래 목록에 바로 더해 줘요. 앱을 열 때와 홈의 <b>↻</b> 버튼을 누를 때 새 곡을 확인하고, 이미 받은 곡은 크기가 같으면 건너뛰어요. 새 곡이 받아지면 “🎵 오디세이 신곡 N곡 받았어요”라고 한 줄만 은은하게 알려 주고, 받는 동안에도 재생·스크롤은 그대로예요(오프라인이거나 새 곡이 없으면 조용히 지나가요). 받은 곡은 폰 <b>Download/Odyssey</b> 폴더에 저장되고 가사(.ass · .lrc)도 함께 있어요. 설정의 <b>☁️ 오디세이 신곡 자동 받기</b> 스위치로 끄고 켤 수 있어요(기본 켜짐).</li>
           <li><b>🎵 네이티브 재생 화면 자동 가사 검색 복구 (v1.0.66)</b> — 재생 화면이 열려 있는 동안 뒤쪽 웹 화면이 일시정지되어 있어서 <b>가사가 아직 없는 곡(예: I Miss You · 소유)</b>을 틀면 LRCLIB 에 싱크 가사가 있어도 가사 영역이 텅 비어 보였어요. 이제 <b>앱 안의 가사 로더가 직접</b> 기기 캐시 → LRCLIB(가수+제목 → 제목만·가수 겹침) → lyrics.ovh 순서로 찾아 싱크 가사를 바로 보여 줘요. 검색하는 동안에는 “가사 찾는 중…”, 정말 없을 때만 “가사 없음”이라고 작고 은은하게 알려 줘요. 다음 곡으로 저절로 넘어가도 같은 방식으로 새 곡 가사를 찾고, 자작곡(Odyssey · AI K-Pop)은 예전처럼 인터넷 가사를 찾지 않아요.</li>
           <li><b>📜 노래 목록 스크롤 맨 위 점프 수정 (v1.0.65)</b> — 홈 노래 목록을 한참 내려 둔 채 곡을 골라 재생하거나 대화 화면·모드가 바뀌어도 <b>목록 스크롤이 맨 위로 되돌아가지 않고 그대로</b> 있어요. 곡 목록이 그대로면 목록을 다시 그리지 않고, 다시 그려야 할 때도 스크롤 위치를 기억해 되돌려 놓아요. 다음 곡으로 저절로 넘어갈 때도 홈 목록을 플레이어가 덮지 않고 아래 미니 바만 유지해요.</li>
           <li><b>⚡ 노래 목록 전체 한 번에 표시 · 자동 가사·자동 싱크 복구 (v1.0.64)</b> — 노래 목록을 <b>처음부터 전체</b> 한 번에 그려요(스크롤할 때 20곡씩 이어 붙이던 방식을 없애 스크롤 버벅임을 줄였어요). 또 <b>'가수 Odyssey' 자작곡만</b> 인터넷 가사 검색을 건너뛰도록 판별을 정확히 해서 <b>이승철 'My Love' 같은 일반 곡</b>의 가사가 비어 보이던 문제를 고쳤어요 — 가사가 없으면 자동으로 검색하고 <b>자동 싱크</b>로 맞춰요. 실패했던 '가사 없음' 기억도 10분이 지나면 다시 찾아요.</li>
@@ -11945,7 +11953,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 67, name: '1.0.66' };
+var APP_VERSION_FALLBACK = { code: 68, name: '1.0.67' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -17940,9 +17948,87 @@ function ohRefreshAutoReturnCard(st){
   return true;
 }
 window.__whisperNativeOnAutoReturnState = function(json){ try{ ohRefreshAutoReturnCard(json); }catch(e){} };
+/* ============================================================================
+   v1.0.67 ☁️ 오디세이 신곡 자동 받기 — GitHub music/tracks.json 의 새 자작곡만 조용히 내려받기
+   · 네이티브(WhisperNative.checkOdysseyMusic)가 전용 스레드로 Download/Odyssey/ 에 받는다
+   · 앱 실행 직후 1회(네이티브 onReady) · 홈 ↻ 탭 · 설정 스위치를 켤 때 확인
+   · 새 곡이 받아지면 “🎵 오디세이 신곡 N곡 받았어요” 한 줄만 · 목록만 조용히 갱신
+     (ohListSig/ohRefreshList 가 스크롤 위치를 지키고 · 재생 중인 곡은 건드리지 않는다)
+   · 실패·오프라인은 조용히(토스트 없음)
+   ============================================================================ */
+var ODYSSEY_SYNC = { on: true, busyUntil: 0, count: 0, last: null, refreshTimer: null };
+function odysseySyncSupported(){
+  var N = window.WhisperNative;
+  return !!(N && typeof N.checkOdysseyMusic === 'function');
+}
+function odysseySyncNoteText(r){
+  if(r && r.ok){
+    if(r.added > 0) return '🎵 오디세이 신곡 ' + r.added + '곡을 받았어요 · 이미 받은 곡은 건너뛰고 새 곡만 받아요.';
+    if(r.addedFiles > 0) return '📄 오디세이 가사·커버 ' + r.addedFiles + '개를 채웠어요.';
+    return '✅ 새 오디세이 곡이 없어요 — ' + (r.total || 0) + '곡 모두 받아 둔 상태예요.';
+  }
+  if(r && r.cancelled) return '자동 받기를 멈췄어요.';
+  return '앱을 열거나 홈의 ↻ 를 누르면 새 곡을 확인해요 — 지금은 새로 받은 곡이 없어요(오프라인이면 나중에 다시).';
+}
+function odysseySyncRenderNote(r){
+  var n = document.getElementById('odysseySyncNote');
+  if(n) n.textContent = odysseySyncNoteText(r);
+}
+function odysseySyncInit(){
+  var card = document.getElementById('odysseySyncCard');
+  var cb = document.getElementById('odysseyAutoSyncOn');
+  if(!card) return false;
+  if(!odysseySyncSupported()){
+    card.hidden = true; card.style.display = 'none';
+    return false;
+  }
+  card.hidden = false; card.style.display = '';
+  var on = true;
+  try{ var N = window.WhisperNative; if(typeof N.isOdysseyAutoSyncOn === 'function') on = !!N.isOdysseyAutoSyncOn(); }catch(e){ on = true; }
+  ODYSSEY_SYNC.on = on;
+  if(cb){
+    cb.checked = on;
+    cb.addEventListener('change', function(){
+      ODYSSEY_SYNC.on = !!cb.checked;
+      try{ window.WhisperNative.setOdysseyAutoSync(!!cb.checked); }catch(e){}
+      if(cb.checked) odysseySyncCheck(true);
+      odysseySyncRenderNote(ODYSSEY_SYNC.last);
+    });
+  }
+  odysseySyncRenderNote(ODYSSEY_SYNC.last);
+  return true;
+}
+function odysseySyncCheck(manual){
+  if(!odysseySyncSupported()) return false;
+  if(Date.now() < (ODYSSEY_SYNC.busyUntil || 0)) return false;   /* 이미 확인 중 — 중복 요청 안 함 */
+  try{
+    var started = !!window.WhisperNative.checkOdysseyMusic();
+    ODYSSEY_SYNC.busyUntil = started ? (Date.now() + 60000) : 0;
+    return started;
+  }catch(e){ ODYSSEY_SYNC.busyUntil = 0; return false; }
+}
+window.__whisperNativeOnOdysseySync = function(json){
+  var r = null;
+  try{ r = (typeof json === 'string') ? JSON.parse(json || '{}') : (json || null); }catch(e){ r = null; }
+  ODYSSEY_SYNC.busyUntil = 0;
+  ODYSSEY_SYNC.count = (ODYSSEY_SYNC.count || 0) + 1;
+  ODYSSEY_SYNC.last = r;
+  odysseySyncRenderNote(r);
+  try{ window.__ohHomeLog.push({ op:'odyssey_sync', ok: !!(r && r.ok), added: (r && r.added) || 0, addedFiles: (r && r.addedFiles) || 0, at: Date.now() }); }catch(e){}
+  if(r && r.ok && r.added > 0){
+    try{ toast('🎵 오디세이 신곡 ' + r.added + '곡 받았어요'); }catch(e){}
+    try{ ohRefreshList(); }catch(e){}
+    /* 미디어 스캔이 조금 늦게 끝나는 기기도 있어서 1.5초 뒤 한 번 더 조용히 — 같은 목록이면 재렌더 0 */
+    try{
+      if(ODYSSEY_SYNC.refreshTimer) clearTimeout(ODYSSEY_SYNC.refreshTimer);
+      ODYSSEY_SYNC.refreshTimer = setTimeout(function(){ ODYSSEY_SYNC.refreshTimer = null; try{ ohRefreshList(); }catch(e){} }, 1500);
+    }catch(e){}
+  }
+  return r;
+};
 function ohBindUi(){
   try{ window.__ohHomeLog = window.__ohHomeLog || []; }catch(e){}
-  var rf = document.getElementById('ohRefresh'); if(rf) rf.addEventListener('click', function(){ ohRefreshList({ resetScroll: true, rebuild: true }); });
+  var rf = document.getElementById('ohRefresh'); if(rf) rf.addEventListener('click', function(){ ohRefreshList({ resetScroll: true, rebuild: true }); try{ odysseySyncCheck(true); }catch(e){} });
   var cb = document.getElementById('ohChatBtn'); if(cb) cb.addEventListener('click', function(){ ohSetChatMode(true); });
   var bk = document.getElementById('ohBackBtn'); if(bk) bk.addEventListener('click', function(){ ohSetChatMode(false); });
   var ax = document.getElementById('ohAiClose'); if(ax) ax.addEventListener('click', function(){ ohCloseAnswer(); });
@@ -17968,6 +18054,7 @@ function ohBindUi(){
   ohSetListenUi();
   ohAutoListenOnBoot();
   ohRefreshAutoReturnCard();
+  try{ odysseySyncInit(); }catch(e){}   /* v1.0.67 ☁️ 설정 카드 표시·스위치 복원 */
 }
 
 window.__whisper = {
@@ -17978,6 +18065,8 @@ window.__whisper = {
   ohRequestLibraryPermission: ohRequestLibraryPermission, ohState: function(){ return OH_PLAYLIST; },
   /* v1.0.65 ⚡ 노래 목록 전체 한 번에 렌더링 · 스크롤 유지(검증·진단용) */
   ohOnListScroll: ohOnListScroll, ohListSig: ohListSig,
+  /* v1.0.67 ☁️ 오디세이 신곡 자동 받기(검증·진단용) */
+  odysseySyncInit: odysseySyncInit, odysseySyncCheck: odysseySyncCheck, odysseySyncSupported: odysseySyncSupported, odysseySyncNoteText: odysseySyncNoteText, odysseySyncState: function(){ return ODYSSEY_SYNC; },
   ohPageState: function(){ return { rendered: OH_PLAYLIST.rendered || 0, total: (OH_PLAYLIST.items || []).length, appends: OH_PAGE.appends || 0, savedScroll: OH_PAGE.savedScroll || 0, observer: false, full: true, renders: OH_PLAYLIST.renderCount || 0 }; },
   /* v1.0.53 🖼️ 노래 목록 타이틀 썸네일 — 해시 폴백 · 점진 로딩 · 캐시 */
   ohThumbHash: ohThumbHash, ohThumbFallback: ohThumbFallback, ohThumbMarkup: ohThumbMarkup, ohThumbBind: ohThumbBind, ohThumbPrefill: ohThumbPrefill,
