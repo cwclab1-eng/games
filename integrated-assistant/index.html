@@ -1903,7 +1903,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.72 · 빌드 73</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.73 · 빌드 74</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2119,7 +2119,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.72 / 앱 1.0.72<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.73 / 앱 1.0.73<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2134,6 +2134,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎚️ 이퀄라이저 보컬 대역 숨 틈·간주 가드 + 악보 원본 SwiftF0 복원 (v1.0.73)</b> — v1.0.73 — 이퀄라이저 보컬 대역 숨 틈·간주 가드(최대 0.25초) 추가 + 악보 원본 SwiftF0 음표로 복원. 이제 재생 화면 이퀄라이저의 보컬 대역(밴드 10~25, 약 300Hz~3kHz) 에너지가 뚜렷하게 잠잠한 숨 틈·반주·간주 구간에서는 다음 가사 첫 글자가 먼저 출발하지 않도록 최대 250ms(0.25초)까지만 살짝 붙잡아요(HOLD). 보컬 대역이 올라오는 순간 즉시 해제되고, 끝까지 조용해도 250ms 상한에서 무조건 강제 해제되니 가사가 멈추거나 갇히는 일은 없어요. 앞 줄 실제 가창 끝과 다음 줄 첫 글자 사이가 300ms 이상 떨어진 경우(간주·긴 숨 틈)에만 개입하고, 숨 없이 붙어 이어지는 빠른 연속 줄(gap 300ms 미만)은 원본 그대로예요. 스펙트럼이 비어 있거나 아직 분석 전이면 가드 OFF(원본 그대로)이고, .ass 가사와 LRC 자동 가사 모두에 똑같이 적용돼요. 또한 악보는 오후 수정 이전의 <b>원본 SwiftF0 음표 그대로 복원</b>했어요 — 비브라토 병합으로 음표가 합쳐지거나 변형되는 일 없이 원본 음표를 그대로 그려요. v1.0.70 2단 정렬과 <b>− 0.0s +</b> 수동 싱크(0.1초씩·곡마다 기억)는 그대로예요.</li>
           <li><b>🎵 정상 음표 보존 · 진짜 비브라토 왕복만 병합 (v1.0.72)</b> — v1.0.72 — 정상 음표 삭제 0건 · 진짜 비브라토 왕복(A→B→A)만 병합(±1.0반음·틈 50ms·조각 140ms 이하). v1.0.71에서 짧은 정상 음표(60ms 이하)가 지워지고, 빠르게 올라가거나 내려가는 멜로디 계단(도→레→미·솔→파→미)까지 비브라토로 착각해 합쳐지던 문제를 고쳤어요. 이제는 <b>어떤 음표도 지우지 않고</b>(음표 삭제 0건), ① 연속 조각이 <b>3개 이상</b>이고 ② 음정이 <b>A→B→A처럼 왕복(방향 반전)</b>하며 ③ 앞 조각과의 틈이 <b>50ms 이하</b>이고 ④ 덩어리 가운데 음정에서 <b>±1.0반음 안</b>으로 떨리고 ⑤ 각 조각 길이가 <b>140ms 이하</b>일 때만 하나의 긴 지속음으로 합쳐요. 단조롭게 움직이는 계단(도→레→미), 2음표 이동(도→레), 온음(2반음) 이상 도약, 140ms 넘는 또렷한 음표는 아무리 짧아도 합치지 않아요. 병합은 <b>실시간 악보 화면</b>과 <b>.ass 가사 2단 정렬</b> 양쪽에 똑같이 적용돼요. v1.0.70 2단 정렬과 <b>− 0.0s +</b> 수동 싱크(0.1초씩·곡마다 기억)는 그대로예요.</li>
           <li><b>🎵 비브라토 음표 병합 · 히스테리시스 (v1.0.71)</b> — v1.0.71 — 비브라토로 쪼개진 음표를 하나의 긴 음으로 병합(±1.5반음·90ms·200ms 안정 음정). 가수가 길게 비브라토(바이브레이션)를 넣으면 목소리 높낮이가 위아래로 떨리면서 악보(SwiftF0)가 원래 한 음을 자잘한 여러 음표로 쪼개 놓곤 했어요. 이제는 ① 앞 음표와의 틈이 <b>90ms 이하</b>이고 ② 덩어리 가운데 음정(중앙값)에서 <b>±1.5반음 안</b>으로 떨리며 ③ 덩어리 전체가 그 가운데 음정 기준으로 일관될 때만 <b>하나의 긴 지속음</b>으로 합쳐요. 반대로 2반음 이상의 실제 멜로디 도약, 90ms보다 긴 무음(같은 음이라도 "아- (쉼) -아-"), <b>200ms 이상 안정되게 유지된 새 음정</b>은 절대 합치지 않아요. 60ms 이하의 외톨이 짧은 조각(글리치)은 앞뒤 안정 음표에 흡수하거나 버려요. 병합은 <b>실시간 악보 화면</b>과 <b>.ass 가사 2단 정렬</b>(첫 소절 자동 싱크의 음표 시작점 찾기 + 중간 줄 음절 맞춤) 양쪽에 똑같이 적용돼, 악보가 깔끔해지고 비브라토 가짜 시작점에 가사 싱크가 끌리지 않아요. v1.0.70 2단 정렬과 <b>− 0.0s +</b> 수동 싱크(0.1초씩·곡마다 기억)는 그대로예요.</li>
           <li><b>🎯 첫 소절 자동 싱크 · 중간 악보 음절 맞춤 (v1.0.70)</b> — v1.0.70 — 첫 소절 자동 싱크(전 줄 평행 이동), 중간 줄 음절 ±0.12초 미세 맞춤. 가사(.ass)가 노래와 조금 어긋났을 때 <b>첫 소절만 곡 전체의 기준을 저절로 맞춰요</b>. 첫 가사 줄의 시작 시각과 실제 첫 목소리·음표가 시작하는 곳(악보의 첫 신뢰 음표 프레이즈 시작 또는 목소리 대역 에너지가 연속으로 올라오는 지점)의 차이를 찾아 — 탐색 ±1.5초 안에서 뚜렷한 시작점을 찾았을 때만 — 모든 가사 줄과 글자 시각을 <b>똑같이 평행 이동</b>해요(최대 ±1.0초, 이미 ±0.06초 안에 맞으면 그대로). 줄 사이 간격은 100% 그대로라 노래 중간이 통째로 밀리지 않아요. 이어서 노래 <b>중간 줄</b>은 줄 시작 시각을 절대 옮기지 않고, 줄 안의 <b>각 음절이 바뀌는 지점만</b> 악보(SwiftF0) 음표가 실제로 울리는 구간에 <b>±0.12초 안에서만</b> 살짝 맞춰요 — 음표가 없거나 반주만 있는 구간은 원본 .ass 비율을 100% 그대로 유지해요. 악보·파장 분석이 아직 안 끝났으면 원본 시각으로 두다가 분석이 끝나는 순간 반영돼요. 재생 화면의 <b>− 0.0s +</b> 알약으로 곡마다 0.1초씩 미세 조정하는 기능은 이 위에 그대로 더해져요(글로벌 자동 싱크 + 수동 오프셋).</li>
@@ -11958,7 +11959,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 73, name: '1.0.72' };
+var APP_VERSION_FALLBACK = { code: 74, name: '1.0.73' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
