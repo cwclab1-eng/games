@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T11:16:58+09:00",
+  "updatedAt": "2026-12-30T12:14:35+09:00",
   "baseUrl": "https://cwclab1-eng.github.io/games/music/",
   "artist": "Odyssey",
   "album": "AI K-Pop",
@@ -15,12 +15,13 @@
       "ass": "uh-oh.ass",
       "lrc": "uh-oh.lrc",
       "cover": "uh-oh.jpg",
-      "size": 3934223,
-      "sha1": "80c1d8d7da2a5e78788b3f8e0e44a4cadcfb1435",
-      "durationSec": 163.9,
-      "bpm": 125,
+      "size": 3354191,
+      "sha1": "3d044bc854c46a329bddd27e2268dd253174781f",
+      "durationSec": 139.7,
+      "bpm": 130,
       "hasAss": true,
-      "createdAt": "2026-12-30"
+      "createdAt": "2026-12-30",
+      "updatedAt": "2026-12-30T12:14:35+09:00"
     },
     {
       "id": "sparkle-on-me",
