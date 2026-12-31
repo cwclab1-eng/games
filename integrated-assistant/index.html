@@ -1951,7 +1951,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.86 · 빌드 87</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.87 · 빌드 88</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1970,11 +1970,11 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <!-- v1.0.86 ☁️ 코랩 .ass 동기화 — Colab 이 Drive 에 만든 .ass·.lrc 만 Download/Odyssey/ass/ 로 내려받기 (앱 전용 · 일반 웹 숨김) -->
       <section class="card" id="assSyncCard" data-testid="ass-sync-card" hidden style="display:none">
         <h3>☁️ 코랩 .ass 동기화</h3>
-        <label class="switchrow stack" id="assLyricsRow"><input type="checkbox" id="assLyricsSwitch" data-testid="ass-lyrics-switch" checked><span class="sw-stack"><span class="sw-title">✨ .ass 동적 가사</span><small>켜면 .ass 가 있는 곡을 글자별 동적 가사로 재생하고, 끄면 기본 2줄 가사만 보여요.</small></span></label>
-        <p class="sect-note">코랩(Google Colab) 노트북이 Drive <b>OdysseyMusic/ass</b> 에 만든 <b>index.json · .ass · .lrc</b> 만 폴더로 내려받아 <b>Download/Odyssey/ass/</b> 에 저장해요. <b>MP3 는 전송하지 않아요.</b></p>
+        <label class="switchrow stack" id="assLyricsRow"><input type="checkbox" id="assLyricsSwitch" data-testid="ass-lyrics-switch" checked><span class="sw-stack"><span class="sw-title">✨ .ass 동적 가사</span><small>켜면 .ass 가 있는 곡을 글자별 동적 가사로 재생하고, 끄면 .ass 글자 없이 일반 가사(.lrc·인터넷)로 보여요.</small></span></label>
+        <p class="sect-note">코랩(Google Colab) 노트북이 Drive <b>OdysseyMusic/ass</b> 에 만든 <b>index.json · .ass</b> 만 폴더로 내려받아 <b>Download/Odyssey/ass/</b> 에 저장해요. <b>정품 가사가 없는 whisper 단독 곡은 제외</b>하고, <b>.lrc 는 받지 않아요</b>. <b>MP3 는 전송하지 않아요.</b></p>
         <label class="sect-note" for="assSourceInput">Google Drive 주소 (OdysseyMusic 폴더 링크 또는 index.json 링크)</label>
         <input type="text" id="assSourceInput" data-testid="ass-source-input" class="ass-input" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…  또는  https://drive.google.com/file/d/…/view">
-        <p class="sect-note">index.json 링크만 넣으면 목록만 읽어요 — .ass·.lrc 까지 받으려면 <b>OdysseyMusic/ass</b> <b>폴더 링크</b>(drive/folders/…)를 넣어 주세요.</p>
+        <p class="sect-note">index.json 링크만 넣으면 목록만 읽어요 — .ass 까지 받으려면 <b>OdysseyMusic/ass</b> <b>폴더 링크</b>(drive/folders/…)를 넣어 주세요.</p>
         <div class="updbtns">
           <button type="button" class="btn ghost" id="assSaveBtn" data-testid="ass-save-btn">💾 주소 저장</button>
           <button type="button" class="btn ghost" id="assSyncBtn" data-testid="ass-sync-btn">☁️ 지금 동기화</button>
@@ -2186,7 +2186,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.86 / 앱 1.0.86<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.87 / 앱 1.0.87<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2247,6 +2247,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🚫🎵 v1.0.87 — 정품 가사 없는 .ass 는 빼고, .ass 를 끄면 진짜 일반 가사로</b> — ① index.json 의 source 가 <b>whisper 단독</b>(정품 가사 없음)인 곡은 ☁️ 동기화에서 <b>.ass 를 받지 않고</b> 결과에 <b>정품없음 제외 N곡</b>으로 표시해요. 예전에 이미 받아 둔 whisper 단독 .ass 도 목록의 <b>ASS 배지</b>와 재생에서 바로 빠지고 일반 가사로 보여요. ② 코랩 <b>.lrc 다운로드도 멈춰</b> 일반 가사를 덮어쓰지 않아요. ③ <b>✨ .ass 동적 가사를 끄면</b> 이제 .ass 글자를 쓰지 않고 <b>폰 로컬 .lrc → 인터넷 가사(LRCLIB)</b> 순으로 진짜 일반 가사를 보여줘요(재생 위치·재생 상태는 그대로 — 헤더 ASS 배지를 다시 누르면 동적 가사로 돌아와요). ④ <b>처음 트는 곡</b>은 악보 분석과 가사 로드가 <b>모든 준비가 끝난 다음에</b> 0:00 부터 재생해요 — 준비 중에는 가사 자리에 <b>🎵 악보·가사 준비 중… N%</b> 진행 표시가 뜨고(탭하거나 일시정지·닫기 하면 자동 재생 안 함), 한 번 준비된 곡은 v6 악보 캐시로 <b>다음부턴 0초 만에 바로</b> 재생돼요. ⑤ <b>가사 영역을 가로·세로 모두 +20~24% 넓히고</b> 상하 여백·줄 간격·최소 글자 크기를 키워 .ass 동적 가사가 잘리거나 답답하지 않게 했어요.</li>
           <li><b>☁️ v1.0.86 — 코랩 .ass 동적 가사 + Drive 동기화를 들여왔어요</b> — 《오디세이 뮤직》에서 “완전 잘 맞아”라고 하신 코랩 .ass 동적 가사를 플레이어에도 그대로 옮겼어요. 폴더 <b>Download/Odyssey/ass/</b> 를 두 앱이 함께 써서 이미 받아 둔 .ass 를 그대로 읽어요 — <b>.ass 가 있는 곡은 글자별 동적 가사(원본 시각 그대로)</b>, 없는 곡은 기본 2줄 가사로 보여요. 설정의 <b>☁️ 코랩 .ass 동기화</b> 카드에서 <b>✨ .ass 동적 가사 스위치(기본 켜짐)</b> · Drive 주소 · <b>💾 주소 저장</b> · <b>☁️ 지금 동기화</b> · <b>🔄 로컬 .ass 재스캔</b> 을 쓸 수 있고, 내려받는 것은 .ass·.lrc 텍스트뿐이에요(MP3 전송 없음). MP3 목록에는 .ass 가 있는 곡만 <b>ASS 미니 배지</b>가 붙고, 재생 화면 헤더의 <b>ASS 배지</b>를 누르면 그 자리에서 동적 가사 ON/OFF 가 바로 바뀌어요(끄면 흐린 배지로 남아 다시 눌러 켤 수 있어요).</li>
           <li><b>🔤 v1.0.85 — 가로 모드 가사 크기만 살짝 줄였어요</b> — 가로로 돌렸을 때 가사가 너무 커서 부담스럽다는 말씀대로 <b>현재 줄 152→122(약 20% 작게) · 다음 줄 64→53</b> 으로 맞췄어요. 이퀄라이저·진행 바·악보·세로 모드 가사는 그대로고, 가사 두 줄은 EQ와 진행 바 사이 가운데에 놓여요.</li>
           <li><b>🎼 v1.0.84 — 제목은 악보 맨 위로, 악보는 실제 음높이로</b> — PLAYING 상태와 곡 제목·부제가 악보 카드 맨 위 헤더 한 줄로 들어가고(오른쪽엔 BPM), 그만큼 <b>악보 영역이 크게 넓어졌어요</b>. 옥타브를 접지 않고 <b>실제 가창 음높이(C3~C6)</b>를 그대로 그려요 — 오선 밖 음은 <b>덧줄(ledger line)</b>로 보여 줘요. 이퀄라이저·가사·진행 바·버튼은 그대로예요.</li>
@@ -12099,7 +12100,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 87, name: '1.0.86' };
+var APP_VERSION_FALLBACK = { code: 88, name: '1.0.87' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -16902,6 +16903,7 @@ window.__whisperNativeOnNativeMvClosed = function(){
     try{ ohSyncModeClass(); }catch(e){}
     try{ ohRestoreHomeScroll(); }catch(e){}
     try{ ohThumbResumeFromPlayer(); }catch(e){}
+    try{ if(typeof mfScoreEnsurePrepared === 'function') mfScoreEnsurePrepared(true); }catch(e){}   /* v1.0.87 🎵 네이티브가 준비한 악보 캐시를 닫은 뒤 웹 상태에도 반영 */
     try{ assRefreshFromNative(); assRefreshBadges(); }catch(e){}   /* v1.0.86 ✨ ASS 배지 탭으로 바꾼 스위치 값 · 목록 배지 갱신 */
   }catch(e){}
   return true;
@@ -18615,7 +18617,7 @@ function assSyncNow(){
   }
   var b = document.getElementById('assSyncBtn'); if(b) b.disabled = true;
   ASS_UI.busy = true;
-  assSetStatus('☁️ Drive에서 .ass·.lrc 를 확인하는 중이에요…');
+  assSetStatus('☁️ Drive에서 .ass 를 확인하는 중이에요…');
   return true;
 }
 function assRescan(){
@@ -18657,7 +18659,7 @@ function assSyncInit(){
   if(sw){
     sw.addEventListener('change', function(){
       assSetOn(!!sw.checked);
-      try{ toast(sw.checked ? '✨ .ass 동적 가사 켜짐' : '✨ .ass 동적 가사 꺼짐 — 기본 2줄 가사'); }catch(e){}
+      try{ toast(sw.checked ? '✨ .ass 동적 가사 켜짐' : '✨ .ass 동적 가사 꺼짐 — 일반 가사로 전환'); }catch(e){}
     });
   }
   var sb = document.getElementById('assSaveBtn'); if(sb) sb.addEventListener('click', assSaveSource);
