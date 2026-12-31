@@ -100,6 +100,12 @@ h1,h2,h3,p{margin:0}
 .wordfix-row input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,108,255,.25)}
 .wordfix-row .btn{width:auto;flex:none;min-height:40px;padding:6px 10px;font-size:12px}
 .wordfix-row .arr{color:var(--ink3);font-weight:900;flex:none}
+/* v1.0.86 🏷️ MP3 목록 ASS 미니 배지(민트→보라) · ☁️ .ass 주소 입력칸 */
+.oh-ass-chip{flex:none;display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border-radius:999px;font-size:9.5px;font-weight:900;letter-spacing:.35px;line-height:1.35;color:#eafffd;border:1px solid rgba(0,245,235,.6);background:linear-gradient(135deg,rgba(0,245,235,.20),rgba(124,108,255,.34));box-shadow:0 0 0 2px rgba(0,245,235,.05);white-space:nowrap}
+.ass-input{width:100%;margin:4px 0 6px;background:var(--glass2);border:1.5px solid var(--line);border-radius:11px;padding:8px 10px;color:var(--ink);font-size:12.5px;letter-spacing:-.2px;min-height:40px}
+.ass-input::placeholder{color:#5f7089}
+.ass-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(124,108,255,.25)}
+#assSyncStatus{white-space:pre-line}
 .wordfixlist{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .wordfixlist:empty{display:none}
 .wordfixlist li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--glass2);border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-size:12px;font-weight:800;color:var(--ink)}
@@ -1945,7 +1951,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.85 · 빌드 86</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.86 · 빌드 87</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -1959,6 +1965,25 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <h3>☁️ 오디세이 신곡 자동 받기</h3>
         <label class="switchrow"><input type="checkbox" id="odysseyAutoSyncOn" data-testid="odyssey-auto-sync" checked> 오디세이 신곡 자동 받기 <small>GitHub 에 새로 올라온 자작곡(MP3·가사·커버)만 조용히 내려받아요</small></label>
         <p class="sect-note" id="odysseySyncNote" data-testid="odyssey-sync-note">앱을 열거나 홈의 ↻ 를 누르면 새 곡을 확인해요 — 이미 받은 곡은 건너뛰고, 받는 동안에도 재생은 그대로예요.</p>
+      </section>
+
+      <!-- v1.0.86 ☁️ 코랩 .ass 동기화 — Colab 이 Drive 에 만든 .ass·.lrc 만 Download/Odyssey/ass/ 로 내려받기 (앱 전용 · 일반 웹 숨김) -->
+      <section class="card" id="assSyncCard" data-testid="ass-sync-card" hidden style="display:none">
+        <h3>☁️ 코랩 .ass 동기화</h3>
+        <label class="switchrow stack" id="assLyricsRow"><input type="checkbox" id="assLyricsSwitch" data-testid="ass-lyrics-switch" checked><span class="sw-stack"><span class="sw-title">✨ .ass 동적 가사</span><small>켜면 .ass 가 있는 곡을 글자별 동적 가사로 재생하고, 끄면 기본 2줄 가사만 보여요.</small></span></label>
+        <p class="sect-note">코랩(Google Colab) 노트북이 Drive <b>OdysseyMusic/ass</b> 에 만든 <b>index.json · .ass · .lrc</b> 만 폴더로 내려받아 <b>Download/Odyssey/ass/</b> 에 저장해요. <b>MP3 는 전송하지 않아요.</b></p>
+        <label class="sect-note" for="assSourceInput">Google Drive 주소 (OdysseyMusic 폴더 링크 또는 index.json 링크)</label>
+        <input type="text" id="assSourceInput" data-testid="ass-source-input" class="ass-input" autocomplete="off" placeholder="https://drive.google.com/drive/folders/…  또는  https://drive.google.com/file/d/…/view">
+        <p class="sect-note">index.json 링크만 넣으면 목록만 읽어요 — .ass·.lrc 까지 받으려면 <b>OdysseyMusic/ass</b> <b>폴더 링크</b>(drive/folders/…)를 넣어 주세요.</p>
+        <div class="updbtns">
+          <button type="button" class="btn ghost" id="assSaveBtn" data-testid="ass-save-btn">💾 주소 저장</button>
+          <button type="button" class="btn ghost" id="assSyncBtn" data-testid="ass-sync-btn">☁️ 지금 동기화</button>
+        </div>
+        <div class="updbtns">
+          <button type="button" class="btn ghost" id="assRescanBtn" data-testid="ass-rescan-btn">🔄 로컬 .ass 재스캔</button>
+          <button type="button" class="btn ghost" id="assAccessBtn" data-testid="ass-access-btn" hidden>📁 모든 파일 접근 허용</button>
+        </div>
+        <p class="sect-note" id="assSyncStatus" data-testid="ass-sync-status">아직 동기화하지 않았어요.</p>
       </section>
 
       <section class="card" id="modeCard" data-testid="mode-card">
@@ -2161,7 +2186,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.85 / 앱 1.0.85<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.86 / 앱 1.0.86<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2222,6 +2247,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>☁️ v1.0.86 — 코랩 .ass 동적 가사 + Drive 동기화를 들여왔어요</b> — 《오디세이 뮤직》에서 “완전 잘 맞아”라고 하신 코랩 .ass 동적 가사를 플레이어에도 그대로 옮겼어요. 폴더 <b>Download/Odyssey/ass/</b> 를 두 앱이 함께 써서 이미 받아 둔 .ass 를 그대로 읽어요 — <b>.ass 가 있는 곡은 글자별 동적 가사(원본 시각 그대로)</b>, 없는 곡은 기본 2줄 가사로 보여요. 설정의 <b>☁️ 코랩 .ass 동기화</b> 카드에서 <b>✨ .ass 동적 가사 스위치(기본 켜짐)</b> · Drive 주소 · <b>💾 주소 저장</b> · <b>☁️ 지금 동기화</b> · <b>🔄 로컬 .ass 재스캔</b> 을 쓸 수 있고, 내려받는 것은 .ass·.lrc 텍스트뿐이에요(MP3 전송 없음). MP3 목록에는 .ass 가 있는 곡만 <b>ASS 미니 배지</b>가 붙고, 재생 화면 헤더의 <b>ASS 배지</b>를 누르면 그 자리에서 동적 가사 ON/OFF 가 바로 바뀌어요(끄면 흐린 배지로 남아 다시 눌러 켤 수 있어요).</li>
           <li><b>🔤 v1.0.85 — 가로 모드 가사 크기만 살짝 줄였어요</b> — 가로로 돌렸을 때 가사가 너무 커서 부담스럽다는 말씀대로 <b>현재 줄 152→122(약 20% 작게) · 다음 줄 64→53</b> 으로 맞췄어요. 이퀄라이저·진행 바·악보·세로 모드 가사는 그대로고, 가사 두 줄은 EQ와 진행 바 사이 가운데에 놓여요.</li>
           <li><b>🎼 v1.0.84 — 제목은 악보 맨 위로, 악보는 실제 음높이로</b> — PLAYING 상태와 곡 제목·부제가 악보 카드 맨 위 헤더 한 줄로 들어가고(오른쪽엔 BPM), 그만큼 <b>악보 영역이 크게 넓어졌어요</b>. 옥타브를 접지 않고 <b>실제 가창 음높이(C3~C6)</b>를 그대로 그려요 — 오선 밖 음은 <b>덧줄(ledger line)</b>로 보여 줘요. 이퀄라이저·가사·진행 바·버튼은 그대로예요.</li>
           <li><b>🎼 v1.0.83 — 악보를 클래식 사보로 바꿨어요</b> — 재생 화면 악보가 흰색/연보라의 깔끔한 사보로 바뀌어요. 높은음자리표 옆에 <b>조표(♯/♭)와 4/4 박자표</b>, 위쪽에 <b>마디 번호</b>, 지금 우는 음표 바로 위에 <b>C#5 (도#)</b> 같은 둥근 배지가 떠요. 이퀄라이저·가사·제목·버튼은 그대로예요.</li>
@@ -11802,7 +11828,7 @@ function openModal(el){
   if(memoryModal) memoryModal.hidden = (el !== memoryModal);
   document.body.classList.add('modal-open');
   try{ el.setAttribute('data-open', '1'); }catch(e){}
-  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} try{ refreshSpeechDiagnostics(); }catch(e){} try{ ohRefreshAutoReturnCard(); }catch(e){} try{ renderLongMemories(); renderLocationUI(); }catch(e){} }
+  if(el === settingsModal){ renderMemoList(); renderMemoBox(); renderSummarySheet(); updateCoachUI(); try{ renderWordFixList(); }catch(e){} try{ loadTtsVoices(); renderTtsVoiceOptions(); }catch(e){} try{ refreshStandbyUI(); }catch(e){} try{ refreshSpeechDiagnostics(); }catch(e){} try{ ohRefreshAutoReturnCard(); }catch(e){} try{ renderLongMemories(); renderLocationUI(); }catch(e){} try{ assSyncStateShow(); }catch(e){} }
   if(el === summaryModal){ renderSummarySheet(); }
   if(el === memoBoxModal){ renderMemoBox(); }
   if(el === memoryModal){ renderLongMemories(); }
@@ -12073,7 +12099,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 86, name: '1.0.85' };
+var APP_VERSION_FALLBACK = { code: 87, name: '1.0.86' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -16876,6 +16902,7 @@ window.__whisperNativeOnNativeMvClosed = function(){
     try{ ohSyncModeClass(); }catch(e){}
     try{ ohRestoreHomeScroll(); }catch(e){}
     try{ ohThumbResumeFromPlayer(); }catch(e){}
+    try{ assRefreshFromNative(); assRefreshBadges(); }catch(e){}   /* v1.0.86 ✨ ASS 배지 탭으로 바꾼 스위치 값 · 목록 배지 갱신 */
   }catch(e){}
   return true;
 };
@@ -17577,7 +17604,7 @@ function ohListSig(items){
   var parts = [String(items.length)];
   for(var i = 0; i < items.length; i++){
     var it = items[i] || {};
-    parts.push(String(it.uri || it.id || '') + '|' + String(it.title || it.displayName || '') + '|' + String(it.artist || ''));
+    parts.push(String(it.uri || it.id || '') + '|' + String(it.title || it.displayName || '') + '|' + String(it.artist || '') + '|' + (it.hasAss === true ? '1' : '0'));
   }
   return parts.join('\n');
 }
@@ -17676,6 +17703,8 @@ function ohRowHtml(items, i){
     + '<button type="button" class="oh-item" data-oh-idx="' + i + '" data-testid="oh-item">'
     + ohThumbMarkup(it, i)
     + '<span class="t"><span class="tt">' + esc(nm) + '</span>' + (ar ? ('<span class="ar">' + esc(ar) + '</span>') : '') + '</span>'
+    /* v1.0.86 🏷️ 로컬 .ass 가 있는 곡만 작은 ASS 미니 배지(민트/보라) — 없는 곡은 깔끔하게 생략 */
+    + ((it && it.hasAss === true) ? '<span class="oh-ass-chip" data-testid="oh-ass-chip" aria-label="동적 가사 .ass 있음" title="동적 가사 .ass 있음">ASS</span>' : '')
     + '<span class="go" aria-hidden="true">▶</span></button>'
     + '<button type="button" class="oh-more" data-oh-more="' + i + '" data-testid="oh-more" aria-label="' + esc(nm) + ' 메뉴 — 이름 변경·삭제" title="메뉴">⋮</button></li>';
 }
@@ -18481,6 +18510,166 @@ window.__whisperNativeOnOdysseySync = function(json){
   }
   return r;
 };
+/* ============================================================================
+   v1.0.86 ✨ .ass 동적 가사 ON/OFF · ☁️ 코랩 .ass 동기화 · 🏷️ 목록 ASS 배지
+   · 네이티브(WhisperNative): getAssLyricsOn/setAssLyricsOn · getAssSyncSource/setAssSyncSource
+     · getAssSyncState/syncAssNow/rescanLocalAss · hasAllFilesAccess/openAllFilesAccessSettings
+   · 내려받은 .ass·.lrc 는 Download/Odyssey/ass/ — 《오디세이 뮤직》과 같은 폴더를 그대로 공유(MP3 전송 0건)
+   · 동기화 완료 · 재스캔 · 앱 복귀(__whisperNativeOnAppResume) 직후 MP3 목록 ASS 배지 자동 갱신
+   ============================================================================ */
+var ASS_UI = { on: true, busy: false };
+function assUiSupported(){
+  var N = window.WhisperNative;
+  return !!(N && typeof N.syncAssNow === 'function');
+}
+function assUpdateSwitchUI(){
+  var cb = document.getElementById('assLyricsSwitch');
+  if(!cb) return;
+  cb.checked = ASS_UI.on !== false;
+}
+function assRefreshFromNative(){
+  try{
+    var N = window.WhisperNative;
+    if(N && typeof N.getAssLyricsOn === 'function') ASS_UI.on = !!N.getAssLyricsOn();
+  }catch(e){}
+  assUpdateSwitchUI();
+  return ASS_UI.on;
+}
+function assSetOn(on){
+  ASS_UI.on = !!on;
+  try{
+    var N = window.WhisperNative;
+    if(N && typeof N.setAssLyricsOn === 'function') N.setAssLyricsOn(!!on);
+  }catch(e){}
+  assUpdateSwitchUI();
+  return ASS_UI.on;
+}
+/* 재생 화면 헤더 ASS 배지 탭으로 스위치가 바뀌면 설정 스위치에도 바로 반영 */
+window.__whisperNativeOnAssLyricsOn = function(on){ ASS_UI.on = !!on; assUpdateSwitchUI(); };
+/* MP3 목록 배지 갱신 — MP3 목록이 열려 있을 때만 목록을 다시 읽는다(같은 목록이면 재렌더 0) */
+function assRefreshBadges(){
+  try{
+    if(OH_TAB === 'audio' && OH_PLAYLIST && OH_PLAYLIST.loaded) ohRefreshList();
+  }catch(e){}
+}
+function assSetStatus(msg, cls){
+  var el = document.getElementById('assSyncStatus');
+  if(!el) return;
+  el.textContent = String(msg == null ? '' : msg);
+  el.style.color = cls === 'ok' ? '#7ef0d8' : (cls === 'err' ? '#ff9ab0' : '');
+}
+function assSyncStateShow(){
+  var N = window.WhisperNative;
+  if(!N || typeof N.getAssSyncState !== 'function') return false;
+  var st = null;
+  try{ st = ohParseRes(N.getAssSyncState()); }catch(e){ st = null; }
+  if(!st) return false;
+  var inp = document.getElementById('assSourceInput');
+  if(inp && document.activeElement !== inp) inp.value = st.source || '';
+  var acc = document.getElementById('assAccessBtn');
+  if(acc){
+    var granted = false;
+    try{ granted = !!N.hasAllFilesAccess(); }catch(e){}
+    acc.hidden = granted;
+  }
+  if(st.running){ assSetStatus('☁️ 동기화 중이에요…'); return true; }
+  if(st.last && st.last.message){
+    assSetStatus(st.last.message + (st.dir ? ('\n저장 폴더: ' + st.dir) : ''), st.last.ok ? 'ok' : 'err');
+    var b = document.getElementById('assSyncBtn'); if(b) b.disabled = false;
+  } else if(st.source){
+    assSetStatus('저장된 주소: ' + st.source + '\n로컬 .ass ' + (st.localCount || 0) + '개' + (st.dir ? (' · ' + st.dir) : ''), '');
+  } else {
+    assSetStatus('아직 동기화하지 않았어요. 주소를 넣고 💾 주소 저장 → ☁️ 지금 동기화를 눌러 주세요.', '');
+  }
+  return true;
+}
+function assSaveSource(){
+  var N = window.WhisperNative;
+  if(!N || typeof N.setAssSyncSource !== 'function'){ toast('이 기기에서는 동기화를 쓸 수 없어요'); return false; }
+  var url = document.getElementById('assSourceInput') ? document.getElementById('assSourceInput').value : '';
+  var res = null;
+  try{ res = ohParseRes(N.setAssSyncSource(url)); }catch(e){ res = null; }
+  if(!res || !res.ok){
+    assSetStatus((res && res.message) || '주소를 저장하지 못했어요.', 'err');
+    toast((res && res.message) || '주소를 저장하지 못했어요.');
+    return false;
+  }
+  assSetStatus(res.message || '저장했어요.', 'ok');
+  toast('💾 주소를 저장했어요');
+  return true;
+}
+function assSyncNow(){
+  var N = window.WhisperNative;
+  if(!N || typeof N.syncAssNow !== 'function'){ toast('이 기기에서는 동기화를 쓸 수 없어요'); return false; }
+  var inp = document.getElementById('assSourceInput');
+  var src = inp ? inp.value.trim() : '';
+  var have = '';
+  try{ have = N.getAssSyncSource ? String(N.getAssSyncSource() || '') : ''; }catch(e){}
+  if(src && src !== have){ if(!assSaveSource()) return false; }
+  var res = null;
+  try{ res = ohParseRes(N.syncAssNow()); }catch(e){ res = null; }
+  if(!res || !res.ok){
+    assSetStatus((res && res.message) || '동기화를 시작하지 못했어요.', 'err');
+    toast((res && res.message) || '동기화를 시작하지 못했어요.');
+    return false;
+  }
+  var b = document.getElementById('assSyncBtn'); if(b) b.disabled = true;
+  ASS_UI.busy = true;
+  assSetStatus('☁️ Drive에서 .ass·.lrc 를 확인하는 중이에요…');
+  return true;
+}
+function assRescan(){
+  var N = window.WhisperNative;
+  if(!N || typeof N.rescanLocalAss !== 'function'){ return false; }
+  var res = null;
+  try{ res = ohParseRes(N.rescanLocalAss()); }catch(e){ res = null; }
+  if(res && res.message) assSetStatus(res.message, res.ok ? 'ok' : 'err');
+  toast((res && res.message) || '로컬 .ass 재스캔');
+  try{ assRefreshBadges(); }catch(e){}
+  return true;
+}
+window.__whisperNativeOnAssSync = function(json){
+  try{
+    var r = ohParseRes(json);
+    var b = document.getElementById('assSyncBtn'); if(b) b.disabled = false;
+    ASS_UI.busy = false;
+    if(!r) return;
+    if(r.message) assSetStatus(r.message, r.ok ? 'ok' : 'err');
+    toast(r.ok ? (r.message || '☁️ 동기화 완료') : (r.message || '동기화 실패'));
+    try{ assRefreshBadges(); }catch(e){}
+  }catch(e){}
+};
+/* 앱으로 돌아오면 — badge 탭으로 바꾼 스위치 값 · 새로 받은 .ass 배지 다시 읽기 */
+window.__whisperNativeOnAppResume = function(){
+  try{ assRefreshFromNative(); }catch(e){}
+  try{ assRefreshBadges(); }catch(e){}
+  try{ assSyncStateShow(); }catch(e){}
+};
+function assSyncInit(){
+  var card = document.getElementById('assSyncCard');
+  if(!card) return false;
+  if(!assUiSupported()){
+    card.hidden = true; card.style.display = 'none';
+    return false;
+  }
+  card.hidden = false; card.style.display = '';
+  var sw = document.getElementById('assLyricsSwitch');
+  if(sw){
+    sw.addEventListener('change', function(){
+      assSetOn(!!sw.checked);
+      try{ toast(sw.checked ? '✨ .ass 동적 가사 켜짐' : '✨ .ass 동적 가사 꺼짐 — 기본 2줄 가사'); }catch(e){}
+    });
+  }
+  var sb = document.getElementById('assSaveBtn'); if(sb) sb.addEventListener('click', assSaveSource);
+  var sy = document.getElementById('assSyncBtn'); if(sy) sy.addEventListener('click', assSyncNow);
+  var rs = document.getElementById('assRescanBtn'); if(rs) rs.addEventListener('click', assRescan);
+  var ac = document.getElementById('assAccessBtn'); if(ac) ac.addEventListener('click', function(){
+    try{ if(window.WhisperNative.openAllFilesAccessSettings()) toast('‘모든 파일 접근’을 허용으로 바꾸고 뒤로 돌아오세요'); }catch(e){}
+  });
+  assRefreshFromNative();
+  assSyncStateShow();
+  return true;
+}
 function ohBindUi(){
   try{ window.__ohHomeLog = window.__ohHomeLog || []; }catch(e){}
   var rf = document.getElementById('ohRefresh'); if(rf) rf.addEventListener('click', function(){ ohRefreshList({ resetScroll: true, rebuild: true }); try{ odysseySyncCheck(true); }catch(e){} });
@@ -18513,6 +18702,7 @@ function ohBindUi(){
   ohAutoListenOnBoot();
   ohRefreshAutoReturnCard();
   try{ odysseySyncInit(); }catch(e){}   /* v1.0.67 ☁️ 설정 카드 표시·스위치 복원 */
+  try{ assSyncInit(); }catch(e){}   /* v1.0.86 ☁️ 코랩 .ass 동기화 카드 · ✨ .ass 동적 가사 스위치 복원 */
 }
 
 window.__whisper = {
@@ -18532,6 +18722,9 @@ window.__whisper = {
   ohOnListScroll: ohOnListScroll, ohListSig: ohListSig,
   /* v1.0.67 ☁️ 오디세이 신곡 자동 받기(검증·진단용) */
   odysseySyncInit: odysseySyncInit, odysseySyncCheck: odysseySyncCheck, odysseySyncSupported: odysseySyncSupported, odysseySyncNoteText: odysseySyncNoteText, odysseySyncState: function(){ return ODYSSEY_SYNC; },
+  /* v1.0.86 ✨ .ass 동적 가사 · ☁️ 코랩 .ass 동기화 · 🏷️ 목록 ASS 배지(검증·진단용) */
+  assSyncInit: assSyncInit, assSyncStateShow: assSyncStateShow, assSaveSource: assSaveSource, assSyncNow: assSyncNow, assRescan: assRescan,
+  assSetOn: assSetOn, assRefreshFromNative: assRefreshFromNative, assRefreshBadges: assRefreshBadges, assState: function(){ return ASS_UI; },
   ohPageState: function(){ return { rendered: OH_PLAYLIST.rendered || 0, total: (OH_PLAYLIST.items || []).length, appends: OH_PAGE.appends || 0, savedScroll: OH_PAGE.savedScroll || 0, observer: false, full: true, renders: OH_PLAYLIST.renderCount || 0 }; },
   /* v1.0.53 🖼️ 노래 목록 타이틀 썸네일 — 해시 폴백 · 점진 로딩 · 캐시 */
   ohThumbHash: ohThumbHash, ohThumbFallback: ohThumbFallback, ohThumbMarkup: ohThumbMarkup, ohThumbBind: ohThumbBind, ohThumbPrefill: ohThumbPrefill,
