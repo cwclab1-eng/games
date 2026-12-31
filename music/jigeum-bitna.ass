@@ -1,0 +1,65 @@
+[Script Info]
+Title: 지금, 빛나 (Right Now, Shine)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:02.76,Default,,0,0,0,,{\kf21}지{\kf21}금, {\kf43}빛{\kf43}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf11}n{\kf11}o{\kf11}w, {\kf14}s{\kf14}h{\kf14}i{\kf14}n{\kf14}e
+Dialogue: 0,0:00:03.52,0:00:07.09,Default,,0,0,0,,{\kf27}눈{\kf27}부{\kf27}신 {\kf24}이 {\kf46}밤, {\kf43}S{\kf43}o {\kf6}b{\kf6}r{\kf6}i{\kf6}g{\kf6}h{\kf6}t {\kf12}t{\kf12}o{\kf12}n{\kf12}i{\kf12}g{\kf12}h{\kf12}t
+Dialogue: 0,0:00:07.75,0:00:10.62,Default,,0,0,0,,{\kf69}첫{\kf23}눈{\kf23}이 {\kf19}소{\kf19}리 {\kf23}없{\kf23}이 {\kf88}와
+Dialogue: 0,0:00:11.96,0:00:14.58,Default,,0,0,0,,{\kf25}도{\kf25}시{\kf25}를 {\kf23}하{\kf23}얗{\kf23}게 {\kf59}덮{\kf59}어
+Dialogue: 0,0:00:15.44,0:00:18.93,Default,,0,0,0,,{\kf41}호{\kf41}호 {\kf31}불{\kf31}어 {\kf31}손{\kf70}을 {\kf52}녹{\kf52}여
+Dialogue: 0,0:00:18.94,0:00:21.50,Default,,0,0,0,,{\kf37}자{\kf37}정{\kf37}이 {\kf29}다{\kf29}가{\kf29}오{\kf29}니{\kf29}까
+Dialogue: 0,0:00:22.83,0:00:24.82,Default,,0,0,0,,{\kf35}숨{\kf34}을 {\kf21}깊{\kf21}게 {\kf22}들{\kf22}이{\kf22}마{\kf22}셔
+Dialogue: 0,0:00:24.82,0:00:26.68,Default,,0,0,0,,{\kf27}초{\kf27}침 {\kf16}소{\kf16}리{\kf16}가 {\kf28}들{\kf28}려{\kf28}와
+Dialogue: 0,0:00:26.68,0:00:28.38,Default,,0,0,0,,{\kf32}셋, {\kf38}둘, {\kf15}하{\kf15}나 {\kf20}셀 {\kf17}때{\kf17}마{\kf17}다
+Dialogue: 0,0:00:28.38,0:00:29.84,Default,,0,0,0,,{\kf12}C{\kf11}o{\kf12}m{\kf11}e {\kf9}o{\kf9}n, {\kf7}f{\kf6}e{\kf7}e{\kf7}l {\kf8}i{\kf8}t {\kf13}n{\kf13}o{\kf13}w
+Dialogue: 0,0:00:29.84,0:00:32.63,Default,,0,0,0,,{\kf26}지{\kf26}금, {\kf46}빛{\kf46}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf10}n{\kf10}o{\kf10}w, {\kf12}s{\kf12}h{\kf12}i{\kf12}n{\kf12}e
+Dialogue: 0,0:00:33.50,0:00:36.93,Default,,0,0,0,,{\kf27}눈{\kf27}부{\kf27}신 {\kf30}이 {\kf40}밤, {\kf43}S{\kf43}o {\kf6}b{\kf6}r{\kf6}i{\kf6}g{\kf6}h{\kf6}t {\kf10}t{\kf10}o{\kf10}n{\kf10}i{\kf10}g{\kf10}h{\kf10}t
+Dialogue: 0,0:00:37.22,0:00:40.24,Default,,0,0,0,,{\kf32}지{\kf32}금, {\kf45}빛{\kf45}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf11}n{\kf11}o{\kf11}w, {\kf14}s{\kf14}h{\kf14}i{\kf14}n{\kf14}e
+Dialogue: 0,0:00:40.88,0:00:44.11,Default,,0,0,0,,{\kf21}우{\kf21}리{\kf21}가 {\kf52}빛{\kf52}나, {\kf10}W{\kf10}a{\kf10}t{\kf10}c{\kf10}h {\kf13}u{\kf13}s {\kf16}s{\kf16}h{\kf16}i{\kf16}n{\kf16}e
+Dialogue: 0,0:00:45.07,0:00:48.26,Default,,0,0,0,,{\kf15}불{\kf56}꽃{\kf56}이 {\kf29}하{\kf29}늘{\kf29}을 {\kf35}가{\kf35}르{\kf35}고
+Dialogue: 0,0:00:49.00,0:00:52.49,Default,,0,0,0,,{\kf64}종{\kf41}소{\kf41}리{\kf41}가 {\kf39}울{\kf39}려 {\kf42}퍼{\kf42}져
+Dialogue: 0,0:00:52.50,0:00:55.42,Default,,0,0,0,,{\kf19}지{\kf19}금, {\kf42}빛{\kf42}나, {\kf10}R{\kf10}i{\kf10}g{\kf10}h{\kf10}t {\kf10}n{\kf10}o{\kf10}w, {\kf18}s{\kf18}h{\kf18}i{\kf18}n{\kf18}e
+Dialogue: 0,0:00:56.00,0:00:58.92,Default,,0,0,0,,{\kf25}새{\kf25}해{\kf25}가 {\kf44}빛{\kf44}나, {\kf21}J{\kf21}u{\kf21}s{\kf21}t {\kf9}s{\kf9}h{\kf9}i{\kf9}n{\kf9}e
+Dialogue: 0,0:01:00.92,0:01:03.64,Default,,0,0,0,,{\kf30}유{\kf30}리{\kf30}창{\kf30}에 {\kf45}비{\kf45}친 {\kf31}얼{\kf31}굴
+Dialogue: 0,0:01:04.40,0:01:06.92,Default,,0,0,0,,{\kf22}작{\kf22}년{\kf23}보{\kf22}다 {\kf34}더 {\kf43}반{\kf43}짝{\kf43}여
+Dialogue: 0,0:01:06.94,0:01:08.38,Default,,0,0,0,,{\kf36}깜{\kf36}짝{\kf36}이{\kf36}야
+Dialogue: 0,0:01:08.38,0:01:11.69,Default,,0,0,0,,{\kf39}울{\kf39}었{\kf39}던 {\kf44}밤{\kf44}도 {\kf42}있{\kf42}었{\kf42}지
+Dialogue: 0,0:01:11.70,0:01:14.46,Default,,0,0,0,,{\kf27}그{\kf27}래{\kf27}도 {\kf27}여{\kf27}기 {\kf47}왔{\kf47}잖{\kf47}아
+Dialogue: 0,0:01:15.41,0:01:17.34,Default,,0,0,0,,{\kf31}눈{\kf30}을 {\kf18}감{\kf18}고 {\kf22}소{\kf22}원 {\kf26}빌{\kf26}어
+Dialogue: 0,0:01:17.34,0:01:19.13,Default,,0,0,0,,{\kf23}가{\kf23}슴{\kf23}이 {\kf15}터{\kf15}질 {\kf20}것 {\kf30}같{\kf30}아
+Dialogue: 0,0:01:19.14,0:01:20.88,Default,,0,0,0,,{\kf36}셋, {\kf42}둘, {\kf13}하{\kf13}나 {\kf20}셀 {\kf17}때{\kf17}마{\kf17}다
+Dialogue: 0,0:01:20.88,0:01:23.74,Default,,0,0,0,,{\kf14}H{\kf14}e{\kf13}r{\kf14}e {\kf8}c{\kf8}o{\kf8}m{\kf8}e{\kf8}s {\kf7}t{\kf7}h{\kf7}e {\kf34}l{\kf34}i{\kf34}g{\kf34}h{\kf34}t
+Dialogue: 0,0:01:24.06,0:01:27.06,Default,,0,0,0,,{\kf35}지{\kf35}금, {\kf45}빛{\kf45}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf10}n{\kf10}o{\kf10}w, {\kf13}s{\kf13}h{\kf13}i{\kf13}n{\kf13}e
+Dialogue: 0,0:01:27.86,0:01:31.33,Default,,0,0,0,,{\kf27}눈{\kf27}부{\kf27}신 {\kf28}이 {\kf44}밤, {\kf41}S{\kf41}o {\kf7}b{\kf7}r{\kf7}i{\kf7}g{\kf7}h{\kf7}t {\kf10}t{\kf10}o{\kf10}n{\kf10}i{\kf10}g{\kf10}h{\kf10}t
+Dialogue: 0,0:01:31.34,0:01:34.59,Default,,0,0,0,,{\kf45}지{\kf45}금, {\kf45}빛{\kf45}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf10}n{\kf10}o{\kf10}w, {\kf14}s{\kf14}h{\kf14}i{\kf14}n{\kf14}e
+Dialogue: 0,0:01:35.20,0:01:39.50,Default,,0,0,0,,{\kf23}우{\kf23}리{\kf23}가 {\kf50}빛{\kf50}나, {\kf10}W{\kf10}a{\kf10}t{\kf10}c{\kf10}h {\kf13}u{\kf13}s {\kf37}s{\kf37}h{\kf37}i{\kf37}n{\kf37}e
+Dialogue: 0,0:01:39.52,0:01:40.12,Default,,0,0,0,,{\kf20}불{\kf20}꽃{\kf20}이 
+Dialogue: 0,0:01:40.70,0:01:42.56,Default,,0,0,0,,{\kf29}하{\kf29}늘{\kf29}을 {\kf33}가{\kf33}르{\kf33}고
+Dialogue: 0,0:01:43.32,0:01:46.87,Default,,0,0,0,,{\kf70}종{\kf41}소{\kf41}리{\kf41}가 {\kf38}울{\kf38}려 {\kf43}퍼{\kf43}져
+Dialogue: 0,0:01:46.88,0:01:49.76,Default,,0,0,0,,{\kf19}지{\kf19}금, {\kf45}빛{\kf45}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf10}n{\kf10}o{\kf10}w, {\kf17}s{\kf17}h{\kf17}i{\kf17}n{\kf17}e
+Dialogue: 0,0:01:50.34,0:01:53.48,Default,,0,0,0,,{\kf26}새{\kf26}해{\kf26}가 {\kf43}빛{\kf43}나, {\kf19}J{\kf18}u{\kf19}s{\kf19}t {\kf15}s{\kf15}h{\kf15}i{\kf15}n{\kf15}e
+Dialogue: 0,0:01:53.48,0:01:57.15,Default,,0,0,0,,{\kf39}사{\kf39}실{\kf39}은 {\kf38}무{\kf38}섭{\kf38}기{\kf38}도 {\kf49}했{\kf49}어
+Dialogue: 0,0:01:57.82,0:02:00.70,Default,,0,0,0,,{\kf33}아{\kf33}무{\kf33}것{\kf33}도 {\kf68}못 {\kf22}이{\kf22}룬 {\kf44}밤
+Dialogue: 0,0:02:00.70,0:02:03.03,Default,,0,0,0,,{\kf23}B{\kf23}u{\kf23}t {\kf6}l{\kf6}o{\kf6}o{\kf6}k {\kf16}a{\kf16}t {\kf9}u{\kf9}s {\kf30}n{\kf30}o{\kf30}w
+Dialogue: 0,0:02:03.06,0:02:06.23,Default,,0,0,0,,{\kf23}여{\kf23}기{\kf23}까{\kf23}지 {\kf75}왔{\kf75}잖{\kf75}아
+Dialogue: 0,0:02:07.02,0:02:09.31,Default,,0,0,0,,{\kf35}너{\kf35}와 {\kf30}나, {\kf32}지{\kf32}금{\kf33}이{\kf32}야
+Dialogue: 0,0:02:09.32,0:02:12.09,Default,,0,0,0,,{\kf22}지{\kf22}금, {\kf45}빛{\kf45}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf11}n{\kf11}o{\kf11}w, {\kf13}s{\kf13}h{\kf13}i{\kf13}n{\kf13}e
+Dialogue: 0,0:02:12.82,0:02:16.38,Default,,0,0,0,,{\kf30}눈{\kf30}부{\kf30}신 {\kf26}이 {\kf48}밤, {\kf39}S{\kf39}o {\kf7}b{\kf7}r{\kf7}i{\kf7}g{\kf7}h{\kf7}t {\kf11}t{\kf10}o{\kf11}n{\kf11}i{\kf11}g{\kf10}h{\kf11}t
+Dialogue: 0,0:02:16.38,0:02:19.61,Default,,0,0,0,,{\kf44}지{\kf44}금, {\kf45}빛{\kf45}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf10}n{\kf10}o{\kf10}w, {\kf14}s{\kf14}h{\kf14}i{\kf14}n{\kf14}e
+Dialogue: 0,0:02:20.12,0:02:23.23,Default,,0,0,0,,{\kf23}우{\kf23}리{\kf23}가 {\kf56}빛{\kf56}나, {\kf10}W{\kf10}a{\kf10}t{\kf10}c{\kf10}h {\kf10}u{\kf10}s {\kf12}s{\kf12}h{\kf12}i{\kf12}n{\kf12}e
+Dialogue: 0,0:02:24.39,0:02:27.66,Default,,0,0,0,,{\kf15}불{\kf57}꽃{\kf57}이 {\kf31}하{\kf31}늘{\kf31}을 {\kf35}가{\kf35}르{\kf35}고
+Dialogue: 0,0:02:28.32,0:02:31.84,Default,,0,0,0,,{\kf70}종{\kf41}소{\kf41}리{\kf41}가 {\kf40}울{\kf40}려 {\kf40}퍼{\kf40}져
+Dialogue: 0,0:02:31.84,0:02:34.61,Default,,0,0,0,,{\kf20}지{\kf20}금, {\kf46}빛{\kf46}나, {\kf9}R{\kf9}i{\kf9}g{\kf9}h{\kf9}t {\kf10}n{\kf10}o{\kf10}w, {\kf14}s{\kf14}h{\kf14}i{\kf14}n{\kf14}e
+Dialogue: 0,0:02:35.30,0:02:38.14,Default,,0,0,0,,{\kf27}새{\kf27}해{\kf27}가 {\kf44}빛{\kf44}나, {\kf18}J{\kf18}u{\kf18}s{\kf18}t {\kf9}s{\kf9}h{\kf9}i{\kf9}n{\kf9}e
+Dialogue: 0,0:02:38.14,0:02:42.10,Default,,0,0,0,,{\kf46}지{\kf46}금, {\kf78}빛{\kf78}나, {\kf10}R{\kf10}i{\kf10}g{\kf10}h{\kf10}t {\kf11}n{\kf11}o{\kf11}w, {\kf13}s{\kf13}h{\kf13}i{\kf13}n{\kf13}e

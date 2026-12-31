@@ -1,10 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-30T19:47:37+09:00",
+  "updatedAt": "2026-12-31T19:39:35+09:00",
   "baseUrl": "https://cwclab1-eng.github.io/games/music/",
   "artist": "Odyssey",
   "album": "AI K-Pop",
   "tracks": [
+    {
+      "id": "jigeum-bitna",
+      "title": "지금, 빛나 (Right Now, Shine)",
+      "artist": "Odyssey",
+      "album": "AI K-Pop",
+      "localFileName": "지금, 빛나 (Right Now, Shine)",
+      "mp3": "jigeum-bitna.mp3",
+      "ass": "jigeum-bitna.ass",
+      "lrc": "jigeum-bitna.lrc",
+      "cover": "jigeum-bitna.jpg",
+      "size": 3929637,
+      "sha1": "87510aa9a826001bd3310333f0fdb0ee2616898d",
+      "durationSec": 163.68,
+      "bpm": 127,
+      "hasAss": true,
+      "createdAt": "2026-12-31",
+      "updatedAt": "2026-12-31T19:39:35+09:00"
+    },
     {
       "id": "hello-tomorrow",
       "title": "안녕, 내일 (Hello, Tomorrow)",
