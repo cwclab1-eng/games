@@ -1952,7 +1952,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
 
       <section class="card" id="updateCard" data-testid="update-card">
         <h3>🔄 앱 업데이트</h3>
-        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.88 · 빌드 89</span></div>
+        <div class="updrow"><span class="updver" id="updateNow" data-testid="update-now">지금 버전 v1.0.89 · 빌드 90</span></div>
         <p class="sect-note" id="updateStatus" data-testid="update-status">🔄 업데이트 확인을 누르면 새 버전이 있는지 확인해요.</p>
         <p class="sect-note" id="updateInstallNote" data-testid="update-install-note">📲 앱에서는 브라우저로 나가지 않고 앱 안에서 APK를 바로 내려받아 설치 화면까지 열어요. (일반 웹에서는 드라이브 다운로드 링크로 열려요.)</p>
         <div class="updbtns">
@@ -2190,7 +2190,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
         <button class="simbtn" data-scenario="dual" data-testid="sim-dual">🎧 양방향 자동 통역 테스트</button>
       </section>
 
-      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.88 / 앱 1.0.88<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
+      <p class="foot">🎧 오디세이 플레이어 · 웹 v1.0.89 / 앱 1.0.89<br>기기 안 자체 처리 · 외부 서버 전송 0 (AI 연결 시 선택한 AI로 질문만 전송 · Gemini는 필요 시 구글 검색)</p>
     </div>
   </div>
 </div>
@@ -2269,6 +2269,7 @@ body.media-full-on #odysseyHome, body.media-full-on .hdr, body.media-full-on #co
       <section class="card" id="guide">
         <h3>🎧 오디세이 플레이어 — 오른쪽은 내 귀(아르미), 왼쪽은 상대방 목소리</h3>
         <ol>
+          <li><b>🎧 v1.0.89 — 악보를 깔끔히 지우고 대형 이퀄라이저 + 초대형 가사로</b> — 악보 분석(SwiftF0 · Basic Pitch)과 로딩 대기(<b>악보·가사 준비 중… N%</b>)를 완전히 걷어 냈어요. 곡을 누르면 <b>기다림 0초 즉시 재생</b>! 맨 위는 <b>[● PLAYING] 제목 · 가수 · [ASS] · BPM · [목록] [✕]</b> 한 줄 헤더 바, 가운데는 <b>대형 32밴드 네온 이퀄라이저 카드</b>(가로 ×2.3 · 세로 ×2.8 — 시안→보라→핑크 그라데이션 막대 + 피크 캡 + 반사 글로우), 아래는 <b>초대형 가사 스테이지 카드</b>(가사 영역 가로 ×1.67 · 세로 ×1.93 확대 · .ass 글자별 카라오케 발광 · 일반 가사 2줄 큼직하게 · 진행 바는 카드 맨 아래)예요. 일반 가사의 <b>− 0.0s +</b> 수동 미세조정 알약은 평소엔 숨기고 <b>화면을 터치해 컨트롤이 보일 때만</b> 함께 나타나며, −/+/리셋을 누르면 자동 숨김 시간이 연장돼요 (.ass 동적 가사는 0ms 원본 그대로 · 터치해도 알약 없음).</li>
           <li><b>🎹 v1.0.88 — 악보가 보컬 + 피아노·간주 하이브리드로 (SwiftF0 ∪ Basic Pitch)</b> — SwiftF0 보컬은 그대로 두고 <b>Basic Pitch 다성음</b>으로 반주·간주를 함께 그려요. 보컬이 있는 동안은 반주 1음(가장 낮은 음), 간주에서는 2음(진한 음)만 골라 <b>최대 3동시 음표</b>로 오선지가 깔끔해요. 반주·간주 음표는 살짝 흐리게·작게 그리고, 현재 음 배지(<b>C#5 (도♯)</b>)는 <b>보컬 음을 우선</b>해요. 악보 캐시가 <b>v7</b> 로 올라가 곡을 처음 들을 때 한 번 분석해요(이전 v6 캐시 자동 무효화). MP3 목록 <b>⋮</b> 메뉴에 <b>🗑️ .ass 삭제</b>(그 곡의 .ass 가사만 지우고 일반 가사로 · 다음 동기화 때도 다시 받지 않음), 설정 ☁️ 코랩 .ass 동기화 카드에 <b>🗑️ 로컬 .ass 비우기</b> 가 생겼어요. <b>일반 가사</b>(.lrc · 인터넷 LRCLIB · .ass 동적 가사가 아닐 때)로 들을 때는 <b>첫 소절 자동 싱크</b>가 다시 붙고, 우하단 작은 <b>− 0.0s +</b> 알약으로 <b>0.5초</b>씩 미세 조정(가운데 탭 0.0s 리셋 · 곡별 저장)할 수 있어요. .ass 동적 가사는 0ms 원본 그대로 · 알약 숨김.</li>
           <li><b>🚫🎵 v1.0.87 — 정품 가사 없는 .ass 는 빼고, .ass 를 끄면 진짜 일반 가사로</b> — ① index.json 의 source 가 <b>whisper 단독</b>(정품 가사 없음)인 곡은 ☁️ 동기화에서 <b>.ass 를 받지 않고</b> 결과에 <b>정품없음 제외 N곡</b>으로 표시해요. 예전에 이미 받아 둔 whisper 단독 .ass 도 목록의 <b>ASS 배지</b>와 재생에서 바로 빠지고 일반 가사로 보여요. ② 코랩 <b>.lrc 다운로드도 멈춰</b> 일반 가사를 덮어쓰지 않아요. ③ <b>✨ .ass 동적 가사를 끄면</b> 이제 .ass 글자를 쓰지 않고 <b>폰 로컬 .lrc → 인터넷 가사(LRCLIB)</b> 순으로 진짜 일반 가사를 보여줘요(재생 위치·재생 상태는 그대로 — 헤더 ASS 배지를 다시 누르면 동적 가사로 돌아와요). ④ <b>처음 트는 곡</b>은 악보 분석과 가사 로드가 <b>모든 준비가 끝난 다음에</b> 0:00 부터 재생해요 — 준비 중에는 가사 자리에 <b>🎵 악보·가사 준비 중… N%</b> 진행 표시가 뜨고(탭하거나 일시정지·닫기 하면 자동 재생 안 함), 한 번 준비된 곡은 v6 악보 캐시로 <b>다음부턴 0초 만에 바로</b> 재생돼요. ⑤ <b>가사 영역을 가로·세로 모두 +20~24% 넓히고</b> 상하 여백·줄 간격·최소 글자 크기를 키워 .ass 동적 가사가 잘리거나 답답하지 않게 했어요.</li>
           <li><b>☁️ v1.0.86 — 코랩 .ass 동적 가사 + Drive 동기화를 들여왔어요</b> — 《오디세이 뮤직》에서 “완전 잘 맞아”라고 하신 코랩 .ass 동적 가사를 플레이어에도 그대로 옮겼어요. 폴더 <b>Download/Odyssey/ass/</b> 를 두 앱이 함께 써서 이미 받아 둔 .ass 를 그대로 읽어요 — <b>.ass 가 있는 곡은 글자별 동적 가사(원본 시각 그대로)</b>, 없는 곡은 기본 2줄 가사로 보여요. 설정의 <b>☁️ 코랩 .ass 동기화</b> 카드에서 <b>✨ .ass 동적 가사 스위치(기본 켜짐)</b> · Drive 주소 · <b>💾 주소 저장</b> · <b>☁️ 지금 동기화</b> · <b>🔄 로컬 .ass 재스캔</b> 을 쓸 수 있고, 내려받는 것은 .ass·.lrc 텍스트뿐이에요(MP3 전송 없음). MP3 목록에는 .ass 가 있는 곡만 <b>ASS 미니 배지</b>가 붙고, 재생 화면 헤더의 <b>ASS 배지</b>를 누르면 그 자리에서 동적 가사 ON/OFF 가 바로 바뀌어요(끄면 흐린 배지로 남아 다시 눌러 켤 수 있어요).</li>
@@ -12123,7 +12124,7 @@ var APP_UPDATE_FILE_ID = '1i_uMd7yV2VZ8VEJN4GP2en0igDZ_2UK7';
 var APP_UPDATE_APK_FILE_ID = '1hNhpSj753pxPwSePgJK9kvQMDfhi0DrF';
 var APP_UPDATE_URL = 'https://drive.usercontent.google.com/download?id=' + APP_UPDATE_FILE_ID + '&export=download&confirm=t';
 var APP_UPDATE_URL_ALT = 'https://drive.google.com/uc?export=download&id=' + APP_UPDATE_FILE_ID;
-var APP_VERSION_FALLBACK = { code: 89, name: '1.0.88' };
+var APP_VERSION_FALLBACK = { code: 90, name: '1.0.89' };
 var APP_UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;   /* 6시간마다 조용히 확인 */
 var APP_UPDATE_KEY = 'whisper-update-state';
 var updateFinish = null;
@@ -15805,45 +15806,10 @@ function mfScoreSetButtonState(){
 }
 /* 재생 시작·곡 변경·악보 펼침 때 호출 — 캐시 먼저(0초) → 없으면 백그라운드 분석 시작 */
 function mfScoreEnsurePrepared(force){
+  /* v1.0.89 🎧 악보 삭제 — 자동 악보 추출·분석(캐시 조회·analyzeTrackScore)을 중단한다(항상 idle · 아무 것도 부르지 않는다) */
   var S = mfScoreState();
-  var info = mfScoreTrackInfo();
-  var tkey = mfScoreTrackCacheKey(info);
-  if(!force && S.prepInit && tkey === S.prepKey) return S.status;
-  var prevKey = S.prepKey;
-  S.prepInit = true;
-  S.gen = (S.gen || 0) + 1;
-  S.prepKey = tkey;
-  S.data = null; S.status = 'idle'; S.progress = 0; S.curNote = ''; S.curMidi = 0; S.layout = null;
-  var N = mfScoreNative();
-  if(prevKey && prevKey !== tkey && N && typeof N.cancelTrackScore === 'function'){
-    try{ N.cancelTrackScore(); }catch(e){}   /* 이전 곡 분석 취소(세대 토큰) */
-  }
-  if(!tkey){
-    /* 웹 미리보기 · URI 없는 곡 — 정직하게 대기 문구 */
-    S.status = (info.title || info.displayName) ? 'waiting' : 'idle';
-    mfScoreSetButtonState();
-    return S.status;
-  }
-  /* ① 캐시 먼저 — 보유 곡은 0초 즉시 */
-  if(N && typeof N.getCachedTrackScore === 'function'){
-    try{
-      var raw = N.getCachedTrackScore(tkey);
-      if(raw && typeof raw === 'string'){
-        var d0 = mfScoreParseData(raw);
-        if(d0){ S.data = d0; S.status = 'done'; S.progress = 100; mfScoreSetButtonState(); try{ lyricsOnScoreReady(); }catch(e){} return S.status; }
-      }
-    }catch(e){}
-  }
-  /* ② 없으면 백그라운드 자동 분석 시작(재생 자체를 방해하지 않음) */
-  if(N && typeof N.analyzeTrackScore === 'function' && info.uri){
-    S.status = 'analyzing'; S.progress = 0;
-    mfScoreSetButtonState();
-    try{ N.analyzeTrackScore(tkey, info.uri); }
-    catch(e){ S.status = 'fail'; mfScoreSetButtonState(); }
-    return S.status;
-  }
-  S.status = 'waiting';
-  mfScoreSetButtonState();
+  if(S.status !== 'idle' || S.data){ S.status = 'idle'; S.progress = 0; S.data = null; S.prepKey = ''; }
+  try{ mfScoreSetButtonState(); }catch(e){}
   return S.status;
 }
 function mfScoreOnNativeResult(tkey, json, ok, source){
