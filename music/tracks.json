@@ -1,10 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2027-01-01T19:45:00+09:00",
+  "updatedAt": "2027-01-01T21:50:00+09:00",
   "baseUrl": "https://cwclab1-eng.github.io/games/music/",
   "artist": "Odyssey",
   "album": "AI K-Pop",
   "tracks": [
+    {
+      "id": "ne-bom-i-omyeon",
+      "title": "네 봄이 오면 (When Your Spring Comes)",
+      "artist": "Odyssey",
+      "album": "AI K-Pop",
+      "localFileName": "네 봄이 오면 (When Your Spring Comes)",
+      "mp3": "ne-bom-i-omyeon.mp3",
+      "ass": "ne-bom-i-omyeon.ass",
+      "lrc": "ne-bom-i-omyeon.lrc",
+      "cover": "ne-bom-i-omyeon.jpg",
+      "size": 4055795,
+      "sha1": "7af246ea213aebe5a39f32d6fedf3b9e306a30a0",
+      "durationSec": 168.93,
+      "bpm": 74,
+      "hasAss": true,
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T21:50:00+09:00"
+    },
     {
       "id": "cheoncheonhi-idaero",
       "title": "천천히, 이대로 (Slowly, Just Like This)",

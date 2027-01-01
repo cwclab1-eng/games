@@ -1,0 +1,52 @@
+[Script Info]
+Title: 네 봄이 오면 (When Your Spring Comes)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.32,0:00:07.46,Default,,0,0,0,,{\kf29}네 {\kf23}봄{\kf52}이 {\kf64}오{\kf66}면 {\kf126}꼭 {\kf42}웃{\kf58}어{\kf154}줘
+Dialogue: 0,0:00:08.60,0:00:11.59,Default,,0,0,0,,{\kf10}눈 {\kf31}내{\kf42}리{\kf26}던 {\kf56}밤 {\kf23}플{\kf17}랫{\kf41}폼 {\kf24}끝{\kf29}에
+Dialogue: 0,0:00:11.59,0:00:14.74,Default,,0,0,0,,{\kf26}마{\kf26}지{\kf10}막 {\kf54}기{\kf44}차{\kf53}가 {\kf22}떠{\kf43}나{\kf11}가{\kf26}요
+Dialogue: 0,0:00:14.74,0:00:20.38,Default,,0,0,0,,{\kf42}멀{\kf43}어{\kf32}지{\kf39}는 {\kf46}너{\kf46}의 {\kf63}뒷{\kf66}모{\kf50}습{\kf137}에
+Dialogue: 0,0:00:21.50,0:00:24.60,Default,,0,0,0,,{\kf44}삼{\kf26}킨 {\kf22}인{\kf17}사{\kf25}가 {\kf50}목{\kf27}에 {\kf47}걸{\kf26}려{\kf26}요
+Dialogue: 0,0:00:24.60,0:00:27.78,Default,,0,0,0,,{\kf44}울{\kf39}고 {\kf21}싶{\kf23}은 {\kf80}맘 {\kf24}꾹 {\kf14}참{\kf25}으{\kf25}면{\kf23}서
+Dialogue: 0,0:00:27.78,0:00:33.18,Default,,0,0,0,,{\kf54}가{\kf30}는 {\kf56}곳{\kf56}마{\kf62}다 {\kf40}꽃{\kf44}이 {\kf47}피{\kf38}기{\kf113}를
+Dialogue: 0,0:00:34.46,0:00:38.40,Default,,0,0,0,,{\kf47}울{\kf21}지 {\kf70}마 {\kf58}나{\kf55}는 {\kf18}괜{\kf25}찮{\kf100}아
+Dialogue: 0,0:00:38.56,0:00:41.67,Default,,0,0,0,,{\kf31}너{\kf53}는 {\kf39}더 {\kf14}환{\kf33}하{\kf10}게 {\kf57}웃{\kf74}어
+Dialogue: 0,0:00:41.67,0:00:47.02,Default,,0,0,0,,{\kf21}이 {\kf82}겨{\kf41}울 {\kf19}밤{\kf24}이 {\kf68}지{\kf58}나{\kf82}가{\kf140}면
+Dialogue: 0,0:00:47.64,0:00:52.61,Default,,0,0,0,,{\kf61}따{\kf16}뜻{\kf74}한 {\kf41}봄{\kf54}이 {\kf84}올 {\kf27}테{\kf40}니{\kf100}까
+Dialogue: 0,0:00:53.42,0:00:57.62,Default,,0,0,0,,{\kf79}네 {\kf32}봄{\kf41}이 {\kf52}오{\kf46}면 {\kf78}꼭 {\kf36}웃{\kf27}어{\kf29}줘
+Dialogue: 0,0:00:57.62,0:01:00.79,Default,,0,0,0,,{\kf27}내 {\kf56}걱{\kf32}정{\kf36}은 {\kf26}하{\kf25}지 {\kf115}마
+Dialogue: 0,0:01:00.79,0:01:04.30,Default,,0,0,0,,{\kf21}돌{\kf41}아{\kf23}선 {\kf39}발{\kf80}끝{\kf42}에 {\kf26}눈{\kf30}물{\kf49}이
+Dialogue: 0,0:01:04.30,0:01:07.21,Default,,0,0,0,,{\kf10}조{\kf24}용{\kf26}히 {\kf43}내{\kf20}려{\kf20}도 {\kf38}괜{\kf10}찮{\kf100}아
+Dialogue: 0,0:01:07.35,0:01:10.64,Default,,0,0,0,,{\kf25}사{\kf37}랑{\kf37}했{\kf28}던 {\kf76}그{\kf30}날{\kf57}들{\kf39}이
+Dialogue: 0,0:01:10.64,0:01:13.24,Default,,0,0,0,,{\kf39}너{\kf45}의 {\kf31}길{\kf47}을 {\kf13}비{\kf32}춰 {\kf28}줄{\kf25}게
+Dialogue: 0,0:01:13.24,0:01:17.36,Default,,0,0,0,,{\kf71}네 {\kf42}봄{\kf31}이 {\kf51}오{\kf37}면 {\kf86}꼭 {\kf39}웃{\kf25}어{\kf30}줘
+Dialogue: 0,0:01:17.36,0:01:22.14,Default,,0,0,0,,{\kf27}나{\kf29}는 {\kf41}여{\kf34}기{\kf58}서 {\kf46}기{\kf81}다{\kf34}릴{\kf128}게
+Dialogue: 0,0:01:27.45,0:01:32.36,Default,,0,0,0,,{\kf58}거{\kf66}리{\kf45}엔 {\kf41}가{\kf20}로{\kf64}등 {\kf37}불{\kf47}빛{\kf113}만
+Dialogue: 0,0:01:33.89,0:01:36.79,Default,,0,0,0,,{\kf42}젖{\kf41}은 {\kf43}아{\kf13}스{\kf46}팔{\kf10}트{\kf31}에 {\kf20}번{\kf20}지{\kf24}고
+Dialogue: 0,0:01:36.79,0:01:40.14,Default,,0,0,0,,{\kf37}강 {\kf27}위{\kf35}로 {\kf38}다{\kf42}리 {\kf42}불{\kf38}빛{\kf25}처{\kf51}럼
+Dialogue: 0,0:01:40.14,0:01:45.44,Default,,0,0,0,,{\kf70}내 {\kf18}맘{\kf18}도 {\kf76}아{\kf61}직 {\kf73}너{\kf67}를 {\kf34}비{\kf113}춰
+Dialogue: 0,0:01:46.82,0:01:50.03,Default,,0,0,0,,{\kf29}혹{\kf54}시 {\kf31}지{\kf47}치{\kf59}는 {\kf28}날{\kf34}이 {\kf23}와{\kf16}도
+Dialogue: 0,0:01:50.03,0:01:53.81,Default,,0,0,0,,{\kf52}내{\kf27}가 {\kf58}준 {\kf43}사{\kf63}랑 {\kf20}떠{\kf33}올{\kf33}려{\kf49}줘
+Dialogue: 0,0:01:53.81,0:01:59.20,Default,,0,0,0,,{\kf41}하{\kf24}나{\kf44}뿐{\kf44}인 {\kf39}너{\kf47}의 {\kf91}계{\kf62}절{\kf147}이
+Dialogue: 0,0:01:59.93,0:02:05.08,Default,,0,0,0,,{\kf42}활{\kf45}짝 {\kf43}피{\kf49}어{\kf57}나{\kf41}길 {\kf53}바{\kf71}랄{\kf114}게
+Dialogue: 0,0:02:05.70,0:02:10.22,Default,,0,0,0,,{\kf81}네 {\kf31}봄{\kf42}이 {\kf51}오{\kf51}면 {\kf77}꼭 {\kf40}웃{\kf23}어{\kf56}줘
+Dialogue: 0,0:02:10.22,0:02:12.76,Default,,0,0,0,,{\kf39}내 {\kf19}걱{\kf30}정{\kf35}은 {\kf30}하{\kf16}지 {\kf85}마
+Dialogue: 0,0:02:12.76,0:02:16.63,Default,,0,0,0,,{\kf32}돌{\kf65}아{\kf22}선 {\kf43}발{\kf79}끝{\kf42}에 {\kf27}눈{\kf30}물{\kf47}이
+Dialogue: 0,0:02:16.63,0:02:19.28,Default,,0,0,0,,{\kf10}조{\kf31}용{\kf18}히 {\kf44}내{\kf20}려{\kf20}도 {\kf16}괜{\kf25}찮{\kf81}아
+Dialogue: 0,0:02:19.28,0:02:23.08,Default,,0,0,0,,{\kf18}W{\kf17}h{\kf17}e{\kf18}n {\kf10}y{\kf10}o{\kf10}u{\kf10}r {\kf10}s{\kf10}p{\kf10}r{\kf10}i{\kf10}n{\kf10}g {\kf10}c{\kf10}o{\kf10}m{\kf10}e{\kf10}s, {\kf11}s{\kf16}m{\kf10}i{\kf12}l{\kf13}e {\kf23}f{\kf25}o{\kf23}r {\kf11}m{\kf16}e
+Dialogue: 0,0:02:23.08,0:02:25.51,Default,,0,0,0,,{\kf30}너{\kf44}의 {\kf31}길{\kf48}을 {\kf13}비{\kf33}춰 {\kf28}줄{\kf16}게
+Dialogue: 0,0:02:25.51,0:02:29.72,Default,,0,0,0,,{\kf95}네 {\kf43}봄{\kf33}이 {\kf48}오{\kf40}면 {\kf83}꼭 {\kf40}웃{\kf23}어{\kf16}줘
+Dialogue: 0,0:02:29.72,0:02:34.50,Default,,0,0,0,,{\kf28}나{\kf30}는 {\kf38}여{\kf37}기{\kf58}서 {\kf46}기{\kf78}다{\kf39}릴{\kf124}게
+Dialogue: 0,0:02:35.42,0:02:39.52,Default,,0,0,0,,{\kf77}네 {\kf31}봄{\kf38}이 {\kf49}오{\kf31}면 {\kf50}꼭 {\kf43}웃{\kf41}어{\kf50}줘
+Dialogue: 0,0:02:39.52,0:02:44.72,Default,,0,0,0,,{\kf30}나{\kf26}는 {\kf46}여{\kf29}기{\kf62}서 {\kf44}기{\kf91}다{\kf70}릴{\kf122}게
