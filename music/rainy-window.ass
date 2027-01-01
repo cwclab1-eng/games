@@ -1,0 +1,72 @@
+[Script Info]
+Title: 비 오는 창가 (Rainy Window)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:02.81,Default,,0,0,0,,{\kf20}R{\kf6}a{\kf14}i{\kf12}n{\kf14}y {\kf8}w{\kf8}i{\kf8}n{\kf8}d{\kf6}o{\kf72}w, {\kf19}비{\kf15}가 {\kf18}내{\kf53}려
+Dialogue: 0,0:00:02.81,0:00:05.58,Default,,0,0,0,,{\kf26}빗{\kf14}소{\kf17}리{\kf20}에 {\kf27}너{\kf38}를 {\kf35}그{\kf100}려
+Dialogue: 0,0:00:06.08,0:00:09.50,Default,,0,0,0,,{\kf58}늦{\kf58}은 {\kf22}밤 {\kf24}카{\kf27}페 {\kf33}불{\kf28}빛 {\kf28}아{\kf64}래
+Dialogue: 0,0:00:09.50,0:00:12.42,Default,,0,0,0,,{\kf24}식{\kf28}어 {\kf13}가{\kf37}는 {\kf23}따{\kf20}뜻{\kf39}한 {\kf18}한 {\kf90}잔
+Dialogue: 0,0:00:12.42,0:00:15.12,Default,,0,0,0,,{\kf29}창{\kf35}문 {\kf17}위{\kf21}로 {\kf17}비{\kf22}가 {\kf29}흘{\kf26}러{\kf41}내{\kf33}려
+Dialogue: 0,0:00:15.12,0:00:17.96,Default,,0,0,0,,{\kf15}네 {\kf24}얼{\kf18}굴{\kf18}이 {\kf38}번{\kf55}져 {\kf116}와
+Dialogue: 0,0:00:18.29,0:00:21.24,Default,,0,0,0,,{\kf28}호{\kf33}박{\kf27}빛 {\kf18}조{\kf16}명{\kf13}이 {\kf42}내{\kf38}려{\kf38}앉{\kf42}은
+Dialogue: 0,0:00:21.24,0:00:24.17,Default,,0,0,0,,{\kf58}이 {\kf26}작{\kf10}은 {\kf6}테{\kf16}이{\kf22}블 {\kf26}너{\kf36}머{\kf93}로
+Dialogue: 0,0:00:24.17,0:00:26.74,Default,,0,0,0,,{\kf22}아{\kf31}무 {\kf32}일{\kf18}도 {\kf16}없{\kf32}는 {\kf42}척 {\kf32}말{\kf32}야
+Dialogue: 0,0:00:26.74,0:00:29.13,Default,,0,0,0,,{\kf28}조{\kf28}용{\kf28}히 {\kf33}웃{\kf37}어 {\kf85}봐
+Dialogue: 0,0:00:29.13,0:00:30.92,Default,,0,0,0,,{\kf13}빗{\kf17}소{\kf17}리{\kf18}가 {\kf13}조{\kf28}금{\kf21}씩 {\kf20}커{\kf32}져
+Dialogue: 0,0:00:30.92,0:00:32.30,Default,,0,0,0,,{\kf10}시{\kf19}간{\kf16}은 {\kf25}천{\kf13}천{\kf21}히 {\kf16}흘{\kf18}러
+Dialogue: 0,0:00:32.30,0:00:34.26,Default,,0,0,0,,{\kf20}이{\kf12}대{\kf16}로 {\kf42}멈{\kf24}춰 {\kf27}있{\kf24}어 {\kf31}줘
+Dialogue: 0,0:00:34.26,0:00:35.54,Default,,0,0,0,,{\kf6}P{\kf6}l{\kf6}e{\kf6}a{\kf6}s{\kf6}e {\kf6}d{\kf7}o{\kf9}n'{\kf8}t {\kf6}w{\kf7}a{\kf7}k{\kf6}e {\kf12}m{\kf12}e {\kf6}u{\kf6}p
+Dialogue: 0,0:00:35.54,0:00:37.92,Default,,0,0,0,,{\kf12}R{\kf7}a{\kf6}i{\kf7}n{\kf7}y {\kf11}w{\kf10}i{\kf11}n{\kf11}d{\kf10}o{\kf17}w, {\kf36}비{\kf37}가 {\kf19}내{\kf37}려
+Dialogue: 0,0:00:37.92,0:00:40.74,Default,,0,0,0,,{\kf23}너{\kf16}를 {\kf21}떠{\kf31}올{\kf13}려{\kf22}도 {\kf30}괜{\kf30}찮{\kf96}아
+Dialogue: 0,0:00:40.74,0:00:43.58,Default,,0,0,0,,{\kf23}식{\kf28}어 {\kf21}가{\kf20}는 {\kf52}커{\kf68}피 {\kf25}한 {\kf47}잔
+Dialogue: 0,0:00:43.58,0:00:46.84,Default,,0,0,0,,{\kf22}오{\kf22}늘{\kf17}은 {\kf59}다 {\kf36}마{\kf35}셔 {\kf35}볼{\kf100}게
+Dialogue: 0,0:00:46.98,0:00:49.70,Default,,0,0,0,,{\kf11}R{\kf9}a{\kf10}i{\kf10}n{\kf10}y {\kf7}w{\kf8}i{\kf7}n{\kf7}d{\kf10}o{\kf69}w, {\kf18}비{\kf17}가 {\kf19}내{\kf60}려
+Dialogue: 0,0:00:49.70,0:00:53.12,Default,,0,0,0,,{\kf15}빗{\kf15}소{\kf15}리{\kf10}가 {\kf39}너{\kf36}를 {\kf38}데{\kf57}려{\kf117}와
+Dialogue: 0,0:00:53.12,0:00:55.52,Default,,0,0,0,,{\kf16}따{\kf40}뜻{\kf22}한 {\kf25}머{\kf27}그{\kf22}잔 {\kf46}안{\kf42}고
+Dialogue: 0,0:00:55.52,0:00:58.68,Default,,0,0,0,,{\kf35}이 {\kf19}밤{\kf16}을 {\kf29}조{\kf28}용{\kf27}히 {\kf46}보{\kf116}내
+Dialogue: 0,0:00:59.24,0:01:01.34,Default,,0,0,0,,{\kf23}지{\kf21}나{\kf27}간 {\kf22}계{\kf28}절{\kf27}은 {\kf28}잊{\kf13}어{\kf21}도
+Dialogue: 0,0:01:01.34,0:01:04.68,Default,,0,0,0,,{\kf40}이 {\kf23}빗{\kf17}소{\kf19}리{\kf11}는 {\kf44}그{\kf37}대{\kf37}로{\kf106}야
+Dialogue: 0,0:01:04.96,0:01:07.45,Default,,0,0,0,,{\kf18}유{\kf26}리{\kf16}창{\kf20}에 {\kf36}비{\kf22}친 {\kf16}내 {\kf36}얼{\kf26}굴{\kf33}이
+Dialogue: 0,0:01:07.45,0:01:09.46,Default,,0,0,0,,{\kf46}조{\kf49}금 {\kf34}웃{\kf34}고 {\kf16}있{\kf22}어
+Dialogue: 0,0:01:09.46,0:01:11.36,Default,,0,0,0,,{\kf29}네{\kf27}가 {\kf13}좋{\kf36}아{\kf25}하{\kf12}던 {\kf12}그 {\kf23}노{\kf13}래
+Dialogue: 0,0:01:11.36,0:01:13.20,Default,,0,0,0,,{\kf33}카{\kf33}페 {\kf13}안{\kf20}에 {\kf8}조{\kf14}용{\kf15}히 {\kf24}흐{\kf8}르{\kf16}면
+Dialogue: 0,0:01:13.20,0:01:14.96,Default,,0,0,0,,{\kf24}괜{\kf26}찮{\kf22}아{\kf25}질 {\kf17}거{\kf18}라 {\kf27}믿{\kf17}어
+Dialogue: 0,0:01:14.96,0:01:15.92,Default,,0,0,0,,{\kf14}오{\kf14}늘 {\kf20}밤{\kf20}은 {\kf13}조{\kf9}금 {\kf6}더
+Dialogue: 0,0:01:15.92,0:01:17.60,Default,,0,0,0,,{\kf36}빗{\kf17}소{\kf16}리{\kf18}가 {\kf16}조{\kf18}금{\kf17}씩 {\kf18}커{\kf12}져
+Dialogue: 0,0:01:17.60,0:01:19.26,Default,,0,0,0,,{\kf24}시{\kf15}간{\kf21}은 {\kf24}천{\kf14}천{\kf22}히 {\kf17}흘{\kf29}러
+Dialogue: 0,0:01:19.26,0:01:21.10,Default,,0,0,0,,{\kf7}이{\kf16}대{\kf11}로 {\kf34}멈{\kf34}춰 {\kf27}있{\kf24}어 {\kf31}줘
+Dialogue: 0,0:01:21.10,0:01:22.39,Default,,0,0,0,,{\kf6}P{\kf6}l{\kf6}e{\kf6}a{\kf6}s{\kf6}e {\kf7}d{\kf8}o{\kf8}n'{\kf9}t {\kf6}w{\kf7}a{\kf7}k{\kf6}e {\kf17}m{\kf6}e {\kf6}u{\kf6}p
+Dialogue: 0,0:01:22.39,0:01:24.86,Default,,0,0,0,,{\kf13}R{\kf7}a{\kf6}i{\kf7}n{\kf6}y {\kf11}w{\kf12}i{\kf11}n{\kf11}d{\kf12}o{\kf19}w, {\kf34}비{\kf33}가 {\kf30}내{\kf35}려
+Dialogue: 0,0:01:24.86,0:01:27.50,Default,,0,0,0,,{\kf13}너{\kf15}를 {\kf20}떠{\kf32}올{\kf12}려{\kf22}도 {\kf12}괜{\kf38}찮{\kf100}아
+Dialogue: 0,0:01:27.57,0:01:30.60,Default,,0,0,0,,{\kf27}식{\kf23}어 {\kf21}가{\kf20}는 {\kf58}커{\kf66}피 {\kf21}한 {\kf67}잔
+Dialogue: 0,0:01:30.60,0:01:33.67,Default,,0,0,0,,{\kf11}오{\kf18}늘{\kf17}은 {\kf56}다 {\kf36}마{\kf34}셔 {\kf35}볼{\kf100}게
+Dialogue: 0,0:01:33.87,0:01:36.54,Default,,0,0,0,,{\kf9}R{\kf9}a{\kf9}i{\kf9}n{\kf9}y {\kf8}w{\kf7}i{\kf8}n{\kf8}d{\kf6}o{\kf70}w, {\kf18}비{\kf17}가 {\kf21}내{\kf59}려
+Dialogue: 0,0:01:36.54,0:01:39.80,Default,,0,0,0,,{\kf19}빗{\kf9}소{\kf14}리{\kf12}가 {\kf37}너{\kf39}를 {\kf37}데{\kf46}려{\kf113}와
+Dialogue: 0,0:01:39.90,0:01:42.55,Default,,0,0,0,,{\kf28}따{\kf33}뜻{\kf23}한 {\kf25}머{\kf25}그{\kf24}잔 {\kf46}안{\kf61}고
+Dialogue: 0,0:01:42.55,0:01:45.46,Default,,0,0,0,,{\kf15}이 {\kf18}밤{\kf18}을 {\kf29}조{\kf28}용{\kf29}히 {\kf42}보{\kf112}내
+Dialogue: 0,0:01:46.45,0:01:49.40,Default,,0,0,0,,{\kf11}R{\kf12}a{\kf11}i{\kf11}n {\kf22}o{\kf22}n {\kf6}t{\kf6}h{\kf6}e {\kf6}w{\kf6}i{\kf6}n{\kf6}d{\kf9}o{\kf7}w, {\kf13}s{\kf10}o{\kf15}f{\kf13}t{\kf13}l{\kf12}y {\kf14}f{\kf15}a{\kf14}l{\kf15}l{\kf14}s
+Dialogue: 0,0:01:49.40,0:01:51.87,Default,,0,0,0,,{\kf29}시{\kf32}간{\kf25}이 {\kf37}멈{\kf39}춘 {\kf18}것{\kf32}처{\kf35}럼
+Dialogue: 0,0:01:51.87,0:01:54.20,Default,,0,0,0,,{\kf37}내 {\kf26}곁{\kf43}에 {\kf12}네{\kf16}가 {\kf30}있{\kf25}는 {\kf44}듯
+Dialogue: 0,0:01:54.20,0:01:57.18,Default,,0,0,0,,{\kf22}아{\kf37}주 {\kf16}잠{\kf19}깐{\kf77}만, {\kf20}이{\kf16}대{\kf91}로
+Dialogue: 0,0:01:57.18,0:01:59.96,Default,,0,0,0,,{\kf11}R{\kf11}a{\kf10}i{\kf11}n{\kf11}y {\kf8}w{\kf9}i{\kf8}n{\kf8}d{\kf9}o{\kf30}w, {\kf37}비{\kf34}가 {\kf22}내{\kf59}려
+Dialogue: 0,0:01:59.96,0:02:02.60,Default,,0,0,0,,{\kf14}너{\kf16}를 {\kf20}떠{\kf23}올{\kf23}려{\kf22}도 {\kf25}괜{\kf26}찮{\kf95}아
+Dialogue: 0,0:02:02.60,0:02:05.53,Default,,0,0,0,,{\kf31}식{\kf28}어 {\kf22}가{\kf19}는 {\kf60}커{\kf60}피 {\kf26}한 {\kf47}잔
+Dialogue: 0,0:02:05.53,0:02:08.80,Default,,0,0,0,,{\kf24}오{\kf20}늘{\kf21}은 {\kf56}다 {\kf37}마{\kf35}셔 {\kf33}볼{\kf101}게
+Dialogue: 0,0:02:08.90,0:02:11.66,Default,,0,0,0,,{\kf13}R{\kf9}a{\kf10}i{\kf11}n{\kf11}y {\kf10}w{\kf10}i{\kf10}n{\kf10}d{\kf10}o{\kf58}w, {\kf17}비{\kf17}가 {\kf20}내{\kf60}려
+Dialogue: 0,0:02:11.66,0:02:14.90,Default,,0,0,0,,{\kf14}빗{\kf14}소{\kf14}리{\kf14}가 {\kf35}너{\kf39}를 {\kf37}데{\kf44}려{\kf113}와
+Dialogue: 0,0:02:15.00,0:02:17.52,Default,,0,0,0,,{\kf23}따{\kf40}뜻{\kf21}한 {\kf27}머{\kf26}그{\kf27}잔 {\kf36}안{\kf52}고
+Dialogue: 0,0:02:17.52,0:02:20.56,Default,,0,0,0,,{\kf30}이 {\kf18}밤{\kf18}을 {\kf30}조{\kf30}용{\kf30}히 {\kf42}보{\kf106}내
+Dialogue: 0,0:02:20.56,0:02:23.20,Default,,0,0,0,,{\kf12}R{\kf8}a{\kf15}i{\kf11}n{\kf12}y {\kf7}w{\kf8}i{\kf7}n{\kf7}d{\kf11}o{\kf50}w, {\kf18}비{\kf36}가 {\kf20}내{\kf42}려
+Dialogue: 0,0:02:23.20,0:02:25.32,Default,,0,0,0,,{\kf12}빗{\kf23}소{\kf28}리{\kf21}에 {\kf31}너{\kf37}를 {\kf16}그{\kf44}려
+Dialogue: 0,0:02:25.32,0:02:27.94,Default,,0,0,0,,{\kf8}아{\kf13}주 {\kf14}잠{\kf23}깐{\kf42}만, {\kf31}이{\kf27}대{\kf104}로

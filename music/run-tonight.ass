@@ -1,0 +1,75 @@
+[Script Info]
+Title: 질주 (Run Tonight)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.84,Default,,0,0,0,,{\kf8}R{\kf8}u{\kf8}n {\kf8}t{\kf9}o{\kf6}n{\kf8}i{\kf8}g{\kf7}h{\kf11}t, {\kf19}노{\kf6}을{\kf10}을 {\kf31}뚫{\kf37}고
+Dialogue: 0,0:00:01.84,0:00:05.78,Default,,0,0,0,,{\kf56}R{\kf56}u{\kf56}n {\kf7}t{\kf6}o{\kf8}n{\kf6}i{\kf7}g{\kf7}h{\kf13}t, {\kf12}R{\kf6}u{\kf6}n {\kf8}t{\kf8}o{\kf8}n{\kf8}i{\kf8}g{\kf8}h{\kf100}t
+Dialogue: 0,0:00:06.12,0:00:07.86,Default,,0,0,0,,{\kf20}옥{\kf14}상 {\kf17}위{\kf26}로 {\kf8}쏟{\kf18}아{\kf10}진 {\kf25}주{\kf16}황{\kf20}빛
+Dialogue: 0,0:00:07.86,0:00:09.56,Default,,0,0,0,,{\kf16}낡{\kf16}은 {\kf15}운{\kf12}동{\kf19}화 {\kf11}끈{\kf23}을 {\kf14}고{\kf19}쳐 {\kf25}매
+Dialogue: 0,0:00:09.56,0:00:11.19,Default,,0,0,0,,{\kf6}오{\kf14}늘 {\kf15}하{\kf17}루{\kf12}는 {\kf38}다 {\kf12}잊{\kf19}어{\kf13}버{\kf17}려
+Dialogue: 0,0:00:11.19,0:00:12.78,Default,,0,0,0,,{\kf9}도{\kf10}시 {\kf18}위{\kf20}로 {\kf13}크{\kf22}게 {\kf11}소{\kf17}리{\kf23}쳐 {\kf16}봐
+Dialogue: 0,0:00:12.78,0:00:14.24,Default,,0,0,0,,{\kf20}가{\kf20}방{\kf21}은 {\kf16}던{\kf17}져 {\kf11}버{\kf30}리{\kf11}고
+Dialogue: 0,0:00:14.24,0:00:16.22,Default,,0,0,0,,{\kf19}지{\kf16}금{\kf23}부{\kf12}터{\kf18}가 {\kf13}진{\kf20}짜 {\kf20}시{\kf16}작{\kf21}이{\kf20}야
+Dialogue: 0,0:00:16.22,0:00:17.82,Default,,0,0,0,,{\kf22}달{\kf14}려 {\kf17}나{\kf17}가 {\kf23}멈{\kf24}추{\kf23}지 {\kf20}마
+Dialogue: 0,0:00:17.82,0:00:19.70,Default,,0,0,0,,{\kf26}심{\kf13}장 {\kf11}소{\kf16}리{\kf16}가 {\kf26}부{\kf27}르{\kf26}잖{\kf27}아
+Dialogue: 0,0:00:19.70,0:00:22.32,Default,,0,0,0,,{\kf17}가{\kf44}속 {\kf31}페{\kf40}달{\kf40}을 {\kf45}밟{\kf45}아
+Dialogue: 0,0:00:22.32,0:00:25.66,Default,,0,0,0,,{\kf41}바{\kf40}람{\kf42}이 {\kf28}등{\kf30}을 {\kf33}떠{\kf60}밀{\kf60}어
+Dialogue: 0,0:00:25.66,0:00:28.10,Default,,0,0,0,,{\kf54}숨{\kf60}이 {\kf26}차{\kf34}도 {\kf22}괜{\kf24}찮{\kf24}아
+Dialogue: 0,0:00:28.10,0:00:31.88,Default,,0,0,0,,{\kf29}T{\kf29}h{\kf29}r{\kf23}e{\kf35}e, {\kf29}t{\kf30}w{\kf29}o, {\kf29}o{\kf29}n{\kf29}e, {\kf32}g{\kf26}o!
+Dialogue: 0,0:00:31.88,0:00:34.06,Default,,0,0,0,,{\kf26}R{\kf29}u{\kf23}n {\kf7}t{\kf9}o{\kf6}n{\kf8}i{\kf7}g{\kf8}h{\kf15}t, {\kf10}노{\kf6}을{\kf10}을 {\kf27}뚫{\kf27}고
+Dialogue: 0,0:00:34.06,0:00:35.64,Default,,0,0,0,,{\kf8}R{\kf8}u{\kf8}n {\kf6}t{\kf6}o{\kf6}n{\kf6}i{\kf6}g{\kf6}h{\kf8}t, {\kf8}숨{\kf8}이 {\kf19}차{\kf20}도 {\kf17}좋{\kf18}아
+Dialogue: 0,0:00:35.64,0:00:37.28,Default,,0,0,0,,{\kf20}넘{\kf29}어{\kf22}져{\kf18}도 {\kf21}다{\kf6}시 {\kf12}일{\kf21}어{\kf15}서
+Dialogue: 0,0:00:37.28,0:00:38.90,Default,,0,0,0,,{\kf28}이 {\kf12}길 {\kf22}끝{\kf24}엔 {\kf6}우{\kf6}리{\kf6}가 {\kf29}있{\kf29}어
+Dialogue: 0,0:00:38.90,0:00:40.62,Default,,0,0,0,,{\kf9}R{\kf10}u{\kf9}n {\kf6}t{\kf7}o{\kf6}n{\kf6}i{\kf6}g{\kf7}h{\kf28}t, {\kf6}R{\kf6}u{\kf6}n {\kf6}t{\kf6}o{\kf6}n{\kf6}i{\kf6}g{\kf7}h{\kf23}t
+Dialogue: 0,0:00:40.62,0:00:42.14,Default,,0,0,0,,{\kf18}주{\kf19}황{\kf19}빛{\kf18}이 {\kf13}우{\kf14}리{\kf13}를 {\kf19}비{\kf19}춰
+Dialogue: 0,0:00:42.14,0:00:43.66,Default,,0,0,0,,{\kf21}달{\kf21}려, {\kf20}달{\kf20}려, {\kf17}멈{\kf19}추{\kf18}지 {\kf16}마
+Dialogue: 0,0:00:43.66,0:00:44.52,Default,,0,0,0,,{\kf16}청{\kf16}춘{\kf16}은 {\kf10}지{\kf12}금{\kf6}이{\kf10}야
+Dialogue: 0,0:00:44.52,0:00:45.67,Default,,0,0,0,,{\kf9}R{\kf14}u{\kf7}n {\kf11}t{\kf9}o{\kf6}n{\kf7}i{\kf7}g{\kf7}h{\kf38}t!
+Dialogue: 0,0:00:45.67,0:00:47.10,Default,,0,0,0,,{\kf12}지{\kf12}나{\kf15}간 {\kf17}실{\kf15}수{\kf18}는 {\kf15}뒤{\kf15}로{\kf24}해
+Dialogue: 0,0:00:47.10,0:00:48.88,Default,,0,0,0,,{\kf15}거{\kf14}침{\kf17}없{\kf11}이 {\kf18}소{\kf33}리 {\kf16}질{\kf22}러 {\kf32}봐
+Dialogue: 0,0:00:48.88,0:00:50.24,Default,,0,0,0,,{\kf22}어{\kf22}제{\kf6}의 {\kf16}나{\kf22}는 {\kf12}내{\kf12}려{\kf12}놓{\kf12}고
+Dialogue: 0,0:00:50.24,0:00:51.82,Default,,0,0,0,,{\kf44}더 {\kf22}높{\kf22}이 {\kf18}뛰{\kf24}어{\kf12}올{\kf16}라
+Dialogue: 0,0:00:51.82,0:00:53.48,Default,,0,0,0,,{\kf23}시{\kf26}작{\kf21}된 {\kf21}건 {\kf14}막{\kf21}을 {\kf14}수 {\kf15}없{\kf11}어
+Dialogue: 0,0:00:53.48,0:00:55.06,Default,,0,0,0,,{\kf28}우{\kf17}리{\kf21}만{\kf20}의 {\kf18}길{\kf18}을 {\kf16}만{\kf8}들{\kf12}어
+Dialogue: 0,0:00:55.06,0:00:56.74,Default,,0,0,0,,{\kf22}달{\kf22}려 {\kf17}나{\kf13}가 {\kf28}멈{\kf24}추{\kf24}지 {\kf18}마
+Dialogue: 0,0:00:56.74,0:00:58.30,Default,,0,0,0,,{\kf18}오{\kf10}늘 {\kf32}밤{\kf28}이 {\kf11}우{\kf25}리 {\kf11}거{\kf21}야
+Dialogue: 0,0:00:58.30,0:01:01.08,Default,,0,0,0,,{\kf47}가{\kf45}속 {\kf43}페{\kf33}달{\kf47}을 {\kf21}밟{\kf42}아
+Dialogue: 0,0:01:01.08,0:01:05.06,Default,,0,0,0,,{\kf46}바{\kf46}람{\kf47}이 {\kf28}등{\kf32}을 {\kf31}떠{\kf58}밀{\kf110}어
+Dialogue: 0,0:01:05.06,0:01:07.14,Default,,0,0,0,,{\kf31}숨{\kf36}이 {\kf26}차{\kf35}도 {\kf24}괜{\kf32}찮{\kf24}아
+Dialogue: 0,0:01:07.14,0:01:10.74,Default,,0,0,0,,{\kf28}T{\kf27}h{\kf28}r{\kf28}e{\kf28}e, {\kf27}t{\kf28}w{\kf28}o, {\kf27}o{\kf28}n{\kf28}e, {\kf35}g{\kf20}o!
+Dialogue: 0,0:01:10.74,0:01:12.96,Default,,0,0,0,,{\kf21}R{\kf38}u{\kf27}n {\kf7}t{\kf7}o{\kf7}n{\kf6}i{\kf7}g{\kf7}h{\kf17}t, {\kf17}노{\kf6}을{\kf7}을 {\kf33}뚫{\kf15}고
+Dialogue: 0,0:01:12.96,0:01:14.56,Default,,0,0,0,,{\kf9}R{\kf8}u{\kf9}n {\kf6}t{\kf6}o{\kf6}n{\kf6}i{\kf6}g{\kf6}h{\kf8}t, {\kf9}숨{\kf7}이 {\kf20}차{\kf19}도 {\kf17}좋{\kf18}아
+Dialogue: 0,0:01:14.56,0:01:16.18,Default,,0,0,0,,{\kf20}넘{\kf20}어{\kf20}져{\kf29}도 {\kf23}다{\kf6}시 {\kf11}일{\kf21}어{\kf12}서
+Dialogue: 0,0:01:16.18,0:01:17.78,Default,,0,0,0,,{\kf30}이 {\kf14}길 {\kf23}끝{\kf21}엔 {\kf6}우{\kf6}리{\kf6}가 {\kf27}있{\kf27}어
+Dialogue: 0,0:01:17.78,0:01:19.54,Default,,0,0,0,,{\kf11}R{\kf10}u{\kf11}n {\kf6}t{\kf7}o{\kf6}n{\kf6}i{\kf6}g{\kf7}h{\kf24}t, {\kf6}R{\kf6}u{\kf6}n {\kf6}t{\kf6}o{\kf7}n{\kf6}i{\kf7}g{\kf7}h{\kf25}t
+Dialogue: 0,0:01:19.54,0:01:21.06,Default,,0,0,0,,{\kf18}주{\kf19}황{\kf19}빛{\kf18}이 {\kf13}우{\kf12}리{\kf13}를 {\kf20}비{\kf20}춰
+Dialogue: 0,0:01:21.06,0:01:22.58,Default,,0,0,0,,{\kf21}달{\kf27}려, {\kf14}달{\kf20}려, {\kf17}멈{\kf19}추{\kf18}지 {\kf16}마
+Dialogue: 0,0:01:22.58,0:01:23.46,Default,,0,0,0,,{\kf16}청{\kf16}춘{\kf16}은 {\kf10}지{\kf10}금{\kf10}이{\kf10}야
+Dialogue: 0,0:01:23.46,0:01:25.16,Default,,0,0,0,,{\kf6}R{\kf15}u{\kf9}n {\kf9}t{\kf8}o{\kf6}n{\kf6}i{\kf7}g{\kf7}h{\kf97}t!
+Dialogue: 0,0:01:25.16,0:01:27.96,Default,,0,0,0,,{\kf19}잠{\kf29}시 {\kf38}걸{\kf38}음{\kf38}을 {\kf39}멈{\kf40}추{\kf39}고
+Dialogue: 0,0:01:27.96,0:01:31.14,Default,,0,0,0,,{\kf40}하{\kf33}늘{\kf37}을 {\kf25}올{\kf33}려{\kf21}다{\kf129}봐
+Dialogue: 0,0:01:31.57,0:01:34.66,Default,,0,0,0,,{\kf38}노{\kf34}을{\kf43}이 {\kf27}우{\kf27}릴 {\kf44}부{\kf21}르{\kf46}잖{\kf29}아
+Dialogue: 0,0:01:34.66,0:01:39.36,Default,,0,0,0,,{\kf15}O{\kf22}n{\kf15}e {\kf10}m{\kf9}o{\kf9}r{\kf10}e {\kf12}t{\kf28}i{\kf20}m{\kf20}e, {\kf14}l{\kf13}o{\kf13}u{\kf18}d{\kf13}e{\kf9}r {\kf38}n{\kf74}o{\kf108}w!
+Dialogue: 0,0:01:49.34,0:01:51.94,Default,,0,0,0,,{\kf39}R{\kf38}u{\kf39}n {\kf7}t{\kf8}o{\kf7}n{\kf8}i{\kf7}g{\kf8}h{\kf15}t, {\kf15}노{\kf6}을{\kf6}을 {\kf36}뚫{\kf21}고
+Dialogue: 0,0:01:51.94,0:01:53.48,Default,,0,0,0,,{\kf7}R{\kf8}u{\kf7}n {\kf6}t{\kf6}o{\kf6}n{\kf6}i{\kf6}g{\kf6}h{\kf6}t, {\kf6}숨{\kf11}이 {\kf18}차{\kf20}도 {\kf16}좋{\kf19}아
+Dialogue: 0,0:01:53.48,0:01:55.12,Default,,0,0,0,,{\kf20}넘{\kf21}어{\kf21}져{\kf28}도 {\kf18}다{\kf6}시 {\kf13}일{\kf22}어{\kf15}서
+Dialogue: 0,0:01:55.12,0:01:56.74,Default,,0,0,0,,{\kf21}이 {\kf21}길 {\kf22}끝{\kf22}엔 {\kf6}우{\kf6}리{\kf6}가 {\kf29}있{\kf29}어
+Dialogue: 0,0:01:56.74,0:01:58.52,Default,,0,0,0,,{\kf9}R{\kf8}u{\kf9}n {\kf7}t{\kf7}o{\kf7}n{\kf6}i{\kf7}g{\kf7}h{\kf7}t, {\kf11}R{\kf12}u{\kf11}n {\kf6}t{\kf7}o{\kf6}n{\kf6}i{\kf6}g{\kf7}h{\kf32}t
+Dialogue: 0,0:01:58.52,0:01:59.98,Default,,0,0,0,,{\kf17}주{\kf17}황{\kf17}빛{\kf17}이 {\kf14}우{\kf14}리{\kf14}를 {\kf18}비{\kf18}춰
+Dialogue: 0,0:01:59.98,0:02:01.52,Default,,0,0,0,,{\kf21}달{\kf26}려, {\kf16}달{\kf21}려, {\kf15}멈{\kf19}추{\kf19}지 {\kf17}마
+Dialogue: 0,0:02:01.52,0:02:02.36,Default,,0,0,0,,{\kf15}청{\kf14}춘{\kf17}은 {\kf8}지{\kf14}금{\kf6}이{\kf10}야
+Dialogue: 0,0:02:02.36,0:02:03.34,Default,,0,0,0,,{\kf6}R{\kf6}u{\kf6}n {\kf6}t{\kf6}o{\kf6}n{\kf6}i{\kf6}g{\kf6}h{\kf44}t!
+Dialogue: 0,0:02:03.34,0:02:04.84,Default,,0,0,0,,{\kf6}R{\kf6}u{\kf6}n {\kf6}t{\kf7}o{\kf7}n{\kf8}i{\kf7}g{\kf8}h{\kf21}t, {\kf6}R{\kf6}u{\kf6}n {\kf6}t{\kf6}o{\kf7}n{\kf8}i{\kf8}g{\kf7}h{\kf8}t
+Dialogue: 0,0:02:04.84,0:02:06.52,Default,,0,0,0,,{\kf25}청{\kf26}춘{\kf25}은 {\kf23}지{\kf23}금{\kf23}이{\kf23}야
+Dialogue: 0,0:02:06.52,0:02:08.16,Default,,0,0,0,,{\kf9}R{\kf10}u{\kf9}n {\kf6}t{\kf6}o{\kf6}n{\kf6}i{\kf6}g{\kf6}h{\kf100}t!
