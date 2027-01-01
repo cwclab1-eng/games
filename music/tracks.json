@@ -1,10 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-31T19:39:35+09:00",
+  "updatedAt": "2027-01-01T19:45:00+09:00",
   "baseUrl": "https://cwclab1-eng.github.io/games/music/",
   "artist": "Odyssey",
   "album": "AI K-Pop",
   "tracks": [
+    {
+      "id": "cheoncheonhi-idaero",
+      "title": "천천히, 이대로 (Slowly, Just Like This)",
+      "artist": "Odyssey",
+      "album": "AI K-Pop",
+      "localFileName": "천천히, 이대로 (Slowly, Just Like This)",
+      "mp3": "cheoncheonhi-idaero.mp3",
+      "ass": "cheoncheonhi-idaero.ass",
+      "lrc": "cheoncheonhi-idaero.lrc",
+      "cover": "cheoncheonhi-idaero.jpg",
+      "size": 3911797,
+      "sha1": "f15a83e3dd460f241298db2e761bb60ff95cd195",
+      "durationSec": 162.92,
+      "bpm": 110,
+      "hasAss": true,
+      "createdAt": "2027-01-01",
+      "updatedAt": "2027-01-01T19:45:00+09:00"
+    },
     {
       "id": "jigeum-bitna",
       "title": "지금, 빛나 (Right Now, Shine)",
