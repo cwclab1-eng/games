@@ -1,10 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2027-01-02T04:43:34+09:00",
+  "updatedAt": "2027-01-02T19:55:00+09:00",
   "baseUrl": "https://cwclab1-eng.github.io/games/music/",
   "artist": "Odyssey",
   "album": "AI K-Pop",
   "tracks": [
+    {
+      "id": "oneul-eun-nae-geoya",
+      "title": "오늘은 내 거야 (It's My Day)",
+      "artist": "Odyssey",
+      "album": "AI K-Pop",
+      "localFileName": "오늘은 내 거야 (It's My Day)",
+      "mp3": "oneul-eun-nae-geoya.mp3",
+      "ass": "oneul-eun-nae-geoya.ass",
+      "lrc": "oneul-eun-nae-geoya.lrc",
+      "cover": "oneul-eun-nae-geoya.jpg",
+      "size": 4090335,
+      "sha1": "4ad6bac4f05e4bcb95f796c6d27b26eaabeb6290",
+      "durationSec": 170.38,
+      "bpm": 128,
+      "hasAss": true,
+      "createdAt": "2027-01-02",
+      "updatedAt": "2027-01-02T19:55:00+09:00"
+    },
     {
       "id": "lemonbit-ohu",
       "title": "레몬빛 오후 (Tarde de Sol)",

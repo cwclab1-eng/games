@@ -1,0 +1,63 @@
+[Script Info]
+Title: 오늘은 내 거야 (It's My Day)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+Collisions: Normal
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK KR,62,&H00FFFFFF,&H00FFFFFF,&H00202020,&H64000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,120,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:01.80,Default,,0,0,0,,{\kf26}오{\kf21}늘{\kf31}은 {\kf44}내 {\kf29}거{\kf29}야
+Dialogue: 0,0:00:01.80,0:00:07.52,Default,,0,0,0,,{\kf46}I{\kf46}t'{\kf45}s {\kf17}m{\kf22}y {\kf21}d{\kf28}a{\kf27}y, {\kf37}o{\kf40}h-{\kf6}o{\kf13}h-{\kf118}o{\kf106}h
+Dialogue: 0,0:00:07.52,0:00:11.18,Default,,0,0,0,,{\kf31}금{\kf30}요{\kf31}일 {\kf36}밤 {\kf6}여{\kf80}덟 {\kf152}시
+Dialogue: 0,0:00:11.40,0:00:14.94,Default,,0,0,0,,{\kf32}무{\kf19}거{\kf30}운 {\kf27}코{\kf30}트{\kf30}를 {\kf58}벗{\kf128}고
+Dialogue: 0,0:00:15.08,0:00:18.34,Default,,0,0,0,,{\kf20}전{\kf31}화{\kf18}기{\kf33}는 {\kf72}꺼 {\kf79}둔 {\kf33}채{\kf40}로
+Dialogue: 0,0:00:18.34,0:00:22.18,Default,,0,0,0,,{\kf67}문{\kf69}을 {\kf39}활{\kf23}짝 {\kf58}열{\kf128}어
+Dialogue: 0,0:00:22.84,0:00:26.32,Default,,0,0,0,,{\kf43}차{\kf26}가{\kf42}운 {\kf37}바{\kf44}람{\kf78}마{\kf78}저
+Dialogue: 0,0:00:26.32,0:00:29.75,Default,,0,0,0,,{\kf41}이{\kf36}상{\kf39}하{\kf38}게 {\kf64}다 {\kf25}좋{\kf100}아
+Dialogue: 0,0:00:30.36,0:00:33.58,Default,,0,0,0,,{\kf37}어{\kf30}깨{\kf33}를 {\kf40}쭉 {\kf37}펴 {\kf38}보{\kf107}면
+Dialogue: 0,0:00:33.88,0:00:37.24,Default,,0,0,0,,{\kf27}이{\kf28}제{\kf27}는 {\kf37}내 {\kf37}차{\kf59}례{\kf121}야
+Dialogue: 0,0:00:37.51,0:00:39.22,Default,,0,0,0,,{\kf22}오{\kf24}늘{\kf23}은 {\kf62}내 {\kf16}거{\kf24}야
+Dialogue: 0,0:00:39.22,0:00:44.10,Default,,0,0,0,,{\kf49}I{\kf50}t'{\kf49}s {\kf16}m{\kf19}y {\kf22}d{\kf26}a{\kf25}y, {\kf41}o{\kf36}h-{\kf8}o{\kf26}h-{\kf21}o{\kf100}h
+Dialogue: 0,0:00:45.16,0:00:47.48,Default,,0,0,0,,{\kf26}볼{\kf26}륨{\kf26}을 {\kf26}크{\kf26}게 {\kf51}올{\kf51}려
+Dialogue: 0,0:00:47.48,0:00:51.18,Default,,0,0,0,,{\kf38}세{\kf33}상 {\kf89}다 {\kf30}내{\kf40}려{\kf35}놓{\kf105}고
+Dialogue: 0,0:00:52.54,0:00:55.00,Default,,0,0,0,,{\kf23}오{\kf24}늘{\kf23}은 {\kf57}내 {\kf21}거{\kf98}야
+Dialogue: 0,0:00:55.00,0:00:59.12,Default,,0,0,0,,{\kf23}I{\kf24}t'{\kf23}s {\kf15}m{\kf20}y {\kf20}d{\kf24}a{\kf25}y, {\kf45}o{\kf27}h-{\kf18}o{\kf18}h-{\kf30}o{\kf100}h
+Dialogue: 0,0:01:00.00,0:01:02.82,Default,,0,0,0,,{\kf35}새{\kf35}해 {\kf27}첫 {\kf37}토{\kf39}요{\kf109}일
+Dialogue: 0,0:01:02.94,0:01:06.60,Default,,0,0,0,,{\kf39}그{\kf35}냥 {\kf56}웃{\kf60}어 {\kf48}버{\kf128}려
+Dialogue: 0,0:01:07.52,0:01:09.46,Default,,0,0,0,,{\kf31}토{\kf30}요{\kf31}일 {\kf39}아{\kf29}침{\kf34}에
+Dialogue: 0,0:01:09.46,0:01:11.38,Default,,0,0,0,,{\kf39}눈 {\kf27}뜨{\kf13}자{\kf22}마{\kf24}자 {\kf23}웃{\kf24}었{\kf20}어
+Dialogue: 0,0:01:11.38,0:01:13.16,Default,,0,0,0,,{\kf35}커{\kf29}피 {\kf22}한 {\kf35}잔 {\kf24}들{\kf33}고
+Dialogue: 0,0:01:13.16,0:01:15.44,Default,,0,0,0,,{\kf23}어{\kf36}디{\kf36}든 {\kf28}걸{\kf41}어 {\kf21}나{\kf43}가
+Dialogue: 0,0:01:15.44,0:01:19.04,Default,,0,0,0,,{\kf33}차{\kf30}가{\kf31}운 {\kf45}바{\kf45}람{\kf61}마{\kf115}저
+Dialogue: 0,0:01:19.04,0:01:22.27,Default,,0,0,0,,{\kf33}이{\kf33}상{\kf33}하{\kf33}게 {\kf74}다 {\kf17}좋{\kf100}아
+Dialogue: 0,0:01:22.54,0:01:26.00,Default,,0,0,0,,{\kf44}어{\kf41}깨{\kf43}를 {\kf48}쭉 {\kf33}펴 {\kf26}보{\kf111}면
+Dialogue: 0,0:01:26.03,0:01:29.84,Default,,0,0,0,,{\kf47}이{\kf27}제{\kf42}는 {\kf39}내 {\kf47}차{\kf54}례{\kf125}야
+Dialogue: 0,0:01:29.86,0:01:31.70,Default,,0,0,0,,{\kf29}오{\kf30}늘{\kf29}은 {\kf56}내 {\kf17}거{\kf23}야
+Dialogue: 0,0:01:31.70,0:01:36.62,Default,,0,0,0,,{\kf51}I{\kf50}t'{\kf51}s {\kf14}m{\kf19}y {\kf20}d{\kf24}a{\kf25}y, {\kf47}o{\kf27}h-{\kf18}o{\kf18}h-{\kf28}o{\kf100}h
+Dialogue: 0,0:01:37.28,0:01:39.96,Default,,0,0,0,,{\kf36}볼{\kf45}륨{\kf35}을 {\kf22}크{\kf20}게 {\kf55}올{\kf55}려
+Dialogue: 0,0:01:39.96,0:01:43.68,Default,,0,0,0,,{\kf38}세{\kf35}상 {\kf85}다 {\kf36}내{\kf36}려{\kf36}놓{\kf106}고
+Dialogue: 0,0:01:44.90,0:01:46.74,Default,,0,0,0,,{\kf23}오{\kf34}늘{\kf29}은 {\kf55}내 {\kf18}거{\kf25}야
+Dialogue: 0,0:01:46.74,0:01:51.66,Default,,0,0,0,,{\kf49}I{\kf48}t'{\kf49}s {\kf15}m{\kf20}y {\kf18}d{\kf22}a{\kf23}y, {\kf36}o{\kf36}h-{\kf16}o{\kf26}h-{\kf32}o{\kf102}h
+Dialogue: 0,0:01:52.50,0:01:55.03,Default,,0,0,0,,{\kf35}새{\kf35}해 {\kf24}첫 {\kf29}토{\kf30}요{\kf100}일
+Dialogue: 0,0:01:55.45,0:01:59.54,Default,,0,0,0,,{\kf40}그{\kf35}냥 {\kf66}웃{\kf66}어 {\kf66}버{\kf136}려
+Dialogue: 0,0:02:00.44,0:02:03.94,Default,,0,0,0,,{\kf35}완{\kf35}벽{\kf32}하{\kf38}진 {\kf47}않{\kf46}아{\kf117}도
+Dialogue: 0,0:02:03.96,0:02:07.26,Default,,0,0,0,,{\kf21}여{\kf14}기{\kf17}까{\kf24}지 {\kf121}온 {\kf28}거{\kf105}야
+Dialogue: 0,0:02:07.70,0:02:10.96,Default,,0,0,0,,{\kf27}수{\kf30}고{\kf41}했{\kf23}어, {\kf51}나{\kf42}에{\kf112}게
+Dialogue: 0,0:02:11.27,0:02:14.52,Default,,0,0,0,,{\kf23}오{\kf28}늘{\kf26}은 {\kf40}활{\kf50}짝 {\kf47}웃{\kf111}자
+Dialogue: 0,0:02:15.00,0:02:17.48,Default,,0,0,0,,{\kf25}오{\kf22}늘{\kf23}은 {\kf64}내 {\kf15}거{\kf99}야
+Dialogue: 0,0:02:17.48,0:02:21.62,Default,,0,0,0,,{\kf23}I{\kf24}t'{\kf23}s {\kf16}m{\kf22}y {\kf15}d{\kf22}a{\kf21}y, {\kf42}o{\kf51}h-{\kf9}o{\kf21}h-{\kf25}o{\kf100}h
+Dialogue: 0,0:02:22.64,0:02:24.94,Default,,0,0,0,,{\kf27}볼{\kf28}륨{\kf27}을 {\kf28}크{\kf28}게 {\kf46}올{\kf46}려
+Dialogue: 0,0:02:24.94,0:02:28.70,Default,,0,0,0,,{\kf39}세{\kf36}상 {\kf83}다 {\kf37}내{\kf37}려{\kf37}놓{\kf107}고
+Dialogue: 0,0:02:30.04,0:02:32.49,Default,,0,0,0,,{\kf23}오{\kf24}늘{\kf23}은 {\kf58}내 {\kf17}거{\kf100}야
+Dialogue: 0,0:02:32.52,0:02:37.34,Default,,0,0,0,,{\kf23}I{\kf24}t'{\kf23}s {\kf13}m{\kf19}y {\kf21}d{\kf26}a{\kf27}y, {\kf42}o{\kf26}h-{\kf30}o{\kf30}h-{\kf89}o{\kf89}h
+Dialogue: 0,0:02:37.34,0:02:40.38,Default,,0,0,0,,{\kf42}새{\kf42}해 {\kf26}첫 {\kf40}토{\kf41}요{\kf113}일
+Dialogue: 0,0:02:41.40,0:02:43.86,Default,,0,0,0,,{\kf24}지{\kf28}금{\kf31}이 {\kf14}제{\kf17}일 {\kf31}좋{\kf101}아
+Dialogue: 0,0:02:44.81,0:02:46.68,Default,,0,0,0,,{\kf28}오{\kf38}늘{\kf31}은 {\kf54}내 {\kf15}거{\kf21}야
+Dialogue: 0,0:02:46.68,0:02:50.38,Default,,0,0,0,,{\kf44}I{\kf70}t'{\kf35}s {\kf18}m{\kf21}y {\kf10}d{\kf18}a{\kf18}y, {\kf16}o{\kf14}h-{\kf15}o{\kf23}h-{\kf6}o{\kf62}h
